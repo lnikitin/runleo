@@ -118,6 +118,18 @@ jobs:
           Start-Sleep 5
           if (-not $q.HasExited) { "::error::Вторая копия не закрылась"; exit 1 }
           Stop-Process -Id $p.Id
+          # Напоминание через 30 секунд при запуске в свёрнутом виде
+          $dir = Get-ChildItem $env:APPDATA -Directory -Filter "io.github.lnikitin*" | Select-Object -First 1
+          $dir = Join-Path $dir.FullName (Get-ChildItem $dir.FullName -Directory | Select-Object -First 1).Name
+          $at = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() + 30
+          cmd /c "python .github\seed.py $at > `"$dir\runleo.json`""
+          $p = Start-Process client/build/windows/x64/runner/Release/runleo.exe -ArgumentList "--minimized" -PassThru
+          Start-Sleep 50
+          $d = Get-Content "$dir\runleo.json" -Raw -Encoding utf8 | ConvertFrom-Json
+          "::notice title=reminder::$($d.settings | ConvertTo-Json -Compress)"
+          Get-Process -Id $p.Id | Out-Null
+          if (-not ($d.settings.reminders_until -ge $at * 1000) -or $d.settings.reminder_error) { "::error::Напоминание не сработало"; exit 1 }
+          Stop-Process -Id $p.Id
       - name: Установщик
         run: |
           set -o pipefail

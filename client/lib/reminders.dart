@@ -126,12 +126,17 @@ class Reminders {
       final at = t.reminder!.millisecondsSinceEpoch;
       if (at > since && at <= now) {
         changed = true;
-        await _plugin.show(
-            id: idFor(t.id),
-            title: t.title,
-            body: store.list(t.listId)?.name,
-            payload: t.id,
-            notificationDetails: _details);
+        try {
+          await _plugin.show(
+              id: idFor(t.id),
+              title: t.title,
+              body: store.list(t.listId)?.name,
+              payload: t.id,
+              notificationDetails: _details);
+          store.settings.remove('reminder_error');
+        } catch (e) {
+          store.settings['reminder_error'] = '$e'; // видно в файле данных при разборе неполадок
+        }
       } else if (at > now && at < nearest) {
         nearest = at;
       }

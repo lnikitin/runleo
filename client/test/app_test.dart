@@ -124,6 +124,7 @@ void main() {
   });
 
   test('обмен с настоящим сервером', () async {
+    HttpOverrides.global = null; // тестовая среда Flutter блокирует сеть
     final url = Platform.environment['RUNLEO_TEST_SERVER']!;
     Future<Store> real() async {
       final s = Store(File('${Directory.systemTemp.createTempSync().path}/r.json'), client: http.Client());
