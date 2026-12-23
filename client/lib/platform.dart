@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:ui' show Size;
 
 import 'package:tray_manager/legacy.dart';
-import 'package:window_manager/window_manager.dart';
+import 'package:window_manager/legacy.dart';
 import 'package:workmanager/workmanager.dart';
 
 import 'reminders.dart';

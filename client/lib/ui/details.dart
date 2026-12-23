@@ -182,7 +182,7 @@ class SyncedField extends StatefulWidget {
 
 class _SyncedFieldState extends State<SyncedField> {
   late final text = TextEditingController(text: widget.value);
-  late final focus = FocusNode()
+  late final FocusNode focus = FocusNode()
     ..addListener(() {
       if (!focus.hasFocus && text.text != widget.value) text.text = widget.value;
     });

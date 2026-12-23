@@ -15,23 +15,27 @@ jobs:
   server:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: |
+          exec > >(tee /tmp/log.txt) 2>&1
           docker build -t runleo server
-          docker run -d --name s -p 8080:8080 -e RUNLEO_USER=test -e RUNLEO_PASSWORD=test-password runleo
-          for i in $(seq 20); do curl -sf localhost:8080/api/health && break; sleep 1; done
-          curl -sf localhost:8080/api/login -H 'content-type: application/json' -d '{"username":"test","password":"test-password"}' | grep -q token
+          docker run -d --name s -p 18080:8080 -e RUNLEO_USER=test -e RUNLEO_PASSWORD=test-password runleo
+          for i in $(seq 20); do curl -sf localhost:18080/api/health && break; sleep 1; done
+          curl -sf localhost:18080/api/login -H 'content-type: application/json' -d '{"username":"test","password":"test-password"}' | grep -q token
           docker run --rm -v "$PWD/server/tests:/srv/tests" runleo sh -c 'pip install -q pytest httpx && python -m pytest -q tests'
+      - if: failure()
+        run: tail -c 2500 /tmp/log.txt | python3 -c "import sys;print('::error title=log::'+sys.stdin.read().replace('%','%25').replace('\n','%0A'))"
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
         with: {flutter-version: "${{ env.FLUTTER_VERSION }}", channel: stable, cache: true}
       - name: Проверка и тесты
         id: t
         working-directory: client
         run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y libgtk-3-dev libxi-dev > /dev/null
           set +e
           export FLUTTER_ROOT=$(dirname $(dirname $(readlink -f $(which flutter))))
           { flutter pub get && flutter analyze --no-fatal-infos; } > analyze.txt 2>&1; a=$?
@@ -47,8 +51,8 @@ jobs:
   android:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with: {distribution: temurin, java-version: 21}
       - uses: subosito/flutter-action@v2
         with: {flutter-version: "${{ env.FLUTTER_VERSION }}", channel: stable, cache: true}
@@ -76,7 +80,7 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
         with: {flutter-version: "${{ env.FLUTTER_VERSION }}", channel: stable, cache: true}
       - name: Сборка

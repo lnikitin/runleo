@@ -13,7 +13,7 @@ val keyProps = Properties().apply {
 
 android {
     namespace = "io.github.lnikitin.runleo"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
