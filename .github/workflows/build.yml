@@ -152,5 +152,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: {path: dist, merge-multiple: true}
-      - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "RunLeo $GITHUB_REF_NAME" --generate-notes
+      - run: |
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "RunLeo $GITHUB_REF_NAME" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" dist/* --clobber --repo "$GITHUB_REPOSITORY"
         env: {GH_TOKEN: "${{ github.token }}"}
