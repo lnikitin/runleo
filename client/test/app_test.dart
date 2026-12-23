@@ -177,7 +177,6 @@ void main() {
 
     Future<void> finish(WidgetTester t, Store s) async {
       await t.pumpWidget(const SizedBox());
-      await t.runAsync(s.save);
       s.dispose();
     }
 

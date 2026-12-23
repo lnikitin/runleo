@@ -19,7 +19,7 @@ jobs:
       - run: |
           exec > >(tee /tmp/log.txt) 2>&1
           docker build -t runleo server
-          docker run -d --name s -p 18080:8080 -e RUNLEO_USER=test -e RUNLEO_PASSWORD=test-password runleo
+          docker run -d --name runleo -p 18080:8080 -e RUNLEO_USER=test -e RUNLEO_PASSWORD=test-password runleo
           for i in $(seq 20); do curl -sf localhost:18080/api/health && break; sleep 1; done
           curl -sf localhost:18080/api/login -H 'content-type: application/json' -d '{"username":"test","password":"test-password"}' | grep -q token
           docker run --rm -v "$PWD/server/tests:/srv/tests" runleo sh -c 'pip install -q pytest httpx && python -m pytest -q tests'
@@ -39,7 +39,7 @@ jobs:
           set +e
           export FLUTTER_ROOT=$(dirname $(dirname $(readlink -f $(which flutter))))
           { flutter pub get && flutter analyze --no-fatal-infos; } > analyze.txt 2>&1; a=$?
-          SHOTS=1 flutter test --update-goldens > test.txt 2>&1; t=$?
+          SHOTS=1 timeout 300 flutter test --timeout 60s --update-goldens > test.txt 2>&1; t=$?
           cat analyze.txt test.txt
           exit $((a + t))
       - name: Отчёт для ветки разработки
