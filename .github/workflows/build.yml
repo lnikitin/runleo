@@ -36,6 +36,10 @@ jobs:
         working-directory: client
         run: |
           sudo apt-get -qq update && sudo apt-get -qq install -y libgtk-3-dev libxi-dev > /dev/null
+          docker build -q -t runleo ../server
+          docker run -d --name runleo -p 18080:8080 -e RUNLEO_USER=test -e RUNLEO_PASSWORD=test-password runleo
+          for i in $(seq 20); do curl -sf localhost:18080/api/health && break; sleep 1; done
+          export RUNLEO_TEST_SERVER=http://127.0.0.1:18080
           set +e
           export FLUTTER_ROOT=$(dirname $(dirname $(readlink -f $(which flutter))))
           { flutter pub get && flutter analyze --no-fatal-infos; } > analyze.txt 2>&1; a=$?
@@ -77,6 +81,21 @@ jobs:
         with: {name: android, path: dist/RunLeo.apk}
       - if: failure()
         run: tail -c 3500 /tmp/log.txt | python3 -c "import sys;print('::error title=log::'+sys.stdin.read().replace('%','%25').replace('\n','%0A'))"
+      - name: Доступ к эмулятору
+        run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Запуск на эмуляторе
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          script: bash .github/android-smoke.sh
+      - name: Снимок экрана для ветки разработки
+        if: always() && startsWith(github.ref, 'refs/heads/claude/')
+        run: |
+          mkdir -p /tmp/r && cp /tmp/android* /tmp/r/ || true
+          cd /tmp/r && git init -q && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm report
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-android
   windows:
     runs-on: windows-latest
     steps:

@@ -48,6 +48,13 @@ class FakeServer {
       });
 }
 
+/// Первый кадр запускает анимацию, второй её завершает.
+Future<void> settle(WidgetTester t) async {
+  await t.pump();
+  await t.pump(const Duration(seconds: 1));
+  await t.pump();
+}
+
 int _n = 0;
 Future<Store> device(FakeServer s) async {
   final f = File('${Directory.systemTemp.createTempSync().path}/d${_n++}.json');
@@ -116,6 +123,37 @@ void main() {
     b.dispose();
   });
 
+  test('обмен с настоящим сервером', () async {
+    final url = Platform.environment['RUNLEO_TEST_SERVER']!;
+    Future<Store> real() async {
+      final s = Store(File('${Directory.systemTemp.createTempSync().path}/r.json'), client: http.Client());
+      await s.login(url, 'test', 'test-password', 'test');
+      expect(s.syncError, isNull);
+      return s;
+    }
+
+    final a = await real(), b = await real();
+    final list = a.addList('Дом');
+    final id = a.addTask('Кран', listId: list, due: DateTime(2026, 5, 1), rule: const Recurrence('monthly'));
+    a.addStep(id, 'Купить прокладку');
+    a.reorder('lists', a.lists, 0, 1);
+    await a.sync();
+    expect(a.syncError, isNull);
+    expect(a.pending, 0);
+    await b.sync();
+    expect(b.list(list)!.name, 'Дом');
+    expect(b.task(id)!.recurrence!.day, 1);
+    expect(b.stepsOf(id).single.title, 'Купить прокладку');
+    b.deleteList(list);
+    await b.sync();
+    await a.sync();
+    expect(a.list(list), isNull);
+    expect(a.task(id), isNull);
+    await expectLater(a.login(url, 'test', 'wrong', 'x'), throwsA(isA<ApiException>()));
+    a.dispose();
+    b.dispose();
+  }, skip: Platform.environment['RUNLEO_TEST_SERVER'] == null);
+
   test('данные переживают перезапуск и повреждение файла', () async {
     final f = File('${Directory.systemTemp.createTempSync().path}/s.json');
     final a = Store(f, client: FakeServer().client);
@@ -167,7 +205,7 @@ void main() {
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
       await t.pumpWidget(RepaintBoundary(child: RunLeoApp(store: s)));
-      await t.pump(const Duration(seconds: 1));
+      await settle(t);
     }
 
     Future<void> shot(String name) async {
@@ -184,21 +222,21 @@ void main() {
       final s = await seeded(t);
       await pump(t, s, const Size(1280, 760));
       await t.tap(find.text('Подготовить презентацию'));
-      await t.pump(const Duration(seconds: 1));
+      await settle(t);
       expect(find.text('Показать в понедельник'), findsOneWidget);
       await shot('desktop');
       await t.enterText(find.widgetWithText(TextField, 'Добавить задачу'), 'Новая задача');
       await t.testTextInput.receiveAction(TextInputAction.done);
-      await t.pump(const Duration(seconds: 1));
+      await settle(t);
       expect(s.tasks.any((x) => x.title == 'Новая задача' && x.myDay != null), isTrue);
       for (final v in ['Важно', 'Запланировано', 'Все', 'Завершённые', 'Дом', 'Задачи']) {
         await t.tap(find.text(v).first);
-        await t.pump(const Duration(seconds: 1));
+        await settle(t);
         expect(t.takeException(), isNull, reason: v);
         if (v == 'Запланировано') await shot('planned');
       }
       s.setSetting('theme', 'dark');
-      await t.pump(const Duration(seconds: 1));
+      await settle(t);
       await shot('dark');
       await finish(t, s);
     });
@@ -208,15 +246,15 @@ void main() {
       await pump(t, s, const Size(390, 800));
       await shot('phone_menu');
       await t.tap(find.text('Мой день'));
-      await t.pump(const Duration(seconds: 1));
+      await settle(t);
       await shot('phone_list');
       await t.tap(find.text('Подготовить презентацию'));
-      await t.pump(const Duration(seconds: 1));
+      await settle(t);
       await shot('phone_task');
       await t.tap(find.text('Повтор'));
-      await t.pump(const Duration(seconds: 1));
+      await settle(t);
       await t.tap(find.text('Еженедельно'));
-      await t.pump(const Duration(seconds: 1));
+      await settle(t);
       expect(s.tasks.firstWhere((x) => x.title == 'Подготовить презентацию').recurrence!.freq, 'weekly');
       await finish(t, s);
     });
