@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -237,7 +238,11 @@ void main() {
         if (v == 'Запланировано') await shot('planned');
       }
       s.setSetting('theme', 'dark');
-      await settle(t);
+      for (var i = 0; i < 4; i++) {
+        await settle(t); // тема и вложенные стили текста анимируются по очереди
+      }
+      final title = t.renderObject<RenderParagraph>(find.text('Новая задача'));
+      expect(title.text.style!.color!.computeLuminance(), greaterThan(.5));
       await shot('dark');
       await finish(t, s);
     });
