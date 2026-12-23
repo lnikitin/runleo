@@ -1,0 +1,22 @@
+services:
+  runleo:
+    build: ./server
+    image: runleo
+    restart: unless-stopped
+    environment:
+      RUNLEO_USER: ${RUNLEO_USER:?Заполните файл .env}
+      RUNLEO_PASSWORD: ${RUNLEO_PASSWORD:?Заполните файл .env}
+    volumes:
+      - ./data:/data
+    ports:
+      - "${RUNLEO_PORT:-8080}:8080"
+
+  # HTTPS для доступа из интернета: docker compose --profile https up -d
+  caddy:
+    image: caddy:2
+    profiles: [https]
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${RUNLEO_DOMAIN:-localhost} --to runleo:8080
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./caddy:/data

@@ -1,0 +1,8 @@
+.env
+data/
+caddy/
+__pycache__/
+.pytest_cache/
+ms-todo-backup.json
+*.jks
+key.properties

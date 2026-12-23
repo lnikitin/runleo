@@ -1,0 +1,24 @@
+name: bootstrap
+on:
+  push:
+    branches: [claude/app]
+    paths: [.github/workflows/bootstrap.yml]
+permissions:
+  contents: write
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: {channel: stable}
+      - run: |
+          flutter --version
+          flutter create --platforms=android,windows --org io.github.lnikitin --project-name runleo client
+          cd client
+          flutter pub add http path_provider uuid intl timezone flutter_local_notifications tray_manager window_manager workmanager url_launcher 'flutter_localizations:{"sdk":"flutter"}'
+          cp $(find ~/.pub-cache/hosted -path '*workmanager*' -name 'workmanager_impl.dart') /tmp/ || true
+          flutter --version > flutter-version.txt
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          cd .. && git checkout --orphan ci-bootstrap && git rm -rq --cached . && git add -f client && git commit -qm bootstrap && git push -f origin ci-bootstrap
