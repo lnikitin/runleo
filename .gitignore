@@ -6,3 +6,7 @@ __pycache__/
 ms-todo-backup.json
 *.jks
 key.properties
+client/analyze.txt
+client/test.txt
+client/test/shots/
+dist/

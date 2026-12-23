@@ -1,0 +1,149 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:timezone/timezone.dart' as tz;
+
+import 'store.dart';
+
+/// Напоминания. На Android их показывает система по расписанию, даже если приложение закрыто.
+/// На Windows — само приложение, которое остаётся в области уведомлений.
+class Reminders {
+  Reminders(this.store, {this.onOpen});
+
+  final Store store;
+  final void Function(String taskId)? onOpen;
+  final _plugin = FlutterLocalNotificationsPlugin();
+  final Map<int, int> _scheduled = {};
+  Timer? _timer;
+  bool _ready = false, _busy = false, _repeat = false;
+
+  static const _details = NotificationDetails(
+    android: AndroidNotificationDetails('reminders', 'Напоминания',
+        channelDescription: 'Напоминания о задачах',
+        importance: Importance.max,
+        priority: Priority.high,
+        category: AndroidNotificationCategory.reminder),
+  );
+
+  /// Постоянный 31-битный номер уведомления для задачи.
+  static int idFor(String taskId) {
+    var h = 0x811c9dc5;
+    for (final c in taskId.codeUnits) {
+      h = ((h ^ c) * 0x01000193) & 0xffffffff;
+    }
+    return h & 0x7fffffff;
+  }
+
+  Future<void> init({bool background = false}) async {
+    await _plugin.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('ic_notification'),
+        windows: WindowsInitializationSettings(
+            appName: 'RunLeo', appUserModelId: 'LNikitin.RunLeo', guid: '5a1c8a52-9c0e-4a0c-8f43-7d6c2b1f9e30'),
+      ),
+      onDidReceiveNotificationResponse: (r) => _open(r.payload),
+    );
+    _ready = true;
+    if (background) return;
+    if (Platform.isAndroid) {
+      final launch = await _plugin.getNotificationAppLaunchDetails();
+      if (launch?.didNotificationLaunchApp ?? false) _open(launch!.notificationResponse?.payload);
+    }
+    store.addListener(_changed);
+    _changed();
+  }
+
+  void _open(String? id) {
+    if (id != null && id.isNotEmpty) onOpen?.call(id);
+  }
+
+  Future<void> requestPermission() async {
+    await _plugin
+        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+        ?.requestNotificationsPermission();
+  }
+
+  void _changed() {
+    _timer?.cancel();
+    _timer = Timer(const Duration(milliseconds: 700), refresh);
+  }
+
+  Future<void> refresh() async {
+    if (!_ready) return;
+    if (_busy) {
+      _repeat = true;
+      return;
+    }
+    _busy = true;
+    try {
+      Platform.isAndroid ? await _refreshAndroid() : await _refreshDesktop();
+    } catch (_) {
+      // Сбой уведомлений не должен мешать работе со списком.
+    } finally {
+      _busy = false;
+      if (_repeat) {
+        _repeat = false;
+        _changed();
+      }
+    }
+  }
+
+  Iterable<Task> get _active => store.tasks.where((t) => !t.done && t.reminder != null);
+
+  Future<void> _refreshAndroid() async {
+    final now = DateTime.now();
+    final wanted = _active.where((t) => t.reminder!.isAfter(now)).toList()
+      ..sort((a, b) => a.reminder!.compareTo(b.reminder!));
+    final next = {for (final t in wanted.take(200)) idFor(t.id): t};
+    for (final p in await _plugin.pendingNotificationRequests()) {
+      if (!next.containsKey(p.id)) await _plugin.cancel(id: p.id);
+    }
+    for (final e in next.entries) {
+      final t = e.value;
+      final key = Object.hash(t.reminder, t.title);
+      if (_scheduled[e.key] == key) continue;
+      await _plugin.zonedSchedule(
+        id: e.key,
+        title: t.title,
+        body: store.list(t.listId)?.name,
+        payload: t.id,
+        scheduledDate: tz.TZDateTime.from(t.reminder!, tz.UTC),
+        notificationDetails: _details,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      );
+      _scheduled[e.key] = key;
+    }
+    _scheduled.removeWhere((id, _) => !next.containsKey(id));
+  }
+
+  Future<void> _refreshDesktop() async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final since = store.settings['reminders_until'] as int? ?? now;
+    var changed = store.settings['reminders_until'] == null;
+    var nearest = now + const Duration(minutes: 1).inMilliseconds;
+    for (final t in _active) {
+      final at = t.reminder!.millisecondsSinceEpoch;
+      if (at > since && at <= now) {
+        changed = true;
+        await _plugin.show(
+            id: idFor(t.id),
+            title: t.title,
+            body: store.list(t.listId)?.name,
+            payload: t.id,
+            notificationDetails: _details);
+      } else if (at > now && at < nearest) {
+        nearest = at;
+      }
+    }
+    store.settings['reminders_until'] = now;
+    if (changed) await store.save();
+    // Не реже раза в минуту: после сна компьютера таймеры могут запаздывать.
+    _timer?.cancel();
+    _timer = Timer(Duration(milliseconds: nearest - now + 50), refresh);
+  }
+
+  Future<void> dismiss(String taskId) async {
+    if (_ready && Platform.isAndroid) await _plugin.cancel(id: idFor(taskId));
+  }
+}

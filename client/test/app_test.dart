@@ -1,0 +1,233 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:runleo/recurrence.dart';
+import 'package:runleo/store.dart';
+import 'package:runleo/ui/app.dart';
+
+/// Упрощённый сервер с теми же правилами, что и настоящий.
+class FakeServer {
+  final rows = {for (final t in tables) t: <String, Json>{}};
+  final revs = <String, int>{};
+  int rev = 1;
+  bool offline = false;
+  FakeServer() {
+    rows['lists']!['d'] = {'id': 'd', 'name': 'Задачи', 'is_default': true, 'updated_at': 1, 'position': 0, 'deleted': false};
+    revs['lists/d'] = 1;
+  }
+  http.Client get client => MockClient((r) async {
+        if (offline) throw const SocketException('offline');
+        Object out = {};
+        final b = jsonDecode(r.body) as Json;
+        if (r.url.path.endsWith('login')) out = {'token': 't', 'username': b['username']};
+        if (r.url.path.endsWith('sync')) {
+          for (final t in tables) {
+            for (final x in b['changes'][t] as List) {
+              final id = x['id'] as String;
+              if ((rows[t]![id]?['updated_at'] as int? ?? -1) >= (x['updated_at'] as int)) continue;
+              rows[t]![id] = Json.from(x as Map);
+              revs['$t/$id'] = ++rev;
+            }
+          }
+          out = {
+            'rev': rev,
+            'reset': false,
+            'changes': {
+              for (final t in tables)
+                t: [for (final e in rows[t]!.entries) if (revs['$t/${e.key}']! > (b['since'] as int)) e.value]
+            }
+          };
+        }
+        return http.Response.bytes(utf8.encode(jsonEncode(out)), 200);
+      });
+}
+
+int _n = 0;
+Future<Store> device(FakeServer s) async {
+  final f = File('${Directory.systemTemp.createTempSync().path}/d${_n++}.json');
+  final store = Store(f, client: s.client);
+  await store.login('http://x', 'lev', 'p', 'test');
+  return store;
+}
+
+void main() {
+  setUpAll(() async => initializeDateFormatting('ru'));
+
+  test('повторы', () {
+    final today = DateTime(2026, 1, 1);
+    DateTime n(Recurrence r, DateTime d) => r.next(d, today);
+    const m = Recurrence('monthly', day: 31);
+    expect(n(m, DateTime(2026, 1, 31)), DateTime(2026, 2, 28));
+    expect(n(m, DateTime(2026, 2, 28)), DateTime(2026, 3, 31));
+    expect(n(const Recurrence('yearly', day: 29), DateTime(2028, 2, 29)), DateTime(2029, 2, 28));
+    const wd = Recurrence('weekly', days: [1, 2, 3, 4, 5]);
+    expect(n(wd, DateTime(2026, 1, 2)), DateTime(2026, 1, 5)); // пятница → понедельник
+    expect(n(const Recurrence('weekly', interval: 2, days: [1]), DateTime(2026, 1, 5)), DateTime(2026, 1, 19));
+    expect(n(const Recurrence('daily'), DateTime(2025, 6, 1)), today); // просроченная — не раньше сегодня
+  });
+
+  test('обмен между устройствами и работа без сети', () async {
+    final server = FakeServer();
+    final a = await device(server), b = await device(server);
+    server.offline = true;
+    final id = a.addTask('Купить билеты');
+    a.addStep(id, 'Паспорт');
+    await a.sync();
+    expect(a.syncError, isNotNull);
+    expect(a.pending, 2);
+    server.offline = false;
+    await a.sync();
+    await b.sync();
+    expect(a.pending, 0);
+    expect(b.task(id)!.title, 'Купить билеты');
+    expect(b.stepsOf(id).single.title, 'Паспорт');
+    b.deleteTask(id);
+    await b.sync();
+    await a.sync();
+    expect(a.task(id), isNull);
+    a.dispose();
+    b.dispose();
+  });
+
+  test('повтор завершён на двух устройствах — одна следующая задача', () async {
+    final server = FakeServer();
+    final a = await device(server), b = await device(server);
+    final now = DateTime(2026, 3, 1, 12);
+    final id = a.addTask('Аренда', due: DateTime(2026, 3, 1), reminder: DateTime(2026, 3, 1, 9), rule: const Recurrence('monthly'));
+    await a.sync();
+    await b.sync();
+    a.setDone(a.task(id)!, true, now: now);
+    b.setDone(b.task(id)!, true, now: now);
+    await a.sync();
+    await b.sync();
+    await a.sync();
+    for (final s in [a, b]) {
+      final open = s.tasks.where((t) => !t.done).single;
+      expect(open.due, DateTime(2026, 4, 1));
+      expect(open.reminder, DateTime(2026, 4, 1, 9));
+    }
+    a.dispose();
+    b.dispose();
+  });
+
+  test('данные переживают перезапуск и повреждение файла', () async {
+    final f = File('${Directory.systemTemp.createTempSync().path}/s.json');
+    final a = Store(f, client: FakeServer().client);
+    await a.login('x', 'lev', 'p', 'test');
+    final id = a.addTask('Задача');
+    await a.save();
+    await a.save();
+    f.writeAsStringSync('{"rows"');
+    final b = Store(f);
+    await b.load();
+    expect(b.task(id)!.title, 'Задача');
+    expect(b.pending, 1);
+    expect(b.server, 'https://x');
+    a.dispose();
+    b.dispose();
+  });
+
+  group('интерфейс', () {
+    setUpAll(() async {
+      final root = Platform.environment['FLUTTER_ROOT'];
+      for (final (family, file) in [('Roboto', 'Roboto-Regular.ttf'), ('MaterialIcons', 'MaterialIcons-Regular.otf')]) {
+        final f = File('$root/bin/cache/artifacts/material_fonts/$file');
+        if (f.existsSync()) {
+          await (FontLoader(family)..addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())))).load();
+        }
+      }
+    });
+
+    Future<Store> seeded(WidgetTester t) async => (await t.runAsync(() async {
+          final s = await device(FakeServer());
+          final g = s.addGroup('Личное');
+          final home = s.addList('Дом', groupId: g);
+          s.addList('Поездка в Ташкент');
+          final now = dayOf(DateTime.now());
+          s.addTask('Оплатить аренду', listId: home, due: addDays(now, -1), rule: const Recurrence('monthly'), myDay: true);
+          final id = s.addTask('Подготовить презентацию', important: true, myDay: true, due: now);
+          s.addStep(id, 'Собрать цифры');
+          s.addStep(id, 'Согласовать структуру');
+          s.edit('steps', s.stepsOf(id).first.id, {'is_completed': true});
+          s.edit('tasks', id, {'note': 'Показать в понедельник'});
+          final d = s.addTask('Записаться к врачу', myDay: true);
+          s.setDone(s.task(d)!, true);
+          await s.sync();
+          return s;
+        }))!;
+
+    Future<void> pump(WidgetTester t, Store s, Size size) async {
+      t.view.physicalSize = size;
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(RepaintBoundary(child: RunLeoApp(store: s)));
+      await t.pump(const Duration(seconds: 1));
+    }
+
+    Future<void> shot(String name) async {
+      if (Platform.environment['SHOTS'] == null) return;
+      await expectLater(find.byType(RunLeoApp), matchesGoldenFile('shots/$name.png'));
+    }
+
+    Future<void> finish(WidgetTester t, Store s) async {
+      await t.pumpWidget(const SizedBox());
+      await t.runAsync(s.save);
+      s.dispose();
+    }
+
+    testWidgets('Windows', (t) async {
+      final s = await seeded(t);
+      await pump(t, s, const Size(1280, 760));
+      await t.tap(find.text('Подготовить презентацию'));
+      await t.pump(const Duration(seconds: 1));
+      expect(find.text('Показать в понедельник'), findsOneWidget);
+      await shot('desktop');
+      await t.enterText(find.widgetWithText(TextField, 'Добавить задачу'), 'Новая задача');
+      await t.testTextInput.receiveAction(TextInputAction.done);
+      await t.pump(const Duration(seconds: 1));
+      expect(s.tasks.any((x) => x.title == 'Новая задача' && x.myDay != null), isTrue);
+      for (final v in ['Важно', 'Запланировано', 'Все', 'Завершённые', 'Дом', 'Задачи']) {
+        await t.tap(find.text(v).first);
+        await t.pump(const Duration(seconds: 1));
+        expect(t.takeException(), isNull, reason: v);
+        if (v == 'Запланировано') await shot('planned');
+      }
+      s.setSetting('theme', 'dark');
+      await t.pump(const Duration(seconds: 1));
+      await shot('dark');
+      await finish(t, s);
+    });
+
+    testWidgets('телефон', (t) async {
+      final s = await seeded(t);
+      await pump(t, s, const Size(390, 800));
+      await shot('phone_menu');
+      await t.tap(find.text('Мой день'));
+      await t.pump(const Duration(seconds: 1));
+      await shot('phone_list');
+      await t.tap(find.text('Подготовить презентацию'));
+      await t.pump(const Duration(seconds: 1));
+      await shot('phone_task');
+      await t.tap(find.text('Повтор'));
+      await t.pump(const Duration(seconds: 1));
+      await t.tap(find.text('Еженедельно'));
+      await t.pump(const Duration(seconds: 1));
+      expect(s.tasks.firstWhere((x) => x.title == 'Подготовить презентацию').recurrence!.freq, 'weekly');
+      await finish(t, s);
+    });
+
+    testWidgets('вход', (t) async {
+      final s = Store(File('${Directory.systemTemp.createTempSync().path}/l.json'));
+      await pump(t, s, const Size(390, 800));
+      await shot('login');
+      expect(find.text('Войти'), findsOneWidget);
+      await finish(t, s);
+    });
+  });
+}
