@@ -14,7 +14,11 @@ defaults:
     shell: bash
 jobs:
   ios:
-    runs-on: xcode-27
+    # The newest iOS and the oldest supported one
+    strategy:
+      fail-fast: false
+      matrix: {runner: [xcode-27, macos-26]}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     env:
       RUNLEO_TEST_SERVER: http://127.0.0.1:18080
@@ -65,4 +69,4 @@ jobs:
           mkdir -p /tmp/r && cp -r /tmp/ios-shots /tmp/*.txt /tmp/r/ 2>/dev/null || true
           cd /tmp/r && for f in ios-shots/*.png; do sips -Z 1400 "$f" > /dev/null; done
           git init -q && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm report
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-ios
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-ios-${{ matrix.runner }}
