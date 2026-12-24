@@ -140,6 +140,7 @@ def connect() -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA busy_timeout = 30000")
+    conn.execute("PRAGMA secure_delete = ON")  # overwrite deleted text instead of leaving it in the file
     if _initialized_path != path:
         with _init_lock:
             if _initialized_path != path:

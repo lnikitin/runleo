@@ -1,5 +1,7 @@
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../i18n.dart';
 import '../recurrence.dart';
@@ -73,7 +75,11 @@ Future<String?> askText(BuildContext context, String title, {String initial = ''
 
       return AlertDialog(
         title: Text(title),
-        content: SizedBox(width: 360, child: TextField(controller: c, autofocus: true, onSubmitted: (_) => done())),
+        content: SizedBox(width: 360, child: TextField(
+                controller: c,
+                autofocus: true,
+                inputFormatters: [LengthLimitingTextInputFormatter(maxName)],
+                 onSubmitted: (_) => done())),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
           FilledButton(onPressed: done, child: Text(action ?? tr('Save'))),
@@ -99,6 +105,13 @@ Future<bool> confirm(BuildContext context, String title, String text, String act
       ),
     ) ??
     false;
+
+/// Longest texts the server stores.
+const maxTitle = 1000, maxNote = 100000, maxName = 200;
+
+/// Opens a page of the RunLeo server in the browser.
+Future<void> openPage(String server, String path) =>
+    launchUrl(Uri.parse('$server/$path'), mode: LaunchMode.externalApplication);
 
 typedef Choice = (IconData, String, String?, VoidCallback);
 

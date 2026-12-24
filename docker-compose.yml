@@ -9,6 +9,10 @@ services:
       RUNLEO_DOMAIN: ${RUNLEO_DOMAIN:-}
       RUNLEO_PUBLIC_URL: ${RUNLEO_PUBLIC_URL:-}
       RUNLEO_ALLOWED: ${RUNLEO_ALLOWED:-}
+      RUNLEO_OPERATOR: ${RUNLEO_OPERATOR:-}
+      RUNLEO_CONTACT: ${RUNLEO_CONTACT:-}
+      RUNLEO_MAX_ITEMS: ${RUNLEO_MAX_ITEMS:-}
+      RUNLEO_BACKUPS: ${RUNLEO_BACKUPS:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
@@ -16,6 +20,9 @@ services:
       MICROSOFT_TENANT: ${MICROSOFT_TENANT:-}
     volumes:
       - ./data:/data
+    logging: &logging
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}
     ports:
       - "${RUNLEO_PORT:-8080}:8080"
 
@@ -25,6 +32,7 @@ services:
     profiles: [https]
     restart: unless-stopped
     command: caddy reverse-proxy --from ${RUNLEO_DOMAIN:-localhost} --to runleo:8080
+    logging: *logging
     ports: ["80:80", "443:443"]
     volumes:
       - ./caddy:/data

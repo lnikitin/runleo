@@ -228,9 +228,13 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   }
 }
 
+/// Address of the public service, set when the app is built. Empty in builds for self-hosting.
+const publicServer = String.fromEnvironment('RUNLEO_SERVER');
+
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, this.sso});
+  const LoginScreen({super.key, this.sso, this.defaultServer = publicServer});
   final Sso? sso;
+  final String defaultServer;
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
@@ -238,13 +242,14 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
   late final Store store = Scope.read(context);
   late final Sso sso = widget.sso ?? Sso(store);
-  late final server = TextEditingController(text: store.server);
+  late final server = TextEditingController(
+      text: store.server.isEmpty ? widget.defaultServer : store.server);
   late final user = TextEditingController(text: store.username);
   final password = TextEditingController();
 
   /// Sign-in methods of the chosen server; null while the address is being entered.
   List<String>? providers;
-  bool withPassword = false, busy = false, inBrowser = false;
+  bool withPassword = false, busy = false, inBrowser = false, terms = false;
   String? error;
 
   @override
@@ -252,7 +257,7 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (store.server.isNotEmpty) await connect();
+      if (server.text.isNotEmpty) await connect();
       await resume();
     });
   }
@@ -296,11 +301,12 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
 
   Future<void> connect() => run(() async {
         if (server.text.trim().isEmpty) return false;
-        final found = await store.providers(server.text);
+        final options = await store.authOptions(server.text);
         if (mounted) {
           setState(() {
-            providers = found;
-            withPassword = found.isEmpty;
+            providers = options.providers;
+            terms = options.terms;
+            withPassword = options.providers.isEmpty;
           });
         }
         return false;
@@ -355,14 +361,25 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
         _button(busy ? tr('Connecting…') : tr('Continue'), connect),
       ];
 
+  /// The app was built for a public service and is about to sign in to it.
+  bool get _onPublicServer =>
+      widget.defaultServer.isNotEmpty &&
+      Store.normalizeServer(server.text) == Store.normalizeServer(widget.defaultServer);
+
+  void _changeServer() => setState(() {
+        if (_onPublicServer) server.clear();
+        providers = null;
+        error = null;
+      });
+
   List<Widget> _methods(List<String> providers) => [
-        Row(children: [
+        if (_onPublicServer)
+          Text(tr('Sign in to sync your tasks between devices'))
+        else
+          Row(children: [
           Expanded(child: Text(Store.normalizeServer(server.text), overflow: TextOverflow.ellipsis)),
           TextButton(
-              onPressed: busy ? null : () => setState(() {
-                        this.providers = null;
-                        error = null;
-                      }),
+              onPressed: busy ? null : _changeServer,
               child: Text(tr('Change'))),
         ]),
         if (providers.contains('google')) _button(tr('Continue with Google'), () => openBrowser('google')),
@@ -383,6 +400,20 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
           TextButton(
               onPressed: busy ? null : () => setState(() => withPassword = true),
               child: Text(tr('Sign in with a password'))),
+        if (terms) ...[
+          Text(tr('By signing in, you accept the terms of service and the privacy policy.'),
+              textAlign: TextAlign.center, style: const TextStyle(fontSize: 13)),
+          Wrap(alignment: WrapAlignment.center, children: [
+            TextButton(
+                onPressed: () => openPage(Store.normalizeServer(server.text), 'terms'),
+                child: Text(tr('Terms of service'))),
+            TextButton(
+                onPressed: () => openPage(Store.normalizeServer(server.text), 'privacy'),
+                child: Text(tr('Privacy policy'))),
+          ]),
+        ],
+        if (_onPublicServer)
+          TextButton(onPressed: busy ? null : _changeServer, child: Text(tr('Use another server'))),
       ];
 
   @override
@@ -403,7 +434,9 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
                 OutlinedButton(
                     onPressed: cancel,
                     child: Padding(padding: const EdgeInsets.all(12), child: Text(tr('Cancel')))),
-              ] else
+              ] else if (providers == null && busy && _onPublicServer)
+                const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
+              else
                 ...(providers == null ? _address() : _methods(providers)),
               if (error != null) Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
               const Center(child: LanguagePicker()),
@@ -441,6 +474,17 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool? autostart;
+
+  /// Asks for confirmation, then runs [action], which signs the user out.
+  Future<void> _leave(String title, String text, String button, Future<void> Function() action) async {
+    if (!await confirm(context, title, text, button)) return;
+    try {
+      await action();
+      if (mounted) Navigator.pop(context);
+    } on ApiException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
 
   @override
   void initState() {
@@ -505,6 +549,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 await store.logout();
               },
             ),
+            if (store.signedIn) ...[
+              ListTile(
+                leading: const Icon(Icons.phonelink_erase),
+                title: Text(tr('Sign out on all devices')),
+                onTap: () => _leave(tr('Sign out on all devices?'),
+                    tr('You will need to sign in again everywhere. Changes that a device has not sent yet will be lost.'),
+                    tr('Sign out'), store.logoutEverywhere),
+              ),
+              if (store.settings['terms'] == true)
+                ListTile(
+                  leading: const Icon(Icons.shield_outlined),
+                  title: Text(tr('Privacy policy')),
+                  onTap: () => openPage(store.server, 'privacy'),
+                ),
+              ListTile(
+                leading: Icon(Icons.delete_forever_outlined, color: Theme.of(context).colorScheme.error),
+                title: Text(tr('Delete account'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                onTap: () => _leave(tr('Delete account?'),
+                    tr('Your account and all your lists and tasks will be deleted permanently. This cannot be undone.'),
+                    tr('Delete'), store.deleteAccount),
+              ),
+            ],
           ]),
         ),
       ),

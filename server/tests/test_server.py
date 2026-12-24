@@ -3,6 +3,7 @@ import json
 import sqlite3
 import sys
 import time
+from datetime import date
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -11,7 +12,7 @@ from fastapi.testclient import TestClient
 
 sys.path[:0] = [str(Path(__file__).parents[1]), str(Path(__file__).parents[1] / "tools")]
 import import_ms_todo as imp  # noqa: E402
-from app import auth, db, main, sso  # noqa: E402
+from app import auth, db, main, maintenance, sso, sync as sync_mod  # noqa: E402
 
 NOW = int(time.time() * 1000)
 
@@ -189,7 +190,7 @@ def exchange(c, code, verifier=VERIFIER):
 
 
 def test_sso_creates_a_user_once(web, monkeypatch):
-    assert web.get("/api/auth").json() == {"providers": ["google", "microsoft"]}
+    assert web.get("/api/auth").json() == {"providers": ["google", "microsoft"], "terms": False}
     for _ in range(2):
         got = go(web, monkeypatch, google())
         r = exchange(web, got["code"]).json()
@@ -295,3 +296,92 @@ def test_old_database_is_upgraded(tmp_path):
     db.set_db_path(path)
     row = db.connect().execute("SELECT * FROM users").fetchone()
     assert (row["username"], row["email"], row["disabled"]) == ("lev", None, 0)
+
+
+# ---------- Public service ----------
+
+
+@pytest.fixture
+def public(web, monkeypatch):
+    for k, v in {"RUNLEO_ALLOWED": "*", "MICROSOFT_TENANT": "common", "RUNLEO_OPERATOR": "Lev <b>",
+                 "RUNLEO_CONTACT": "hi@example.com"}.items():
+        monkeypatch.setenv(k, v)
+    sso.check_config()
+    main.sync_limit = auth.RateLimit(120, 60)
+    main.start_limit = auth.RateLimit(100, 600)
+    return web
+
+
+def name(c, monkeypatch, claims, provider="google"):
+    return exchange(c, go(c, monkeypatch, claims, provider)["code"]).json()["username"]
+
+
+def test_anyone_can_register(public, monkeypatch):
+    assert name(public, monkeypatch, google(sub="41", email="new@gmail.com", hd=None)) == "new@gmail.com"
+    # Same mailbox owner through both providers: one account.
+    assert name(public, monkeypatch, microsoft(sso.PERSONAL_TENANT, email="me@outlook.com"), "microsoft") == "me@outlook.com"
+    # An address the provider does not run never reaches the account of the person it names.
+    owner = name(public, monkeypatch, google())
+    assert owner == "anna@company.com"
+    assert name(public, monkeypatch, microsoft(OTHER), "microsoft") == "anna@company.com (Microsoft)"
+    assert name(public, monkeypatch, microsoft(OTHER, oid="o2"), "microsoft") == "anna@company.com (Microsoft) 2"
+    assert name(public, monkeypatch, microsoft(OTHER, oid="o2"), "microsoft") == "anna@company.com (Microsoft) 2"
+    assert name(public, monkeypatch, google(sub="7", hd=None)) == "anna@company.com (Google)"
+    assert name(public, monkeypatch, microsoft(OTHER, oid="o3", email=""), "microsoft") == "account (Microsoft)"
+    # The other way round: a squatter who came first does not receive the real owner's tasks.
+    assert name(public, monkeypatch, microsoft(OTHER, oid="o4", email="late@gmail.com"), "microsoft") == "late@gmail.com (Microsoft)"
+    assert name(public, monkeypatch, google(sub="8", email="late@gmail.com", hd=None)) == "late@gmail.com"
+
+
+def test_public_pages(public, monkeypatch):
+    assert public.get("/api/auth").json()["terms"] is True
+    for path in ["/", "/privacy", "/terms"]:
+        r = public.get(path)
+        assert r.status_code == 200 and "Lev &lt;b&gt;" in r.text and "hi@example.com" in r.text
+    monkeypatch.setenv("RUNLEO_CONTACT", "")
+    assert public.get("/privacy").status_code == 404
+    with pytest.raises(RuntimeError):
+        sso.check_config()
+
+
+def test_delete_account_and_sign_out_everywhere(client):
+    a, b = login(client), login(client)
+    sync(client, a, tasks=[task()], steps=[{"id": "s", "task_id": "t1", "title": "x", "updated_at": NOW}])
+    assert client.post("/api/logout/all", headers=a).status_code == 200
+    assert client.post("/api/sync", headers=b, json={"since": 0}).status_code == 401
+    h = login(client)
+    assert client.post("/api/account/delete", headers=h).status_code == 200
+    assert client.post("/api/sync", headers=h, json={"since": 0}).status_code == 401
+    for table in ["users", "tokens", "identities", "groups", "lists", "tasks", "steps"]:
+        assert db.connect().execute(f"SELECT count(*) FROM {table}").fetchone()[0] == 0
+
+
+def test_limits(client, monkeypatch):
+    main.sync_limit = auth.RateLimit(120, 60)
+    h = login(client)
+    monkeypatch.setattr(sync_mod, "MAX_ITEMS", 4)  # the default list is one of them
+    post = lambda **c: client.post("/api/sync", headers=h, json={"since": 0, "changes": c}).status_code
+    assert post(tasks=[task(f"t{i}") for i in range(3)]) == 200
+    assert post(tasks=[task("t9")]) == 413
+    assert len(sync(client, h)["changes"]["tasks"]) == 3  # nothing was half saved
+    assert post(tasks=[task("t0", NOW + 1, title="edited")]) == 200
+    r = sync(client, h, tasks=[task("t1", NOW + 1, deleted=True, note="secret"), task("t9")])
+    gone = next(t for t in r["changes"]["tasks"] if t["id"] == "t1")
+    assert gone["deleted"] and gone["title"] == gone["note"] == ""
+    assert len(sync(client, h, tasks=[task("t0", NOW + 2, title="x" * 5000)])["changes"]["tasks"][0]["title"]) <= 1000
+    big = client.post("/api/sync", headers={**h, "content-length": str(10**9)}, content=b"{}")
+    assert big.status_code == 413
+    main.sync_limit = auth.RateLimit(2, 60)
+    assert [post(), post(), post()] == [200, 200, 429]
+    main.sync_limit = auth.RateLimit(120, 60)
+
+
+def test_backups(client, monkeypatch):
+    h = login(client)
+    sync(client, h, tasks=[task()])
+    monkeypatch.setenv("RUNLEO_BACKUPS", "2")
+    for day in range(1, 5):
+        maintenance.run_once(date(2099, 1, day))
+    files = sorted((db.DB_PATH.parent / "backups").glob("*"))
+    assert [f.name for f in files] == ["runleo-2099-01-03.db", "runleo-2099-01-04.db"]
+    assert sqlite3.connect(files[1]).execute("SELECT title FROM tasks").fetchone()[0] == "Task"

@@ -205,7 +205,10 @@ class Store extends ChangeNotifier {
                 'oauth/token' => tr('Sign-in failed. Please try again.'),
                 _ => tr('Sign-in required'),
               },
-            429 => tr('Too many attempts, try again in 15 minutes'),
+            413 => tr('Your account has reached its limit. Delete tasks you no longer need.'),
+            429 => path == 'login'
+                ? tr('Too many attempts, try again in 15 minutes')
+                : tr('Too many requests. Try again later.'),
             _ => tr('Error {0}', [r.statusCode]),
           },
           r.statusCode);
@@ -218,8 +221,8 @@ class Store extends ChangeNotifier {
     await _signedIn(base, await _post(base, 'login', {'username': user, 'password': password, 'device_name': device}));
   }
 
-  /// Sign-in methods the server offers besides a password: google, microsoft.
-  Future<List<String>> providers(String address) async {
+  /// Sign-in methods the server offers besides a password (google, microsoft) and whether it has terms to accept.
+  Future<({List<String> providers, bool terms})> authOptions(String address) async {
     final http.Response r;
     try {
       r = await _http.get(Uri.parse('${normalizeServer(address)}/api/auth')).timeout(const Duration(seconds: 20));
@@ -229,8 +232,10 @@ class Store extends ChangeNotifier {
     try {
       final data = jsonDecode(utf8.decode(r.bodyBytes)) as Json;
       // Servers before version 1.1 do not have this address and accept only passwords.
-      if (r.statusCode == 404 && data['detail'] == 'Not Found') return const [];
-      return [for (final p in data['providers'] as List) p as String];
+      if (r.statusCode == 404 && data['detail'] == 'Not Found') return (providers: const <String>[], terms: false);
+      final terms = data['terms'] == true;
+      settings['terms'] = terms;
+      return (providers: [for (final p in data['providers'] as List) p as String], terms: terms);
     } catch (_) {
       throw ApiException(tr('There is no RunLeo server at this address'), r.statusCode);
     }
@@ -257,6 +262,22 @@ class Store extends ChangeNotifier {
     await save();
     notifyListeners();
     if (t.isNotEmpty) await _post(s, 'logout', {}, auth: t).then((_) {}, onError: (_) {});
+  }
+
+  /// Signs out this and every other device.
+  Future<void> logoutEverywhere() async {
+    await _post(server, 'logout/all', {}, auth: token);
+    _wipe();
+    await save();
+    notifyListeners();
+  }
+
+  /// Deletes the account with all tasks from the server and from this device.
+  Future<void> deleteAccount() async {
+    await _post(server, 'account/delete', {}, auth: token);
+    _wipe();
+    await save();
+    notifyListeners();
   }
 
   void _wipe() {

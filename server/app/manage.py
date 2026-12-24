@@ -1,11 +1,13 @@
 """User management.
 
   python -m app.manage list                 show users
+  python -m app.manage stats                number of users, tasks and devices
   python -m app.manage adduser NAME         create a user with a password
   python -m app.manage passwd NAME          change a password
   python -m app.manage email NAME ADDRESS   let this user sign in with Google or Microsoft and keep their tasks
   python -m app.manage disable NAME         sign the user out everywhere and block sign-in; tasks are kept
   python -m app.manage enable NAME          undo disable
+  python -m app.manage delete NAME          delete the user with all tasks
 """
 
 import argparse
@@ -38,16 +40,34 @@ def show_users(conn: sqlite3.Connection) -> None:
               + ("  DISABLED" if u["disabled"] else ""))
 
 
+def show_stats(conn: sqlite3.Connection) -> None:
+    def one(sql: str, *args: int) -> int:
+        return conn.execute(sql, args).fetchone()[0]
+
+    day = 24 * 3600 * 1000
+    now = auth.now_ms()
+    print("Users:", one("SELECT count(*) FROM users"))
+    for days in (1, 7, 30):
+        print(f"  new in {days} d:", one("SELECT count(*) FROM users WHERE created_at > ?", now - days * day),
+              f" active in {days} d:", one("SELECT count(DISTINCT user_id) FROM tokens WHERE last_used_at > ?",
+                                           now - days * day))
+    print("Devices:", one("SELECT count(*) FROM tokens"))
+    print("Tasks:", one("SELECT count(*) FROM tasks WHERE NOT deleted"))
+    print(f"Database: {db.DB_PATH.stat().st_size / 1e6:.1f} MB")
+
+
 def main() -> None:
     p = argparse.ArgumentParser(
         prog="python -m app.manage", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=["list", "adduser", "passwd", "email", "disable", "enable"])
+    p.add_argument("command", choices=["list", "adduser", "passwd", "email", "disable", "enable", "delete", "stats"])
     p.add_argument("username", nargs="?")
     p.add_argument("address", nargs="?")
     a = p.parse_args()
     conn = db.connect()
     if a.command == "list":
         return show_users(conn)
+    if a.command == "stats":
+        return show_stats(conn)
     if not a.username:
         p.error("NAME is required")
     user = auth.find_user(conn, a.username)
@@ -67,6 +87,10 @@ def main() -> None:
             conn.execute("UPDATE users SET email = ? WHERE id = ?", (a.address.strip().lower(), user["id"]))
         except sqlite3.IntegrityError:
             sys.exit("Another user already has this address")
+    elif a.command == "delete":
+        if input(f"Delete {user['username']} and all tasks? Type yes: ") != "yes":
+            sys.exit("Cancelled")
+        auth.delete_user(conn, user["id"])
     else:
         auth.set_disabled(conn, user["id"], a.command == "disable")
     print("Done")

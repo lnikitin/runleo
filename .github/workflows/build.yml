@@ -78,7 +78,7 @@ jobs:
         working-directory: client
         run: |
           set -o pipefail
-          flutter build apk --release --build-number=${{ github.run_number }} 2>&1 | tee /tmp/log.txt
+          flutter build apk --release --dart-define=RUNLEO_SERVER=${{ vars.RUNLEO_SERVER }} --build-number=${{ github.run_number }} 2>&1 | tee /tmp/log.txt
       - run: mkdir dist && cp client/build/app/outputs/flutter-apk/app-release.apk dist/RunLeo.apk
       - uses: actions/upload-artifact@v4
         with: {name: android, path: dist/RunLeo.apk}
@@ -113,7 +113,7 @@ jobs:
         working-directory: client
         run: |
           set -o pipefail
-          flutter build windows --release --build-number=${{ github.run_number }} 2>&1 | tee ../log.txt
+          flutter build windows --release --dart-define=RUNLEO_SERVER=${{ vars.RUNLEO_SERVER }} --build-number=${{ github.run_number }} 2>&1 | tee ../log.txt
       - name: Smoke test
         shell: pwsh
         run: |

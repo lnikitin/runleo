@@ -571,6 +571,7 @@ class _AddTaskBarState extends State<AddTaskBar> {
             TextField(
               controller: text,
               focusNode: AddTaskBar.focus,
+              inputFormatters: [LengthLimitingTextInputFormatter(maxTitle)],
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.done,
               onEditingComplete: submit,

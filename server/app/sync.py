@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sqlite3
 from typing import Any
 
@@ -31,10 +32,26 @@ TABLES: dict[str, dict[str, tuple[str, bool]]] = {
 }
 DEFAULTS = {STR: "", INT: 0, REAL: 0.0, BOOL: 0}
 MAX_CLOCK_SKEW_MS = 5 * 60 * 1000
+# The apps do not let anyone type more than this, so nothing is cut in normal use.
+MAX_TEXT = {"title": 1000, "name": 200, "note": 100_000}
+MAX_ITEMS = int(os.environ.get("RUNLEO_MAX_ITEMS") or 20_000)  # lists, tasks and steps of one user
+MAX_DELETED = 5  # deleted rows are kept as empty marks, at most this many times MAX_ITEMS
 
 
 class BadChange(ValueError):
     pass
+
+
+class LimitReached(Exception):
+    pass
+
+
+def _count(conn: sqlite3.Connection, user_id: int) -> tuple[int, int]:
+    """Live and deleted rows of a user."""
+    totals = [conn.execute(f"SELECT count(*), coalesce(sum(deleted), 0) FROM {t} WHERE user_id = ?",
+                           (user_id,)).fetchone() for t in TABLES]
+    deleted = sum(t[1] for t in totals)
+    return sum(t[0] for t in totals) - deleted, deleted
 
 
 def _coerce(table: str, field: str, value: Any) -> Any:
@@ -42,7 +59,7 @@ def _coerce(table: str, field: str, value: Any) -> Any:
     if value is None:
         return None if nullable else DEFAULTS[kind]
     if kind == STR and isinstance(value, str):
-        return value
+        return value[:MAX_TEXT.get(field, 1000)]
     if kind == BOOL and isinstance(value, (bool, int)):
         return int(bool(value))
     if kind in (INT, REAL) and isinstance(value, (int, float)) and not isinstance(value, bool):
@@ -61,6 +78,8 @@ def _parse(table: str, row: Any) -> dict[str, Any]:
     # The device clock may run ahead: such a row must not win forever.
     out["updated_at"] = min(stamp, now_ms() + MAX_CLOCK_SKEW_MS)
     out["deleted"] = int(bool(row.get("deleted")))
+    if out["deleted"]:
+        out.update({f: "" for f in MAX_TEXT if f in out})  # deleted means deleted: the text does not stay on the server
     return out
 
 
@@ -80,6 +99,8 @@ def sync(conn: sqlite3.Connection, user_id: int, since: int, changes: dict[str, 
         reset = since > db.current_rev(conn)
         if reset:
             since = 0
+        writing = any(parsed.values())
+        before = _count(conn, user_id) if writing else (0, 0)
         for table, rows in parsed.items():
             for row in rows:
                 old = conn.execute(f"SELECT * FROM {table} WHERE id = ?", (row["id"],)).fetchone()
@@ -90,6 +111,7 @@ def sync(conn: sqlite3.Connection, user_id: int, since: int, changes: dict[str, 
                     continue
                 if table == "lists" and old is not None and old["is_default"]:
                     row["is_default"], row["deleted"] = 1, 0
+                    row["name"] = row["name"] or old["name"]
                 elif table == "lists":
                     row["is_default"] = 0
                 values = {**row, "user_id": user_id, "rev": db.next_rev(conn)}
@@ -100,6 +122,11 @@ def sync(conn: sqlite3.Connection, user_id: int, since: int, changes: dict[str, 
                     f"ON CONFLICT(id) DO UPDATE SET {updates}",
                     list(values.values()),
                 )
+        if writing:
+            live, deleted = _count(conn, user_id)
+            # Deleting always works, even over the limit.
+            if (live > MAX_ITEMS and live > before[0]) or (deleted > MAX_ITEMS * MAX_DELETED and live > before[0]):
+                raise LimitReached
         for table in TABLES:
             for row in conn.execute(
                 f"SELECT * FROM {table} WHERE user_id = ? AND rev > ? ORDER BY rev", (user_id, since)

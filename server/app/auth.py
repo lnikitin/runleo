@@ -122,6 +122,11 @@ def revoke_token(conn: sqlite3.Connection, token: str) -> None:
     conn.execute("DELETE FROM tokens WHERE token_hash = ?", (_token_hash(token),))
 
 
+def delete_user(conn: sqlite3.Connection, user_id: int) -> None:
+    """Delete the user with all lists, tasks, sign-in links and devices."""
+    conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+
+
 class LoginThrottle:
     """Simple brute-force protection: at most N failed attempts per time window."""
 
@@ -143,8 +148,29 @@ class LoginThrottle:
 
     def fail(self, key: str) -> None:
         with self._lock:
+            if len(self._failures) > 10_000:
+                self._failures = {k: v for k, v in self._failures.items() if v and v[-1] > time.time() - self.window_s}
             self._recent(key).append(time.time())
 
     def reset(self, key: str) -> None:
         with self._lock:
             self._failures.pop(key, None)
+
+
+class RateLimit:
+    """At most [limit] calls per key within [window_s] seconds."""
+
+    def __init__(self, limit: int, window_s: int):
+        self.limit, self.window_s = limit, window_s
+        self._counts: dict[object, int] = {}
+        self._current = 0
+        self._lock = threading.Lock()
+
+    def allow(self, key: object) -> bool:
+        window = int(time.time() // self.window_s)
+        with self._lock:
+            if window != self._current:
+                self._counts.clear()
+                self._current = window
+            self._counts[key] = self._counts.get(key, 0) + 1
+            return self._counts[key] <= self.limit

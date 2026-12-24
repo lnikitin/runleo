@@ -13,6 +13,7 @@ import 'package:runleo/recurrence.dart';
 import 'package:runleo/sso.dart';
 import 'package:runleo/store.dart';
 import 'package:runleo/ui/app.dart';
+import 'package:runleo/ui/common.dart';
 
 /// Simplified server that follows the same rules as the real one.
 class FakeServer {
@@ -21,6 +22,8 @@ class FakeServer {
   int rev = 1;
   bool offline = false;
   List<String> providers = ['google', 'microsoft'];
+  bool terms = false;
+  final calls = <String>[];
   FakeServer() {
     rows['lists']!['d'] = {'id': 'd', 'name': 'Задачи', 'is_default': true, 'updated_at': 1, 'position': 0, 'deleted': false};
     revs['lists/d'] = 1;
@@ -28,7 +31,8 @@ class FakeServer {
   http.Client get client => MockClient((r) async {
         if (offline) throw const SocketException('offline');
         Object out = {};
-        if (r.url.path.endsWith('auth')) return http.Response(jsonEncode({'providers': providers}), 200);
+        calls.add(r.url.path);
+        if (r.url.path.endsWith('auth')) return http.Response(jsonEncode({'providers': providers, 'terms': terms}), 200);
         final b = jsonDecode(r.body) as Json;
         if (r.url.path.endsWith('login')) out = {'token': 't', 'username': b['username']};
         if (r.url.path.endsWith('sync')) {
@@ -181,7 +185,7 @@ void main() {
     HttpOverrides.global = null;
     final url = Platform.environment['RUNLEO_TEST_SSO_SERVER']!;
     final s = Store(File('${Directory.systemTemp.createTempSync().path}/o.json'), client: http.Client());
-    expect(await s.providers(url), ['google']);
+    expect((await s.authOptions(url)).providers, ['google']);
     String? page;
     // Stands in for the browser: follows redirects and keeps cookies.
     Future<bool> browser(Uri uri) async {
@@ -214,6 +218,9 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 200));
     await cancelled.cancel();
     expect(await result, isFalse);
+    await s.deleteAccount();
+    expect(s.hasAccount, isFalse);
+    expect(s.tasks, isEmpty);
     s.dispose();
   }, skip: Platform.environment['RUNLEO_TEST_SSO_SERVER'] == null);
 
@@ -384,6 +391,59 @@ void main() {
         });
       }
     }
+
+    testWidgets('public service: sign-in without a server address', (t) async {
+      final server = FakeServer()..terms = true;
+      final s = Store(File('${Directory.systemTemp.createTempSync().path}/p.json'), client: server.client);
+      s.setSetting('lang', 'ru');
+      t.view.physicalSize = const Size(360, 740);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(Scope(
+          store: s, child: const MaterialApp(home: LoginScreen(defaultServer: 'https://todo.example.com'))));
+      await settle(t);
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text('Войти через Google'), findsOneWidget);
+      expect(find.text('Политика конфиденциальности'), findsOneWidget);
+      if (Platform.environment['SHOTS'] != null) {
+        await expectLater(find.byType(LoginScreen), matchesGoldenFile('shots/login_public.png'));
+      }
+      await t.tap(find.text('Другой сервер'));
+      await settle(t);
+      expect(find.byType(TextField), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await finish(t, s);
+    });
+
+    testWidgets('account is deleted from the settings', (t) async {
+      final server = FakeServer();
+      final s = (await t.runAsync(() async {
+        final s = Store(File('${Directory.systemTemp.createTempSync().path}/x.json'), client: server.client);
+        await s.login('http://x', 'lev', 'p', 'test');
+        s.settings['terms'] = true;
+        s.setSetting('lang', 'ru');
+        return s;
+      }))!;
+      await pump(t, s, const Size(390, 800));
+      await t.tap(find.byTooltip('Настройки'));
+      await settle(t);
+      await shot('settings_account');
+      await t.tap(find.text('Удалить учётную запись'));
+      await settle(t);
+      await t.tap(find.text('Отмена'));
+      await settle(t);
+      expect(s.hasAccount, isTrue);
+      await t.tap(find.text('Удалить учётную запись'));
+      await settle(t);
+      await t.runAsync(() async {
+        await t.tap(find.text('Удалить'));
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      });
+      await settle(t);
+      expect(server.calls, contains('/api/account/delete'));
+      expect(s.hasAccount, isFalse);
+      await finish(t, s);
+    });
 
     testWidgets('sign-in', (t) async {
       final server = FakeServer();

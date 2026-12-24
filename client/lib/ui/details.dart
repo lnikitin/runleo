@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -208,6 +209,7 @@ class _SyncedFieldState extends State<SyncedField> {
         style: widget.style,
         minLines: widget.minLines,
         maxLines: null,
+        inputFormatters: [LengthLimitingTextInputFormatter(widget.multiline ? maxNote : maxTitle)],
         keyboardType: widget.multiline ? TextInputType.multiline : TextInputType.text,
         textInputAction: widget.multiline ? TextInputAction.newline : TextInputAction.done,
         onSubmitted: widget.multiline ? null : (_) => focus.unfocus(),
@@ -273,6 +275,7 @@ class _AddStepState extends State<_AddStep> {
   @override
   Widget build(BuildContext context) => TextField(
         controller: text,
+        inputFormatters: [LengthLimitingTextInputFormatter(maxTitle)],
         onEditingComplete: submit,
         style: const TextStyle(fontSize: 14),
         decoration: InputDecoration(

@@ -28,6 +28,8 @@ from . import auth
 PERSONAL_TENANT = "9188040d-6c67-4c5b-b112-36a304b66dad"  # personal Microsoft accounts
 GUID = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 APP_REDIRECT = re.compile(r"http://127\.0\.0\.1:\d{1,5}/|runleo://auth")
+GOOGLE_MAIL = {"gmail.com", "googlemail.com"}
+MICROSOFT_MAIL = {"outlook.com", "hotmail.com", "live.com", "msn.com"}
 FLOW_TTL, CODE_TTL, MAX_PENDING = 600, 300, 5000
 
 
@@ -52,8 +54,10 @@ class Provider:
 @dataclass(frozen=True)
 class Person:
     subject: str  # immutable account id at the provider
-    email: str
+    email: str  # may be empty or unverified
+    verified: bool  # the provider has checked that this person receives mail at the address
     owns_domain: bool  # the owner of the email domain vouches for this account
+    owns_mailbox: bool  # the provider runs or manages the mailbox, so the address belongs to this account for certain
 
 
 def _env(name: str) -> str:
@@ -87,6 +91,11 @@ def allowed_rules() -> list[str]:
     return [r.lower().removeprefix("@") for r in re.split(r"[,;\s]+", _env("RUNLEO_ALLOWED")) if r]
 
 
+def is_open() -> bool:
+    """Anyone may register."""
+    return "*" in allowed_rules()
+
+
 def check_config() -> None:
     """Stop at startup with a clear message instead of failing at the first sign-in."""
     wanted = [n for n in ("GOOGLE", "MICROSOFT") if _env(f"{n}_CLIENT_ID")]
@@ -101,13 +110,19 @@ def check_config() -> None:
     if "MICROSOFT" in wanted and tenant not in ("common", "organizations", "consumers") and not GUID.fullmatch(tenant):
         raise RuntimeError("MICROSOFT_TENANT must be the Directory (tenant) ID, consumers, organizations or common")
     if not allowed_rules():
-        raise RuntimeError("Set RUNLEO_ALLOWED: the domains and addresses that may sign in")
+        raise RuntimeError("Set RUNLEO_ALLOWED: the domains and addresses that may sign in, or * for everyone")
+    if is_open() and not (_env("RUNLEO_OPERATOR") and "@" in _env("RUNLEO_CONTACT")):
+        raise RuntimeError("Open registration needs RUNLEO_OPERATOR and RUNLEO_CONTACT for the privacy policy")
 
 
 def is_allowed(person: Person) -> bool:
+    if is_open():
+        return True
+    if not person.verified:
+        raise SsoError("no_email", "the email address is not verified")
     domain = person.email.rpartition("@")[2]
     for rule in allowed_rules():
-        if rule == "*" or rule == person.email:
+        if rule == person.email:
             return True
         # An address at the company domain is not enough: anyone may attach one to a personal account.
         if "@" not in rule and rule == domain and person.owns_domain:
@@ -155,10 +170,10 @@ def identify(p: Provider, claims: dict, nonce: str) -> Person:
     if p.name == "google":
         if claims.get("iss") not in ("https://accounts.google.com", "accounts.google.com") or not claims.get("sub"):
             raise SsoError("failed", "wrong issuer")
-        if not email or not _true(claims.get("email_verified")):
-            raise SsoError("no_email")
         domain = email.rpartition("@")[2]
-        return Person(str(claims["sub"]), email, str(claims.get("hd") or "").lower() == domain)
+        verified = "@" in email and _true(claims.get("email_verified"))
+        owns_domain = verified and str(claims.get("hd") or "").lower() == domain
+        return Person(str(claims["sub"]), email, verified, owns_domain, owns_domain or (verified and domain in GOOGLE_MAIL))
 
     tid, oid = str(claims.get("tid") or "").lower(), str(claims.get("oid") or "").lower()
     if not GUID.fullmatch(tid) or not oid or claims.get("iss") != f"https://login.microsoftonline.com/{tid}/v2.0":
@@ -167,28 +182,56 @@ def identify(p: Provider, claims: dict, nonce: str) -> Person:
     if (GUID.fullmatch(p.tenant) and not own_tenant) or (p.tenant == "consumers" and tid != PERSONAL_TENANT) or (
             p.tenant == "organizations" and tid == PERSONAL_TENANT):
         raise SsoError("not_allowed", f"tenant {tid}")
-    if own_tenant and not email:
+    if not email:
         email = str(claims.get("preferred_username") or "").strip().lower()
     # The administrator of any other organization can write any address into the email claim. Trust it only from
     # our own tenant, from personal accounts, or when Microsoft confirms that the tenant owns the domain.
-    domain_verified = _true(claims.get("xms_edov"))
-    if "@" not in email or not (own_tenant or tid == PERSONAL_TENANT or domain_verified):
-        raise SsoError("no_email", f"unverified email from tenant {tid}")
-    return Person(f"{tid}:{oid}", email, tid != PERSONAL_TENANT and (own_tenant or domain_verified))
+    personal = tid == PERSONAL_TENANT
+    vouched = own_tenant or (not personal and _true(claims.get("xms_edov")))
+    has_address = "@" in email
+    return Person(f"{tid}:{oid}", email, has_address and (personal or vouched), has_address and vouched,
+                  has_address and (vouched or (personal and email.rpartition("@")[2] in MICROSOFT_MAIL)))
+
+
+def _label(conn: sqlite3.Connection, provider: str, email: str) -> str:
+    """A free username for an account whose address is not proven, so that it never looks like the real owner's."""
+    base = f"{email[:80] or 'account'} ({provider.capitalize()})"
+    name, n = base, 1
+    while auth.find_user(conn, name) is not None:
+        n += 1
+        name = f"{base} {n}"
+    return name
 
 
 def sign_in(conn: sqlite3.Connection, provider: str, person: Person) -> int:
     """Find or create the RunLeo user. The allow list is checked at every sign-in."""
     if not is_allowed(person):
         raise SsoError("not_allowed", f"{person.email} is not on the RUNLEO_ALLOWED list")
+    try:
+        return _find_or_create(conn, provider, person)
+    except sqlite3.IntegrityError:
+        return _find_or_create(conn, provider, person)  # the same person signed in twice at the same moment
+
+
+def _find_or_create(conn: sqlite3.Connection, provider: str, person: Person) -> int:
     row = conn.execute(
         "SELECT u.id, u.disabled FROM identities i JOIN users u ON u.id = i.user_id "
         "WHERE i.provider = ? AND i.subject = ?", (provider, person.subject)).fetchone()
     if row is None:
-        row = conn.execute(
-            "SELECT id, disabled FROM users WHERE email = ? COLLATE NOCASE OR username = ? "
-            "ORDER BY email IS NULL LIMIT 1", (person.email, person.email)).fetchone()
-        user_id = row["id"] if row else auth.create_user(conn, person.email, None, email=person.email)
+        # Accounts are joined by address only when the address certainly belongs to this person: the mailbox is run by
+        # the provider, or the server administrator has listed the address. Otherwise someone could get at another
+        # person's tasks through an address that merely looks right.
+        trusted = person.owns_mailbox or (person.verified and person.email in allowed_rules())
+        if trusted:
+            row = conn.execute(
+                "SELECT id, disabled FROM users WHERE email = ? COLLATE NOCASE OR username = ? "
+                "ORDER BY email IS NULL LIMIT 1", (person.email, person.email)).fetchone()
+        if row:
+            user_id = row["id"]
+        elif trusted:
+            user_id = auth.create_user(conn, person.email, None, email=person.email)
+        else:
+            user_id = auth.create_user(conn, _label(conn, provider, person.email), None)
         conn.execute("INSERT OR IGNORE INTO identities (provider, subject, user_id, created_at) VALUES (?, ?, ?, ?)",
                      (provider, person.subject, user_id, auth.now_ms()))
     else:
@@ -229,8 +272,8 @@ class Once:
         key, now = secrets.token_urlsafe(32), time.time()
         with self._lock:
             self._items = {k: v for k, v in self._items.items() if v[0] > now}
-            if len(self._items) >= MAX_PENDING:
-                raise SsoError("failed", "too many pending sign-ins")
+            while len(self._items) >= MAX_PENDING:
+                del self._items[next(iter(self._items))]  # the oldest one
             self._items[key] = (now + self.ttl, value)
         return key
 

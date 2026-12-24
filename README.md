@@ -18,7 +18,7 @@ The server listens on port 8080. To check it, open `http://ADDRESS:8080/api/heal
 
 **Access away from home.** The simplest and safest option is to install [Tailscale](https://tailscale.com) on the server, the computer and the phone, and to use the server's Tailscale address in the apps. If you need access from the open internet, point a domain at the server, set it as `RUNLEO_DOMAIN`, set `RUNLEO_PORT=127.0.0.1:8080` and run `docker compose --profile https up -d --build`: Caddy obtains the certificate by itself. Without the `127.0.0.1:` part, port 8080 is open to the internet and your password and tasks can travel in plain text; `ufw` does not close it, because Docker bypasses that firewall.
 
-**Backup.** Stop the server (`docker compose stop`), copy the `data` folder and start the server again.
+**Backup.** The server makes a copy of the database every day and keeps the last 7 in `data/backups`. They are on the same disk, so also copy that folder somewhere else, or turn on backups at your hosting provider. To restore, stop the server, replace `data/runleo.db` with a copy, delete `data/runleo.db-wal` and `data/runleo.db-shm`, and start the server again.
 
 **Users.** The password in `.env` is used only when the user is first created. After that:
 
@@ -33,7 +33,7 @@ docker compose exec runleo python -m app.manage disable anna    # signs out ever
 
 Users are created automatically at their first sign-in, provided that their address is allowed. You need a domain with HTTPS (see above). Set up one provider or both.
 
-**Who may sign in.** List company domains and single addresses in `RUNLEO_ALLOWED`, for example `company.com, friend@gmail.com`. A domain lets in only accounts that the organization itself manages in Google Workspace or Microsoft Entra; a personal account with a company address has to be listed as a single address. `*` lets in anyone.
+**Who may sign in.** List company domains and single addresses in `RUNLEO_ALLOWED`, for example `company.com, friend@gmail.com`. A domain lets in only accounts that the organization itself manages in Google Workspace or Microsoft Entra; a personal account with a company address has to be listed as a single address. To let anyone register, see [Public service](#public-service).
 
 **Google**
 
@@ -53,6 +53,32 @@ Then run `docker compose --profile https up -d --build`. If something is missing
 
 ```bash
 docker compose exec runleo python -m app.manage email lev lev@company.com
+```
+
+### Public service
+
+With these settings, anyone can register with a Google or Microsoft account:
+
+```
+RUNLEO_ALLOWED=*
+MICROSOFT_TENANT=common
+RUNLEO_OPERATOR=Your name or company
+RUNLEO_CONTACT=support@YOUR_DOMAIN
+```
+
+The server then shows a home page, a privacy policy (`/privacy`) and terms of service (`/terms`) at your domain. The texts are in `server/app/pages.py` and describe what the program does. **Read them before launch and have a lawyer check them**: you are the one responsible for people's data.
+
+1. **Google.** Choose the **External** audience and publish the app. On the **Branding** page, enter the addresses of the home page, the privacy policy and the terms, confirm that you own the domain, and submit the app for brand verification.
+2. **Microsoft.** When registering the app, choose accounts in any organization and personal Microsoft accounts. On **Branding & properties**, enter the same addresses. Some organizations let their employees sign in only after an administrator approves the app.
+3. **Apps.** In the GitHub repository, open Settings → Secrets and variables → Actions → **Variables** and add `RUNLEO_SERVER` with the value `https://YOUR_DOMAIN`. The next build opens with the Google and Microsoft buttons and does not ask for a server address.
+4. **Signing key.** Create it before you give out the APK (see [Development](#development)).
+
+Each user may have up to 20,000 lists, tasks and steps (`RUNLEO_MAX_ITEMS`). Users can delete their account in the app settings. Accounts that use the same address through Google and Microsoft are joined only when the provider runs that mailbox; otherwise they stay separate, for safety.
+
+```bash
+docker compose exec runleo python -m app.manage stats
+docker compose exec runleo python -m app.manage disable NAME    # block an abuser
+docker compose exec runleo python -m app.manage delete NAME     # delete on request
 ```
 
 **When someone leaves**, run `disable`. Blocking their Google or Microsoft account prevents new sign-ins, but devices that are already signed in keep working until then.

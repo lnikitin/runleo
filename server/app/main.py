@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import html
+import ipaddress
 import json
 import logging
 import os
@@ -11,15 +12,18 @@ from contextlib import asynccontextmanager
 from typing import Annotated, Any, Iterator
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 
-from . import __version__, auth, db, sso, sync as sync_mod
+from . import __version__, auth, db, maintenance, pages, sso, sync as sync_mod
 
 log = logging.getLogger("uvicorn.error")
 # Failures are counted per user, so that one person cannot lock out a whole office behind the same address.
 throttle = auth.LoginThrottle()
 address_throttle = auth.LoginThrottle(max_failures=100)
+sync_limit = auth.RateLimit(120, 60)  # per user; an open app needs 2-40 a minute
+start_limit = auth.RateLimit(100, 600)  # per address; mobile networks put many people behind one
+MAX_BODY = 25 * 1024 * 1024
 _DUMMY_HASH = auth.hash_password("dummy")
 
 
@@ -40,10 +44,44 @@ def bootstrap_user() -> None:
 async def lifespan(_: FastAPI):
     sso.check_config()
     bootstrap_user()
+    stop = maintenance.start()
     yield
+    stop()
 
 
 app = FastAPI(title="RunLeo", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+
+
+app.include_router(pages.router)
+
+
+class BodyLimit:
+    """Refuses oversized requests before they are read into memory."""
+
+    def __init__(self, inner):
+        self.inner = inner
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope["method"] in ("POST", "PUT", "PATCH"):
+            headers = dict(scope["headers"])
+            length = headers.get(b"content-length", b"")
+            status = 411 if not length.isdigit() else 413 if int(length) > MAX_BODY else 0
+            if status:
+                return await JSONResponse({"detail": "Request too large"}, status)(scope, receive, send)
+        await self.inner(scope, receive, send)
+
+
+app.add_middleware(BodyLimit)
+
+
+def client_address(request: Request) -> str:
+    """The caller's address; an IPv6 user owns a whole /64 network."""
+    host = request.client.host if request.client else "?"
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return host
+    return str(ipaddress.ip_network((ip, 64), strict=False)) if ip.version == 6 else host
 
 
 def get_conn() -> Iterator[sqlite3.Connection]:
@@ -95,7 +133,7 @@ def health() -> dict[str, str]:
 
 @app.post("/api/login")
 def login(body: LoginIn, request: Request, conn: Conn) -> dict[str, str]:
-    address = request.client.host if request.client else "?"
+    address = client_address(request)
     key = f"{address} {body.username.strip().lower()}"
     if throttle.blocked(key) or address_throttle.blocked(address):
         raise HTTPException(429, "Too many attempts, try again in 15 minutes")
@@ -110,9 +148,9 @@ def login(body: LoginIn, request: Request, conn: Conn) -> dict[str, str]:
 
 
 @app.get("/api/auth")
-def auth_options() -> dict[str, list[str]]:
-    """Which sign-in buttons the app should show."""
-    return {"providers": list(sso.providers())}
+def auth_options() -> dict[str, Any]:
+    """Which sign-in buttons the app should show and whether there are terms to accept."""
+    return {"providers": list(sso.providers()), "terms": pages.enabled()}
 
 
 def _page(language: str, url: str = "") -> HTMLResponse:
@@ -141,7 +179,11 @@ def _private(response: Response) -> Response:
 
 
 @app.get("/api/oauth/start/{provider}")
-def oauth_start(provider: str, redirect: str, state: str, challenge: str, lang: str = "en") -> Response:
+def oauth_start(
+    provider: str, request: Request, redirect: str, state: str, challenge: str, lang: str = "en"
+) -> Response:
+    if not start_limit.allow(client_address(request)):
+        raise HTTPException(429, "Too many sign-ins from this network, try again in 10 minutes")
     p = sso.providers().get(provider)
     if p is None:
         raise HTTPException(404, "This sign-in method is off")
@@ -201,9 +243,25 @@ def logout(conn: Conn, token: Token) -> dict[str, bool]:
     return {"ok": True}
 
 
+@app.post("/api/logout/all")
+def logout_all(conn: Conn, user: User) -> dict[str, bool]:
+    conn.execute("DELETE FROM tokens WHERE user_id = ?", (user["id"],))
+    return {"ok": True}
+
+
+@app.post("/api/account/delete")
+def delete_account(conn: Conn, user: User) -> dict[str, bool]:
+    auth.delete_user(conn, user["id"])
+    return {"ok": True}
+
+
 @app.post("/api/sync")
 def do_sync(body: SyncIn, conn: Conn, user: User) -> dict[str, Any]:
+    if not sync_limit.allow(user["id"]):
+        raise HTTPException(429, "Too many requests")
     try:
         return sync_mod.sync(conn, user["id"], body.since, body.changes)
     except sync_mod.BadChange as e:
         raise HTTPException(422, str(e)) from e
+    except sync_mod.LimitReached:
+        raise HTTPException(413, "The account has reached its limit") from None
