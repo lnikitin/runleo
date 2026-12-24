@@ -393,7 +393,7 @@ void main() {
       await t.tap(find.byTooltip('Тема'));
       await settle(t);
       await pictures(t);
-      expect(find.text('Тема «Мой день»'), findsOneWidget);
+      expect(find.text('Тема для «Мой день»'), findsOneWidget);
       await t.tap(find.byTooltip('Филиппины'));
       await settle(t);
       await pictures(t);

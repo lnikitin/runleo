@@ -164,7 +164,7 @@ const translations = <String, (String, String)>{
   'Custom order': ('Свой порядок', 'O‘z tartibim'),
   'List options': ('Параметры списка', 'Ro‘yxat parametrlari'),
   'List name': ('Название списка', 'Ro‘yxat nomi'),
-  'Theme of “{0}”': ('Тема «{0}»', '«{0}» mavzusi'),
+  'Theme for “{0}”': ('Тема для «{0}»', '«{0}» uchun mavzu'),
   'Pictures': ('Картинки', 'Rasmlar'),
   'Colors': ('Цвета', 'Ranglar'),
   'Light shades': ('Светлые оттенки', 'Och ranglar'),

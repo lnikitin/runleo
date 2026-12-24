@@ -148,7 +148,7 @@ Future<void> chooseTheme(BuildContext context, ViewRef view) {
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Padding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                  child: Text(tr('Theme of “{0}”', [view.title(store)]),
+                  child: Text(tr('Theme for “{0}”', [view.title(store)]),
                       style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
               row(ThemeKind.picture, tr('Pictures'), 116),
               row(ThemeKind.color, tr('Colors'), 56),
