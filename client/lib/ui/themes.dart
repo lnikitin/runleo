@@ -192,10 +192,8 @@ class _Swatch extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: tr(theme.name),
       child: Tooltip(
         message: tr(theme.name),
-        excludeFromSemantics: true,
         child: InkWell(
           borderRadius: radius,
           onTap: onTap,
