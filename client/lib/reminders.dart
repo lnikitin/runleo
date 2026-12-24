@@ -79,7 +79,8 @@ class Reminders {
     _busy = true;
     try {
       Platform.isAndroid ? await _refreshAndroid() : await _refreshDesktop();
-    } catch (_) {
+    } catch (e) {
+      store.settings['reminder_error'] = '$e';
       // A notification failure must not get in the way of the list.
     } finally {
       _busy = false;
@@ -97,8 +98,13 @@ class Reminders {
     final wanted = _active.where((t) => t.reminder!.isAfter(now)).toList()
       ..sort((a, b) => a.reminder!.compareTo(b.reminder!));
     final next = {for (final t in wanted.take(200)) idFor(t.id): t};
+    // A reminder that is due right now may still be on its way to the screen. Cancelling it here would lose it.
+    final firing = {
+      for (final t in _active)
+        if (!t.reminder!.isAfter(now) && now.difference(t.reminder!) < const Duration(minutes: 10)) idFor(t.id)
+    };
     for (final p in await _plugin.pendingNotificationRequests()) {
-      if (!next.containsKey(p.id)) await _plugin.cancel(id: p.id);
+      if (!next.containsKey(p.id) && !firing.contains(p.id)) await _plugin.cancel(id: p.id);
     }
     for (final e in next.entries) {
       final t = e.value;

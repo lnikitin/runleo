@@ -16,23 +16,38 @@ fi
 # A reminder must fire while the app is closed.
 D=/data/data/$P/files
 adb root; sleep 5; adb wait-for-device
-adb shell am force-stop $P
-python3 .github/seed.py $(( $(adb shell date +%s) + 60 )) > /tmp/runleo.json
 put_data() {
   adb push "$1" $D/runleo.json
   adb shell "rm -f $D/runleo.json.bak; chown \$(stat -c %u:%g $D) $D/runleo.json && chmod 600 $D/runleo.json && restorecon $D/runleo.json"
 }
-put_data /tmp/runleo.json
-adb shell am start -W -n $P/.MainActivity
-sleep 20
-adb exec-out screencap -p > /tmp/android2.png
-adb shell input keyevent HOME; sleep 3; adb shell am kill $P; sleep 2
-echo "process after kill: [$(adb shell pidof $P)]"
-sleep 60
-adb shell cmd statusbar expand-notifications; sleep 3
-adb exec-out screencap -p > /tmp/android3.png
-adb shell dumpsys notification --noredact | grep -A25 "pkg=$P" > /tmp/android-notification.txt
-grep -q "Reminder check" /tmp/android-notification.txt || { echo "::error::The reminder was not shown"; exit 1; }
+for round in 1 2 3 4; do
+  adb shell am force-stop $P
+  adb shell cmd statusbar collapse
+  DUE=$(( $(adb shell date +%s) + 45 ))
+  python3 .github/seed.py $DUE > /tmp/runleo.json
+  put_data /tmp/runleo.json
+  adb shell am start -W -n $P/.MainActivity
+  sleep 15
+  [ $round = 1 ] && adb exec-out screencap -p > /tmp/android2.png
+  adb shell dumpsys alarm | grep -A6 "$P" | head -60 > /tmp/android-alarm-$round.txt
+  adb shell input keyevent HOME; sleep 3; adb shell am kill $P; sleep 2
+  echo "round $round, process after kill: [$(adb shell pidof $P)]"
+  # Even rounds: background sync runs at the very moment of the reminder.
+  JOBS=$(adb shell dumpsys jobscheduler | grep -oE "JOB #u0a[0-9]+/[0-9]+: [0-9a-f]+ $P" | grep -oE "/[0-9]+" | tr -d / | sort -u)
+  while [ $(adb shell date +%s) -lt $(( DUE + 15 )) ]; do
+    if [ $(( round % 2 )) = 0 ] && [ $(adb shell date +%s) -ge $(( DUE - 3 )) ]; then
+      for j in $JOBS; do adb shell cmd jobscheduler run -f $P $j; done
+    fi
+    sleep 1
+  done
+  adb shell cmd statusbar expand-notifications; sleep 3
+  adb exec-out screencap -p > /tmp/android3.png
+  adb shell dumpsys notification --noredact | grep -A25 "pkg=$P" > /tmp/android-notification.txt
+  adb logcat -d > /tmp/full.txt; grep -E "flutter|$P" /tmp/full.txt | tail -200 > /tmp/android-round-$round.txt
+  grep -q "Reminder check" /tmp/android-notification.txt || {
+    echo "::error::The reminder was not shown (round $round, jobs: $JOBS): $(adb shell cat $D/runleo.json | grep -o '"settings".*')"; exit 1; }
+done
+adb shell cmd statusbar collapse
 
 # A runleo:// link from the browser must finish a Google sign-in, both in a running app and after Android closed it.
 for mode in running closed; do

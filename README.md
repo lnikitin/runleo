@@ -55,6 +55,8 @@ Then run `docker compose --profile https up -d --build`. If something is missing
 docker compose exec runleo python -m app.manage email lev lev@company.com
 ```
 
+**When someone leaves**, run `disable`. Blocking their Google or Microsoft account prevents new sign-ins, but devices that are already signed in keep working until then.
+
 ### Public service
 
 With these settings, anyone can register with a Google or Microsoft account:
@@ -80,8 +82,6 @@ docker compose exec runleo python -m app.manage stats
 docker compose exec runleo python -m app.manage disable NAME    # block an abuser
 docker compose exec runleo python -m app.manage delete NAME     # delete on request
 ```
-
-**When someone leaves**, run `disable`. Blocking their Google or Microsoft account prevents new sign-ins, but devices that are already signed in keep working until then.
 
 ## 2. Apps
 
