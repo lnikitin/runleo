@@ -14,7 +14,7 @@ import uuid
 from . import db
 
 SCRYPT_N, SCRYPT_R, SCRYPT_P = 2**14, 8, 1
-DEFAULT_LIST_NAME = "Задачи"  # shown in the app, whose interface is in Russian
+DEFAULT_LIST_NAME = "Задачи"  # stored name only: the apps show it in the interface language
 
 
 def now_ms() -> int:

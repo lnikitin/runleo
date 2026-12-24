@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../i18n.dart';
 import '../platform.dart';
 import '../reminders.dart';
 import '../store.dart';
@@ -35,8 +36,9 @@ class RunLeoApp extends StatelessWidget {
           builder: (_, _) => MaterialApp(
             title: 'RunLeo',
             debugShowCheckedModeBanner: false,
-            locale: const Locale('ru'),
-            supportedLocales: const [Locale('ru')],
+            // British English: weeks start on Monday and time is shown in the 24-hour format.
+            locale: language == 'en' ? const Locale('en', 'GB') : Locale(language),
+            supportedLocales: const [Locale('ru'), Locale('en', 'GB'), Locale('uz')],
             localizationsDelegates: GlobalMaterialLocalizations.delegates,
             theme: _theme(Brightness.light),
             darkTheme: _theme(Brightness.dark),
@@ -64,8 +66,8 @@ class _FirstSync extends StatelessWidget {
       body: Center(
         child: Column(mainAxisSize: MainAxisSize.min, spacing: 16, children: [
           if (store.syncError == null) const CircularProgressIndicator() else Text(store.syncError!),
-          if (store.syncError != null) FilledButton(onPressed: store.sync, child: const Text('Повторить')),
-          if (store.syncError != null) TextButton(onPressed: store.logout, child: const Text('Выйти')),
+          if (store.syncError != null) FilledButton(onPressed: store.sync, child: Text(tr('Try again'))),
+          if (store.syncError != null) TextButton(onPressed: store.logout, child: Text(tr('Sign out'))),
         ]),
       ),
     );
@@ -256,7 +258,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final store = Scope.read(context);
+    final store = Scope.of(context);
     _server ??= TextEditingController(text: store.server);
     _user ??= TextEditingController(text: store.username);
     return Scaffold(
@@ -268,31 +270,50 @@ class _LoginScreenState extends State<LoginScreen> {
             constraints: const BoxConstraints(maxWidth: 360),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
               const Text('RunLeo', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700)),
-              const Text('Войдите на свой сервер'),
+              Text(tr('Sign in to your server')),
               TextField(
                   controller: _server,
                   keyboardType: TextInputType.url,
                   autocorrect: false,
-                  decoration: const InputDecoration(
-                      labelText: 'Адрес сервера', hintText: 'http://192.168.1.10:8080')),
+                  decoration: InputDecoration(
+                      labelText: tr('Server address'), hintText: 'http://192.168.1.10:8080')),
               TextField(
                   controller: _user,
                   autocorrect: false,
-                  decoration: const InputDecoration(labelText: 'Имя пользователя')),
+                  decoration: InputDecoration(labelText: tr('Username'))),
               TextField(
                   controller: password,
                   obscureText: true,
                   onSubmitted: (_) => submit(),
-                  decoration: const InputDecoration(labelText: 'Пароль')),
+                  decoration: InputDecoration(labelText: tr('Password'))),
               if (error != null) Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
               FilledButton(
                   onPressed: busy ? null : submit,
                   child: Padding(
-                      padding: const EdgeInsets.all(12), child: Text(busy ? 'Подключение…' : 'Войти'))),
+                      padding: const EdgeInsets.all(12), child: Text(busy ? tr('Connecting…') : tr('Sign in')))),
+              const Center(child: LanguagePicker()),
             ]),
           ),
         ),
       ),
+    );
+  }
+}
+
+class LanguagePicker extends StatelessWidget {
+  const LanguagePicker({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final store = Scope.of(context);
+    final current = store.settings['lang'];
+    return DropdownButton<String>(
+      value: languages.containsKey(current) ? current as String : 'system',
+      items: [
+        DropdownMenuItem(value: 'system', child: Text(tr('Same as system'))),
+        for (final e in languages.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
+      ],
+      onChanged: (v) => store.setSetting('lang', v),
     );
   }
 }
@@ -316,21 +337,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final store = Scope.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Настройки')),
+      appBar: AppBar(title: Text(tr('Settings'))),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
           child: ListView(padding: const EdgeInsets.all(16), children: [
             ListTile(title: Text(store.username), subtitle: Text(store.server), leading: const Icon(Icons.dns_outlined)),
             ListTile(
+              leading: const Icon(Icons.language),
+              title: Text(tr('Language')),
+              trailing: const LanguagePicker(),
+            ),
+            ListTile(
               leading: const Icon(Icons.brightness_6_outlined),
-              title: const Text('Тема'),
+              title: Text(tr('Theme')),
               trailing: DropdownButton<String>(
                 value: store.settings['theme'] as String? ?? 'system',
-                items: const [
-                  DropdownMenuItem(value: 'system', child: Text('Как в системе')),
-                  DropdownMenuItem(value: 'light', child: Text('Светлая')),
-                  DropdownMenuItem(value: 'dark', child: Text('Тёмная')),
+                items: [
+                  DropdownMenuItem(value: 'system', child: Text(tr('Same as system'))),
+                  DropdownMenuItem(value: 'light', child: Text(tr('Light'))),
+                  DropdownMenuItem(value: 'dark', child: Text(tr('Dark'))),
                 ],
                 onChanged: (v) => store.setSetting('theme', v),
               ),
@@ -338,8 +364,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             if (autostart != null)
               SwitchListTile(
                 secondary: const Icon(Icons.power_settings_new),
-                title: const Text('Запускать вместе с Windows'),
-                subtitle: const Text('Напоминания приходят, пока RunLeo работает, в том числе свёрнутым в трей'),
+                title: Text(tr('Start with Windows')),
+                subtitle: Text(tr('Reminders arrive while RunLeo is running, even minimized to the tray')),
                 value: autostart!,
                 onChanged: (v) async {
                   await Desktop.setAutostart(v);
@@ -349,16 +375,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ListTile(
               leading: const Icon(Icons.logout),
-              title: const Text('Выйти'),
+              title: Text(tr('Sign out')),
               onTap: () async {
                 final n = store.pending;
                 final ok = await confirm(
                     context,
-                    'Выйти?',
+                    tr('Sign out?'),
                     n == 0
-                        ? 'Данные останутся на сервере.'
-                        : 'Не отправлено изменений: $n. При выходе они будут потеряны.',
-                    'Выйти');
+                        ? tr('Your data stays on the server.')
+                        : tr('Changes not sent yet: {0}. They will be lost if you sign out.', [n]),
+                    tr('Sign out'));
                 if (!ok || !context.mounted) return;
                 Navigator.pop(context);
                 await store.logout();

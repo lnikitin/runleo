@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:runleo/i18n.dart';
 import 'package:runleo/recurrence.dart';
 import 'package:runleo/store.dart';
 import 'package:runleo/ui/app.dart';
@@ -65,7 +66,7 @@ Future<Store> device(FakeServer s) async {
 }
 
 void main() {
-  setUpAll(() async => initializeDateFormatting('ru'));
+  setUpAll(() async => initializeDateFormatting());
 
   test('recurrence', () {
     final today = DateTime(2026, 1, 1);
@@ -78,6 +79,23 @@ void main() {
     expect(n(wd, DateTime(2026, 1, 2)), DateTime(2026, 1, 5)); // Friday → Monday
     expect(n(const Recurrence('weekly', interval: 2, days: [1]), DateTime(2026, 1, 5)), DateTime(2026, 1, 19));
     expect(n(const Recurrence('daily'), DateTime(2025, 6, 1)), today); // overdue: no earlier than today
+  });
+
+  test('every interface text is translated', () {
+    final used = <String>{};
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
+      if (f.path.endsWith('i18n.dart')) continue;
+      final source = f.readAsStringSync();
+      expect(source, isNot(matches(RegExp("[А-Яа-яЁё]"))), reason: f.path);
+      used.addAll(RegExp(r"\btr\(\s*'([^']*)'").allMatches(source).map((m) => m[1]!));
+    }
+    expect(used, isNotEmpty);
+    expect(used.difference(translations.keys.toSet()), isEmpty);
+    List<String> slots(String s) => RegExp(r'\{\d\}').allMatches(s).map((m) => m[0]!).toList()..sort();
+    for (final e in translations.entries) {
+      expect(slots(e.value.$1), slots(e.key), reason: e.key);
+      expect(slots(e.value.$2), slots(e.key), reason: e.key);
+    }
   });
 
   test('sync between devices and offline work', () async {
@@ -186,6 +204,7 @@ void main() {
 
     Future<Store> seeded(WidgetTester t) async => (await t.runAsync(() async {
           final s = await device(FakeServer());
+          s.setSetting('lang', 'ru');
           final g = s.addGroup('Личное');
           final home = s.addList('Дом', groupId: g);
           s.addList('Поездка в Ташкент');
@@ -265,8 +284,67 @@ void main() {
       await finish(t, s);
     });
 
+    testWidgets('language is switched in the settings', (t) async {
+      final s = await seeded(t);
+      await pump(t, s, const Size(390, 800));
+      await t.tap(find.byTooltip('Настройки'));
+      await settle(t);
+      for (final (from, to, title) in [
+        ('Русский', 'O‘zbekcha', 'Sozlamalar'),
+        ('O‘zbekcha', 'English', 'Settings'),
+        ('English', 'Русский', 'Настройки'),
+      ]) {
+        await t.tap(find.text(from));
+        await settle(t);
+        await t.tap(find.text(to).last);
+        await settle(t);
+        expect(find.text(title), findsOneWidget);
+        await shot('settings_${s.settings['lang']}');
+      }
+      expect(s.defaultList!.name, 'Задачи');
+      await finish(t, s);
+    });
+
+    for (final lang in ['en', 'uz']) {
+      for (final (name, size) in [('desktop', const Size(1280, 760)), ('phone', const Size(360, 740))]) {
+        testWidgets('$lang $name', (t) async {
+          final s = await seeded(t);
+          s.setSetting('lang', lang);
+          await pump(t, s, size);
+          if (name == 'phone') await shot('${lang}_phone_menu');
+          for (final view in ['Planned', 'Important', 'All', 'Completed', 'Tasks', 'My Day']) {
+            await t.tap(find.text(tr(view)).first);
+            await settle(t);
+            expect(t.takeException(), isNull, reason: view);
+            if (name == 'phone' && view != 'My Day') {
+              await t.tap(find.byTooltip(tr('Back')));
+              await settle(t);
+            }
+          }
+          await t.tap(find.text('Подготовить презентацию'));
+          await settle(t);
+          await shot('${lang}_$name');
+          await t.tap(find.text(tr('Repeat')));
+          await settle(t);
+          await shot('${lang}_${name}_repeat');
+          await t.tap(find.text(tr('Custom')));
+          await settle(t);
+          expect(find.text(weekdayShort(1)), findsOneWidget);
+          await t.tap(find.text(tr('Cancel')));
+          await settle(t);
+          await t.tap(find.text(tr('Remind me')));
+          await settle(t);
+          await t.tap(find.text(tr('Pick a date and time')));
+          await settle(t);
+          expect(t.takeException(), isNull);
+          await finish(t, s);
+        });
+      }
+    }
+
     testWidgets('sign-in', (t) async {
       final s = Store(File('${Directory.systemTemp.createTempSync().path}/l.json'));
+      s.setSetting('lang', 'ru');
       await pump(t, s, const Size(390, 800));
       await shot('login');
       expect(find.text('Войти'), findsOneWidget);

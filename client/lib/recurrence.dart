@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:intl/intl.dart';
 
+import 'i18n.dart';
+
 final _iso = DateFormat('yyyy-MM-dd', 'en');
 String isoDate(DateTime d) => _iso.format(d);
 DateTime parseDate(String s) => DateTime.parse(s);
@@ -11,8 +13,6 @@ DateTime addDays(DateTime d, int n) => DateTime(d.year, d.month, d.day + n, d.ho
 /// Number of calendar days between two dates, unaffected by daylight saving changes.
 int daysBetween(DateTime a, DateTime b) =>
     DateTime.utc(b.year, b.month, b.day).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
-
-const weekdayShort = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
 
 class Recurrence {
   const Recurrence(this.freq, {this.interval = 1, this.days = const [], this.day});
@@ -76,10 +76,17 @@ class Recurrence {
   }
 
   String get label {
-    if (freq == 'weekly' && days.join() == '12345' && interval == 1) return 'По рабочим дням';
+    if (freq == 'weekly' && days.join() == '12345' && interval == 1) return tr('Weekdays');
     final base = interval == 1
-        ? const {'daily': 'Ежедневно', 'weekly': 'Еженедельно', 'monthly': 'Ежемесячно', 'yearly': 'Ежегодно'}[freq]!
-        : 'Каждые $interval ${const {'daily': 'дн.', 'weekly': 'нед.', 'monthly': 'мес.', 'yearly': 'г.'}[freq]}';
-    return days.isEmpty ? base : '$base: ${days.map((d) => weekdayShort[d - 1]).join(', ')}';
+        ? tr(const {'daily': 'Daily', 'weekly': 'Weekly', 'monthly': 'Monthly', 'yearly': 'Yearly'}[freq]!)
+        : tr(
+            const {
+              'daily': 'Every {0} days',
+              'weekly': 'Every {0} weeks',
+              'monthly': 'Every {0} months',
+              'yearly': 'Every {0} years',
+            }[freq]!,
+            [interval]);
+    return days.isEmpty ? base : '$base: ${days.map(weekdayShort).join(', ')}';
   }
 }

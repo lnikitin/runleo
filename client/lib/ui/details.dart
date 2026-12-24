@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../i18n.dart';
 import '../recurrence.dart';
 import '../store.dart';
 import 'common.dart';
@@ -39,7 +40,7 @@ class DetailsPane extends StatelessWidget {
         subtitle: sub == null ? null : Text(sub, style: const TextStyle(fontSize: 12)),
         trailing: clear == null
             ? null
-            : IconButton(tooltip: 'Убрать', iconSize: 18, onPressed: clear, icon: const Icon(Icons.close)),
+            : IconButton(tooltip: tr('Remove'), iconSize: 18, onPressed: clear, icon: const Icon(Icons.close)),
       );
     }
 
@@ -48,12 +49,12 @@ class DetailsPane extends StatelessWidget {
       child: SafeArea(
         child: Column(children: [
           Row(children: [
-            if (fullScreen) IconButton(tooltip: 'Назад', onPressed: onClose, icon: const Icon(Icons.arrow_back)),
+            if (fullScreen) IconButton(tooltip: tr('Back'), onPressed: onClose, icon: const Icon(Icons.arrow_back)),
             Expanded(
               child: Align(
                 alignment: fullScreen ? Alignment.centerLeft : const Alignment(-.95, 0),
                 child: ChoiceMenu(
-                  tooltip: 'Переместить в другой список',
+                  tooltip: tr('Move to another list'),
                   choices: () => moveChoices(context, t),
                   child: Padding(
                     padding: const EdgeInsets.all(12),
@@ -65,7 +66,7 @@ class DetailsPane extends StatelessWidget {
                 ),
               ),
             ),
-            if (!fullScreen) IconButton(tooltip: 'Закрыть', onPressed: onClose, icon: const Icon(Icons.close)),
+            if (!fullScreen) IconButton(tooltip: tr('Close'), onPressed: onClose, icon: const Icon(Icons.close)),
           ]),
           Expanded(
             child: ListView(padding: const EdgeInsets.only(top: 4), children: [
@@ -85,7 +86,7 @@ class DetailsPane extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Важно',
+                    tooltip: tr('Important'),
                     onPressed: () => store.edit('tasks', t.id, {'is_important': !t.important}),
                     icon: Icon(t.important ? Icons.star_rounded : Icons.star_border_rounded, color: scheme.primary),
                   ),
@@ -96,7 +97,7 @@ class DetailsPane extends StatelessWidget {
               card([
                 InkWell(
                   onTap: () => store.edit('tasks', t.id, {'my_day': inDay ? null : today}),
-                  child: row(Icons.wb_sunny_outlined, inDay ? 'Добавлено в «Мой день»' : 'Добавить в «Мой день»',
+                  child: row(Icons.wb_sunny_outlined, inDay ? tr('Added to My Day') : tr('Add to My Day'),
                       on: inDay, clear: inDay ? () => store.edit('tasks', t.id, {'my_day': null}) : null),
                 ),
               ]),
@@ -105,7 +106,7 @@ class DetailsPane extends StatelessWidget {
                   choices: () => reminderChoices(context, reminder,
                       (d) => store.edit('tasks', t.id, {'reminder_at': d?.millisecondsSinceEpoch})),
                   child: row(Icons.notifications_none,
-                      reminder == null ? 'Напомнить' : 'Напомнить в ${formatTime(reminder)}',
+                      reminder == null ? tr('Remind me') : tr('Remind me at {0}', [formatTime(reminder)]),
                       sub: reminder == null ? null : formatDate(reminder),
                       on: reminder != null,
                       clear: reminder == null ? null : () => store.edit('tasks', t.id, {'reminder_at': null})),
@@ -113,13 +114,13 @@ class DetailsPane extends StatelessWidget {
                 const Divider(height: 1),
                 ChoiceMenu(
                   choices: () => dueChoices(context, due, (d) => store.setDue(t, d)),
-                  child: row(Icons.calendar_today_outlined, due == null ? 'Добавить срок' : 'Срок: ${formatDate(due)}',
+                  child: row(Icons.calendar_today_outlined, due == null ? tr('Add due date') : tr('Due: {0}', [inPhrase(formatDate(due))]),
                       on: due != null, red: overdue, clear: due == null ? null : () => store.setDue(t, null)),
                 ),
                 const Divider(height: 1),
                 ChoiceMenu(
                   choices: () => repeatChoices(context, rule, (r) => store.setRecurrence(t, r)),
-                  child: row(Icons.repeat, rule?.label ?? 'Повтор',
+                  child: row(Icons.repeat, rule?.label ?? tr('Repeat'),
                       on: rule != null, clear: rule == null ? null : () => store.setRecurrence(t, null)),
                 ),
               ]),
@@ -129,7 +130,7 @@ class DetailsPane extends StatelessWidget {
                   child: SyncedField(
                     key: ValueKey('note-${t.id}'),
                     value: t.note,
-                    hint: 'Добавить заметку',
+                    hint: tr('Add note'),
                     minLines: 4,
                     multiline: true,
                     onChanged: (v) => store.edit('tasks', t.id, {'note': v}),
@@ -144,14 +145,14 @@ class DetailsPane extends StatelessWidget {
             Expanded(
               child: Text(
                 t.done
-                    ? 'Завершено: ${formatDate(DateTime.fromMillisecondsSinceEpoch(t.completedAt)).toLowerCase()}'
-                    : 'Создано: ${DateFormat('d MMMM y', 'ru').format(created)}',
+                    ? tr('Completed: {0}', [inPhrase(formatDate(DateTime.fromMillisecondsSinceEpoch(t.completedAt)))])
+                    : tr('Created: {0}', [DateFormat(dayMonthYear, language).format(created)]),
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
               ),
             ),
             IconButton(
-              tooltip: 'Удалить задачу',
+              tooltip: tr('Delete task'),
               onPressed: () {
                 removeTask(context, t);
                 onClose();
@@ -239,13 +240,13 @@ class _StepRow extends StatelessWidget {
             onChanged: (v) => store.edit('steps', s.id, {'title': v})),
       ),
       ChoiceMenu(
-        tooltip: 'Действия с шагом',
+        tooltip: tr('Step actions'),
         choices: () => [
-          (Icons.add, 'Превратить в задачу', null, () {
+          (Icons.add, tr('Turn into a task'), null, () {
             store.addTask(s.title, listId: store.task(s.taskId)?.listId);
             store.edit('steps', s.id, {'deleted': true});
           }),
-          (Icons.delete_outline, 'Удалить шаг', null, () => store.edit('steps', s.id, {'deleted': true})),
+          (Icons.delete_outline, tr('Delete step'), null, () => store.edit('steps', s.id, {'deleted': true})),
         ],
         child: const Padding(padding: EdgeInsets.all(12), child: Icon(Icons.more_vert, size: 18)),
       ),
@@ -274,10 +275,10 @@ class _AddStepState extends State<_AddStep> {
         controller: text,
         onEditingComplete: submit,
         style: const TextStyle(fontSize: 14),
-        decoration: const InputDecoration(
+        decoration: InputDecoration(
             border: InputBorder.none,
-            prefixIcon: Icon(Icons.add, size: 20),
-            hintText: 'Добавить шаг',
-            contentPadding: EdgeInsets.symmetric(vertical: 14)),
+            prefixIcon: const Icon(Icons.add, size: 20),
+            hintText: tr('Add step'),
+            contentPadding: const EdgeInsets.symmetric(vertical: 14)),
       );
 }

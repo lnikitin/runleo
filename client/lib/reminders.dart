@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import 'i18n.dart';
 import 'store.dart';
 
 /// Reminders. On Android the system shows them on schedule, even when the app is closed.
@@ -18,9 +19,9 @@ class Reminders {
   Timer? _timer;
   bool _ready = false, _busy = false, _repeat = false;
 
-  static const _details = NotificationDetails(
-    android: AndroidNotificationDetails('reminders', 'Напоминания',
-        channelDescription: 'Напоминания о задачах',
+  NotificationDetails get _details => NotificationDetails(
+    android: AndroidNotificationDetails('reminders', tr('Reminders'),
+        channelDescription: tr('Task reminders'),
         importance: Importance.max,
         priority: Priority.high,
         category: AndroidNotificationCategory.reminder),

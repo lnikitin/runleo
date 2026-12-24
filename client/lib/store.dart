@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
+import 'i18n.dart';
 import 'recurrence.dart';
 
 typedef Json = Map<String, dynamic>;
@@ -31,7 +32,9 @@ class Group extends Entity {
 
 class TaskList extends Entity {
   TaskList(super.m);
-  String get name => m['name'] as String? ?? '';
+
+  /// The default list cannot be renamed, so its name follows the interface language.
+  String get name => isDefault ? tr('Tasks') : m['name'] as String? ?? '';
   String? get groupId => m['group_id'] as String?;
   String? get color => m['color'] as String?;
   String? get sortBy => m['sort_by'] as String?;
@@ -102,6 +105,7 @@ class Store extends ChangeNotifier {
   // ---------- File ----------
 
   Future<void> load() async {
+    setLanguage(settings['lang']);
     for (final f in [_file, File('${_file.path}.bak')]) {
       if (!await f.exists()) continue;
       try {
@@ -119,6 +123,7 @@ class Store extends ChangeNotifier {
         username = d['username'] as String;
         token = d['token'] as String;
         settings = Json.from(d['settings'] as Map);
+        setLanguage(settings['lang']);
         _stamp = await _file.exists() ? await _file.lastModified() : null;
         return;
       } catch (_) {
@@ -163,6 +168,7 @@ class Store extends ChangeNotifier {
 
   void setSetting(String key, Object? value) {
     settings[key] = value;
+    if (key == 'lang') setLanguage(value);
     notifyListeners();
     save();
   }
@@ -183,20 +189,20 @@ class Store extends ChangeNotifier {
               body: jsonEncode(body))
           .timeout(const Duration(seconds: 60));
     } catch (_) {
-      throw ApiException('Нет связи с сервером');
+      throw ApiException(tr('Cannot reach the server'));
     }
     Json data = {};
     try {
       data = jsonDecode(utf8.decode(r.bodyBytes)) as Json;
     } catch (_) {
-      throw ApiException('По этому адресу нет сервера RunLeo', r.statusCode);
+      throw ApiException(tr('There is no RunLeo server at this address'), r.statusCode);
     }
     if (r.statusCode != 200) {
       throw ApiException(
           switch (r.statusCode) {
-            401 => path == 'login' ? 'Неверное имя или пароль' : 'Требуется вход',
-            429 => 'Слишком много попыток, повторите через 15 минут',
-            _ => 'Ошибка ${r.statusCode}',
+            401 => path == 'login' ? tr('Wrong username or password') : tr('Sign-in required'),
+            429 => tr('Too many attempts, try again in 15 minutes'),
+            _ => tr('Error {0}', [r.statusCode]),
           },
           r.statusCode);
     }

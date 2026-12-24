@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../i18n.dart';
 import '../recurrence.dart';
 import '../store.dart';
 
@@ -33,34 +34,34 @@ class ViewRef {
   @override
   int get hashCode => Object.hash(kind, listId);
 
-  String title(Store s) => kind == 'list' ? (s.list(listId!)?.name ?? '') : smartViews[kind]!.$1;
+  String title(Store s) => kind == 'list' ? (s.list(listId!)?.name ?? '') : tr(smartViews[kind]!.$1);
   Color color(Store s) =>
       kind == 'list' ? (listColors[s.list(listId!)?.color] ?? listColors['teal']!) : smartViews[kind]!.$3;
 }
 
 const smartViews = <String, (String, IconData, Color)>{
-  'myday': ('Мой день', Icons.wb_sunny_outlined, Color(0xFF3E6A8A)),
-  'important': ('Важно', Icons.star_border_rounded, Color(0xFFA34A6B)),
-  'planned': ('Запланировано', Icons.calendar_month_outlined, Color(0xFF2F7A68)),
-  'all': ('Все', Icons.all_inclusive_rounded, Color(0xFF94513F)),
-  'completed': ('Завершённые', Icons.check_circle_outline_rounded, Color(0xFF5B6673)),
+  'myday': ('My Day', Icons.wb_sunny_outlined, Color(0xFF3E6A8A)),
+  'important': ('Important', Icons.star_border_rounded, Color(0xFFA34A6B)),
+  'planned': ('Planned', Icons.calendar_month_outlined, Color(0xFF2F7A68)),
+  'all': ('All', Icons.all_inclusive_rounded, Color(0xFF94513F)),
+  'completed': ('Completed', Icons.check_circle_outline_rounded, Color(0xFF5B6673)),
 };
 
 String capitalize(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 
 String formatDate(DateTime d) {
   final n = daysBetween(DateTime.now(), d);
-  if (n == 0) return 'Сегодня';
-  if (n == 1) return 'Завтра';
-  if (n == -1) return 'Вчера';
-  return capitalize(DateFormat(d.year == DateTime.now().year ? 'E, d MMMM' : 'E, d MMMM y', 'ru').format(d));
+  if (n == 0) return tr('Today');
+  if (n == 1) return tr('Tomorrow');
+  if (n == -1) return tr('Yesterday');
+  return capitalize(DateFormat('E, ${d.year == DateTime.now().year ? dayMonth : dayMonthYear}', language).format(d));
 }
 
 String formatTime(DateTime d) => DateFormat('HH:mm').format(d);
 
 DateTime nextMonday(DateTime d) => addDays(dayOf(d), 8 - d.weekday);
 
-Future<String?> askText(BuildContext context, String title, {String initial = '', String action = 'Сохранить'}) {
+Future<String?> askText(BuildContext context, String title, {String initial = '', String? action}) {
   final c = TextEditingController(text: initial)
     ..selection = TextSelection(baseOffset: 0, extentOffset: initial.length);
   return showDialog<String>(
@@ -74,8 +75,8 @@ Future<String?> askText(BuildContext context, String title, {String initial = ''
         title: Text(title),
         content: SizedBox(width: 360, child: TextField(controller: c, autofocus: true, onSubmitted: (_) => done())),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Отмена')),
-          FilledButton(onPressed: done, child: Text(action)),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
+          FilledButton(onPressed: done, child: Text(action ?? tr('Save'))),
         ],
       );
     },
@@ -89,7 +90,7 @@ Future<bool> confirm(BuildContext context, String title, String text, String act
         title: Text(title),
         content: Text(text),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Отмена')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
           FilledButton(
               style: FilledButton.styleFrom(backgroundColor: Theme.of(ctx).colorScheme.error),
               onPressed: () => Navigator.pop(ctx, true),
@@ -144,17 +145,17 @@ Future<DateTime?> pickDate(BuildContext context, DateTime? initial) => showDateP
 
 List<Choice?> dueChoices(BuildContext context, DateTime? current, ValueChanged<DateTime?> set) {
   final now = dayOf(DateTime.now());
-  String wd(DateTime d) => weekdayShort[d.weekday - 1];
+  String wd(DateTime d) => weekdayShort(d.weekday);
   return [
-    (Icons.today_outlined, 'Сегодня', wd(now), () => set(now)),
-    (Icons.event_outlined, 'Завтра', wd(addDays(now, 1)), () => set(addDays(now, 1))),
-    (Icons.next_week_outlined, 'Следующая неделя', 'пн', () => set(nextMonday(now))),
+    (Icons.today_outlined, tr('Today'), wd(now), () => set(now)),
+    (Icons.event_outlined, tr('Tomorrow'), wd(addDays(now, 1)), () => set(addDays(now, 1))),
+    (Icons.next_week_outlined, tr('Next week'), weekdayShort(1), () => set(nextMonday(now))),
     null,
-    (Icons.edit_calendar_outlined, 'Выбрать дату', null, () async {
+    (Icons.edit_calendar_outlined, tr('Pick a date'), null, () async {
       final d = await pickDate(context, current);
       if (d != null) set(d);
     }),
-    if (current != null) (Icons.delete_outline, 'Удалить срок', null, () => set(null)),
+    if (current != null) (Icons.delete_outline, tr('Remove due date'), null, () => set(null)),
   ];
 }
 
@@ -164,33 +165,33 @@ List<Choice?> reminderChoices(BuildContext context, DateTime? current, ValueChan
   final tomorrow = DateTime(now.year, now.month, now.day + 1, 9);
   final monday = nextMonday(now).add(const Duration(hours: 9));
   return [
-    if (later.day == now.day) (Icons.schedule, 'Позже сегодня', formatTime(later), () => set(later)),
-    (Icons.arrow_circle_right_outlined, 'Завтра', '${weekdayShort[tomorrow.weekday - 1]}, 09:00', () => set(tomorrow)),
-    (Icons.next_week_outlined, 'Следующая неделя', 'пн, 09:00', () => set(monday)),
+    if (later.day == now.day) (Icons.schedule, tr('Later today'), formatTime(later), () => set(later)),
+    (Icons.arrow_circle_right_outlined, tr('Tomorrow'), '${weekdayShort(tomorrow.weekday)}, 09:00', () => set(tomorrow)),
+    (Icons.next_week_outlined, tr('Next week'), '${weekdayShort(1)}, 09:00', () => set(monday)),
     null,
-    (Icons.edit_calendar_outlined, 'Выбрать дату и время', null, () async {
+    (Icons.edit_calendar_outlined, tr('Pick a date and time'), null, () async {
       final d = await pickDate(context, current);
       if (d == null || !context.mounted) return;
       final t = await showTimePicker(
           context: context, initialTime: TimeOfDay.fromDateTime(current ?? DateTime(2000, 1, 1, now.hour + 1)));
       if (t != null) set(DateTime(d.year, d.month, d.day, t.hour, t.minute));
     }),
-    if (current != null) (Icons.delete_outline, 'Удалить напоминание', null, () => set(null)),
+    if (current != null) (Icons.delete_outline, tr('Remove reminder'), null, () => set(null)),
   ];
 }
 
 List<Choice?> repeatChoices(BuildContext context, Recurrence? current, ValueChanged<Recurrence?> set) => [
-      (Icons.today_outlined, 'Ежедневно', null, () => set(const Recurrence('daily'))),
-      (Icons.work_outline, 'По рабочим дням', null, () => set(const Recurrence('weekly', days: [1, 2, 3, 4, 5]))),
-      (Icons.view_week_outlined, 'Еженедельно', null, () => set(const Recurrence('weekly'))),
-      (Icons.calendar_view_month_outlined, 'Ежемесячно', null, () => set(const Recurrence('monthly'))),
-      (Icons.event_repeat_outlined, 'Ежегодно', null, () => set(const Recurrence('yearly'))),
+      (Icons.today_outlined, tr('Daily'), null, () => set(const Recurrence('daily'))),
+      (Icons.work_outline, tr('Weekdays'), null, () => set(const Recurrence('weekly', days: [1, 2, 3, 4, 5]))),
+      (Icons.view_week_outlined, tr('Weekly'), null, () => set(const Recurrence('weekly'))),
+      (Icons.calendar_view_month_outlined, tr('Monthly'), null, () => set(const Recurrence('monthly'))),
+      (Icons.event_repeat_outlined, tr('Yearly'), null, () => set(const Recurrence('yearly'))),
       null,
-      (Icons.tune, 'Настроить', null, () async {
+      (Icons.tune, tr('Custom'), null, () async {
         final r = await showDialog<Recurrence>(context: context, builder: (_) => _RepeatDialog(current));
         if (r != null) set(r);
       }),
-      if (current != null) (Icons.delete_outline, 'Не повторять', null, () => set(null)),
+      if (current != null) (Icons.delete_outline, tr('Do not repeat'), null, () => set(null)),
     ];
 
 class _RepeatDialog extends StatefulWidget {
@@ -207,7 +208,7 @@ class _RepeatDialogState extends State<_RepeatDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Повторять каждые'),
+        title: Text(tr('Repeat every')),
         content: SizedBox(
           width: 360,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -218,11 +219,11 @@ class _RepeatDialogState extends State<_RepeatDialog> {
                 child: DropdownButton<String>(
                   isExpanded: true,
                   value: freq,
-                  items: const [
-                    DropdownMenuItem(value: 'daily', child: Text('дней')),
-                    DropdownMenuItem(value: 'weekly', child: Text('недель')),
-                    DropdownMenuItem(value: 'monthly', child: Text('месяцев')),
-                    DropdownMenuItem(value: 'yearly', child: Text('лет')),
+                  items: [
+                    DropdownMenuItem(value: 'daily', child: Text(tr('days'))),
+                    DropdownMenuItem(value: 'weekly', child: Text(tr('weeks'))),
+                    DropdownMenuItem(value: 'monthly', child: Text(tr('months'))),
+                    DropdownMenuItem(value: 'yearly', child: Text(tr('years'))),
                   ],
                   onChanged: (v) => setState(() => freq = v!),
                 ),
@@ -235,7 +236,7 @@ class _RepeatDialogState extends State<_RepeatDialog> {
                   for (var d = 1; d <= 7; d++)
                     FilterChip(
                       showCheckmark: false,
-                      label: Text(weekdayShort[d - 1]),
+                      label: Text(weekdayShort(d)),
                       selected: days.contains(d),
                       onSelected: (on) => setState(() => on ? days.add(d) : days.remove(d)),
                     ),
@@ -244,14 +245,14 @@ class _RepeatDialogState extends State<_RepeatDialog> {
           ]),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Отмена')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancel'))),
           FilledButton(
             onPressed: () => Navigator.pop(
                 context,
                 Recurrence(freq,
                     interval: (int.tryParse(interval.text) ?? 1).clamp(1, 999),
                     days: freq == 'weekly' ? (days.toList()..sort()) : const [])),
-            child: const Text('Сохранить'),
+            child: Text(tr('Save')),
           ),
         ],
       );
@@ -266,7 +267,7 @@ class DoneButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IconButton(
-        tooltip: done ? 'Вернуть в работу' : 'Завершить',
+        tooltip: done ? tr('Mark as not completed') : tr('Mark as completed'),
         onPressed: onTap,
         icon: Icon(done ? Icons.check_circle_rounded : Icons.circle_outlined, size: size, color: color),
       );
@@ -285,8 +286,8 @@ void removeTask(BuildContext context, Task t) {
       width: MediaQuery.sizeOf(context).width > 500 ? 420 : null,
       duration: const Duration(seconds: 5),
       persist: false,
-      content: const Text('Задача удалена'),
-      action: SnackBarAction(label: 'Отменить', onPressed: () => store.restoreTask(t)),
+      content: Text(tr('Task deleted')),
+      action: SnackBarAction(label: tr('Undo'), onPressed: () => store.restoreTask(t)),
     ));
 }
 

@@ -5,6 +5,7 @@ import 'package:tray_manager/legacy.dart';
 import 'package:window_manager/legacy.dart';
 import 'package:workmanager/workmanager.dart';
 
+import 'i18n.dart';
 import 'reminders.dart';
 import 'store.dart';
 
@@ -37,6 +38,7 @@ Future<void> startBackgroundSync() async {
 class Desktop with TrayListener, WindowListener {
   Desktop(this.store);
   final Store store;
+  String? _menuLanguage;
 
   static const _runKey = r'HKCU\Software\Microsoft\Windows\CurrentVersion\Run';
 
@@ -48,10 +50,18 @@ class Desktop with TrayListener, WindowListener {
     trayManager.addListener(this);
     await trayManager.setIcon('assets/tray.ico');
     await trayManager.setToolTip('RunLeo');
+    await _updateMenu();
+    store.addListener(_updateMenu);
+  }
+
+  /// Rebuilds the tray menu when the interface language changes.
+  Future<void> _updateMenu() async {
+    if (_menuLanguage == language) return;
+    _menuLanguage = language;
     await trayManager.setContextMenu(Menu(items: [
-      MenuItem(key: 'open', label: 'Открыть RunLeo'),
+      MenuItem(key: 'open', label: tr('Open RunLeo')),
       MenuItem.separator(),
-      MenuItem(key: 'quit', label: 'Выход'),
+      MenuItem(key: 'quit', label: tr('Quit')),
     ]));
   }
 

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../i18n.dart';
 import '../recurrence.dart';
 import '../store.dart';
 import 'app.dart';
@@ -72,9 +73,9 @@ class Sidebar extends StatelessWidget {
               Expanded(
                   child: Text(store.username,
                       overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
-              IconButton(tooltip: 'Поиск', onPressed: onSearch, icon: const Icon(Icons.search)),
+              IconButton(tooltip: tr('Search'), onPressed: onSearch, icon: const Icon(Icons.search)),
               IconButton(
-                  tooltip: 'Настройки',
+                  tooltip: tr('Settings'),
                   onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const SettingsScreen())),
                   icon: const Icon(Icons.settings_outlined)),
             ]),
@@ -85,7 +86,7 @@ class Sidebar extends StatelessWidget {
                 _Item(
                     icon: e.value.$2,
                     color: e.value.$3,
-                    title: e.value.$1,
+                    title: tr(e.value.$1),
                     count: counts[e.key] ?? 0,
                     selected: selected == ViewRef(e.key),
                     onTap: () => onSelect(ViewRef(e.key))),
@@ -105,17 +106,17 @@ class Sidebar extends StatelessWidget {
               child: TextButton.icon(
                 style: TextButton.styleFrom(alignment: Alignment.centerLeft, padding: const EdgeInsets.all(18)),
                 onPressed: () async {
-                  final n = await askText(context, 'Новый список', action: 'Создать');
+                  final n = await askText(context, tr('New list'), action: tr('Create'));
                   if (n != null) onSelect(ViewRef('list', store.addList(n)));
                 },
                 icon: const Icon(Icons.add),
-                label: const Text('Создать список'),
+                label: Text(tr('Create list')),
               ),
             ),
             IconButton(
-              tooltip: 'Создать группу',
+              tooltip: tr('Create group'),
               onPressed: () async {
-                final n = await askText(context, 'Новая группа', action: 'Создать');
+                final n = await askText(context, tr('New group'), action: tr('Create'));
                 if (n != null) store.addGroup(n);
               },
               icon: const Icon(Icons.create_new_folder_outlined),
@@ -137,8 +138,8 @@ class _SyncStatus extends StatelessWidget {
     return ListTile(
       dense: true,
       leading: const Icon(Icons.cloud_off_outlined),
-      title: Text(store.signedIn ? store.syncError! : 'Войдите заново, чтобы синхронизировать'),
-      subtitle: store.pending == 0 ? null : Text('Ждут отправки: ${store.pending}'),
+      title: Text(store.signedIn ? store.syncError! : tr('Sign in again to sync')),
+      subtitle: store.pending == 0 ? null : Text(tr('Waiting to be sent: {0}', [store.pending])),
       onTap: store.signedIn
           ? store.sync
           : () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const LoginScreen())),
@@ -161,15 +162,15 @@ class _GroupHeader extends StatelessWidget {
       bold: true,
       onTap: () => store.setSetting(key, !open),
       menu: () => [
-        (Icons.add, 'Новый список в группе', null, () async {
-          final n = await askText(context, 'Новый список', action: 'Создать');
+        (Icons.add, tr('New list in group'), null, () async {
+          final n = await askText(context, tr('New list'), action: tr('Create'));
           if (n != null) store.addList(n, groupId: group.id);
         }),
-        (Icons.edit_outlined, 'Переименовать', null, () async {
-          final n = await askText(context, 'Название группы', initial: group.name);
+        (Icons.edit_outlined, tr('Rename'), null, () async {
+          final n = await askText(context, tr('Group name'), initial: group.name);
           if (n != null) store.edit('groups', group.id, {'name': n});
         }),
-        (Icons.folder_off_outlined, 'Разгруппировать', null, () => store.deleteGroup(group.id)),
+        (Icons.folder_off_outlined, tr('Ungroup'), null, () => store.deleteGroup(group.id)),
       ],
     );
   }
@@ -224,7 +225,7 @@ class _Item extends StatelessWidget {
                     child: Text('$count', style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant))),
               if (bold && menu != null)
                 ChoiceMenu(
-                    tooltip: 'Параметры группы',
+                    tooltip: tr('Group options'),
                     choices: menu!,
                     child: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.more_horiz, size: 18))),
             ]),

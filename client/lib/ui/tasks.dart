@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../i18n.dart';
 import '../recurrence.dart';
 import '../store.dart';
 import 'common.dart';
@@ -51,10 +52,10 @@ class TasksPane extends StatelessWidget {
     if (view.kind == 'completed') return formatDate(DateTime.fromMillisecondsSinceEpoch(t.completedAt));
     if (view.kind != 'planned') return null;
     final n = daysBetween(DateTime.now(), t.due!);
-    if (n < 0) return 'Ранее';
-    if (n == 0) return 'Сегодня';
-    if (n == 1) return 'Завтра';
-    return n < 7 ? 'В ближайшие 7 дней' : 'Позже';
+    if (n < 0) return tr('Earlier');
+    if (n == 0) return tr('Today');
+    if (n == 1) return tr('Tomorrow');
+    return n < 7 ? tr('Next 7 days') : tr('Later');
   }
 
   @override
@@ -105,10 +106,10 @@ class TasksPane extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(24, 0, 12, 4),
               child: Row(children: [
                 Expanded(
-                    child: Text('Сортировка: ${sortNames[sortBy]!.toLowerCase()}',
+                    child: Text(tr('Sorted: {0}', [inPhrase(tr(sortNames[sortBy]!))]),
                         style: const TextStyle(color: Colors.white))),
                 IconButton(
-                    tooltip: 'Убрать сортировку',
+                    tooltip: tr('Clear sorting'),
                     color: Colors.white,
                     iconSize: 18,
                     onPressed: () => store.edit('lists', list!.id, {'sort_by': null}),
@@ -148,11 +149,11 @@ class TasksPane extends StatelessWidget {
 }
 
 const sortNames = {
-  'important': 'По важности',
-  'due': 'По сроку',
-  'my_day': 'Добавлено в «Мой день»',
-  'title': 'По алфавиту',
-  'created': 'По дате создания',
+  'important': 'By importance',
+  'due': 'By due date',
+  'my_day': 'Added to My Day',
+  'title': 'Alphabetically',
+  'created': 'By creation date',
 };
 
 class _SectionTitle extends StatelessWidget {
@@ -181,7 +182,7 @@ class _DoneHeader extends StatelessWidget {
               backgroundColor: Colors.white.withValues(alpha: .18), foregroundColor: Colors.white),
           onPressed: () => store.setSetting('done_open', !open),
           icon: Icon(open ? Icons.expand_more : Icons.chevron_right),
-          label: Text('Завершённые  $count'),
+          label: Text('${tr('Completed')}  $count'),
         ),
       ),
     );
@@ -194,11 +195,11 @@ class _Empty extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (title, text) = switch (view.kind) {
-      'myday' => ('Планы на сегодня', 'Добавьте задачи, которыми займётесь сегодня. Завтра список начнётся с чистого листа.'),
-      'important' => ('Важных задач нет', 'Отметьте задачу звёздочкой, и она появится здесь.'),
-      'planned' => ('Ничего не запланировано', 'Здесь появятся задачи со сроком.'),
-      'completed' => ('Пока ничего не завершено', 'Здесь появятся завершённые задачи.'),
-      _ => ('Список пуст', 'Добавьте первую задачу в поле внизу.'),
+      'myday' => (tr('Plan your day'), tr('Add the tasks you want to work on today. Tomorrow the list starts fresh.')),
+      'important' => (tr('No important tasks'), tr('Star a task and it will appear here.')),
+      'planned' => (tr('Nothing planned'), tr('Tasks with a due date appear here.')),
+      'completed' => (tr('Nothing completed yet'), tr('Completed tasks appear here.')),
+      _ => (tr('The list is empty'), tr('Add your first task in the field below.')),
     };
     return Center(
       child: ConstrainedBox(
@@ -229,35 +230,35 @@ class _Header extends StatelessWidget {
         data: const IconThemeData(color: Colors.white),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (onBack != null)
-            IconButton(tooltip: 'Назад', onPressed: onBack, icon: const Icon(Icons.arrow_back, color: Colors.white)),
+            IconButton(tooltip: tr('Back'), onPressed: onBack, icon: const Icon(Icons.arrow_back, color: Colors.white)),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(view.title(store),
                   style: const TextStyle(color: Colors.white, fontSize: 28, height: 1.4, fontWeight: FontWeight.w600)),
               if (view.kind == 'myday')
-                Text(capitalize(DateFormat('EEEE, d MMMM', 'ru').format(DateTime.now())),
+                Text(capitalize(DateFormat('EEEE, $dayMonth', language).format(DateTime.now())),
                     style: const TextStyle(color: Colors.white)),
             ]),
           ),
           if (view.kind == 'myday')
             IconButton(
-                tooltip: 'Предложения',
+                tooltip: tr('Suggestions'),
                 onPressed: () => showSuggestions(context),
                 icon: const Icon(Icons.lightbulb_outline, color: Colors.white)),
           if (l != null) ...[
             ChoiceMenu(
-              tooltip: 'Сортировка',
+              tooltip: tr('Sort'),
               choices: () => [
                 for (final e in sortNames.entries)
-                  (l.sortBy == e.key ? Icons.check : Icons.sort, e.value, null,
+                  (l.sortBy == e.key ? Icons.check : Icons.sort, tr(e.value), null,
                       () => store.edit('lists', l.id, {'sort_by': e.key})),
                 if (l.sortBy != null)
-                  (Icons.close, 'Свой порядок', null, () => store.edit('lists', l.id, {'sort_by': null})),
+                  (Icons.close, tr('Custom order'), null, () => store.edit('lists', l.id, {'sort_by': null})),
               ],
               child: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.swap_vert)),
             ),
             ChoiceMenu(
-              tooltip: 'Параметры списка',
+              tooltip: tr('List options'),
               choices: () => listChoices(context, l, onDeleted: onClosed),
               child: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.more_horiz)),
             ),
@@ -272,15 +273,15 @@ List<Choice?> listChoices(BuildContext context, TaskList l, {VoidCallback? onDel
   final store = Scope.read(context);
   return [
     if (!l.isDefault)
-      (Icons.edit_outlined, 'Переименовать', null, () async {
-        final n = await askText(context, 'Название списка', initial: l.name);
+      (Icons.edit_outlined, tr('Rename'), null, () async {
+        final n = await askText(context, tr('List name'), initial: l.name);
         if (n != null) store.edit('lists', l.id, {'name': n});
       }),
-    (Icons.palette_outlined, 'Цвет', null, () async {
+    (Icons.palette_outlined, tr('Color'), null, () async {
       final c = await showDialog<String>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Цвет списка'),
+          title: Text(tr('List color')),
           content: Wrap(spacing: 12, runSpacing: 12, children: [
             for (final e in listColors.entries)
               InkWell(
@@ -296,21 +297,21 @@ List<Choice?> listChoices(BuildContext context, TaskList l, {VoidCallback? onDel
       if (c != null) store.edit('lists', l.id, {'color': c});
     }),
     (l.showCompleted ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-        l.showCompleted ? 'Скрыть завершённые' : 'Показать завершённые', null,
+        l.showCompleted ? tr('Hide completed') : tr('Show completed'), null,
         () => store.edit('lists', l.id, {'show_completed': !l.showCompleted})),
     if (!l.isDefault && store.groups.isNotEmpty) ...[
       null,
       for (final g in store.groups)
         if (g.id != l.groupId)
-          (Icons.drive_file_move_outline, 'В группу «${g.name}»', null,
+          (Icons.drive_file_move_outline, tr('Move to group “{0}”', [g.name]), null,
               () => store.edit('lists', l.id, {'group_id': g.id})),
       if (l.groupId != null)
-        (Icons.output, 'Убрать из группы', null, () => store.edit('lists', l.id, {'group_id': null})),
+        (Icons.output, tr('Remove from group'), null, () => store.edit('lists', l.id, {'group_id': null})),
     ],
     if (!l.isDefault) ...[
       null,
-      (Icons.delete_outline, 'Удалить список', null, () async {
-        if (await confirm(context, 'Удалить список?', '«${l.name}» и все его задачи будут удалены навсегда.', 'Удалить')) {
+      (Icons.delete_outline, tr('Delete list'), null, () async {
+        if (await confirm(context, tr('Delete list?'), tr('“{0}” and all its tasks will be deleted permanently.', [l.name]), tr('Delete'))) {
           onDeleted?.call();
           store.deleteList(l.id);
         }
@@ -347,17 +348,17 @@ void showSuggestions(BuildContext context) {
                   title: Text(t.title),
                   subtitle: Text([store.list(t.listId)?.name ?? '', if (t.due != null) formatDate(t.due!)].join(' · ')),
                   trailing: IconButton(
-                      tooltip: 'Добавить в «Мой день»',
+                      tooltip: tr('Add to My Day'),
                       icon: const Icon(Icons.add),
                       onPressed: () => store.edit('tasks', t.id, {'my_day': today})),
                 ),
             ];
         return ListView(shrinkWrap: true, children: [
           if (open.isEmpty)
-            const Padding(padding: EdgeInsets.all(32), child: Text('Предложений нет', textAlign: TextAlign.center)),
-          ...section('Срок сегодня или раньше', due),
-          ...section('Не завершено из прошлых дней', earlier.take(10)),
-          ...section('Недавно добавленные', recent.take(10)),
+            Padding(padding: const EdgeInsets.all(32), child: Text(tr('No suggestions'), textAlign: TextAlign.center)),
+          ...section(tr('Due today or earlier'), due),
+          ...section(tr('Not finished on previous days'), earlier.take(10)),
+          ...section(tr('Recently added'), recent.take(10)),
           const SizedBox(height: 20),
         ]);
       },
@@ -386,14 +387,14 @@ class TaskTile extends StatelessWidget {
     final overdue = !t.done && due != null && daysBetween(DateTime.now(), due) < 0;
     final accent = Theme.of(context).brightness == Brightness.dark ? Color.lerp(color, Colors.white, .45)! : color;
     final meta = <(IconData?, String, bool)>[
-      if (view.kind != 'myday' && t.myDay == today) (Icons.wb_sunny_outlined, 'Мой день', false),
+      if (view.kind != 'myday' && t.myDay == today) (Icons.wb_sunny_outlined, tr('My Day'), false),
       if (view.kind != 'list' && view.kind != 'all') (null, store.list(t.listId)?.name ?? '', false),
-      if (steps.isNotEmpty) (null, '${steps.where((s) => s.done).length} из ${steps.length}', false),
+      if (steps.isNotEmpty) (null, tr('{0} of {1}', [steps.where((s) => s.done).length, steps.length]), false),
       if (due != null) (Icons.calendar_today_outlined, formatDate(due), overdue),
       if (t.recurrence != null) (Icons.repeat, '', overdue),
       if (t.reminder != null && !t.done)
         (Icons.notifications_none, '${daysBetween(DateTime.now(), t.reminder!) == 0 ? '' : '${formatDate(t.reminder!)}, '}${formatTime(t.reminder!)}', false),
-      if (t.note.isNotEmpty) (Icons.sticky_note_2_outlined, 'Заметка', false),
+      if (t.note.isNotEmpty) (Icons.sticky_note_2_outlined, tr('Note'), false),
     ];
     final muted = scheme.onSurfaceVariant;
 
@@ -438,7 +439,7 @@ class TaskTile extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: t.important ? 'Снять отметку «Важно»' : 'Отметить как важное',
+                tooltip: t.important ? tr('Remove importance') : tr('Mark as important'),
                 onPressed: () => store.edit('tasks', t.id, {'is_important': !t.important}),
                 icon: Icon(t.important ? Icons.star_rounded : Icons.star_border_rounded, color: accent),
               ),
@@ -479,22 +480,22 @@ class TaskTile extends StatelessWidget {
       context: context,
       position: pos,
       items: menuItems([
-        (Icons.wb_sunny_outlined, t.myDay == today ? 'Убрать из «Моего дня»' : 'Добавить в «Мой день»', null,
+        (Icons.wb_sunny_outlined, t.myDay == today ? tr('Remove from My Day') : tr('Add to My Day'), null,
             () => store.edit('tasks', t.id, {'my_day': t.myDay == today ? null : today})),
-        (Icons.star_border_rounded, t.important ? 'Снять отметку «Важно»' : 'Отметить как важное', null,
+        (Icons.star_border_rounded, t.important ? tr('Remove importance') : tr('Mark as important'), null,
             () => store.edit('tasks', t.id, {'is_important': !t.important})),
-        (Icons.check_circle_outline, t.done ? 'Вернуть в работу' : 'Завершить', null, () => toggleDone(context, t)),
+        (Icons.check_circle_outline, t.done ? tr('Mark as not completed') : tr('Mark as completed'), null, () => toggleDone(context, t)),
         null,
-        (Icons.today_outlined, 'Срок — сегодня', null, () => store.setDue(t, now)),
-        (Icons.event_outlined, 'Срок — завтра', null, () => store.setDue(t, addDays(now, 1))),
-        if (t.due != null) (Icons.event_busy_outlined, 'Удалить срок', null, () => store.setDue(t, null)),
+        (Icons.today_outlined, tr('Due today'), null, () => store.setDue(t, now)),
+        (Icons.event_outlined, tr('Due tomorrow'), null, () => store.setDue(t, addDays(now, 1))),
+        if (t.due != null) (Icons.event_busy_outlined, tr('Remove due date'), null, () => store.setDue(t, null)),
         null,
-        (Icons.drive_file_move_outline, 'Переместить в…', null, () async {
+        (Icons.drive_file_move_outline, tr('Move to…'), null, () async {
           final g = await showMenu<VoidCallback>(
               context: context, position: pos, items: menuItems(moveChoices(context, t)));
           g?.call();
         }),
-        (Icons.delete_outline, 'Удалить задачу', null, () => removeTask(context, t)),
+        (Icons.delete_outline, tr('Delete task'), null, () => removeTask(context, t)),
       ]),
     );
     f?.call();
@@ -551,12 +552,12 @@ class _AddTaskBarState extends State<AddTaskBar> {
   @override
   Widget build(BuildContext context) {
     final options = Wrap(children: [
-      option(Icons.calendar_today_outlined, 'Срок', due == null ? null : formatDate(due!),
+      option(Icons.calendar_today_outlined, tr('Due date'), due == null ? null : formatDate(due!),
           () => dueChoices(context, due, (d) => setState(() => due = d))),
-      option(Icons.notifications_none, 'Напоминание',
+      option(Icons.notifications_none, tr('Reminder'),
           reminder == null ? null : '${formatDate(reminder!)}, ${formatTime(reminder!)}',
           () => reminderChoices(context, reminder, (d) => setState(() => reminder = d))),
-      option(Icons.repeat, 'Повтор', rule?.label,
+      option(Icons.repeat, tr('Repeat'), rule?.label,
           () => repeatChoices(context, rule, (r) => setState(() => rule = r))),
     ]);
     return Padding(
@@ -575,12 +576,12 @@ class _AddTaskBarState extends State<AddTaskBar> {
               onEditingComplete: submit,
               decoration: InputDecoration(
                 border: InputBorder.none,
-                hintText: 'Добавить задачу',
+                hintText: tr('Add a task'),
                 contentPadding: const EdgeInsets.symmetric(vertical: 16),
                 prefixIcon: const Icon(Icons.add),
                 suffixIcon: text.text.trim().isEmpty
                     ? null
-                    : IconButton(tooltip: 'Добавить', onPressed: submit, icon: const Icon(Icons.arrow_upward)),
+                    : IconButton(tooltip: tr('Add'), onPressed: submit, icon: const Icon(Icons.arrow_upward)),
               ),
             ),
             if (text.text.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(6, 0, 6, 6), child: options),
@@ -629,16 +630,16 @@ class _SearchPaneState extends State<SearchPane> {
               decoration: InputDecoration(
                 filled: true,
                 fillColor: Theme.of(context).colorScheme.surface,
-                hintText: 'Поиск по задачам, шагам и заметкам',
+                hintText: tr('Search tasks, steps and notes'),
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon:
-                    IconButton(tooltip: 'Закрыть поиск', onPressed: widget.onClose, icon: const Icon(Icons.close)),
+                    IconButton(tooltip: tr('Close search'), onPressed: widget.onClose, icon: const Icon(Icons.close)),
               ),
             ),
           ),
           Expanded(
             child: needle.isNotEmpty && found.isEmpty
-                ? const Center(child: Text('Ничего не найдено'))
+                ? Center(child: Text(tr('Nothing found')))
                 : ListView.builder(
                     itemCount: found.length,
                     itemBuilder: (_, i) => TaskTile(
