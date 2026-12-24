@@ -38,25 +38,24 @@ jobs:
           flutter build apk --release --target-platform android-x64 --dart-define=RUNLEO_SERVER=${{ vars.RUNLEO_SERVER }} --build-number=${{ github.run_number }} 2>&1 | tee /tmp/log.txt
       - run: mkdir dist && cp client/build/app/outputs/flutter-apk/app-release.apk dist/RunLeo.apk
       - uses: actions/upload-artifact@v4
-        with: {name: android, path: "dist/RunLeo*"}
+        with: {name: android, path: dist/RunLeo.apk}
       - if: failure()
         run: tail -c 3500 /tmp/log.txt | python3 -c "import sys;print('::error title=log::'+sys.stdin.read().replace('%','%25').replace('\n','%0A'))"
+  cold:
+    needs: android
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: {wait: [yes-wait, no-wait], n: [1, 2, 3, 4, 5, 6, 7, 8]}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: {name: android, path: dist}
       - name: Emulator access
         run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - name: Server for the sign-in check
-        run: |
-          docker build -q -t runleo server
-          docker run -d --name sso -p 18081:8080 -e PUBLIC_PORT=18081 -v "$PWD/server/tests:/srv/tests" runleo python tests/fake_sso_server.py
-      - name: Run on an emulator
-        uses: reactivecircus/android-emulator-runner@v2
+      - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           arch: x86_64
           target: google_apis
-          script: bash .github/stress.sh
-      - name: Screenshots for the development branch
-        if: always() && startsWith(github.ref, 'refs/heads/claude/')
-        run: |
-          mkdir -p /tmp/r && cp /tmp/android* /tmp/r/ || true
-          cd /tmp/r && git init -q && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm report
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-stress
+          script: bash .github/stress.sh ${{ matrix.wait }}
