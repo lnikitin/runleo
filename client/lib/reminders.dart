@@ -79,6 +79,12 @@ class Reminders {
     _timer = Timer(const Duration(milliseconds: 700), refresh);
   }
 
+  /// Schedules everything again: the user may have changed the permission, or the system may have dropped the alarms.
+  Future<void> reschedule() {
+    _scheduled.clear();
+    return refresh();
+  }
+
   Future<void> refresh() async {
     if (!_ready) return;
     if (_busy) {

@@ -20,9 +20,15 @@ put_data() {
   adb push "$1" $D/runleo.json
   adb shell "rm -f $D/runleo.json.bak; chown \$(stat -c %u:%g $D) $D/runleo.json && chmod 600 $D/runleo.json && restorecon $D/runleo.json"
 }
+# After a force stop Android removes the app's alarms with a delay. On a freshly booted emulator that can happen after the
+# app has started again and scheduled its reminder, so let the system finish first.
+stop_app() {
+  adb shell am force-stop $P
+  adb shell am wait-for-broadcast-idle > /dev/null
+}
 # Without the exact time permission (the default on Android 14) the reminder is still scheduled and the app offers to fix it.
 python3 .github/seed.py $(( $(adb shell date +%s) + 3600 )) > /tmp/runleo.json
-adb shell am force-stop $P; put_data /tmp/runleo.json
+stop_app; put_data /tmp/runleo.json
 adb shell am start -W -n $P/.MainActivity; sleep 15
 adb exec-out screencap -p > /tmp/android-inexact.png
 adb shell dumpsys alarm | grep -A3 "$P" > /tmp/android-inexact.txt
@@ -36,7 +42,7 @@ adb shell appops set $P SCHEDULE_EXACT_ALARM allow
 
 MISSING=0
 for round in 1 2 3 4; do
-  adb shell am force-stop $P
+  stop_app
   adb shell cmd statusbar collapse
   DUE=$(( $(adb shell date +%s) + 45 ))
   python3 .github/seed.py $DUE > /tmp/runleo.json
@@ -81,7 +87,7 @@ adb shell dumpsys jobscheduler | grep -qE "^ *JOB .*$P" || { echo "::error::Back
 
 # A runleo:// link from the browser must finish a Google sign-in, both in a running app and after Android closed it.
 for mode in running closed; do
-  adb shell am force-stop $P
+  stop_app
   LINK=$(python3 .github/sso_seed.py http://127.0.0.1:18081 /tmp/sso.json)
   put_data /tmp/sso.json
   if [ $mode = running ]; then

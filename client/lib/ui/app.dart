@@ -132,7 +132,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final store = Scope.read(context);
     if (state == AppLifecycleState.resumed) {
       store.sync();
-      widget.reminders?.refresh(); // the user may have just changed the reminder permission
+      widget.reminders?.reschedule();
       setState(() {});
     } else if (state == AppLifecycleState.paused) {
       store.save();
