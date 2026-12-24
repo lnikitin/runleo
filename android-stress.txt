@@ -1,0 +1,121 @@
+== 1 ok
+12-24 10:56:13.045   525   539 I ActivityManager: Force stopping io.github.lnikitin.runleo appid=10192 user=0: from pid 4504
+12-24 10:56:14.854  4532  4532 I flutter : RLDBG refresh bg=false exact=false tasks=1 active=1
+12-24 10:56:14.871  4532  4532 I flutter : RLDBG scheduled bg=false 1896627619
+12-24 10:56:16.337  1053  1053 D SliceBackgroundWorker: create instance: class com.android.settings.media.MediaOutputIndicatorWorker
+"settings": {}}
+== 2 ok
+12-24 10:56:44.211   525  2220 I ActivityManager: Force stopping io.github.lnikitin.runleo appid=10193 user=0: from pid 5865
+12-24 10:56:45.960  5888  5888 I flutter : RLDBG refresh bg=false exact=false tasks=1 active=1
+12-24 10:56:45.991  5888  5888 I flutter : RLDBG scheduled bg=false 1896627619
+"settings": {}}
+== 3 ok
+12-24 10:57:17.675   525  1100 I ActivityManager: Force stopping io.github.lnikitin.runleo appid=10194 user=0: from pid 6256
+12-24 10:57:19.205  6281  6281 I flutter : RLDBG refresh bg=false exact=false tasks=1 active=1
+12-24 10:57:19.244  6281  6281 I flutter : RLDBG scheduled bg=false 1896627619
+"settings": {}}
+== 4 ok
+12-24 10:57:38.793   525  1773 I ActivityManager: Force stopping io.github.lnikitin.runleo appid=10195 user=0: from pid 6536
+12-24 10:57:40.116  6562  6562 I flutter : RLDBG refresh bg=false exact=false tasks=1 active=1
+12-24 10:57:40.125  6562  6562 I flutter : RLDBG scheduled bg=false 1896627619
+"settings": {}}
+== 5 ok
+12-24 10:58:03.528   525  2792 I ActivityManager: Force stopping io.github.lnikitin.runleo appid=10196 user=0: from pid 6760
+12-24 10:58:04.692  6783  6783 I flutter : RLDBG refresh bg=false exact=false tasks=1 active=1
+12-24 10:58:04.701  6783  6783 I flutter : RLDBG scheduled bg=false 1896627619
+"settings": {}}
+== 6 ok
+12-24 10:58:32.969   525   598 I ActivityManager: Force stopping io.github.lnikitin.runleo appid=10197 user=0: from pid 6985
+12-24 10:58:34.156  7009  7009 I flutter : RLDBG refresh bg=false exact=false tasks=1 active=1
+12-24 10:58:34.167  7009  7009 I flutter : RLDBG scheduled bg=false 1896627619
+"settings": {}}
+== 7 ok
+12-24 10:59:05.621   525  1100 I ActivityManager: Force stopping io.github.lnikitin.runleo appid=10198 user=0: from pid 7223
+12-24 10:59:06.762  7247  7247 I flutter : RLDBG refresh bg=false exact=false tasks=1 active=1
+12-24 10:59:06.776  7247  7247 I flutter : RLDBG scheduled bg=false 1896627619
+"settings": {}}
+== 8 ok
+12-24 10:59:26.319   525  2061 I ActivityManager: Force stopping io.github.lnikitin.runleo appid=10199 user=0: from pid 7437
+12-24 10:59:27.451  7461  7461 I flutter : RLDBG refresh bg=false exact=false tasks=1 active=1
+12-24 10:59:27.465  7461  7461 I flutter : RLDBG scheduled bg=false 1896627619
+"settings": {}}
+== 9 ok
+12-24 10:59:50.941   525   907 I ActivityManager: Force stopping io.github.lnikitin.runleo appid=10200 user=0: from pid 7652
+12-24 10:59:52.073  7675  7675 I flutter : RLDBG refresh bg=false exact=false tasks=1 active=1
+12-24 10:59:52.085  7675  7675 I flutter : RLDBG scheduled bg=false 1896627619
+"settings": {}}
+== 10 ok
+12-24 11:00:19.620   525   905 I ActivityManager: Force stopping io.github.lnikitin.runleo appid=10201 user=0: from pid 7874
+12-24 11:00:20.770  7897  7897 I flutter : RLDBG refresh bg=false exact=false tasks=1 active=1
+12-24 11:00:20.782  7897  7897 I flutter : RLDBG scheduled bg=false 1896627619
+"settings": {}}
+== 11 ok
+12-24 11:00:52.361   525  2086 I ActivityManager: Force stopping io.github.lnikitin.runleo appid=10202 user=0: from pid 8106
+12-24 11:00:53.568  8129  8129 I flutter : RLDBG refresh bg=false exact=false tasks=1 active=1
+12-24 11:00:53.580  8129  8129 I flutter : RLDBG scheduled bg=false 1896627619
+"settings": {}}
+== 12 ok
+12-24 11:01:13.410   525   906 I ActivityManager: Force stopping io.github.lnikitin.runleo appid=10203 user=0: from pid 8347
+12-24 11:01:14.672  8373  8373 I flutter : RLDBG refresh bg=false exact=false tasks=1 active=1
+12-24 11:01:14.711  8373  8373 I flutter : RLDBG scheduled bg=false 1896627619
+"settings": {}}
+== 13 ok
+12-24 11:01:38.407   525  1687 I ActivityManager: Force stopping io.github.lnikitin.runleo appid=10204 user=0: from pid 8675
+12-24 11:01:39.622  8698  8698 I flutter : RLDBG refresh bg=false exact=false tasks=1 active=1
+12-24 11:01:39.643  8698  8698 I flutter : RLDBG scheduled bg=false 1896627619
+"settings": {}}
+== 14 ok
+12-24 11:02:07.692   525   540 I ActivityManager: Force stopping io.github.lnikitin.runleo appid=10205 user=0: from pid 8891
+12-24 11:02:08.889  8917  8917 I flutter : RLDBG refresh bg=false exact=false tasks=1 active=1
+12-24 11:02:08.900  8917  8917 I flutter : RLDBG scheduled bg=false 1896627619
+"settings": {}}
+== 15 ok
+12-24 11:02:40.464   525   825 I ActivityManager: Force stopping io.github.lnikitin.runleo appid=10206 user=0: from pid 9098
+12-24 11:02:41.587  9121  9121 I flutter : RLDBG refresh bg=false exact=false tasks=1 active=1
+12-24 11:02:41.598  9121  9121 I flutter : RLDBG scheduled bg=false 1896627619
+"settings": {}}
+== 16 ok
+12-24 11:03:01.175   525  2061 I ActivityManager: Force stopping io.github.lnikitin.runleo appid=10207 user=0: from pid 9310
+12-24 11:03:02.322  9333  9333 I flutter : RLDBG refresh bg=false exact=false tasks=1 active=1
+12-24 11:03:02.332  9333  9333 I flutter : RLDBG scheduled bg=false 1896627619
+"settings": {}}
+== 17 ok
+12-24 11:03:26.077   525  3109 I ActivityManager: Force stopping io.github.lnikitin.runleo appid=10208 user=0: from pid 9516
+12-24 11:03:27.308  9539  9539 I flutter : RLDBG refresh bg=false exact=false tasks=1 active=1
+12-24 11:03:27.322  9539  9539 I flutter : RLDBG scheduled bg=false 1896627619
+"settings": {}}
+== 18 ok
+12-24 11:03:54.941   525   905 I ActivityManager: Force stopping io.github.lnikitin.runleo appid=10209 user=0: from pid 9723
+12-24 11:03:56.119  9746  9746 I flutter : RLDBG refresh bg=false exact=false tasks=1 active=1
+12-24 11:03:56.154  9746  9746 I flutter : RLDBG scheduled bg=false 1896627619
+"settings": {}}
+== 19 ok
+12-24 11:04:28.124   525  2231 I ActivityManager: Force stopping io.github.lnikitin.runleo appid=10210 user=0: from pid 9953
+12-24 11:04:29.371  9977  9977 I flutter : RLDBG refresh bg=false exact=false tasks=1 active=1
+12-24 11:04:29.426  9977  9977 I flutter : RLDBG scheduled bg=false 1896627619
+"settings": {}}
+== 20 ok
+12-24 11:04:49.367   525   988 I ActivityManager: Force stopping io.github.lnikitin.runleo appid=10211 user=0: from pid 10196
+12-24 11:04:50.546 10219 10219 I flutter : RLDBG refresh bg=false exact=false tasks=1 active=1
+12-24 11:04:50.561 10219 10219 I flutter : RLDBG scheduled bg=false 1896627619
+"settings": {}}
+== 21 ok
+12-24 11:05:14.584   525  3109 I ActivityManager: Force stopping io.github.lnikitin.runleo appid=10212 user=0: from pid 10405
+12-24 11:05:15.815 10428 10428 I flutter : RLDBG refresh bg=false exact=false tasks=1 active=1
+12-24 11:05:15.830 10428 10428 I flutter : RLDBG scheduled bg=false 1896627619
+"settings": {}}
+== 22 ok
+12-24 11:05:43.646   525  2237 I ActivityManager: Force stopping io.github.lnikitin.runleo appid=10213 user=0: from pid 10623
+12-24 11:05:44.842 10646 10646 I flutter : RLDBG refresh bg=false exact=false tasks=1 active=1
+12-24 11:05:44.852 10646 10646 I flutter : RLDBG scheduled bg=false 1896627619
+"settings": {}}
+== 23 ok
+12-24 11:06:16.660   525  2820 I ActivityManager: Force stopping io.github.lnikitin.runleo appid=10214 user=0: from pid 10839
+12-24 11:06:17.867 10862 10862 I flutter : RLDBG refresh bg=false exact=false tasks=1 active=1
+12-24 11:06:17.880 10862 10862 I flutter : RLDBG scheduled bg=false 1896627619
+"settings": {}}
+== 24 ok
+12-24 11:06:37.827   525  2231 I ActivityManager: Force stopping io.github.lnikitin.runleo appid=10215 user=0: from pid 11057
+12-24 11:06:39.037 11080 11080 I flutter : RLDBG refresh bg=false exact=false tasks=1 active=1
+12-24 11:06:39.053 11080 11080 I flutter : RLDBG scheduled bg=false 1896627619
+"settings": {}}
