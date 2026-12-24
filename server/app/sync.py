@@ -29,6 +29,7 @@ TABLES: dict[str, dict[str, tuple[str, bool]]] = {
         "task_id": (STR, False), "title": (STR, False), "is_completed": (BOOL, False),
         "position": (REAL, False), "created_at": (INT, False),
     },
+    "views": {"kind": (STR, False), "color": (STR, True)},
 }
 DEFAULTS = {STR: "", INT: 0, REAL: 0.0, BOOL: 0}
 MAX_CLOCK_SKEW_MS = 5 * 60 * 1000

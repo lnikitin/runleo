@@ -54,6 +54,13 @@ def test_auth(client):
     assert client.post("/api/login", json={"username": "lev", "password": "x"}).status_code == 429
 
 
+def test_view_themes(client):
+    a, b = login(client), login(client)
+    sync(client, a, views=[{"id": "v", "kind": "myday", "color": "uzbekistan", "updated_at": NOW}])
+    view = sync(client, b)["changes"]["views"][0]
+    assert (view["kind"], view["color"]) == ("myday", "uzbekistan")
+
+
 def test_two_devices(client):
     a, b = login(client), login(client)
     first = sync(client, a)
@@ -346,13 +353,14 @@ def test_public_pages(public, monkeypatch):
 
 def test_delete_account_and_sign_out_everywhere(client):
     a, b = login(client), login(client)
-    sync(client, a, tasks=[task()], steps=[{"id": "s", "task_id": "t1", "title": "x", "updated_at": NOW}])
+    sync(client, a, tasks=[task()], steps=[{"id": "s", "task_id": "t1", "title": "x", "updated_at": NOW}],
+         views=[{"id": "v", "kind": "myday", "color": "russia", "updated_at": NOW}])
     assert client.post("/api/logout/all", headers=a).status_code == 200
     assert client.post("/api/sync", headers=b, json={"since": 0}).status_code == 401
     h = login(client)
     assert client.post("/api/account/delete", headers=h).status_code == 200
     assert client.post("/api/sync", headers=h, json={"since": 0}).status_code == 401
-    for table in ["users", "tokens", "identities", "groups", "lists", "tasks", "steps"]:
+    for table in ["users", "tokens", "identities", "groups", "lists", "tasks", "steps", "views"]:
         assert db.connect().execute(f"SELECT count(*) FROM {table}").fetchone()[0] == 0
 
 

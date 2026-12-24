@@ -111,6 +111,18 @@ CREATE TABLE IF NOT EXISTS steps (
 );
 CREATE INDEX IF NOT EXISTS ix_steps_user_rev ON steps(user_id, rev);
 CREATE INDEX IF NOT EXISTS ix_steps_task ON steps(task_id);
+
+-- Settings of My Day, Important and the other built-in views.
+CREATE TABLE IF NOT EXISTS views (
+    id         TEXT PRIMARY KEY,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind       TEXT NOT NULL DEFAULT '',
+    color      TEXT,
+    updated_at INTEGER NOT NULL,
+    deleted    INTEGER NOT NULL DEFAULT 0,
+    rev        INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_views_user_rev ON views(user_id, rev);
 """
 
 # Columns added after the first release: table -> {column: definition}.

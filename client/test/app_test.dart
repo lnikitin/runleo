@@ -15,6 +15,7 @@ import 'package:runleo/sso.dart';
 import 'package:runleo/store.dart';
 import 'package:runleo/ui/app.dart';
 import 'package:runleo/ui/common.dart';
+import 'package:runleo/ui/themes.dart';
 
 /// Simplified server that follows the same rules as the real one.
 class FakeServer {
@@ -98,12 +99,51 @@ void main() {
       used.addAll(RegExp(r"\btr\(\s*'([^']*)'").allMatches(source).map((m) => m[1]!));
     }
     expect(used, isNotEmpty);
+    used.addAll(listThemes.values.map((x) => x.name));
     expect(used.difference(translations.keys.toSet()), isEmpty);
     List<String> slots(String s) => RegExp(r'\{\d\}').allMatches(s).map((m) => m[0]!).toList()..sort();
     for (final e in translations.entries) {
       expect(slots(e.value.$1), slots(e.key), reason: e.key);
       expect(slots(e.value.$2), slots(e.key), reason: e.key);
     }
+  });
+
+  test('themes of lists and built-in views reach other devices', () async {
+    final server = FakeServer();
+    final a = await device(server), b = await device(server);
+    a.setViewColor('myday', 'uzbekistan');
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    b.setViewColor('myday', 'russia'); // the same row on both devices, the later choice wins
+    final list = a.addList('Дом');
+    a.edit('lists', list, {'color': 'light_blue'});
+    await a.sync();
+    await b.sync();
+    await a.sync();
+    expect(a.viewColor('myday'), 'russia');
+    expect(b.viewColor('myday'), 'russia');
+    expect(b.viewColor('planned'), isNull);
+    expect(b.list(list)!.color, 'light_blue');
+    a.setViewColor('myday', null);
+    await a.sync();
+    await b.sync();
+    expect(b.viewColor('myday'), isNull);
+    expect(server.rows['views'], hasLength(1));
+  });
+
+  test('data of a version without themes is kept', () async {
+    final file = File('${Directory.systemTemp.createTempSync().path}/old.json');
+    final old = Store(file, client: FakeServer().client);
+    await old.login('http://x', 'lev', 'p', 'test');
+    old.addTask('Старая задача');
+    await old.save();
+    final data = jsonDecode(file.readAsStringSync()) as Json;
+    (data['rows'] as Map).remove('views');
+    (data['dirty'] as Map).remove('views');
+    file.writeAsStringSync(jsonEncode(data));
+    final s = Store(file, client: FakeServer().client);
+    await s.load();
+    expect(s.tasks.single.title, 'Старая задача');
+    expect(s.pending, 1);
   });
 
   test('sync between devices and offline work', () async {
@@ -280,6 +320,16 @@ void main() {
       await settle(t);
     }
 
+    /// Pictures are decoded outside the test clock.
+    Future<void> pictures(WidgetTester t) async {
+      await t.runAsync(() async {
+        for (final e in find.byType(Image).evaluate().toList()) {
+          await precacheImage((e.widget as Image).image, e);
+        }
+      });
+      await settle(t);
+    }
+
     Future<void> shot(String name) async {
       if (Platform.environment['SHOTS'] == null) return;
       await expectLater(find.byType(RunLeoApp), matchesGoldenFile('shots/$name.png'));
@@ -332,6 +382,70 @@ void main() {
       await t.tap(find.text('Еженедельно'));
       await settle(t);
       expect(s.tasks.firstWhere((x) => x.title == 'Подготовить презентацию').recurrence!.freq, 'weekly');
+      await finish(t, s);
+    });
+
+    testWidgets('themes', (t) async {
+      final s = await seeded(t);
+      await pump(t, s, const Size(390, 800));
+      await t.tap(find.text('Мой день'));
+      await settle(t);
+      await t.tap(find.byTooltip('Тема'));
+      await settle(t);
+      await pictures(t);
+      expect(find.text('Тема «Мой день»'), findsOneWidget);
+      await t.tap(find.byTooltip('Филиппины'));
+      await settle(t);
+      await pictures(t);
+      expect(s.viewColor('myday'), 'philippines');
+      await shot('theme_picker');
+      Navigator.of(t.element(find.text('Картинки'))).pop();
+      await settle(t);
+      for (final key in ['philippines', 'uzbekistan', 'russia', 'light_teal']) {
+        s.setViewColor('myday', key);
+        await settle(t);
+        await pictures(t);
+        expect(t.takeException(), isNull, reason: key);
+        await shot('theme_$key');
+      }
+      s.setSetting('theme', 'dark');
+      for (final key in ['russia', 'light_teal']) {
+        s.setViewColor('myday', key);
+        for (var i = 0; i < 4; i++) {
+          await settle(t);
+        }
+        await pictures(t);
+        await shot('theme_${key}_dark');
+      }
+      s.setSetting('theme', 'light');
+      t.view.physicalSize = const Size(1280, 760);
+      await settle(t);
+      for (final (key, view) in [('philippines', 'Мой день'), ('uzbekistan', 'Запланировано'), ('russia', 'Важно')]) {
+        s.setViewColor({'Мой день': 'myday', 'Запланировано': 'planned', 'Важно': 'important'}[view]!, key);
+        await t.tap(find.text(view).first);
+        await settle(t);
+        await pictures(t);
+        expect(t.takeException(), isNull, reason: key);
+        await shot('theme_${key}_desktop');
+      }
+      for (final x in s.tasks.toList()) {
+        s.edit('tasks', x.id, {'is_important': false});
+      }
+      await settle(t);
+      await shot('theme_empty_desktop');
+      await t.tap(find.text('Дом'));
+      await settle(t);
+      await t.tap(find.byTooltip('Параметры списка'));
+      await settle(t);
+      await t.tap(find.text('Тема'));
+      await settle(t);
+      await pictures(t);
+      await t.tap(find.byTooltip('Светло-розовый'));
+      await settle(t);
+      await shot('theme_picker_desktop');
+      expect(s.lists.firstWhere((l) => l.name == 'Дом').color, 'light_pink');
+      Navigator.of(t.element(find.text('Картинки'))).pop();
+      await settle(t);
       await finish(t, s);
     });
 

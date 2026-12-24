@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../i18n.dart';
 import '../recurrence.dart';
 import '../store.dart';
+import 'themes.dart';
 
 /// Gives every part of the UI access to the data.
 class Scope extends InheritedNotifier<Store> {
@@ -13,17 +14,6 @@ class Scope extends InheritedNotifier<Store> {
   static Store of(BuildContext c) => c.dependOnInheritedWidgetOfExactType<Scope>()!.notifier!;
   static Store read(BuildContext c) => c.getInheritedWidgetOfExactType<Scope>()!.notifier!;
 }
-
-const listColors = {
-  'teal': Color(0xFF0F766E),
-  'blue': Color(0xFF4A6FB5),
-  'purple': Color(0xFF7A5DA8),
-  'pink': Color(0xFFB34D78),
-  'red': Color(0xFFB4483C),
-  'orange': Color(0xFFAF5F21),
-  'green': Color(0xFF3F7D46),
-  'grey': Color(0xFF5B6673),
-};
 
 /// What the main area shows: a smart list or a regular one (listId).
 class ViewRef {
@@ -37,8 +27,13 @@ class ViewRef {
   int get hashCode => Object.hash(kind, listId);
 
   String title(Store s) => kind == 'list' ? (s.list(listId!)?.name ?? '') : tr(smartViews[kind]!.$1);
-  Color color(Store s) =>
-      kind == 'list' ? (listColors[s.list(listId!)?.color] ?? listColors['teal']!) : smartViews[kind]!.$3;
+  String? themeKey(Store s) => kind == 'list' ? s.list(listId!)?.color : s.viewColor(kind);
+  void setTheme(Store s, String? key) =>
+      kind == 'list' ? s.edit('lists', listId!, {'color': key}) : s.setViewColor(kind, key);
+  ListTheme defaultTheme() => kind == 'list' ? listThemes['teal']! : ListTheme('Default', smartViews[kind]!.$3);
+
+  /// A theme from a newer version of the app looks like the default one here.
+  ListTheme theme(Store s) => listThemes[themeKey(s)] ?? defaultTheme();
 }
 
 const smartViews = <String, (String, IconData, Color)>{

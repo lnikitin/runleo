@@ -12,7 +12,7 @@ import 'recurrence.dart';
 
 typedef Json = Map<String, dynamic>;
 
-const tables = ['groups', 'lists', 'tasks', 'steps'];
+const tables = ['groups', 'lists', 'tasks', 'steps', 'views'];
 const _uuid = Uuid();
 const _nextNs = 'b3c1a7de-52a4-4c0e-8a52-3f7f5a0c9e14';
 
@@ -111,12 +111,12 @@ class Store extends ChangeNotifier {
       try {
         final d = jsonDecode(await f.readAsString()) as Json;
         _rows = {
-          for (final t in tables) t: {for (final r in d['rows'][t] as List) r['id'] as String: Json.from(r as Map)}
+          for (final t in tables) t: {for (final r in d['rows'][t] as List? ?? const []) r['id'] as String: Json.from(r as Map)}
         };
         for (final t in tables) {
           _dirty[t]!
             ..clear()
-            ..addAll([for (final id in d['dirty'][t] as List) id as String]);
+            ..addAll([for (final id in d['dirty'][t] as List? ?? const []) id as String]);
         }
         _rev = d['rev'] as int;
         server = d['server'] as String;
@@ -311,7 +311,7 @@ class Store extends ChangeNotifier {
         for (final s in sent[t]!) {
           if (_rows[t]![s['id']]?['updated_at'] == s['updated_at']) _dirty[t]!.remove(s['id']);
         }
-        for (final x in r['changes'][t] as List) {
+        for (final x in r['changes'][t] as List? ?? const []) {
           final row = Json.from(x as Map);
           final id = row['id'] as String;
           final mine = _rows[t]![id];
@@ -378,7 +378,16 @@ class Store extends ChangeNotifier {
   TaskList? list(String id) => _get('lists', id) == null ? null : TaskList(_get('lists', id)!);
   TaskList? get defaultList => lists.where((l) => l.isDefault).firstOrNull;
 
+  /// My Day, Important and the other built-in views get the same id on every device.
+  String _viewId(String kind) => _uuid.v5(_nextNs, '${defaultList?.id}/$kind');
+  String? viewColor(String kind) => _get('views', _viewId(kind))?['color'] as String?;
+
   // ---------- Editing ----------
+
+  void setViewColor(String kind, String? color) {
+    _write('views', _viewId(kind), {'kind': kind, 'color': color, 'deleted': false});
+    _touch();
+  }
 
   void _write(String t, String id, Json fields) {
     final old = _rows[t]![id];

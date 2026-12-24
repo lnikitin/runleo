@@ -8,6 +8,7 @@ import '../i18n.dart';
 import '../recurrence.dart';
 import '../store.dart';
 import 'common.dart';
+import 'themes.dart';
 
 bool get isDesktop => !Platform.isAndroid;
 
@@ -62,9 +63,9 @@ class TasksPane extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = Scope.of(context);
     final list = view.kind == 'list' ? store.list(view.listId!) : null;
-    final color = view.color(store);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final background = dark ? Color.lerp(color, Colors.black, .62)! : color;
+    final theme = view.theme(store);
+    final brightness = Theme.of(context).brightness;
+    final foreground = theme.foreground(brightness);
     final all = _tasks(store);
     final open = all.where((t) => !t.done).toList();
     final done = all.where((t) => t.done).toList()..sort((a, b) => b.completedAt.compareTo(a.completedAt));
@@ -77,7 +78,7 @@ class TasksPane extends StatelessWidget {
     }
     final steps = store.stepsByTask;
     Widget tile(Task t, {Key? key}) => TaskTile(
-        key: key, task: t, steps: steps[t.id] ?? const [], view: view, color: color,
+        key: key, task: t, steps: steps[t.id] ?? const [], view: view, color: theme.accent,
         selected: t.id == selected, onOpen: onOpen);
 
     List<Widget> sectioned(List<Task> tasks) {
@@ -96,8 +97,9 @@ class TasksPane extends StatelessWidget {
     final canDrag = !grouped && sortBy == null;
     final showDone = view.kind == 'myday' || view.kind == 'all' || (list?.showCompleted ?? false);
 
-    return ColoredBox(
-      color: background,
+    return Backdrop(
+      theme: theme,
+      brightness: brightness,
       child: SafeArea(
         child: Column(children: [
           _Header(view: view, list: list, onBack: onBack, onClosed: onClosed),
@@ -107,10 +109,10 @@ class TasksPane extends StatelessWidget {
               child: Row(children: [
                 Expanded(
                     child: Text(tr('Sorted: {0}', [inPhrase(tr(sortNames[sortBy]!))]),
-                        style: const TextStyle(color: Colors.white))),
+                        style: TextStyle(color: foreground))),
                 IconButton(
                     tooltip: tr('Clear sorting'),
-                    color: Colors.white,
+                    color: foreground,
                     iconSize: 18,
                     onPressed: () => store.edit('lists', list!.id, {'sort_by': null}),
                     icon: const Icon(Icons.close)),
@@ -160,10 +162,20 @@ class _SectionTitle extends StatelessWidget {
   const _SectionTitle(this.text);
   final String text;
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(24, 14, 24, 6),
-        child: Text(text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-      );
+  Widget build(BuildContext context) {
+    final back = Backdrop.of(context);
+    final title = Text(text, style: TextStyle(color: back.foreground, fontWeight: FontWeight.w600));
+    if (back.plate == null) return Padding(padding: const EdgeInsets.fromLTRB(24, 14, 24, 6), child: title);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(color: back.plate, borderRadius: BorderRadius.circular(6)),
+        child: title,
+      ),
+    );
+  }
 }
 
 class _DoneHeader extends StatelessWidget {
@@ -173,13 +185,14 @@ class _DoneHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = Scope.of(context);
     final open = store.settings['done_open'] != false;
+    final back = Backdrop.of(context);
     return Align(
       alignment: Alignment.centerLeft,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
         child: FilledButton.tonalIcon(
           style: FilledButton.styleFrom(
-              backgroundColor: Colors.white.withValues(alpha: .18), foregroundColor: Colors.white),
+              backgroundColor: back.plate ?? back.foreground.withValues(alpha: .16), foregroundColor: back.foreground),
           onPressed: () => store.setSetting('done_open', !open),
           icon: Icon(open ? Icons.expand_more : Icons.chevron_right),
           label: Text('${tr('Completed')}  $count'),
@@ -201,13 +214,16 @@ class _Empty extends StatelessWidget {
       'completed' => (tr('Nothing completed yet'), tr('Completed tasks appear here.')),
       _ => (tr('The list is empty'), tr('Add your first task in the field below.')),
     };
+    final back = Backdrop.of(context);
     return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 300),
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 320),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: back.plate, borderRadius: BorderRadius.circular(12)),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(title, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600)),
+          Text(title, style: TextStyle(color: back.foreground, fontSize: 18, fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
-          Text(text, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)),
+          Text(text, textAlign: TextAlign.center, style: TextStyle(color: back.foreground)),
         ]),
       ),
     );
@@ -224,28 +240,34 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = Scope.of(context);
     final l = list;
+    final foreground = Backdrop.of(context).foreground;
     return Padding(
       padding: EdgeInsets.fromLTRB(onBack == null ? 24 : 4, 12, 12, 8),
       child: IconTheme(
-        data: const IconThemeData(color: Colors.white),
+        data: IconThemeData(color: foreground),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (onBack != null)
-            IconButton(tooltip: tr('Back'), onPressed: onBack, icon: const Icon(Icons.arrow_back, color: Colors.white)),
+            IconButton(tooltip: tr('Back'), onPressed: onBack, icon: Icon(Icons.arrow_back, color: foreground)),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(view.title(store),
-                  style: const TextStyle(color: Colors.white, fontSize: 28, height: 1.4, fontWeight: FontWeight.w600)),
+                  style: TextStyle(color: foreground, fontSize: 28, height: 1.4, fontWeight: FontWeight.w600)),
               if (view.kind == 'myday')
                 Text(capitalize(DateFormat('EEEE, $dayMonth', language).format(DateTime.now())),
-                    style: const TextStyle(color: Colors.white)),
+                    style: TextStyle(color: foreground)),
             ]),
           ),
           if (view.kind == 'myday')
             IconButton(
                 tooltip: tr('Suggestions'),
                 onPressed: () => showSuggestions(context),
-                icon: const Icon(Icons.lightbulb_outline, color: Colors.white)),
-          if (l != null) ...[
+                icon: Icon(Icons.lightbulb_outline, color: foreground)),
+          if (l == null)
+            IconButton(
+                tooltip: tr('Theme'),
+                onPressed: () => chooseTheme(context, view),
+                icon: Icon(Icons.palette_outlined, color: foreground))
+          else ...[
             ChoiceMenu(
               tooltip: tr('Sort'),
               choices: () => [
@@ -277,25 +299,7 @@ List<Choice?> listChoices(BuildContext context, TaskList l, {VoidCallback? onDel
         final n = await askText(context, tr('List name'), initial: l.name);
         if (n != null) store.edit('lists', l.id, {'name': n});
       }),
-    (Icons.palette_outlined, tr('Color'), null, () async {
-      final c = await showDialog<String>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(tr('List color')),
-          content: Wrap(spacing: 12, runSpacing: 12, children: [
-            for (final e in listColors.entries)
-              InkWell(
-                customBorder: const CircleBorder(),
-                onTap: () => Navigator.pop(ctx, e.key),
-                child: CircleAvatar(
-                    backgroundColor: e.value,
-                    child: e.key == (l.color ?? 'teal') ? const Icon(Icons.check, color: Colors.white) : null),
-              ),
-          ]),
-        ),
-      );
-      if (c != null) store.edit('lists', l.id, {'color': c});
-    }),
+    (Icons.palette_outlined, tr('Theme'), null, () => chooseTheme(context, ViewRef('list', l.id))),
     (l.showCompleted ? Icons.visibility_off_outlined : Icons.visibility_outlined,
         l.showCompleted ? tr('Hide completed') : tr('Show completed'), null,
         () => store.edit('lists', l.id, {'show_completed': !l.showCompleted})),
@@ -648,7 +652,7 @@ class _SearchPaneState extends State<SearchPane> {
                         task: found[i],
                         steps: steps[found[i].id] ?? const [],
                         view: view,
-                        color: listColors['teal']!,
+                        color: listThemes['teal']!.accent,
                         selected: found[i].id == widget.selected,
                         onOpen: widget.onOpen)),
           ),

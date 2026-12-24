@@ -37,7 +37,7 @@ class Sidebar extends StatelessWidget {
 
     Widget listTile(TaskList l, {bool indent = false}) => _Item(
           icon: l.isDefault ? Icons.home_outlined : Icons.list_rounded,
-          color: listColors[l.color] ?? listColors['teal']!,
+          color: ViewRef('list', l.id).theme(store).accent,
           title: l.name,
           count: perList[l.id] ?? 0,
           indent: indent,
@@ -87,7 +87,7 @@ class Sidebar extends StatelessWidget {
               for (final e in smartViews.entries)
                 _Item(
                     icon: e.value.$2,
-                    color: e.value.$3,
+                    color: ViewRef(e.key).theme(store).accent,
                     title: tr(e.value.$1),
                     count: counts[e.key] ?? 0,
                     selected: selected == ViewRef(e.key),

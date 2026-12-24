@@ -72,6 +72,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/tray.ico
+    - assets/themes/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

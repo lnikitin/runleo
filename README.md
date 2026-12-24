@@ -2,7 +2,7 @@
 
 A to-do list in the spirit of Microsoft To Do that keeps its data on your own server. It consists of a server (Docker) and apps for Windows and Android. The apps work offline and sync their changes once a connection is available. The interface is available in Russian, English and Uzbek: it follows the system language by default, and you can change it in the settings or on the sign-in screen.
 
-It has My Day with suggestions, Important, Planned, All and Completed views, lists and groups, steps, notes, due dates, reminders, recurring tasks, sorting, search, list colors and a dark theme. There are no shared lists, attachments or Outlook integration.
+It has My Day with suggestions, Important, Planned, All and Completed views, lists and groups, steps, notes, due dates, reminders, recurring tasks, sorting, search, a dark theme, and a theme for every list and view: colors, light shades and pictures (drawn by `design/themes/draw.py`). There are no shared lists, attachments or Outlook integration.
 
 ## 1. Server
 
