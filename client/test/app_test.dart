@@ -195,7 +195,7 @@ void main() {
           final r = await request.close();
           cookies.addAll(r.cookies.where((c) => c.value.isNotEmpty));
           page = await utf8.decodeStream(r);
-          if (r.statusCode != 302) break;
+          if (r.statusCode != 302 && r.statusCode != 307) break;
           uri = uri.resolve(r.headers.value('location')!);
         }
         client.close();
