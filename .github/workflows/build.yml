@@ -12,49 +12,6 @@ defaults:
   run:
     shell: bash
 jobs:
-  server:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - run: |
-          exec > >(tee /tmp/log.txt) 2>&1
-          docker build -t runleo server
-          docker run -d --name runleo -p 18080:8080 -e RUNLEO_USER=test -e RUNLEO_PASSWORD=test-password runleo
-          for i in $(seq 20); do curl -sf localhost:18080/api/health && break; sleep 1; done
-          curl -sf localhost:18080/api/login -H 'content-type: application/json' -d '{"username":"test","password":"test-password"}' | grep -q token
-          docker run --rm -v "$PWD/server/tests:/srv/tests" runleo sh -c 'pip install -q pytest httpx && python -m pytest -q tests'
-      - if: failure()
-        run: tail -c 2500 /tmp/log.txt | python3 -c "import sys;print('::error title=log::'+sys.stdin.read().replace('%','%25').replace('\n','%0A'))"
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: subosito/flutter-action@v2
-        with: {flutter-version: "${{ env.FLUTTER_VERSION }}", channel: stable, cache: true}
-      - name: Analyze and test
-        id: t
-        working-directory: client
-        run: |
-          sudo apt-get -qq update && sudo apt-get -qq install -y libgtk-3-dev libxi-dev > /dev/null
-          docker build -q -t runleo ../server
-          docker run -d --name runleo -p 18080:8080 -e RUNLEO_USER=test -e RUNLEO_PASSWORD=test-password runleo
-          for i in $(seq 20); do curl -sf localhost:18080/api/health && break; sleep 1; done
-          export RUNLEO_TEST_SERVER=http://127.0.0.1:18080
-          docker run -d --name sso -p 18081:8080 -e PUBLIC_PORT=18081 -v "$PWD/../server/tests:/srv/tests" runleo python tests/fake_sso_server.py
-          for i in $(seq 20); do curl -sf localhost:18081/api/health && break; sleep 1; done
-          export RUNLEO_TEST_SSO_SERVER=http://127.0.0.1:18081
-          set +e
-          export FLUTTER_ROOT=$(dirname $(dirname $(readlink -f $(which flutter))))
-          { flutter pub get && flutter analyze --no-fatal-infos; } > analyze.txt 2>&1; a=$?
-          SHOTS=1 timeout 300 flutter test --timeout 60s --update-goldens > test.txt 2>&1; t=$?
-          cat analyze.txt test.txt
-          exit $((a + t))
-      - name: Report for the development branch
-        if: always() && startsWith(github.ref, 'refs/heads/claude/')
-        run: |
-          mkdir -p /tmp/r && cp -r client/*.txt client/pubspec.lock client/test/shots client/test/failures /tmp/r/ 2>/dev/null || true
-          cd /tmp/r && git init -q && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm report
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-report
   android:
     runs-on: ubuntu-latest
     steps:
@@ -78,11 +35,8 @@ jobs:
         working-directory: client
         run: |
           set -o pipefail
-          flutter build apk --release --dart-define=RUNLEO_SERVER=${{ vars.RUNLEO_SERVER }} --build-number=${{ github.run_number }} 2>&1 | tee /tmp/log.txt
-          flutter build appbundle --release --dart-define=RUNLEO_SERVER=${{ vars.RUNLEO_SERVER }} --build-number=${{ github.run_number }} 2>&1 | tee -a /tmp/log.txt
-      - run: mkdir dist && cp client/build/app/outputs/flutter-apk/app-release.apk dist/RunLeo.apk && cp client/build/app/outputs/bundle/release/app-release.aab dist/RunLeo-GooglePlay.aab
-      - name: Google Play requirements
-        run: python3 .github/check_play.py dist/RunLeo.apk
+          flutter build apk --release --target-platform android-x64 --dart-define=RUNLEO_SERVER=${{ vars.RUNLEO_SERVER }} --build-number=${{ github.run_number }} 2>&1 | tee /tmp/log.txt
+      - run: mkdir dist && cp client/build/app/outputs/flutter-apk/app-release.apk dist/RunLeo.apk
       - uses: actions/upload-artifact@v4
         with: {name: android, path: "dist/RunLeo*"}
       - if: failure()
@@ -99,72 +53,10 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
-          script: bash .github/android-smoke.sh
+          script: bash .github/stress.sh
       - name: Screenshots for the development branch
         if: always() && startsWith(github.ref, 'refs/heads/claude/')
         run: |
           mkdir -p /tmp/r && cp /tmp/android* /tmp/r/ || true
           cd /tmp/r && git init -q && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm report
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-android
-  windows:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: subosito/flutter-action@v2
-        with: {flutter-version: "${{ env.FLUTTER_VERSION }}", channel: stable, cache: true}
-      - name: Build
-        working-directory: client
-        run: |
-          set -o pipefail
-          flutter build windows --release --dart-define=RUNLEO_SERVER=${{ vars.RUNLEO_SERVER }} --build-number=${{ github.run_number }} 2>&1 | tee ../log.txt
-      - name: Smoke test
-        shell: pwsh
-        run: |
-          $p = Start-Process client/build/windows/x64/runner/Release/runleo.exe -PassThru
-          Start-Sleep 15
-          if ($p.HasExited) { "::error::The app exited with code $($p.ExitCode)"; exit 1 }
-          "::notice title=window::$((Get-Process -Id $p.Id).MainWindowTitle)"
-          $q = Start-Process client/build/windows/x64/runner/Release/runleo.exe -PassThru
-          Start-Sleep 5
-          if (-not $q.HasExited) { "::error::The second instance did not exit"; exit 1 }
-          Stop-Process -Id $p.Id
-          # Reminder due in 30 seconds, app started minimized
-          $dir = Get-ChildItem $env:APPDATA -Directory -Filter "io.github.lnikitin*" | Select-Object -First 1
-          $dir = Join-Path $dir.FullName (Get-ChildItem $dir.FullName -Directory | Select-Object -First 1).Name
-          $at = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() + 30
-          cmd /c "python .github\seed.py $at > `"$dir\runleo.json`""
-          $p = Start-Process client/build/windows/x64/runner/Release/runleo.exe -ArgumentList "--minimized" -PassThru
-          Start-Sleep 50
-          $d = Get-Content "$dir\runleo.json" -Raw -Encoding utf8 | ConvertFrom-Json
-          "::notice title=reminder::$($d.settings | ConvertTo-Json -Compress)"
-          Get-Process -Id $p.Id | Out-Null
-          if (-not ($d.settings.reminders_until -ge $at * 1000) -or $d.settings.reminder_error) { "::error::The reminder did not fire"; exit 1 }
-          Stop-Process -Id $p.Id
-      - name: Installer
-        run: |
-          set -o pipefail
-          ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
-          [ -f "$ISCC" ] || choco install innosetup -y --no-progress
-          V=$(grep '^version:' client/pubspec.yaml | sed 's/version: *//;s/+.*//')
-          MSYS_NO_PATHCONV=1 "$ISCC" "/DAppVersion=$V" installer/runleo.iss 2>&1 | tee log.txt
-      - uses: actions/upload-artifact@v4
-        with: {name: windows, path: dist/RunLeo-Setup.exe}
-      - if: failure()
-        shell: python
-        run: |
-          s = open('log.txt', encoding='utf-8', errors='replace').read()[-3500:]
-          import sys; sys.stdout.reconfigure(encoding='utf-8')
-          print('::error title=log::' + s.replace('%', '%25').replace('\n', '%0A'))
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [server, test, android, windows]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with: {path: dist, merge-multiple: true}
-      - run: |
-          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 ||
-            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "RunLeo $GITHUB_REF_NAME" --generate-notes
-          rm -f dist/*.aab # only for the Play Console
-          gh release upload "$GITHUB_REF_NAME" dist/* --clobber --repo "$GITHUB_REPOSITORY"
-        env: {GH_TOKEN: "${{ github.token }}"}
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-stress

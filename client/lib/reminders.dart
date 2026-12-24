@@ -20,6 +20,7 @@ class Reminders {
 
   /// Android 14+: false until the user allows reminders at the exact time. Without it the system may delay them.
   static final exactAllowed = ValueNotifier<bool>(true);
+  bool _bg = false;
   Timer? _timer;
   bool _ready = false, _busy = false, _repeat = false;
 
@@ -49,6 +50,7 @@ class Reminders {
       ),
       onDidReceiveNotificationResponse: (r) => _open(r.payload),
     );
+    _bg = background;
     _ready = true;
     if (background) return;
     if (Platform.isAndroid) {
@@ -90,6 +92,7 @@ class Reminders {
       Platform.isAndroid ? await _refreshAndroid() : await _refreshDesktop();
     } catch (e) {
       store.settings['reminder_error'] = '$e';
+      debugPrint('RLDBG error $e');
       // A notification failure must not get in the way of the list.
     } finally {
       _busy = false;
@@ -106,6 +109,7 @@ class Reminders {
     final now = DateTime.now();
     final exact = await _android?.canScheduleExactNotifications() ?? true;
     exactAllowed.value = exact;
+    debugPrint('RLDBG refresh bg=$_bg exact=$exact tasks=${store.tasks.length} active=${_active.length}');
     final wanted = _active.where((t) => t.reminder!.isAfter(now)).toList()
       ..sort((a, b) => a.reminder!.compareTo(b.reminder!));
     final next = {for (final t in wanted.take(200)) idFor(t.id): t};
@@ -115,6 +119,7 @@ class Reminders {
         if (!t.reminder!.isAfter(now) && now.difference(t.reminder!) < const Duration(minutes: 10)) idFor(t.id)
     };
     for (final p in await _plugin.pendingNotificationRequests()) {
+      if (!next.containsKey(p.id) && !firing.contains(p.id)) debugPrint('RLDBG cancel bg=$_bg ${p.id}');
       if (!next.containsKey(p.id) && !firing.contains(p.id)) await _plugin.cancel(id: p.id);
     }
     for (final e in next.entries) {
@@ -131,6 +136,7 @@ class Reminders {
         androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
       );
       _scheduled[e.key] = key;
+      debugPrint('RLDBG scheduled bg=$_bg ${e.key}');
     }
     _scheduled.removeWhere((id, _) => !next.containsKey(id));
   }
