@@ -136,7 +136,7 @@ struct ListEntity: AppEntity {
     static let defaultQuery = ListQuery()
     let id: String
     let name: String
-    var displayRepresentation: DisplayRepresentation { "\(name)" }
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
 
     init(_ list: TaskList) { (id, name) = (list.id, list.title) }
 }

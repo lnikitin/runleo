@@ -52,7 +52,7 @@ jobs:
           echo "SIMULATOR=$id" >> $GITHUB_ENV
           xcrun simctl boot $id
           set -o pipefail
-          xcodebuild build-for-testing -project RunLeo.xcodeproj -scheme RunLeo -destination "id=$id" -derivedDataPath /tmp/dd CODE_SIGN_IDENTITY=- > /tmp/build.txt 2>&1 ||
+          xcodebuild build-for-testing -project RunLeo.xcodeproj -scheme RunLeo -destination "id=$id" -derivedDataPath /tmp/dd -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGN_IDENTITY=- > /tmp/build.txt 2>&1 ||
             { grep -E "error:|warning: .*ios/" /tmp/build.txt | sort -u | head -80; tail -15 /tmp/build.txt; exit 1; }
           grep "warning:" /tmp/build.txt | grep "/ios/" | sort -u | head -40 || true
           ls /tmp/dd/Build/Products/Debug-iphonesimulator/RunLeo.app /tmp/dd/Build/Products/Debug-iphonesimulator/RunLeo.app/PlugIns/*
