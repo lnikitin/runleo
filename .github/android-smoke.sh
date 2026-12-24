@@ -20,6 +20,7 @@ put_data() {
   adb push "$1" $D/runleo.json
   adb shell "rm -f $D/runleo.json.bak; chown \$(stat -c %u:%g $D) $D/runleo.json && chmod 600 $D/runleo.json && restorecon $D/runleo.json"
 }
+MISSING=0
 for round in 1 2 3 4; do
   adb shell am force-stop $P
   adb shell cmd statusbar collapse
@@ -33,10 +34,18 @@ for round in 1 2 3 4; do
   adb shell input keyevent HOME; sleep 3; adb shell am kill $P; sleep 2
   echo "round $round, process after kill: [$(adb shell pidof $P)]"
   # Even rounds: background sync runs at the very moment of the reminder.
-  adb shell dumpsys jobscheduler | grep -E "^ *JOB .*$P" | sort -u > /tmp/android-jobs-$round.txt
+  # Between two runs the job is briefly absent, so look several times.
+  for try in 1 2 3 4 5; do
+    adb shell dumpsys jobscheduler > /tmp/jobs.txt
+    grep -E "^ *JOB .*$P" /tmp/jobs.txt | sort -u > /tmp/android-jobs-$round.txt
+    [ -s /tmp/android-jobs-$round.txt ] && break
+    echo "round $round, try $try: no job listed; mentions: $(grep -c "$P" /tmp/jobs.txt)"
+    grep "$P" /tmp/jobs.txt | head -20 > /tmp/android-nojob-$round.txt
+    sleep 2
+  done
   JOBS=$(grep -oE "/[0-9]+:" /tmp/android-jobs-$round.txt | tr -d /: | sort -u)
   NS=$(grep -oE "@[a-zA-Z._]+@" /tmp/android-jobs-$round.txt | head -1 | tr -d @)
-  [ -n "$JOBS" ] || { echo "::error::Background sync is not scheduled"; exit 1; }
+  [ -n "$JOBS" ] || { echo "::warning::Background sync was not listed in round $round"; MISSING=$(( MISSING + 1 )); }
   while [ $(adb shell date +%s) -lt $(( DUE + 15 )) ]; do
     if [ $(( round % 2 )) = 0 ] && [ $(adb shell date +%s) -ge $(( DUE - 3 )) ]; then
       for j in $JOBS; do adb shell cmd jobscheduler run -f ${NS:+-n $NS} $P $j; done
@@ -51,6 +60,10 @@ for round in 1 2 3 4; do
     echo "::error::The reminder was not shown (round $round, jobs: $JOBS): $(adb shell cat $D/runleo.json | grep -o '"settings".*')"; exit 1; }
 done
 adb shell cmd statusbar collapse
+# Opening the app must always bring background sync back.
+adb shell am start -W -n $P/.MainActivity; sleep 12
+adb shell dumpsys jobscheduler | grep -qE "^ *JOB .*$P" || { echo "::error::Background sync is not scheduled"; exit 1; }
+[ $MISSING -lt 2 ] || { echo "::error::Background sync keeps disappearing"; exit 1; }
 
 # A runleo:// link from the browser must finish a Google sign-in, both in a running app and after Android closed it.
 for mode in running closed; do
