@@ -40,6 +40,9 @@ jobs:
           docker run -d --name runleo -p 18080:8080 -e RUNLEO_USER=test -e RUNLEO_PASSWORD=test-password runleo
           for i in $(seq 20); do curl -sf localhost:18080/api/health && break; sleep 1; done
           export RUNLEO_TEST_SERVER=http://127.0.0.1:18080
+          docker run -d --name sso -p 18081:8080 -e PUBLIC_PORT=18081 -v "$PWD/../server/tests:/srv/tests" runleo python tests/fake_sso_server.py
+          for i in $(seq 20); do curl -sf localhost:18081/api/health && break; sleep 1; done
+          export RUNLEO_TEST_SSO_SERVER=http://127.0.0.1:18081
           set +e
           export FLUTTER_ROOT=$(dirname $(dirname $(readlink -f $(which flutter))))
           { flutter pub get && flutter analyze --no-fatal-infos; } > analyze.txt 2>&1; a=$?
@@ -83,6 +86,10 @@ jobs:
         run: tail -c 3500 /tmp/log.txt | python3 -c "import sys;print('::error title=log::'+sys.stdin.read().replace('%','%25').replace('\n','%0A'))"
       - name: Emulator access
         run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Server for the sign-in check
+        run: |
+          docker build -q -t runleo server
+          docker run -d --name sso -p 18081:8080 -e PUBLIC_PORT=18081 -v "$PWD/server/tests:/srv/tests" runleo python tests/fake_sso_server.py
       - name: Run on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:

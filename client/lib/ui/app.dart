@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../i18n.dart';
 import '../platform.dart';
 import '../reminders.dart';
+import '../sso.dart';
 import '../store.dart';
 import 'common.dart';
 import 'details.dart';
@@ -228,39 +229,158 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 }
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.sso});
+  final Sso? sso;
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
-  TextEditingController? _server, _user;
+class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
+  late final Store store = Scope.read(context);
+  late final Sso sso = widget.sso ?? Sso(store);
+  late final server = TextEditingController(text: store.server);
+  late final user = TextEditingController(text: store.username);
   final password = TextEditingController();
-  String? error;
-  bool busy = false;
 
-  Future<void> submit() async {
-    if (busy || _server!.text.trim().isEmpty) return;
+  /// Sign-in methods of the chosen server; null while the address is being entered.
+  List<String>? providers;
+  bool withPassword = false, busy = false, inBrowser = false;
+  String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (store.server.isNotEmpty) await connect();
+      await resume();
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    if (!Platform.isAndroid) sso.cancel();
+    for (final c in [server, user, password]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) resume();
+  }
+
+  /// Runs [action], which returns true once the user is signed in.
+  Future<void> run(Future<bool> Function() action) async {
+    if (busy) return;
     setState(() {
       busy = true;
       error = null;
     });
-    final store = Scope.read(context);
+    var done = false;
     try {
-      await store.login(_server!.text, _user!.text.trim(), password.text, Platform.localHostname);
-      if (mounted && Navigator.canPop(context)) Navigator.pop(context);
+      done = await action();
     } on ApiException catch (e) {
-      if (mounted) setState(() => error = e.message);
-    } finally {
-      if (mounted) setState(() => busy = false);
+      error = e.message;
+      inBrowser = false;
+    } catch (_) {
+      error = tr('Sign-in failed. Please try again.');
+      inBrowser = false;
     }
+    if (!mounted) return;
+    setState(() => busy = false);
+    if (done && Navigator.canPop(context)) Navigator.pop(context);
   }
+
+  Future<void> connect() => run(() async {
+        if (server.text.trim().isEmpty) return false;
+        final found = await store.providers(server.text);
+        if (mounted) setState(() => (providers, withPassword) = (found, found.isEmpty));
+        return false;
+      });
+
+  Future<void> signIn() => run(() async {
+        await store.login(server.text, user.text.trim(), password.text, Platform.localHostname);
+        return true;
+      });
+
+  Future<void> openBrowser(String provider) async {
+    setState(() => inBrowser = true);
+    await run(() async {
+      final done = await sso.signIn(server.text, provider);
+      if (!Platform.isAndroid && mounted) {
+        setState(() => inBrowser = false);
+        if (done) await Desktop.focus();
+      }
+      return done;
+    });
+  }
+
+  Future<void> resume() async {
+    if (!Platform.isAndroid || busy) return;
+    await run(() async {
+      final done = await sso.resume();
+      if (done) inBrowser = false;
+      return done;
+    });
+  }
+
+  Future<void> cancel() async {
+    await sso.cancel();
+    if (mounted) setState(() => inBrowser = false);
+  }
+
+  Widget _button(String label, VoidCallback onPressed, {bool filled = true}) {
+    final child = Padding(padding: const EdgeInsets.all(12), child: Text(label, textAlign: TextAlign.center));
+    return filled
+        ? FilledButton(onPressed: busy ? null : onPressed, child: child)
+        : OutlinedButton(onPressed: busy ? null : onPressed, child: child);
+  }
+
+  List<Widget> _address() => [
+        Text(tr('Sign in to your server')),
+        TextField(
+            controller: server,
+            keyboardType: TextInputType.url,
+            autocorrect: false,
+            onSubmitted: (_) => connect(),
+            decoration: InputDecoration(labelText: tr('Server address'), hintText: 'todo.example.com')),
+        _button(busy ? tr('Connecting…') : tr('Continue'), connect),
+      ];
+
+  List<Widget> _methods(List<String> providers) => [
+        Row(children: [
+          Expanded(child: Text(Store.normalizeServer(server.text), overflow: TextOverflow.ellipsis)),
+          TextButton(
+              onPressed: busy ? null : () => setState(() => (this.providers, error) = (null, null)),
+              child: Text(tr('Change'))),
+        ]),
+        if (providers.contains('google')) _button(tr('Continue with Google'), () => openBrowser('google')),
+        if (providers.contains('microsoft')) _button(tr('Continue with Microsoft'), () => openBrowser('microsoft')),
+        if (withPassword) ...[
+          TextField(
+              controller: user,
+              autocorrect: false,
+              textInputAction: TextInputAction.next,
+              decoration: InputDecoration(labelText: tr('Username'))),
+          TextField(
+              controller: password,
+              obscureText: true,
+              onSubmitted: (_) => signIn(),
+              decoration: InputDecoration(labelText: tr('Password'))),
+          _button(busy ? tr('Connecting…') : tr('Sign in'), signIn, filled: providers.isEmpty),
+        ] else
+          TextButton(
+              onPressed: busy ? null : () => setState(() => withPassword = true),
+              child: Text(tr('Sign in with a password'))),
+      ];
 
   @override
   Widget build(BuildContext context) {
-    final store = Scope.of(context);
-    _server ??= TextEditingController(text: store.server);
-    _user ??= TextEditingController(text: store.username);
+    Scope.of(context); // rebuild when the language changes
+    final providers = this.providers;
     return Scaffold(
       appBar: Navigator.canPop(context) ? AppBar() : null,
       body: Center(
@@ -270,27 +390,14 @@ class _LoginScreenState extends State<LoginScreen> {
             constraints: const BoxConstraints(maxWidth: 360),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
               const Text('RunLeo', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700)),
-              Text(tr('Sign in to your server')),
-              TextField(
-                  controller: _server,
-                  keyboardType: TextInputType.url,
-                  autocorrect: false,
-                  decoration: InputDecoration(
-                      labelText: tr('Server address'), hintText: 'http://192.168.1.10:8080')),
-              TextField(
-                  controller: _user,
-                  autocorrect: false,
-                  decoration: InputDecoration(labelText: tr('Username'))),
-              TextField(
-                  controller: password,
-                  obscureText: true,
-                  onSubmitted: (_) => submit(),
-                  decoration: InputDecoration(labelText: tr('Password'))),
+              if (inBrowser) ...[
+                Text(tr('Finish signing in in the browser, then return here.')),
+                OutlinedButton(
+                    onPressed: cancel,
+                    child: Padding(padding: const EdgeInsets.all(12), child: Text(tr('Cancel')))),
+              ] else
+                ...(providers == null ? _address() : _methods(providers)),
               if (error != null) Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-              FilledButton(
-                  onPressed: busy ? null : submit,
-                  child: Padding(
-                      padding: const EdgeInsets.all(12), child: Text(busy ? tr('Connecting…') : tr('Sign in')))),
               const Center(child: LanguagePicker()),
             ]),
           ),

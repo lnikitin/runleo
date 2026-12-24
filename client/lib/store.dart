@@ -200,7 +200,11 @@ class Store extends ChangeNotifier {
     if (r.statusCode != 200) {
       throw ApiException(
           switch (r.statusCode) {
-            401 => path == 'login' ? tr('Wrong username or password') : tr('Sign-in required'),
+            401 => switch (path) {
+                'login' => tr('Wrong username or password'),
+                'oauth/token' => tr('Sign-in failed. Please try again.'),
+                _ => tr('Sign-in required'),
+              },
             429 => tr('Too many attempts, try again in 15 minutes'),
             _ => tr('Error {0}', [r.statusCode]),
           },
@@ -211,7 +215,32 @@ class Store extends ChangeNotifier {
 
   Future<void> login(String address, String user, String password, String device) async {
     final base = normalizeServer(address);
-    final r = await _post(base, 'login', {'username': user, 'password': password, 'device_name': device});
+    await _signedIn(base, await _post(base, 'login', {'username': user, 'password': password, 'device_name': device}));
+  }
+
+  /// Sign-in methods the server offers besides a password: google, microsoft.
+  Future<List<String>> providers(String address) async {
+    final http.Response r;
+    try {
+      r = await _http.get(Uri.parse('${normalizeServer(address)}/api/auth')).timeout(const Duration(seconds: 20));
+    } catch (_) {
+      throw ApiException(tr('Cannot reach the server'));
+    }
+    try {
+      final data = jsonDecode(utf8.decode(r.bodyBytes)) as Json;
+      // Servers before version 1.1 do not have this address and accept only passwords.
+      if (r.statusCode == 404 && data['detail'] == 'Not Found') return const [];
+      return [for (final p in data['providers'] as List) p as String];
+    } catch (_) {
+      throw ApiException(tr('There is no RunLeo server at this address'), r.statusCode);
+    }
+  }
+
+  /// Finishes a Google or Microsoft sign-in with the one-time code from the browser.
+  Future<void> exchangeCode(String base, String code, String verifier, String device) async => _signedIn(
+      base, await _post(base, 'oauth/token', {'code': code, 'verifier': verifier, 'device_name': device}));
+
+  Future<void> _signedIn(String base, Json r) async {
     if (hasAccount && (r['username'] != username || base != server)) _wipe();
     server = base;
     username = r['username'] as String;

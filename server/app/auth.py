@@ -16,6 +16,14 @@ from . import db
 SCRYPT_N, SCRYPT_R, SCRYPT_P = 2**14, 8, 1
 DEFAULT_LIST_NAME = "Задачи"  # stored name only: the apps show it in the interface language
 
+# scrypt takes 16 MB per call: without a limit, many sign-ins at once would use up the server memory.
+_scrypt_slots = threading.BoundedSemaphore(2)
+
+
+def _scrypt(password: str, salt: bytes, n: int, r: int, p: int, dklen: int) -> bytes:
+    with _scrypt_slots:
+        return hashlib.scrypt(password.encode(), salt=salt, n=n, r=r, p=p, dklen=dklen)
+
 
 def now_ms() -> int:
     return int(time.time() * 1000)
@@ -23,7 +31,7 @@ def now_ms() -> int:
 
 def hash_password(password: str) -> str:
     salt = secrets.token_bytes(16)
-    digest = hashlib.scrypt(password.encode(), salt=salt, n=SCRYPT_N, r=SCRYPT_R, p=SCRYPT_P, dklen=32)
+    digest = _scrypt(password, salt, SCRYPT_N, SCRYPT_R, SCRYPT_P, 32)
     return "scrypt${}${}${}${}${}".format(
         SCRYPT_N, SCRYPT_R, SCRYPT_P,
         base64.b64encode(salt).decode(), base64.b64encode(digest).decode(),
@@ -37,7 +45,7 @@ def verify_password(password: str, stored: str) -> bool:
             return False
         salt = base64.b64decode(salt_b64)
         expected = base64.b64decode(hash_b64)
-        digest = hashlib.scrypt(password.encode(), salt=salt, n=int(n), r=int(r), p=int(p), dklen=len(expected))
+        digest = _scrypt(password, salt, int(n), int(r), int(p), len(expected))
         return hmac.compare_digest(digest, expected)
     except (ValueError, TypeError):
         return False
@@ -51,14 +59,15 @@ def user_count(conn: sqlite3.Connection) -> int:
     return conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
 
 
-def create_user(conn: sqlite3.Connection, username: str, password: str) -> int:
-    """Create a user together with their default list."""
+def create_user(conn: sqlite3.Connection, username: str, password: str | None, email: str | None = None) -> int:
+    """Create a user together with their default list. Without a password only Google or Microsoft sign-in works."""
     ts = now_ms()
+    hashed = hash_password(password) if password else ""
     conn.execute("BEGIN IMMEDIATE")
     try:
         cur = conn.execute(
-            "INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, ?)",
-            (username, hash_password(password), ts),
+            "INSERT INTO users (username, password_hash, email, created_at) VALUES (?, ?, ?, ?)",
+            (username, hashed, email, ts),
         )
         user_id = cur.lastrowid
         conn.execute(
@@ -79,6 +88,12 @@ def set_password(conn: sqlite3.Connection, user_id: int, password: str, revoke_t
         conn.execute("DELETE FROM tokens WHERE user_id = ?", (user_id,))
 
 
+def set_disabled(conn: sqlite3.Connection, user_id: int, disabled: bool) -> None:
+    conn.execute("UPDATE users SET disabled = ? WHERE id = ?", (int(disabled), user_id))
+    if disabled:
+        conn.execute("DELETE FROM tokens WHERE user_id = ?", (user_id,))
+
+
 def find_user(conn: sqlite3.Connection, username: str) -> sqlite3.Row | None:
     return conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
 
@@ -96,7 +111,7 @@ def issue_token(conn: sqlite3.Connection, user_id: int, device_name: str | None)
 def user_by_token(conn: sqlite3.Connection, token: str) -> sqlite3.Row | None:
     th = _token_hash(token)
     row = conn.execute(
-        "SELECT u.* FROM tokens t JOIN users u ON u.id = t.user_id WHERE t.token_hash = ?", (th,)
+        "SELECT u.* FROM tokens t JOIN users u ON u.id = t.user_id WHERE t.token_hash = ? AND NOT u.disabled", (th,)
     ).fetchone()
     if row is not None:
         conn.execute("UPDATE tokens SET last_used_at = ? WHERE token_hash = ?", (now_ms(), th))

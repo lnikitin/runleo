@@ -4,8 +4,16 @@ services:
     image: runleo
     restart: unless-stopped
     environment:
-      RUNLEO_USER: ${RUNLEO_USER:?Fill in the .env file}
-      RUNLEO_PASSWORD: ${RUNLEO_PASSWORD:?Fill in the .env file}
+      RUNLEO_USER: ${RUNLEO_USER:-}
+      RUNLEO_PASSWORD: ${RUNLEO_PASSWORD:-}
+      RUNLEO_DOMAIN: ${RUNLEO_DOMAIN:-}
+      RUNLEO_PUBLIC_URL: ${RUNLEO_PUBLIC_URL:-}
+      RUNLEO_ALLOWED: ${RUNLEO_ALLOWED:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
+      MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
+      MICROSOFT_TENANT: ${MICROSOFT_TENANT:-}
     volumes:
       - ./data:/data
     ports:

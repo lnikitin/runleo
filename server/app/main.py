@@ -2,17 +2,24 @@
 
 from __future__ import annotations
 
+import html
+import json
+import logging
 import os
 import sqlite3
 from contextlib import asynccontextmanager
 from typing import Annotated, Any, Iterator
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 
-from . import __version__, auth, db, sync as sync_mod
+from . import __version__, auth, db, sso, sync as sync_mod
 
+log = logging.getLogger("uvicorn.error")
+# Failures are counted per user, so that one person cannot lock out a whole office behind the same address.
 throttle = auth.LoginThrottle()
+address_throttle = auth.LoginThrottle(max_failures=100)
 _DUMMY_HASH = auth.hash_password("dummy")
 
 
@@ -31,6 +38,7 @@ def bootstrap_user() -> None:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    sso.check_config()
     bootstrap_user()
     yield
 
@@ -87,15 +95,103 @@ def health() -> dict[str, str]:
 
 @app.post("/api/login")
 def login(body: LoginIn, request: Request, conn: Conn) -> dict[str, str]:
-    key = request.client.host if request.client else "?"
-    if throttle.blocked(key):
+    address = request.client.host if request.client else "?"
+    key = f"{address} {body.username.strip().lower()}"
+    if throttle.blocked(key) or address_throttle.blocked(address):
         raise HTTPException(429, "Too many attempts, try again in 15 minutes")
     user = auth.find_user(conn, body.username.strip())
-    ok = auth.verify_password(body.password, user["password_hash"] if user else _DUMMY_HASH)
-    if user is None or not ok:
+    ok = auth.verify_password(body.password, (user and user["password_hash"]) or _DUMMY_HASH)
+    if user is None or not user["password_hash"] or user["disabled"] or not ok:
         throttle.fail(key)
+        address_throttle.fail(address)
         raise HTTPException(401, "Wrong username or password")
     throttle.reset(key)
+    return {"token": auth.issue_token(conn, user["id"], body.device_name), "username": user["username"]}
+
+
+@app.get("/api/auth")
+def auth_options() -> dict[str, list[str]]:
+    """Which sign-in buttons the app should show."""
+    return {"providers": list(sso.providers())}
+
+
+def _page(language: str, url: str = "") -> HTMLResponse:
+    """The last page in the browser: returns to the app or asks to start again."""
+    done, button, again = {
+        "ru": ("Вернитесь в RunLeo", "Открыть RunLeo", "Ссылка для входа устарела. Начните вход в приложении заново."),
+        "uz": ("RunLeo’ga qayting", "RunLeo’ni ochish", "Kirish havolasi eskirgan. Ilovada qaytadan boshlang."),
+    }.get(language, ("Return to RunLeo", "Open RunLeo", "This sign-in link has expired. Start again in the app."))
+    body = f"<h1>{again}</h1>"
+    if url:
+        # Browsers may block the automatic switch to an app, hence the button.
+        script = json.dumps(url).replace("<", "\\u003c")
+        body = f'<h1>{done}</h1><a href="{html.escape(url)}">{button}</a><script>location.replace({script})</script>'
+    return HTMLResponse(
+        '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
+        "<title>RunLeo</title><style>body{font:18px system-ui,sans-serif;text-align:center;margin:20vh 24px;"
+        "color:#17211f;background:#f5fbf9}h1{font-size:24px}a{display:inline-block;margin-top:16px;padding:14px 28px;"
+        "border-radius:28px;background:#0f766e;color:#fff;text-decoration:none}</style>" + body,
+        status_code=200 if url else 400)
+
+
+def _private(response: Response) -> Response:
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+@app.get("/api/oauth/start/{provider}")
+def oauth_start(provider: str, redirect: str, state: str, challenge: str, lang: str = "en") -> Response:
+    p = sso.providers().get(provider)
+    if p is None:
+        raise HTTPException(404, "This sign-in method is off")
+    try:
+        url, flow_state, browser = sso.start(p, redirect, state, challenge, lang)
+    except sso.SsoError as e:
+        raise HTTPException(400, str(e)) from e
+    response = RedirectResponse(url, 302)
+    # Ties the sign-in to this browser: the callback address does not work in anyone else's.
+    response.set_cookie(
+        f"runleo_{flow_state[:16]}", browser, max_age=sso.FLOW_TTL, path="/api/oauth", httponly=True, samesite="lax",
+        secure=sso.public_url().startswith("https://"))
+    return _private(response)
+
+
+@app.get("/api/oauth/callback/{provider}")
+def oauth_callback(
+    provider: str, request: Request, conn: Conn, state: str = "", code: str = "", error: str = ""
+) -> Response:
+    cookie = f"runleo_{state[:16]}"
+    flow, p = sso.flows.take(state), sso.providers().get(provider)
+    if flow is None or p is None or flow.provider != provider or request.cookies.get(cookie) != flow.browser:
+        return _private(_page(request.headers.get("accept-language", "")[:2]))
+    try:
+        if error or not code:
+            raise sso.SsoError("cancelled" if error == "access_denied" else "failed", f"provider error: {error}")
+        user_id = sso.sign_in(conn, provider, sso.finish(p, flow, code))
+        url = sso.app_url(flow, code=sso.codes.put((user_id, flow.app_challenge)))
+    except sso.SsoError as e:
+        log.warning("%s sign-in refused (%s): %s", provider, e.code, e)
+        url = sso.app_url(flow, error=e.code)
+    response = RedirectResponse(url, 302) if url.startswith("http://127.0.0.1:") else _page(flow.language, url)
+    response.delete_cookie(cookie, path="/api/oauth")
+    return _private(response)
+
+
+class ExchangeIn(BaseModel):
+    code: str = Field(max_length=200)
+    verifier: str = Field(max_length=200)
+    device_name: str = ""
+
+
+@app.post("/api/oauth/token")
+def oauth_token(body: ExchangeIn, conn: Conn) -> dict[str, str]:
+    item = sso.codes.take(body.code)
+    if item is None or item[1] != sso.s256(body.verifier):
+        raise HTTPException(401, "The sign-in code is invalid or has expired")
+    user = conn.execute("SELECT * FROM users WHERE id = ? AND NOT disabled", (item[0],)).fetchone()
+    if user is None:
+        raise HTTPException(401, "The user is disabled")
     return {"token": auth.issue_token(conn, user["id"], body.device_name), "username": user["username"]}
 
 

@@ -65,7 +65,10 @@ class Desktop with TrayListener, WindowListener {
     ]));
   }
 
-  Future<void> show() async {
+  Future<void> show() => focus();
+
+  static Future<void> focus() async {
+    if (!Platform.isWindows) return;
     await windowManager.show();
     await windowManager.focus();
   }

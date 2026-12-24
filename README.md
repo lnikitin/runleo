@@ -10,26 +10,56 @@ You need a computer, NAS or VPS with Docker.
 
 ```bash
 git clone https://github.com/lnikitin/runleo && cd runleo
-cp .env.example .env    # enter a username and a password (at least 8 characters)
+cp .env.example .env    # enter a username and a password (at least 8 characters), or set up Google or Microsoft sign-in below
 docker compose up -d --build
 ```
 
 The server listens on port 8080. To check it, open `http://ADDRESS:8080/api/health`.
 
-**Access away from home.** The simplest and safest option is to install [Tailscale](https://tailscale.com) on the server, the computer and the phone, and to use the server's Tailscale address in the apps. If you need access from the open internet, point a domain at the server, set it as `RUNLEO_DOMAIN` and run `docker compose --profile https up -d`: Caddy obtains the certificate by itself. Do not expose port 8080 to the internet directly: without HTTPS, your password and tasks travel in plain text.
+**Access away from home.** The simplest and safest option is to install [Tailscale](https://tailscale.com) on the server, the computer and the phone, and to use the server's Tailscale address in the apps. If you need access from the open internet, point a domain at the server, set it as `RUNLEO_DOMAIN`, set `RUNLEO_PORT=127.0.0.1:8080` and run `docker compose --profile https up -d --build`: Caddy obtains the certificate by itself. Without the `127.0.0.1:` part, port 8080 is open to the internet and your password and tasks can travel in plain text; `ufw` does not close it, because Docker bypasses that firewall.
 
 **Backup.** Stop the server (`docker compose stop`), copy the `data` folder and start the server again.
 
 **Users.** The password in `.env` is used only when the user is first created. After that:
 
 ```bash
-docker compose exec runleo python -m app.manage passwd lev
+docker compose exec runleo python -m app.manage list
 docker compose exec runleo python -m app.manage adduser anna
+docker compose exec runleo python -m app.manage passwd lev
+docker compose exec runleo python -m app.manage disable anna    # signs out everywhere, keeps the tasks
 ```
+
+### Sign-in with Google or Microsoft
+
+Users are created automatically at their first sign-in, provided that their address is allowed. You need a domain with HTTPS (see above). Set up one provider or both.
+
+**Who may sign in.** List company domains and single addresses in `RUNLEO_ALLOWED`, for example `company.com, friend@gmail.com`. A domain lets in only accounts that the organization itself manages in Google Workspace or Microsoft Entra; a personal account with a company address has to be listed as a single address. `*` lets in anyone.
+
+**Google**
+
+1. In the [Google Cloud console](https://console.cloud.google.com/auth/overview), create a project and fill in the app name and contact address. For the audience, choose **Internal** if everyone is in your Google Workspace, otherwise **External**, and then publish the app.
+2. Under **Clients**, create a client of type **Web application** with the redirect URI `https://YOUR_DOMAIN/api/oauth/callback/google`.
+3. Put the client ID and the secret into `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+
+**Microsoft**
+
+1. In the [Microsoft Entra admin center](https://entra.microsoft.com), open **App registrations** and create a registration. For a company, choose accounts in this organization only. Set a redirect URI of type **Web**: `https://YOUR_DOMAIN/api/oauth/callback/microsoft`.
+2. Put the application (client) ID into `MICROSOFT_CLIENT_ID` and the directory (tenant) ID into `MICROSOFT_TENANT`. For personal accounts only, use `consumers` instead of the tenant ID.
+3. Under **Certificates & secrets**, create a client secret and put its value into `MICROSOFT_CLIENT_SECRET`. The secret expires: note the date and replace it in time, otherwise Microsoft sign-in stops working.
+
+Then run `docker compose --profile https up -d --build`. If something is missing, the reason is in `docker compose logs runleo`; refused sign-ins are logged there too.
+
+**Existing users.** To let a user with a password sign in with Google or Microsoft and keep their tasks, give them an address **before** their first such sign-in:
+
+```bash
+docker compose exec runleo python -m app.manage email lev lev@company.com
+```
+
+**When someone leaves**, run `disable`. Blocking their Google or Microsoft account prevents new sign-ins, but devices that are already signed in keep working until then.
 
 ## 2. Apps
 
-Released versions are in the [Releases](https://github.com/lnikitin/runleo/releases) section: `RunLeo-Setup.exe` and `RunLeo.apk`. Until the first release is published, download the files from the bottom of the latest successful run page under [Actions](https://github.com/lnikitin/runleo/actions) (you must be signed in to GitHub). On first launch, enter the server address (for example `http://192.168.1.10:8080`; HTTPS is used if you omit `http://`), your username and your password.
+Released versions are in the [Releases](https://github.com/lnikitin/runleo/releases) section: `RunLeo-Setup.exe` and `RunLeo.apk`. Until the first release is published, download the files from the bottom of the latest successful run page under [Actions](https://github.com/lnikitin/runleo/actions) (you must be signed in to GitHub). On first launch, enter the server address (for example `todo.example.com` or `http://192.168.1.10:8080`; HTTPS is used if you omit `http://`) and choose how to sign in: Google, Microsoft or a password. Google and Microsoft open in the browser, and the app never sees that password.
 
 The files are not signed with a publisher certificate, so Windows SmartScreen and Android will show a warning.
 

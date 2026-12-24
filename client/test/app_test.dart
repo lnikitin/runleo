@@ -10,6 +10,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:runleo/i18n.dart';
 import 'package:runleo/recurrence.dart';
+import 'package:runleo/sso.dart';
 import 'package:runleo/store.dart';
 import 'package:runleo/ui/app.dart';
 
@@ -19,6 +20,7 @@ class FakeServer {
   final revs = <String, int>{};
   int rev = 1;
   bool offline = false;
+  List<String> providers = ['google', 'microsoft'];
   FakeServer() {
     rows['lists']!['d'] = {'id': 'd', 'name': 'Задачи', 'is_default': true, 'updated_at': 1, 'position': 0, 'deleted': false};
     revs['lists/d'] = 1;
@@ -26,6 +28,7 @@ class FakeServer {
   http.Client get client => MockClient((r) async {
         if (offline) throw const SocketException('offline');
         Object out = {};
+        if (r.url.path.endsWith('auth')) return http.Response(jsonEncode({'providers': providers}), 200);
         final b = jsonDecode(r.body) as Json;
         if (r.url.path.endsWith('login')) out = {'token': 't', 'username': b['username']};
         if (r.url.path.endsWith('sync')) {
@@ -173,6 +176,46 @@ void main() {
     a.dispose();
     b.dispose();
   }, skip: Platform.environment['RUNLEO_TEST_SERVER'] == null);
+
+  test('Google sign-in through a browser and the real server', () async {
+    HttpOverrides.global = null;
+    final url = Platform.environment['RUNLEO_TEST_SSO_SERVER']!;
+    final s = Store(File('${Directory.systemTemp.createTempSync().path}/o.json'), client: http.Client());
+    expect(await s.providers(url), ['google']);
+    String? page;
+    // Stands in for the browser: follows redirects and keeps cookies.
+    Future<bool> browser(Uri uri) async {
+      () async {
+        final client = HttpClient();
+        final cookies = <Cookie>[];
+        for (var i = 0; i < 6; i++) {
+          final request = await client.getUrl(uri)
+            ..followRedirects = false
+            ..cookies.addAll(cookies);
+          final r = await request.close();
+          cookies.addAll(r.cookies.where((c) => c.value.isNotEmpty));
+          page = await utf8.decodeStream(r);
+          if (r.statusCode != 302) break;
+          uri = uri.resolve(r.headers.value('location')!);
+        }
+        client.close();
+      }();
+      return true;
+    }
+
+    expect(await Sso(s, openBrowser: browser).signIn(url, 'google'), isTrue);
+    expect(s.username, 'anna@example.com');
+    expect(s.syncError, isNull);
+    expect(s.defaultList, isNotNull);
+    expect(page, contains('RunLeo'));
+
+    final cancelled = Sso(s, openBrowser: (_) async => true);
+    final result = cancelled.signIn(url, 'google');
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    await cancelled.cancel();
+    expect(await result, isFalse);
+    s.dispose();
+  }, skip: Platform.environment['RUNLEO_TEST_SSO_SERVER'] == null);
 
   test('data survives a restart and a damaged file', () async {
     final f = File('${Directory.systemTemp.createTempSync().path}/s.json');
@@ -343,10 +386,29 @@ void main() {
     }
 
     testWidgets('sign-in', (t) async {
-      final s = Store(File('${Directory.systemTemp.createTempSync().path}/l.json'));
+      final server = FakeServer();
+      final s = Store(File('${Directory.systemTemp.createTempSync().path}/l.json'), client: server.client);
       s.setSetting('lang', 'ru');
       await pump(t, s, const Size(390, 800));
       await shot('login');
+      await t.enterText(find.byType(TextField), 'todo.example.com');
+      await t.tap(find.text('Продолжить'));
+      await settle(t);
+      expect(find.text('Войти через Google'), findsOneWidget);
+      expect(find.text('Войти через Microsoft'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      await shot('login_methods');
+      await t.tap(find.text('Войти с паролем'));
+      await settle(t);
+      expect(find.byType(TextField), findsNWidgets(2));
+      await shot('login_password');
+      // A server without Google and Microsoft goes straight to the password.
+      server.providers = [];
+      await t.tap(find.text('Изменить'));
+      await settle(t);
+      await t.tap(find.text('Продолжить'));
+      await settle(t);
+      expect(find.text('Войти через Google'), findsNothing);
       expect(find.text('Войти'), findsOneWidget);
       await finish(t, s);
     });

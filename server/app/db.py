@@ -23,6 +23,14 @@ CREATE TABLE IF NOT EXISTS users (
     created_at    INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS identities (
+    provider   TEXT NOT NULL,
+    subject    TEXT NOT NULL,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (provider, subject)
+);
+
 CREATE TABLE IF NOT EXISTS tokens (
     token_hash   TEXT PRIMARY KEY,
     user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -105,6 +113,20 @@ CREATE INDEX IF NOT EXISTS ix_steps_user_rev ON steps(user_id, rev);
 CREATE INDEX IF NOT EXISTS ix_steps_task ON steps(task_id);
 """
 
+# Columns added after the first release: table -> {column: definition}.
+ADDED_COLUMNS = {"users": {"email": "TEXT", "disabled": "INTEGER NOT NULL DEFAULT 0"}}
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    conn.executescript(SCHEMA)
+    for table, columns in ADDED_COLUMNS.items():
+        present = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
+        for name, definition in columns.items():
+            if name not in present:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
+    conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_users_email ON users(email COLLATE NOCASE)")
+
+
 _init_lock = threading.Lock()
 _initialized_path: Path | None = None
 
@@ -122,7 +144,7 @@ def connect() -> sqlite3.Connection:
         with _init_lock:
             if _initialized_path != path:
                 conn.execute("PRAGMA journal_mode = WAL")
-                conn.executescript(SCHEMA)
+                _migrate(conn)
                 _initialized_path = path
     return conn
 
