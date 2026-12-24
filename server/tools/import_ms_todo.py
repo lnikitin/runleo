@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Перенос списков и задач из Microsoft To Do в RunLeo. Нужен только Python 3.10+.
+"""Moves lists and tasks from Microsoft To Do to RunLeo. Needs only Python 3.10+.
 
-Повторный запуск безопасен: дубликаты не создаются, более поздние правки в RunLeo сохраняются.
-Через API Microsoft недоступны группы списков, «Мой день» и темы списков; вложения не переносятся.
+Safe to run again: no duplicates are created and later edits in RunLeo are kept.
+The Microsoft API does not expose list groups, My Day or list themes; attachments are not moved.
 """
 
 from __future__ import annotations
@@ -69,7 +69,7 @@ def device_login(client_id: str) -> str:
                 interval += 5
             elif error != "authorization_pending":
                 raise
-    sys.exit("Время на вход истекло")
+    sys.exit("Sign-in timed out")
 
 
 def pages(url: str, token: str) -> list[dict]:
@@ -114,12 +114,12 @@ def to_date(v: dict | None, local: ZoneInfo | None) -> str | None:
     if not v:
         return None
     dt = to_dt(v["dateTime"], v.get("timeZone") or "UTC")
-    # Дата хранится либо как полночь, либо как местная полночь, пересчитанная в UTC.
+    # The date is stored either as midnight or as local midnight converted to UTC.
     return (dt if (dt.hour, dt.minute) == (0, 0) else dt.astimezone(local)).date().isoformat()
 
 
 def to_recurrence(v: dict | None) -> tuple[str | None, bool]:
-    """Правило повтора и признак того, что оно перенесено приблизительно."""
+    """Recurrence rule and whether it could only be converted approximately."""
     if not v:
         return None, False
     p = v["pattern"]
@@ -145,19 +145,19 @@ def convert(lists: list[dict], default_list_id: str, local: ZoneInfo | None) -> 
             list_id = default_list_id
         else:
             list_id = str(uuid.uuid5(NS, lst["id"]))
-            # Дата 1 — чтобы повторный импорт не затёр переименование в RunLeo.
+            # updated_at = 1 so that a repeated import does not undo a rename made in RunLeo.
             out["lists"].append({"id": list_id, "name": lst["displayName"], "position": li + 1.0,
                                  "show_completed": True, "created_at": now, "updated_at": 1})
-        # Новые задачи в To Do стоят сверху.
+        # To Do puts new tasks at the top.
         for ti, t in enumerate(sorted(lst["tasks"], key=lambda t: t["createdDateTime"], reverse=True)):
             task_id, done = str(uuid.uuid5(NS, t["id"])), t["status"] == "completed"
             changed, created = ms(to_dt(t["lastModifiedDateTime"])), ms(to_dt(t["createdDateTime"]))
             body, reminder, finished = t.get("body") or {}, t.get("reminderDateTime"), t.get("completedDateTime")
             rule, lossy = to_recurrence(t.get("recurrence"))
             if lossy:
-                warnings.append(f"«{t['title']}»: повтор перенесён приблизительно, проверьте его")
+                warnings.append(f"'{t['title']}': recurrence converted approximately, please check it")
             if t.get("hasAttachments"):
-                warnings.append(f"«{t['title']}»: есть вложения, они не перенесены")
+                warnings.append(f"'{t['title']}': has attachments, which were not moved")
             out["tasks"].append({
                 "id": task_id, "list_id": list_id, "title": t["title"], "note": (body.get("content") or "").strip(),
                 "is_completed": done, "is_important": t["importance"] == "high",
@@ -180,30 +180,30 @@ def convert(lists: list[dict], default_list_id: str, local: ZoneInfo | None) -> 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     src = p.add_mutually_exclusive_group(required=True)
-    src.add_argument("--token", action="store_true", help="спросить токен, скопированный из Graph Explorer")
-    src.add_argument("--client-id", help="ID своего приложения Microsoft Entra (вход по коду)")
-    src.add_argument("--from-backup", metavar="ФАЙЛ", help="загрузить из ранее сохранённой копии")
-    p.add_argument("--backup", default="ms-todo-backup.json", help="куда сохранить копию данных To Do")
-    p.add_argument("--server", help="адрес RunLeo; без него будет только сохранена копия")
-    p.add_argument("--user", help="имя пользователя RunLeo")
-    p.add_argument("--timezone", help="часовой пояс, например Asia/Manila (по умолчанию пояс компьютера)")
+    src.add_argument("--token", action="store_true", help="ask for a token copied from Graph Explorer")
+    src.add_argument("--client-id", help="ID of your own Microsoft Entra app (device code sign-in)")
+    src.add_argument("--from-backup", metavar="FILE", help="load from a backup saved earlier")
+    p.add_argument("--backup", default="ms-todo-backup.json", help="where to save the backup of your To Do data")
+    p.add_argument("--server", help="RunLeo address; without it only the backup is saved")
+    p.add_argument("--user", help="RunLeo username")
+    p.add_argument("--timezone", help="time zone, e.g. Asia/Manila (default: the computer's time zone)")
     a = p.parse_args()
 
     if a.from_backup:
         with open(a.from_backup, encoding="utf-8") as f:
             lists = json.load(f)
     else:
-        lists = download(getpass.getpass("Токен Microsoft: ").strip() if a.token else device_login(a.client_id))
+        lists = download(getpass.getpass("Microsoft token: ").strip() if a.token else device_login(a.client_id))
         with open(a.backup, "w", encoding="utf-8") as f:
             json.dump(lists, f, ensure_ascii=False, indent=1)
-        print(f"Копия сохранена: {a.backup}")
+        print(f"Backup saved: {a.backup}")
     if not a.server:
         return
 
     api = a.server.rstrip("/") + "/api"
     token = http(f"{api}/login", body={
-        "username": a.user or input("Пользователь RunLeo: "), "password": getpass.getpass("Пароль RunLeo: "),
-        "device_name": "Импорт из To Do"})["token"]
+        "username": a.user or input("RunLeo username: "), "password": getpass.getpass("RunLeo password: "),
+        "device_name": "Import from To Do"})["token"]
     current = http(f"{api}/sync", token=token, body={"since": 0})["changes"]["lists"]
     default_id = next(x["id"] for x in current if x["is_default"])
     data, warnings = convert(lists, default_id, ZoneInfo(a.timezone) if a.timezone else None)
@@ -211,7 +211,7 @@ def main() -> None:
         for i in range(0, len(data[table]), 500):
             http(f"{api}/sync", token=token, body={"since": 0, "changes": {table: data[table][i:i + 500]}})
     http(f"{api}/logout", token=token, body={})
-    print(f"Перенесено: списков {len(data['lists']) + 1}, задач {len(data['tasks'])}, шагов {len(data['steps'])}")
+    print(f"Moved: {len(data['lists']) + 1} lists, {len(data['tasks'])} tasks, {len(data['steps'])} steps")
     for w in warnings:
         print(" -", w)
 
@@ -220,4 +220,4 @@ if __name__ == "__main__":
     try:
         main()
     except HttpError as e:
-        sys.exit(f"Ошибка: {e}")
+        sys.exit(f"Error: {e}")

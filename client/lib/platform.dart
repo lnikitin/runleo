@@ -8,14 +8,14 @@ import 'package:workmanager/workmanager.dart';
 import 'reminders.dart';
 import 'store.dart';
 
-/// Android: раз в 15 минут забирает изменения, чтобы сработали напоминания с других устройств.
+/// Android: pulls changes every 15 minutes so that reminders set on other devices fire.
 @pragma('vm:entry-point')
 void backgroundMain() {
   Workmanager().executeTask((_, _) async {
     final store = await Store.open();
     if (!store.signedIn) return true;
     await store.sync();
-    // Открытое приложение успело записать свои правки — его версия важнее.
+    // The open app has saved its own edits in the meantime, so its version wins.
     if (await store.changedOnDisk()) return true;
     await store.save();
     final reminders = Reminders(store);
@@ -33,7 +33,7 @@ Future<void> startBackgroundSync() async {
       existingWorkPolicy: ExistingPeriodicWorkPolicy.keep);
 }
 
-/// Windows: значок в области уведомлений; закрытие окна прячет его, а не завершает программу.
+/// Windows: tray icon; closing the window hides it instead of quitting the app.
 class Desktop with TrayListener, WindowListener {
   Desktop(this.store);
   final Store store;

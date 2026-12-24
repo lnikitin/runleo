@@ -28,6 +28,6 @@ Future<void> main() async {
     await reminders.init();
     if (Platform.isAndroid) await startBackgroundSync();
   } catch (e) {
-    debugPrint('Напоминания недоступны: $e');
+    debugPrint('Reminders unavailable: $e');
   }
 }

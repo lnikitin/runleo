@@ -1,9 +1,9 @@
-"""SQLite: подключение и схема.
+"""SQLite: connection and schema.
 
-Каждая синхронизируемая таблица содержит служебные поля:
-  updated_at — время последнего изменения на клиенте (мс, UTC), правило «последняя запись побеждает»;
-  deleted    — признак удаления (запись остаётся, чтобы удаление дошло до всех устройств);
-  rev        — номер ревизии на сервере, по нему клиенты забирают изменения.
+Every synced table has these service fields:
+  updated_at — time of the last change on the client (ms, UTC); the last write wins;
+  deleted    — deletion mark (the row stays so that the deletion reaches every device);
+  rev        — server revision number that clients use to fetch changes.
 """
 
 from __future__ import annotations
@@ -110,7 +110,7 @@ _initialized_path: Path | None = None
 
 
 def connect() -> sqlite3.Connection:
-    """Новое подключение к базе. Схема создаётся при первом обращении."""
+    """Open a new connection. The schema is created on first use."""
     global _initialized_path
     path = DB_PATH
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -128,14 +128,14 @@ def connect() -> sqlite3.Connection:
 
 
 def set_db_path(path: str | Path) -> None:
-    """Сменить файл базы (используется в тестах)."""
+    """Switch the database file (used in tests)."""
     global DB_PATH, _initialized_path
     DB_PATH = Path(path)
     _initialized_path = None
 
 
 def next_rev(conn: sqlite3.Connection) -> int:
-    """Выдать следующий номер ревизии. Вызывать внутри транзакции."""
+    """Issue the next revision number. Call inside a transaction."""
     conn.execute("UPDATE counter SET rev = rev + 1 WHERE id = 1")
     return conn.execute("SELECT rev FROM counter WHERE id = 1").fetchone()[0]
 

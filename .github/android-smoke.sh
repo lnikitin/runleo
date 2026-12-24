@@ -1,5 +1,5 @@
 #!/bin/bash
-# Проверяет, что релизный APK запускается и не падает, в том числе фоновая синхронизация.
+# Checks that the release APK starts and does not crash, background sync included.
 P=io.github.lnikitin.runleo
 adb install -r dist/RunLeo.apk && adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb logcat -c
@@ -9,11 +9,11 @@ adb exec-out screencap -p > /tmp/android.png
 adb shell dumpsys jobscheduler | grep -c $P
 adb logcat -d > /tmp/full.txt
 grep -E "flutter|AndroidRuntime|$P|WM-" /tmp/full.txt | tail -150 > /tmp/android-log.txt
-if [ -z "$(adb shell pidof $P)" ] || grep -qE 'FATAL EXCEPTION|E/flutter|E flutter|Напоминания недоступны' /tmp/android-log.txt; then
-  echo "::error::Приложение упало или сообщило об ошибке"; exit 1
+if [ -z "$(adb shell pidof $P)" ] || grep -qE 'FATAL EXCEPTION|E/flutter|E flutter|Reminders unavailable' /tmp/android-log.txt; then
+  echo "::error::The app crashed or reported an error"; exit 1
 fi
 
-# Напоминание должно сработать, когда приложение закрыто.
+# A reminder must fire while the app is closed.
 D=/data/data/$P/files
 adb root; sleep 5; adb wait-for-device
 adb shell am force-stop $P
@@ -29,4 +29,4 @@ sleep 60
 adb shell cmd statusbar expand-notifications; sleep 3
 adb exec-out screencap -p > /tmp/android3.png
 adb shell dumpsys notification --noredact | grep -A25 "pkg=$P" > /tmp/android-notification.txt
-grep -q "Проверка напоминания" /tmp/android-notification.txt || { echo "::error::Напоминание не показано"; exit 1; }
+grep -q "Reminder check" /tmp/android-notification.txt || { echo "::error::The reminder was not shown"; exit 1; }

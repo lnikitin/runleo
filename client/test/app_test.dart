@@ -12,7 +12,7 @@ import 'package:runleo/recurrence.dart';
 import 'package:runleo/store.dart';
 import 'package:runleo/ui/app.dart';
 
-/// Упрощённый сервер с теми же правилами, что и настоящий.
+/// Simplified server that follows the same rules as the real one.
 class FakeServer {
   final rows = {for (final t in tables) t: <String, Json>{}};
   final revs = <String, int>{};
@@ -49,7 +49,7 @@ class FakeServer {
       });
 }
 
-/// Первый кадр запускает анимацию, второй её завершает.
+/// The first frame starts the animation, the second one finishes it.
 Future<void> settle(WidgetTester t) async {
   await t.pump();
   await t.pump(const Duration(seconds: 1));
@@ -67,7 +67,7 @@ Future<Store> device(FakeServer s) async {
 void main() {
   setUpAll(() async => initializeDateFormatting('ru'));
 
-  test('повторы', () {
+  test('recurrence', () {
     final today = DateTime(2026, 1, 1);
     DateTime n(Recurrence r, DateTime d) => r.next(d, today);
     const m = Recurrence('monthly', day: 31);
@@ -75,12 +75,12 @@ void main() {
     expect(n(m, DateTime(2026, 2, 28)), DateTime(2026, 3, 31));
     expect(n(const Recurrence('yearly', day: 29), DateTime(2028, 2, 29)), DateTime(2029, 2, 28));
     const wd = Recurrence('weekly', days: [1, 2, 3, 4, 5]);
-    expect(n(wd, DateTime(2026, 1, 2)), DateTime(2026, 1, 5)); // пятница → понедельник
+    expect(n(wd, DateTime(2026, 1, 2)), DateTime(2026, 1, 5)); // Friday → Monday
     expect(n(const Recurrence('weekly', interval: 2, days: [1]), DateTime(2026, 1, 5)), DateTime(2026, 1, 19));
-    expect(n(const Recurrence('daily'), DateTime(2025, 6, 1)), today); // просроченная — не раньше сегодня
+    expect(n(const Recurrence('daily'), DateTime(2025, 6, 1)), today); // overdue: no earlier than today
   });
 
-  test('обмен между устройствами и работа без сети', () async {
+  test('sync between devices and offline work', () async {
     final server = FakeServer();
     final a = await device(server), b = await device(server);
     server.offline = true;
@@ -103,7 +103,7 @@ void main() {
     b.dispose();
   });
 
-  test('повтор завершён на двух устройствах — одна следующая задача', () async {
+  test('recurring task completed on two devices creates one next task', () async {
     final server = FakeServer();
     final a = await device(server), b = await device(server);
     final now = DateTime(2026, 3, 1, 12);
@@ -124,8 +124,8 @@ void main() {
     b.dispose();
   });
 
-  test('обмен с настоящим сервером', () async {
-    HttpOverrides.global = null; // тестовая среда Flutter блокирует сеть
+  test('sync with the real server', () async {
+    HttpOverrides.global = null; // the Flutter test environment blocks the network
     final url = Platform.environment['RUNLEO_TEST_SERVER']!;
     Future<Store> real() async {
       final s = Store(File('${Directory.systemTemp.createTempSync().path}/r.json'), client: http.Client());
@@ -156,7 +156,7 @@ void main() {
     b.dispose();
   }, skip: Platform.environment['RUNLEO_TEST_SERVER'] == null);
 
-  test('данные переживают перезапуск и повреждение файла', () async {
+  test('data survives a restart and a damaged file', () async {
     final f = File('${Directory.systemTemp.createTempSync().path}/s.json');
     final a = Store(f, client: FakeServer().client);
     await a.login('x', 'lev', 'p', 'test');
@@ -173,7 +173,7 @@ void main() {
     b.dispose();
   });
 
-  group('интерфейс', () {
+  group('ui', () {
     setUpAll(() async {
       final root = Platform.environment['FLUTTER_ROOT'];
       for (final (family, file) in [('Roboto', 'Roboto-Regular.ttf'), ('MaterialIcons', 'MaterialIcons-Regular.otf')]) {
@@ -239,7 +239,7 @@ void main() {
       }
       s.setSetting('theme', 'dark');
       for (var i = 0; i < 4; i++) {
-        await settle(t); // тема и вложенные стили текста анимируются по очереди
+        await settle(t); // the theme and nested text styles animate one after another
       }
       final title = t.renderObject<RenderParagraph>(find.text('Новая задача'));
       expect(title.text.style!.color!.computeLuminance(), greaterThan(.5));
@@ -247,7 +247,7 @@ void main() {
       await finish(t, s);
     });
 
-    testWidgets('телефон', (t) async {
+    testWidgets('phone', (t) async {
       final s = await seeded(t);
       await pump(t, s, const Size(390, 800));
       await shot('phone_menu');
@@ -265,7 +265,7 @@ void main() {
       await finish(t, s);
     });
 
-    testWidgets('вход', (t) async {
+    testWidgets('sign-in', (t) async {
       final s = Store(File('${Directory.systemTemp.createTempSync().path}/l.json'));
       await pump(t, s, const Size(390, 800));
       await shot('login');

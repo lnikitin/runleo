@@ -1,4 +1,4 @@
-"""Пользователи, пароли и токены устройств."""
+"""Users, passwords and device tokens."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ import uuid
 from . import db
 
 SCRYPT_N, SCRYPT_R, SCRYPT_P = 2**14, 8, 1
-DEFAULT_LIST_NAME = "Задачи"
+DEFAULT_LIST_NAME = "Задачи"  # shown in the app, whose interface is in Russian
 
 
 def now_ms() -> int:
@@ -52,7 +52,7 @@ def user_count(conn: sqlite3.Connection) -> int:
 
 
 def create_user(conn: sqlite3.Connection, username: str, password: str) -> int:
-    """Создать пользователя и его основной список «Задачи»."""
+    """Create a user together with their default list."""
     ts = now_ms()
     conn.execute("BEGIN IMMEDIATE")
     try:
@@ -108,7 +108,7 @@ def revoke_token(conn: sqlite3.Connection, token: str) -> None:
 
 
 class LoginThrottle:
-    """Простая защита от перебора: не более N неудачных попыток за окно времени."""
+    """Simple brute-force protection: at most N failed attempts per time window."""
 
     def __init__(self, max_failures: int = 10, window_s: int = 900):
         self.max_failures = max_failures

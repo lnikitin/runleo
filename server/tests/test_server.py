@@ -36,7 +36,7 @@ def sync(c, h, since=0, **changes):
 
 
 def task(id="t1", at=NOW, **kw):
-    return {"id": id, "list_id": "l", "title": "Задача", "updated_at": at, **kw}
+    return {"id": id, "list_id": "l", "title": "Task", "updated_at": at, **kw}
 
 
 def test_auth(client):
@@ -53,9 +53,9 @@ def test_two_devices(client):
     a, b = login(client), login(client)
     first = sync(client, a)
     assert [x["name"] for x in first["changes"]["lists"]] == ["Задачи"]
-    sync(client, a, first["rev"], tasks=[task(note="заметка", is_important=True)])
+    sync(client, a, first["rev"], tasks=[task(note="a note", is_important=True)])
     got = sync(client, b, first["rev"])
-    assert got["changes"]["tasks"][0]["note"] == "заметка" and got["changes"]["tasks"][0]["is_important"] is True
+    assert got["changes"]["tasks"][0]["note"] == "a note" and got["changes"]["tasks"][0]["is_important"] is True
     assert sync(client, b, got["rev"])["changes"]["tasks"] == []
     sync(client, b, got["rev"], tasks=[task(at=NOW + 5, deleted=True)])
     assert sync(client, a, got["rev"])["changes"]["tasks"][0]["deleted"] is True
@@ -63,9 +63,9 @@ def test_two_devices(client):
 
 def test_last_write_wins_and_loser_gets_winner(client):
     h = login(client)
-    rev = sync(client, h, tasks=[task(at=NOW, title="новая")])["rev"]
-    r = sync(client, h, rev, tasks=[task(at=NOW - 100, title="старая")])
-    assert r["changes"]["tasks"][0]["title"] == "новая"
+    rev = sync(client, h, tasks=[task(at=NOW, title="new")])["rev"]
+    r = sync(client, h, rev, tasks=[task(at=NOW - 100, title="old")])
+    assert r["changes"]["tasks"][0]["title"] == "new"
 
 
 def test_future_clock_is_clamped(client):
@@ -99,14 +99,14 @@ def test_reset_after_restore(client):
 
 def test_import(client):
     dt = lambda s: {"dateTime": s, "timeZone": "UTC"}
-    t = {"id": "A", "title": "Аренда", "status": "notStarted", "importance": "high", "isReminderOn": True,
-         "body": {"content": " текст \r\n"}, "createdDateTime": "2026-01-01T00:00:00.1234567Z",
+    t = {"id": "A", "title": "Rent", "status": "notStarted", "importance": "high", "isReminderOn": True,
+         "body": {"content": " text \r\n"}, "createdDateTime": "2026-01-01T00:00:00.1234567Z",
          "lastModifiedDateTime": "2026-01-02T00:00:00Z", "dueDateTime": dt("2026-02-28T16:00:00.0000000"),
          "reminderDateTime": dt("2026-03-01T01:00:00.0000000"), "hasAttachments": True,
          "recurrence": {"pattern": {"type": "absoluteMonthly", "interval": 1, "dayOfMonth": 1}, "range": {"type": "noEnd"}},
-         "checklistItems": [{"id": "s", "displayName": "шаг", "isChecked": True}]}
+         "checklistItems": [{"id": "s", "displayName": "step", "isChecked": True}]}
     src = [{"id": "L0", "displayName": "Tasks", "wellknownListName": "defaultList", "tasks": [t]},
-           {"id": "L1", "displayName": "Дом", "wellknownListName": "none", "tasks": []}]
+           {"id": "L1", "displayName": "Home", "wellknownListName": "none", "tasks": []}]
     h = login(client)
     default = sync(client, h)["changes"]["lists"][0]["id"]
     data, warnings = imp.convert(src, default, imp.ZoneInfo("Asia/Manila"))
@@ -114,6 +114,6 @@ def test_import(client):
         r = sync(client, h, **data)
     got = r["changes"]["tasks"]
     assert len(got) == 1 and len(r["changes"]["lists"]) == 2 and len(warnings) == 1
-    assert (got[0]["due_date"], got[0]["note"], got[0]["list_id"]) == ("2026-03-01", "текст", default)
+    assert (got[0]["due_date"], got[0]["note"], got[0]["list_id"]) == ("2026-03-01", "text", default)
     assert json.loads(got[0]["recurrence"]) == {"freq": "monthly", "interval": 1, "day": 1}
     assert r["changes"]["steps"][0]["is_completed"] is True

@@ -28,7 +28,7 @@ bool FlutterWindow::OnCreate() {
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
-    // При автозапуске окно остаётся скрытым, работает только значок в трее.
+    // On autostart the window stays hidden; only the tray icon is active.
     if (wcsstr(::GetCommandLineW(), L"--minimized") == nullptr) {
       this->Show();
     }

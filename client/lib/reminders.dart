@@ -6,8 +6,8 @@ import 'package:timezone/timezone.dart' as tz;
 
 import 'store.dart';
 
-/// Напоминания. На Android их показывает система по расписанию, даже если приложение закрыто.
-/// На Windows — само приложение, которое остаётся в области уведомлений.
+/// Reminders. On Android the system shows them on schedule, even when the app is closed.
+/// On Windows the app itself shows them while it stays in the tray.
 class Reminders {
   Reminders(this.store, {this.onOpen});
 
@@ -26,7 +26,7 @@ class Reminders {
         category: AndroidNotificationCategory.reminder),
   );
 
-  /// Постоянный 31-битный номер уведомления для задачи.
+  /// Stable 31-bit notification id for a task.
   static int idFor(String taskId) {
     var h = 0x811c9dc5;
     for (final c in taskId.codeUnits) {
@@ -79,7 +79,7 @@ class Reminders {
     try {
       Platform.isAndroid ? await _refreshAndroid() : await _refreshDesktop();
     } catch (_) {
-      // Сбой уведомлений не должен мешать работе со списком.
+      // A notification failure must not get in the way of the list.
     } finally {
       _busy = false;
       if (_repeat) {
@@ -135,7 +135,7 @@ class Reminders {
               notificationDetails: _details);
           store.settings.remove('reminder_error');
         } catch (e) {
-          store.settings['reminder_error'] = '$e'; // видно в файле данных при разборе неполадок
+          store.settings['reminder_error'] = '$e'; // visible in the data file when troubleshooting
         }
       } else if (at > now && at < nearest) {
         nearest = at;
@@ -143,7 +143,7 @@ class Reminders {
     }
     store.settings['reminders_until'] = now;
     if (changed) await store.save();
-    // Не реже раза в минуту: после сна компьютера таймеры могут запаздывать.
+    // At least once a minute: timers can lag after the computer wakes from sleep.
     _timer?.cancel();
     _timer = Timer(Duration(milliseconds: nearest - now + 50), refresh);
   }

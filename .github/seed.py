@@ -1,4 +1,4 @@
-"""Файл данных приложения с одной задачей, напоминание которой наступит в указанный момент (Unix-время)."""
+"""App data file with a single task whose reminder is due at the given moment (Unix time)."""
 import json
 import sys
 
@@ -8,8 +8,8 @@ sys.stdout.reconfigure(encoding="utf-8")
 print(json.dumps({
     "rows": {
         "groups": [], "steps": [],
-        "lists": [{**row, "id": "d", "name": "Задачи", "is_default": True, "show_completed": True}],
-        "tasks": [{**row, "id": "t", "list_id": "d", "title": "Проверка напоминания", "note": "", "is_completed": False,
+        "lists": [{**row, "id": "d", "name": "Tasks", "is_default": True, "show_completed": True}],
+        "tasks": [{**row, "id": "t", "list_id": "d", "title": "Reminder check", "note": "", "is_completed": False,
                    "is_important": False, "reminder_at": ms}],
     },
     "dirty": {"groups": [], "lists": [], "tasks": [], "steps": []},

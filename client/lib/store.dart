@@ -69,7 +69,7 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-/// Локальная копия данных. Приложение всегда работает с ней, сервер нужен только для обмена.
+/// Local copy of the data. The app always works with it; the server is only needed for syncing.
 class Store extends ChangeNotifier {
   Store(this._file, {http.Client? client}) : _http = client ?? http.Client();
 
@@ -99,7 +99,7 @@ class Store extends ChangeNotifier {
     return store;
   }
 
-  // ---------- Файл ----------
+  // ---------- File ----------
 
   Future<void> load() async {
     for (final f in [_file, File('${_file.path}.bak')]) {
@@ -122,12 +122,12 @@ class Store extends ChangeNotifier {
         _stamp = await _file.exists() ? await _file.lastModified() : null;
         return;
       } catch (_) {
-        // Файл повреждён (например, при отключении питания) — пробуем предыдущую копию.
+        // The file is damaged (a power cut, for example), so try the previous copy.
       }
     }
   }
 
-  /// Файл изменил другой процесс (фоновая синхронизация Android или само приложение).
+  /// Another process (Android background sync or the app itself) has changed the file.
   Future<bool> changedOnDisk() async =>
       _stamp != null && (!await _file.exists() || await _file.lastModified() != _stamp);
 
@@ -167,7 +167,7 @@ class Store extends ChangeNotifier {
     save();
   }
 
-  // ---------- Сервер ----------
+  // ---------- Server ----------
 
   static String normalizeServer(String s) {
     s = s.trim().replaceAll(RegExp(r'/+$'), '');
@@ -192,7 +192,13 @@ class Store extends ChangeNotifier {
       throw ApiException('По этому адресу нет сервера RunLeo', r.statusCode);
     }
     if (r.statusCode != 200) {
-      throw ApiException(data['detail'] is String ? data['detail'] as String : 'Ошибка ${r.statusCode}', r.statusCode);
+      throw ApiException(
+          switch (r.statusCode) {
+            401 => path == 'login' ? 'Неверное имя или пароль' : 'Требуется вход',
+            429 => 'Слишком много попыток, повторите через 15 минут',
+            _ => 'Ошибка ${r.statusCode}',
+          },
+          r.statusCode);
     }
     return data;
   }
@@ -244,7 +250,7 @@ class Store extends ChangeNotifier {
           ]
       };
       final r = await _post(server, 'sync', {'since': _rev, 'changes': sent}, auth: usedToken);
-      if (token != usedToken) return; // за это время вышли из учётной записи
+      if (token != usedToken) return; // signed out in the meantime
       for (final t in tables) {
         for (final s in sent[t]!) {
           if (_rows[t]![s['id']]?['updated_at'] == s['updated_at']) _dirty[t]!.remove(s['id']);
@@ -266,7 +272,7 @@ class Store extends ChangeNotifier {
       }
       _rev = r['rev'] as int;
       if (r['reset'] == true) {
-        // Сервер восстановлен из старой копии: возвращаем ему всё, что есть на устройстве.
+        // The server was restored from an old backup: send it everything this device has.
         for (final t in tables) {
           _dirty[t]!.addAll(_rows[t]!.keys);
         }
@@ -284,7 +290,7 @@ class Store extends ChangeNotifier {
     if (again) _syncTimer = Timer(const Duration(milliseconds: 500), sync);
   }
 
-  // ---------- Чтение ----------
+  // ---------- Reading ----------
 
   Iterable<Json> _live(String t) => _rows[t]!.values.where((r) => r['deleted'] != true);
   static int _byPosition(Entity a, Entity b) {
@@ -298,7 +304,7 @@ class Store extends ChangeNotifier {
   List<TaskStep> stepsOf(String taskId) =>
       _live('steps').where((s) => s['task_id'] == taskId).map(TaskStep.new).toList()..sort(_byPosition);
 
-  /// Все шаги, сгруппированные по задачам: одним проходом для списков.
+  /// All steps grouped by task, collected in one pass for the lists.
   Map<String, List<TaskStep>> get stepsByTask {
     final out = <String, List<TaskStep>>{};
     for (final s in _live('steps')) {
@@ -316,13 +322,13 @@ class Store extends ChangeNotifier {
   TaskList? list(String id) => _get('lists', id) == null ? null : TaskList(_get('lists', id)!);
   TaskList? get defaultList => lists.where((l) => l.isDefault).firstOrNull;
 
-  // ---------- Изменения ----------
+  // ---------- Editing ----------
 
   void _write(String t, String id, Json fields) {
     final old = _rows[t]![id];
     final now = DateTime.now().millisecondsSinceEpoch;
     final before = old?['updated_at'] as int? ?? 0;
-    // Новая правка всегда позже прежней, даже если часы устройства отстают.
+    // A new edit is always later than the previous one, even if the device clock is behind.
     _rows[t]![id] = {...?old, ...fields, 'id': id, 'updated_at': now > before ? now : before + 1};
     _dirty[t]!.add(id);
   }
@@ -380,7 +386,7 @@ class Store extends ChangeNotifier {
     final r = t.recurrence;
     edit('tasks', t.id, {
       'due_date': due == null ? null : isoDate(due),
-      // Без срока повтор невозможен; при новом сроке число месяца берётся из него.
+      // No recurrence without a due date; a new due date supplies the day of the month.
       'recurrence': due == null || r == null
           ? null
           : Recurrence(r.freq, interval: r.interval, days: r.days).anchored(due).encode(),
@@ -398,7 +404,7 @@ class Store extends ChangeNotifier {
     if (done && rule != null) {
       final due = t.due ?? dayOf(now);
       final next = rule.next(due, now);
-      // Одинаковый id на всех устройствах: двойное завершение без сети не создаст дубликат.
+      // Same id on every device: completing the task twice offline creates no duplicate.
       final id = _uuid.v5(_nextNs, '${t.id}/${isoDate(next)}');
       if (!_rows['tasks']!.containsKey(id)) {
         final reminder = t.reminder;
@@ -441,7 +447,7 @@ class Store extends ChangeNotifier {
     edit('groups', id, {'deleted': true});
   }
 
-  /// Поставить элемент [index] на место [to] в показанном порядке.
+  /// Moves item [index] to position [to] in the displayed order.
   void reorder(String table, List<Entity> shown, int index, int to) {
     final ordered = [...shown];
     ordered.insert(to, ordered.removeAt(index));

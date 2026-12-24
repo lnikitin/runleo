@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../recurrence.dart';
 import '../store.dart';
 
-/// Доступ к данным из любого места интерфейса.
+/// Gives every part of the UI access to the data.
 class Scope extends InheritedNotifier<Store> {
   const Scope({super.key, required Store store, required super.child}) : super(notifier: store);
   static Store of(BuildContext c) => c.dependOnInheritedWidgetOfExactType<Scope>()!.notifier!;
@@ -22,7 +22,7 @@ const listColors = {
   'grey': Color(0xFF5B6673),
 };
 
-/// Что показано в основной области: умный список или обычный (listId).
+/// What the main area shows: a smart list or a regular one (listId).
 class ViewRef {
   const ViewRef(this.kind, [this.listId]);
   final String kind; // myday | important | planned | all | completed | list

@@ -8,7 +8,7 @@ DateTime parseDate(String s) => DateTime.parse(s);
 DateTime dayOf(DateTime d) => DateTime(d.year, d.month, d.day);
 DateTime addDays(DateTime d, int n) => DateTime(d.year, d.month, d.day + n, d.hour, d.minute);
 
-/// Число календарных дней между датами, не зависящее от перевода часов.
+/// Number of calendar days between two dates, unaffected by daylight saving changes.
 int daysBetween(DateTime a, DateTime b) =>
     DateTime.utc(b.year, b.month, b.day).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
 
@@ -19,8 +19,8 @@ class Recurrence {
 
   final String freq; // daily | weekly | monthly | yearly
   final int interval;
-  final List<int> days; // 1 = понедельник
-  final int? day; // исходное число месяца: 31 января → 28 февраля → 31 марта
+  final List<int> days; // 1 = Monday
+  final int? day; // original day of month: Jan 31 → Feb 28 → Mar 31
 
   static Recurrence? parse(String? s) {
     if (s == null) return null;
@@ -43,7 +43,7 @@ class Recurrence {
         if (day != null) 'day': day,
       });
 
-  /// Запомнить число месяца, если оно ещё не задано.
+  /// Remembers the day of the month if it is not set yet.
   Recurrence anchored(DateTime due) => freq == 'monthly' || freq == 'yearly'
       ? Recurrence(freq, interval: interval, days: days, day: day ?? due.day)
       : this;
@@ -66,7 +66,7 @@ class Recurrence {
     }
   }
 
-  /// Следующая дата после [due], но не раньше [today].
+  /// The next date after [due], but no earlier than [today].
   DateTime next(DateTime due, DateTime today) {
     var d = _step(dayOf(due));
     while (d.isBefore(dayOf(today))) {

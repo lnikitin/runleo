@@ -1,4 +1,4 @@
-"""Управление пользователями: python -m app.manage adduser|passwd ИМЯ"""
+"""User management: python -m app.manage adduser|passwd NAME"""
 
 import argparse
 import getpass
@@ -12,23 +12,23 @@ def main() -> None:
     p.add_argument("command", choices=["adduser", "passwd"])
     p.add_argument("username")
     a = p.parse_args()
-    password = getpass.getpass("Пароль: ")
+    password = getpass.getpass("Password: ")
     if len(password) < 8:
-        sys.exit("Пароль должен быть не короче 8 символов")
-    if password != getpass.getpass("Ещё раз: "):
-        sys.exit("Пароли не совпадают")
+        sys.exit("The password must be at least 8 characters long")
+    if password != getpass.getpass("Repeat: "):
+        sys.exit("The passwords do not match")
     conn = db.connect()
     user = auth.find_user(conn, a.username)
     if a.command == "adduser":
         if user:
-            sys.exit("Такой пользователь уже есть")
+            sys.exit("This user already exists")
         auth.create_user(conn, a.username, password)
     else:
         if not user:
-            sys.exit("Пользователь не найден")
+            sys.exit("User not found")
         auth.set_password(conn, user["id"], password)
-        print("Все устройства отключены, войдите на них заново.")
-    print("Готово")
+        print("All devices have been signed out. Sign in on them again.")
+    print("Done")
 
 
 if __name__ == "__main__":

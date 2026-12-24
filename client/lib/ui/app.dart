@@ -82,7 +82,7 @@ class Home extends StatefulWidget {
 
 class _HomeState extends State<Home> with WidgetsBindingObserver {
   ViewRef view = const ViewRef('myday');
-  bool showList = false; // на узком экране: открыт список, а не меню
+  bool showList = false; // on a narrow screen: a list is open rather than the menu
   bool searching = false;
   String? task;
   Timer? poll;
@@ -101,7 +101,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       final store = Scope.read(context);
       store.sync();
       final now = DateFormat('yMd').format(DateTime.now());
-      if (now != day) setState(() => day = now); // наступил новый день
+      if (now != day) setState(() => day = now); // a new day has started
     });
   }
 

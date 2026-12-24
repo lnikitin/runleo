@@ -45,7 +45,7 @@ class TasksPane extends StatelessWidget {
     };
   }
 
-  /// Подпись группы для списков с разделами.
+  /// Section title for lists that are split into sections.
   String? _section(Store s, Task t) {
     if (view.kind == 'all') return s.list(t.listId)?.name ?? '';
     if (view.kind == 'completed') return formatDate(DateTime.fromMillisecondsSinceEpoch(t.completedAt));
@@ -656,7 +656,7 @@ class _SearchPaneState extends State<SearchPane> {
   }
 }
 
-/// Ctrl+N — новая задача.
+/// Ctrl+N: new task.
 class NewTaskIntent extends Intent {
   const NewTaskIntent();
 }

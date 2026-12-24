@@ -1,66 +1,66 @@
 # RunLeo
 
-Список задач в духе Microsoft To Do, который хранит данные на вашем собственном сервере. Состоит из сервера (Docker) и приложений для Windows и Android. Приложения работают без сети и обмениваются изменениями, когда связь появляется.
+A to-do list in the spirit of Microsoft To Do that keeps its data on your own server. It consists of a server (Docker) and apps for Windows and Android. The apps work offline and sync their changes once a connection is available. The app interface is in Russian.
 
-Есть «Мой день» с предложениями, «Важно», «Запланировано», «Все» и «Завершённые», списки и группы, шаги, заметки, сроки, напоминания, повторы, сортировка, поиск, цвета списков и тёмная тема. Общих списков, вложений и интеграции с Outlook нет.
+It has My Day with suggestions, Important, Planned, All and Completed views, lists and groups, steps, notes, due dates, reminders, recurring tasks, sorting, search, list colors and a dark theme. There are no shared lists, attachments or Outlook integration.
 
-## 1. Сервер
+## 1. Server
 
-Нужен компьютер, NAS или VPS с Docker.
+You need a computer, NAS or VPS with Docker.
 
 ```bash
 git clone https://github.com/lnikitin/runleo && cd runleo
-cp .env.example .env    # впишите имя и пароль (не короче 8 символов)
+cp .env.example .env    # enter a username and a password (at least 8 characters)
 docker compose up -d --build
 ```
 
-Сервер отвечает на порту 8080. Проверка: `http://АДРЕС:8080/api/health`.
+The server listens on port 8080. To check it, open `http://ADDRESS:8080/api/health`.
 
-**Доступ вне дома.** Проще и безопаснее всего поставить [Tailscale](https://tailscale.com) на сервер, компьютер и телефон и указывать в приложениях адрес из Tailscale. Если нужен открытый доступ из интернета, направьте домен на сервер, впишите его в `RUNLEO_DOMAIN` и запустите `docker compose --profile https up -d`: сертификат Caddy получит сам. Не открывайте порт 8080 в интернет напрямую: без HTTPS пароль и задачи передаются открытым текстом.
+**Access away from home.** The simplest and safest option is to install [Tailscale](https://tailscale.com) on the server, the computer and the phone, and to use the server's Tailscale address in the apps. If you need access from the open internet, point a domain at the server, set it as `RUNLEO_DOMAIN` and run `docker compose --profile https up -d`: Caddy obtains the certificate by itself. Do not expose port 8080 to the internet directly: without HTTPS, your password and tasks travel in plain text.
 
-**Резервная копия.** Остановите сервер (`docker compose stop`), скопируйте папку `data` и запустите его снова.
+**Backup.** Stop the server (`docker compose stop`), copy the `data` folder and start the server again.
 
-**Пользователи.** Пароль в `.env` действует только при первом создании пользователя. Дальше:
+**Users.** The password in `.env` is used only when the user is first created. After that:
 
 ```bash
 docker compose exec runleo python -m app.manage passwd lev
 docker compose exec runleo python -m app.manage adduser anna
 ```
 
-## 2. Приложения
+## 2. Apps
 
-Готовые файлы лежат в разделе [Releases](https://github.com/lnikitin/runleo/releases): `RunLeo-Setup.exe` и `RunLeo.apk`. При первом запуске введите адрес сервера (например, `http://192.168.1.10:8080`; без `http://` используется HTTPS), имя и пароль.
+Released versions are in the [Releases](https://github.com/lnikitin/runleo/releases) section: `RunLeo-Setup.exe` and `RunLeo.apk`. Until the first release is published, download the files from the bottom of the latest successful run page under [Actions](https://github.com/lnikitin/runleo/actions) (you must be signed in to GitHub). On first launch, enter the server address (for example `http://192.168.1.10:8080`; HTTPS is used if you omit `http://`), your username and your password.
 
-Файлы не подписаны сертификатом издателя, поэтому Windows SmartScreen и Android покажут предупреждение.
+The files are not signed with a publisher certificate, so Windows SmartScreen and Android will show a warning.
 
-**Напоминания.** На Android их показывает система, даже если приложение закрыто. Напоминание, созданное на другом устройстве, попадает на телефон при фоновом обмене: примерно раз в 15 минут, а при экономии заряда реже. На некоторых телефонах для RunLeo нужно отключить оптимизацию батареи. На Windows напоминания показывает сама программа, поэтому она должна работать: кнопка закрытия сворачивает её в область уведомлений.
+**Reminders.** On Android the system shows them even when the app is closed. A reminder created on another device reaches the phone through background sync, roughly every 15 minutes, or less often when battery saving is on. Some phones require you to turn off battery optimization for RunLeo. On Windows the app itself shows reminders, so it has to be running: the close button minimizes it to the notification area.
 
-## 3. Перенос из Microsoft To Do
+## 3. Moving from Microsoft To Do
 
-Скрипт `server/tools/import_ms_todo.py` работает на любом компьютере с Python 3.10+ и ничего не меняет в To Do.
+The `server/tools/import_ms_todo.py` script runs on any computer with Python 3.10+ and changes nothing in To Do.
 
-1. Откройте [Graph Explorer](https://developer.microsoft.com/graph/graph-explorer) и войдите в свою учётную запись Microsoft.
-2. Выполните запрос `GET https://graph.microsoft.com/v1.0/me/todo/lists`. Если не хватает прав, на вкладке **Modify permissions** разрешите `Tasks.Read`.
-3. Скопируйте токен с вкладки **Access token**. Он действует около часа; никому его не показывайте.
-4. Запустите скрипт и вставьте токен:
+1. Open [Graph Explorer](https://developer.microsoft.com/graph/graph-explorer) and sign in to your Microsoft account.
+2. Run the query `GET https://graph.microsoft.com/v1.0/me/todo/lists`. If permissions are missing, grant `Tasks.Read` on the **Modify permissions** tab.
+3. Copy the token from the **Access token** tab. It is valid for about an hour; do not show it to anyone.
+4. Run the script and paste the token:
 
 ```bash
 python import_ms_todo.py --token --server http://192.168.1.10:8080 --user lev
 ```
 
-На Windows сначала выполните `pip install tzdata`, если указываете `--timezone`. Вместо токена можно использовать собственное приложение Microsoft Entra: `--client-id ID`.
+On Windows, run `pip install tzdata` first if you use `--timezone`. Instead of a token you can use your own Microsoft Entra app: `--client-id ID`.
 
-Полная копия данных сохраняется в `ms-todo-backup.json`. Повторный запуск не создаёт дубликатов. Переносятся списки, задачи (включая завершённые), шаги, заметки, сроки, напоминания, важность и повторы. API Microsoft не отдаёт группы списков, «Мой день» и темы, а вложения скрипт пропускает и перечисляет в конце.
+A full copy of the data is saved to `ms-todo-backup.json`. Running the script again creates no duplicates. It moves lists, tasks (completed ones included), steps, notes, due dates, reminders, importance and recurrence. The Microsoft API does not expose list groups, My Day or themes. The script skips attachments and lists the affected tasks at the end.
 
-## Разработка
+## Development
 
-Каждый push в `main` запускает тесты и собирает оба приложения: файлы лежат внизу страницы запуска в разделе Actions. Чтобы выпустить версию, создайте на GitHub релиз с новым тегом вида `v1.0.1`: примерно через 10 минут сборка сама прикрепит к нему установщики.
+Every push to `main` runs the tests and builds both apps; the files are at the bottom of the run page under Actions. To publish a version, create a release on GitHub with a new tag such as `v1.0.1`: in about 10 minutes the build attaches the installers to it.
 
-Чтобы новая версия APK ставилась поверх старой, нужен постоянный ключ подписи. Создайте его один раз и сохраните в надёжном месте:
+To install a new APK over the old one, you need a permanent signing key. Create it once and keep it in a safe place:
 
 ```bash
 keytool -genkeypair -keystore runleo.jks -alias runleo -keyalg RSA -keysize 4096 -validity 10000
 base64 -w0 runleo.jks
 ```
 
-Затем в настройках репозитория (Settings → Secrets and variables → Actions) добавьте `ANDROID_KEYSTORE_BASE64` с результатом второй команды и `ANDROID_KEYSTORE_PASSWORD` с паролем. Без ключа перед обновлением придётся удалить приложение; данные при этом остаются на сервере.
+Then, in the repository settings (Settings → Secrets and variables → Actions), add `ANDROID_KEYSTORE_BASE64` with the output of the second command and `ANDROID_KEYSTORE_PASSWORD` with the password. Without the key you have to uninstall the app before updating; your data stays on the server.

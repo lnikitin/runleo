@@ -1,4 +1,4 @@
-"""Синхронизация: приём изменений клиента и выдача новых строк."""
+"""Sync: accept client changes and return new rows."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from .auth import now_ms
 
 STR, INT, REAL, BOOL = "str", "int", "real", "bool"
 
-# Таблица -> {поле: (тип, может ли быть NULL)}. Служебные поля обрабатываются отдельно.
+# Table -> {field: (type, nullable)}. Service fields are handled separately.
 TABLES: dict[str, dict[str, tuple[str, bool]]] = {
     "groups": {"name": (STR, False), "position": (REAL, False), "created_at": (INT, False)},
     "lists": {
@@ -47,18 +47,18 @@ def _coerce(table: str, field: str, value: Any) -> Any:
         return int(bool(value))
     if kind in (INT, REAL) and isinstance(value, (int, float)) and not isinstance(value, bool):
         return int(value) if kind == INT else float(value)
-    raise BadChange(f"{table}.{field}: неверный тип")
+    raise BadChange(f"{table}.{field}: wrong type")
 
 
 def _parse(table: str, row: Any) -> dict[str, Any]:
     if not isinstance(row, dict) or not isinstance(row.get("id"), str) or not 1 <= len(row["id"]) <= 64:
-        raise BadChange(f"{table}: неверный id")
+        raise BadChange(f"{table}: invalid id")
     stamp = row.get("updated_at")
     if not isinstance(stamp, int) or isinstance(stamp, bool) or stamp < 0:
-        raise BadChange(f"{table}: неверный updated_at")
+        raise BadChange(f"{table}: invalid updated_at")
     out = {f: _coerce(table, f, row.get(f)) for f in TABLES[table]}
     out["id"] = row["id"]
-    # Часы устройства могли убежать вперёд: такая запись не должна побеждать вечно.
+    # The device clock may run ahead: such a row must not win forever.
     out["updated_at"] = min(stamp, now_ms() + MAX_CLOCK_SKEW_MS)
     out["deleted"] = int(bool(row.get("deleted")))
     return out
@@ -76,7 +76,7 @@ def sync(conn: sqlite3.Connection, user_id: int, since: int, changes: dict[str, 
     result: dict[str, dict[str, Any]] = {t: {} for t in TABLES}
     conn.execute("BEGIN IMMEDIATE")
     try:
-        # База восстановлена из старой копии: клиент знает более новую ревизию, отдаём всё заново.
+        # The database was restored from an old backup and the client knows a newer revision: send everything again.
         reset = since > db.current_rev(conn)
         if reset:
             since = 0
@@ -84,9 +84,9 @@ def sync(conn: sqlite3.Connection, user_id: int, since: int, changes: dict[str, 
             for row in rows:
                 old = conn.execute(f"SELECT * FROM {table} WHERE id = ?", (row["id"],)).fetchone()
                 if old is not None and old["user_id"] != user_id:
-                    raise BadChange(f"{table}: id занят")
+                    raise BadChange(f"{table}: id is taken")
                 if old is not None and old["updated_at"] >= row["updated_at"]:
-                    result[table][row["id"]] = _public(table, old)  # победила версия сервера
+                    result[table][row["id"]] = _public(table, old)  # the server version won
                     continue
                 if table == "lists" and old is not None and old["is_default"]:
                     row["is_default"], row["deleted"] = 1, 0

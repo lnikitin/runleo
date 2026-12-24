@@ -165,7 +165,7 @@ class DetailsPane extends StatelessWidget {
   }
 }
 
-/// Поле, которое подхватывает правки с других устройств, но не мешает набирать текст.
+/// Text field that picks up edits from other devices without interrupting typing.
 class SyncedField extends StatefulWidget {
   const SyncedField(
       {super.key, required this.value, required this.onChanged, this.style, this.hint, this.minLines,

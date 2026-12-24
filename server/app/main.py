@@ -1,4 +1,4 @@
-"""HTTP API сервера RunLeo."""
+"""HTTP API of the RunLeo server."""
 
 from __future__ import annotations
 
@@ -17,13 +17,13 @@ _DUMMY_HASH = auth.hash_password("dummy")
 
 
 def bootstrap_user() -> None:
-    """Создать пользователя из переменных окружения при первом запуске."""
+    """Create the user from environment variables on first start."""
     name, password = os.environ.get("RUNLEO_USER", "").strip(), os.environ.get("RUNLEO_PASSWORD", "")
     conn = db.connect()
     try:
         if name and password and auth.find_user(conn, name) is None:
             if len(password) < 8:
-                raise RuntimeError("RUNLEO_PASSWORD должен быть не короче 8 символов")
+                raise RuntimeError("RUNLEO_PASSWORD must be at least 8 characters long")
             auth.create_user(conn, name, password)
     finally:
         conn.close()
@@ -52,7 +52,7 @@ Conn = Annotated[sqlite3.Connection, Depends(get_conn)]
 def bearer(authorization: Annotated[str, Header()] = "") -> str:
     scheme, _, token = authorization.partition(" ")
     if scheme.lower() != "bearer" or not token:
-        raise HTTPException(401, "Требуется вход")
+        raise HTTPException(401, "Sign-in required")
     return token
 
 
@@ -62,7 +62,7 @@ Token = Annotated[str, Depends(bearer)]
 def current_user(conn: Conn, token: Token) -> sqlite3.Row:
     user = auth.user_by_token(conn, token)
     if user is None:
-        raise HTTPException(401, "Требуется вход")
+        raise HTTPException(401, "Sign-in required")
     return user
 
 
@@ -89,12 +89,12 @@ def health() -> dict[str, str]:
 def login(body: LoginIn, request: Request, conn: Conn) -> dict[str, str]:
     key = request.client.host if request.client else "?"
     if throttle.blocked(key):
-        raise HTTPException(429, "Слишком много попыток, повторите через 15 минут")
+        raise HTTPException(429, "Too many attempts, try again in 15 minutes")
     user = auth.find_user(conn, body.username.strip())
     ok = auth.verify_password(body.password, user["password_hash"] if user else _DUMMY_HASH)
     if user is None or not ok:
         throttle.fail(key)
-        raise HTTPException(401, "Неверное имя или пароль")
+        raise HTTPException(401, "Wrong username or password")
     throttle.reset(key)
     return {"token": auth.issue_token(conn, user["id"], body.device_name), "username": user["username"]}
 
