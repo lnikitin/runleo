@@ -33,10 +33,13 @@ for round in 1 2 3 4; do
   adb shell input keyevent HOME; sleep 3; adb shell am kill $P; sleep 2
   echo "round $round, process after kill: [$(adb shell pidof $P)]"
   # Even rounds: background sync runs at the very moment of the reminder.
-  JOBS=$(adb shell dumpsys jobscheduler | grep -oE "JOB #u0a[0-9]+/[0-9]+: [0-9a-f]+ $P" | grep -oE "/[0-9]+" | tr -d / | sort -u)
+  adb shell dumpsys jobscheduler | grep -E "^ *JOB .*$P" | sort -u > /tmp/android-jobs-$round.txt
+  JOBS=$(grep -oE "/[0-9]+:" /tmp/android-jobs-$round.txt | tr -d /: | sort -u)
+  NS=$(grep -oE "@[a-zA-Z._]+@" /tmp/android-jobs-$round.txt | head -1 | tr -d @)
+  [ -n "$JOBS" ] || { echo "::error::Background sync is not scheduled"; exit 1; }
   while [ $(adb shell date +%s) -lt $(( DUE + 15 )) ]; do
     if [ $(( round % 2 )) = 0 ] && [ $(adb shell date +%s) -ge $(( DUE - 3 )) ]; then
-      for j in $JOBS; do adb shell cmd jobscheduler run -f $P $j; done
+      for j in $JOBS; do adb shell cmd jobscheduler run -f ${NS:+-n $NS} $P $j; done
     fi
     sleep 1
   done
