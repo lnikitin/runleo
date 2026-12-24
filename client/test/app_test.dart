@@ -401,7 +401,9 @@ void main() {
       await shot('theme_picker');
       Navigator.of(t.element(find.text('Картинки'))).pop();
       await settle(t);
-      for (final key in ['philippines', 'uzbekistan', 'russia', 'light_teal']) {
+      final drawn = [for (final e in listThemes.entries) if (e.value.picture != null) e.key];
+      expect(drawn, hasLength(10));
+      for (final key in [...drawn, 'light_teal']) {
         s.setViewColor('myday', key);
         await settle(t);
         await pictures(t);
@@ -418,15 +420,31 @@ void main() {
         await shot('theme_${key}_dark');
       }
       s.setSetting('theme', 'light');
+      // The panel opens at the chosen picture, even a far one.
+      s.setViewColor('myday', 'desert');
+      await settle(t);
+      await t.tap(find.byTooltip('Тема'));
+      await settle(t);
+      await pictures(t);
+      expect(t.getRect(find.byTooltip('Пустыня')).right, lessThanOrEqualTo(390));
+      await shot('theme_picker_far');
+      Navigator.of(t.element(find.text('Картинки'))).pop();
+      await settle(t);
       t.view.physicalSize = const Size(1280, 760);
       await settle(t);
+      for (final key in drawn) {
+        s.setViewColor('myday', key);
+        await settle(t);
+        await pictures(t);
+        expect(t.takeException(), isNull, reason: key);
+        await shot('theme_${key}_desktop');
+      }
       for (final (key, view) in [('philippines', 'Мой день'), ('uzbekistan', 'Запланировано'), ('russia', 'Важно')]) {
         s.setViewColor({'Мой день': 'myday', 'Запланировано': 'planned', 'Важно': 'important'}[view]!, key);
         await t.tap(find.text(view).first);
         await settle(t);
         await pictures(t);
         expect(t.takeException(), isNull, reason: key);
-        await shot('theme_${key}_desktop');
       }
       for (final x in s.tasks.toList()) {
         s.edit('tasks', x.id, {'is_important': false});
@@ -440,6 +458,9 @@ void main() {
       await t.tap(find.text('Тема'));
       await settle(t);
       await pictures(t);
+      for (final e in listThemes.entries) {
+        expect(t.getRect(find.byTooltip(tr(e.value.name))).right, lessThan(1280), reason: e.key); // all fit without scrolling
+      }
       await t.tap(find.byTooltip('Светло-розовый'));
       await settle(t);
       await shot('theme_picker_desktop');

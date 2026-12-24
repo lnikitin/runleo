@@ -287,118 +287,103 @@ def uzbekistan(w, h):
     return o
 
 
-# ---------- Russia: a winter evening, a wooden church and a log house among firs and birches ----------
+def fir(o, x, y, hh, dark, snow=None):
+    d = ""
+    for i in range(5):
+        t = i / 5
+        yy, ww = y - hh * (1 - t), hh * (.10 + .20 * t)
+        d += f"M{x:.1f},{yy - hh * .03:.1f} L{x + ww:.1f},{yy + hh * .24:.1f} Q{x:.1f},{yy + hh * .17:.1f} {x - ww:.1f},{yy + hh * .24:.1f}Z "
+    o.append(path(d, dark))
+    if snow:
+        d = ""
+        for i in range(5):
+            t = i / 5
+            yy, ww = y - hh * (1 - t), hh * (.10 + .20 * t)
+            d += (f"M{x:.1f},{yy - hh * .03:.1f} L{x + ww * .86:.1f},{yy + hh * .20:.1f} Q{x + ww * .3:.1f},{yy + hh * .10:.1f} {x:.1f},{yy + hh * .12:.1f} "
+                  f"Q{x - ww * .3:.1f},{yy + hh * .10:.1f} {x - ww * .86:.1f},{yy + hh * .20:.1f}Z ")
+        o.append(path(d, snow, opacity=".9"))
+
+
+def firs(o, r, w, y, lo, hi, step, color, wave=0.0):
+    """A row of trees across the whole picture."""
+    x = -hi / 2
+    while x < w + hi / 2:
+        fir(o, x, y + math.sin(x / max(1, hi) * .7) * wave, r.uniform(lo, hi), color)
+        x += r.uniform(.6, 1.3) * step
+
+
+def stars(o, r, w, h, bottom, n, u):
+    for _ in range(n):
+        o.append(f'<circle cx="{r.uniform(0, w):.0f}" cy="{r.uniform(0, bottom):.0f}" r="{r.uniform(.7, 1.9) * u:.1f}" fill="#fff" opacity="{r.uniform(.25, .85):.2f}"/>')
+
+
+def glow(id_, color, strength=.85):
+    """Fades out smoothly, without a visible edge."""
+    s = "".join(f'<stop offset="{i / 10}" stop-color="{color}" stop-opacity="{strength * (1 - i / 10) ** 2.4:.3f}"/>' for i in range(11))
+    return f'<radialGradient id="{id_}">{s}</radialGradient>'
+
+
+# ---------- Russia: a winter evening over a frozen river, the taiga and birches ----------
 
 
 def russia(w, h):
     r, u = random.Random(12), h / 1000
-    o = ["<defs>", grad("sky", [(0, "#101C3A"), (.36, "#1F3B68"), (.62, "#4F7FAE"), (.76, "#C9A9BE"), (.84, "#F1C6B4"), (1, "#F1C6B4")]),
-         grad("snow", [(0, "#F4F8FD"), (1, "#A9C3E0")]), grad("snow2", [(0, "#DDE9F6"), (1, "#93B1D3")]),
-         grad("logs", [(0, "#8A5A3A"), (1, "#5C3823")]), grad("onion", [(0, "#5F7280"), (.45, "#C3D0D9"), (1, "#56677A")], 1, 0),
-         grad("smoke", [(0, "#fff", 0), (1, "#fff", .45)]), "</defs>", f'<rect width="{w}" height="{h}" fill="url(#sky)"/>']
-    for _ in range(int(70 * w / h) + 40):
-        o.append(f'<circle cx="{r.uniform(0, w):.0f}" cy="{r.uniform(0, h * .5):.0f}" r="{r.uniform(.7, 1.9) * u:.1f}" fill="#fff" opacity="{r.uniform(.25, .8):.2f}"/>')
-    gy = h * .80
-
-    def fir(x, y, hh, dark, snow=None):
-        d = ""
-        for i in range(5):
-            t = i / 5
-            yy, ww = y - hh * (1 - t) + hh * .0, hh * (.10 + .20 * t)
-            d += f"M{x:.1f},{yy - hh * .03:.1f} L{x + ww:.1f},{yy + hh * .24:.1f} Q{x:.1f},{yy + hh * .17:.1f} {x - ww:.1f},{yy + hh * .24:.1f}Z "
-        o.append(path(d, dark))
-        if snow:
-            d = ""
-            for i in range(5):
-                t = i / 5
-                yy, ww = y - hh * (1 - t), hh * (.10 + .20 * t)
-                d += (f"M{x:.1f},{yy - hh * .03:.1f} L{x + ww * .86:.1f},{yy + hh * .20:.1f} Q{x + ww * .3:.1f},{yy + hh * .10:.1f} {x:.1f},{yy + hh * .12:.1f} "
-                      f"Q{x - ww * .3:.1f},{yy + hh * .10:.1f} {x - ww * .86:.1f},{yy + hh * .20:.1f}Z ")
-            o.append(path(d, snow, opacity=".9"))
-
-    # Forest on the horizon
-    for col, off, lo, hi in (("#7C93B8", 44, 50, 92), ("#4C6A93", 20, 56, 112)):
-        x = -20 * u
-        while x < w + 20 * u:
-            fir(x, gy - off * u + 24 * u, r.uniform(lo, hi) * u, col)
-            x += r.uniform(15, 27) * u
-    o.append(ridge(w, h, gy + 4 * u, 20 * u, 210 * u, r, "url(#snow2)"))
-
-    def onion(x, y, rr):
-        o.append(f'<rect x="{x - rr * .55:.1f}" y="{y - rr * 1.1:.1f}" width="{rr * 1.1:.1f}" height="{rr * 1.15:.1f}" fill="url(#logs)"/>')
-        t = y - rr * 1.1
-        o.append(path(f"M{x - rr * .6:.1f},{t:.1f} C{x - rr * 1.55:.1f},{t - rr * .75:.1f} {x - rr * .55:.1f},{t - rr * 1.35:.1f} {x:.1f},{t - rr * 2.35:.1f} "
-                      f"C{x + rr * .55:.1f},{t - rr * 1.35:.1f} {x + rr * 1.55:.1f},{t - rr * .75:.1f} {x + rr * .6:.1f},{t:.1f}Z", "url(#onion)"))
-        for i in range(1, 6):
-            yy = t - rr * (.12 + i * .27)
-            ww = rr * (1.02 - abs(i - 2) * .17) * (.98 if i < 4 else .55 if i == 4 else .3)
-            o.append(path(f"M{x - ww:.1f},{yy:.1f} " + " ".join(f"q{ww / 6:.1f},{rr * .13:.1f} {ww / 3:.1f},0" for _ in range(6)), stroke="#4B5B6B", stroke_width=f"{1.1 * u:.1f}", opacity=".55"))
-        o.append(path(f"M{x - rr * .7:.1f},{t - rr * .98:.1f} Q{x - rr * .25:.1f},{t - rr * 1.5:.1f} {x:.1f},{t - rr * 2.3:.1f} Q{x - rr * .02:.1f},{t - rr * 1.4:.1f} {x - rr * .7:.1f},{t - rr * .98:.1f}Z", "#fff", opacity=".85"))
-        c = t - rr * 2.35
-        o.append(path(f"M{x:.1f},{c:.1f} v{-rr * .85:.1f} M{x - rr * .27:.1f},{c - rr * .52:.1f} h{rr * .54:.1f} M{x - rr * .15:.1f},{c - rr * .70:.1f} h{rr * .3:.1f} M{x - rr * .16:.1f},{c - rr * .30:.1f} l{rr * .32:.1f},{rr * .12:.1f}",
-                      stroke="#E9C46A", stroke_width=f"{2.2 * u:.1f}", stroke_linecap="round"))
-
-    def logs(x, y, ww, hh):
-        o.append(f'<rect x="{x:.1f}" y="{y - hh:.1f}" width="{ww:.1f}" height="{hh:.1f}" fill="url(#logs)"/>')
-        n = int(hh / (9 * u))
-        for i in range(1, n):
-            o.append(path(f"M{x:.1f},{y - i * hh / n:.1f} h{ww:.1f}", stroke="#3F2616", stroke_width=f"{1.4 * u:.1f}", opacity=".6"))
-        for ex in (x, x + ww):
-            for i in range(n):
-                o.append(f'<circle cx="{ex:.1f}" cy="{y - (i + .5) * hh / n:.1f}" r="{hh / n * .5:.1f}" fill="#A87350"/>')
-
-    def window(x, y, ww, hh):
-        o.append(f'<rect x="{x - ww * .95:.1f}" y="{y - ww * .28:.1f}" width="{ww * 1.9:.1f}" height="{hh + ww * .56:.1f}" fill="#DDEBF7"/>')
-        o.append(f'<rect x="{x - ww / 2:.1f}" y="{y:.1f}" width="{ww:.1f}" height="{hh:.1f}" fill="#FFD06B"/>')
-        o.append(path(f"M{x:.1f},{y:.1f} v{hh:.1f} M{x - ww / 2:.1f},{y + hh * .45:.1f} h{ww:.1f}", stroke="#8A5A3A", stroke_width=f"{1.8 * u:.1f}"))
-        o.append(path(f"M{x - ww * 1.1:.1f},{y - ww * .26:.1f} L{x:.1f},{y - ww * .95:.1f} L{x + ww * 1.1:.1f},{y - ww * .26:.1f}Z", "#7FB2DA"))
-
-    def roof(x, y, ww, hh, over):
-        o.append(path(f"M{x - over:.1f},{y + 3 * u:.1f} L{x + ww / 2:.1f},{y - hh:.1f} L{x + ww + over:.1f},{y + 3 * u:.1f}Z", "#6B4128"))
-        o.append(path(f"M{x - over - 5 * u:.1f},{y + 3 * u:.1f} Q{x - over - 3 * u:.1f},{y - 8 * u:.1f} {x - over + 4 * u:.1f},{y - 9 * u:.1f} L{x + ww / 2:.1f},{y - hh - 15 * u:.1f} L{x + ww + over - 4 * u:.1f},{y - 9 * u:.1f} "
-                      f"Q{x + ww + over + 3 * u:.1f},{y - 8 * u:.1f} {x + ww + over + 5 * u:.1f},{y + 3 * u:.1f} L{x + ww / 2:.1f},{y - hh + 5 * u:.1f}Z", "url(#snow)"))
-
-    def church(x, y, k):
-        a = u * k
-        logs(x - 62 * a, y, 124 * a, 66 * a)
-        roof(x - 62 * a, y - 66 * a, 124 * a, 34 * a, 9 * a)
-        logs(x - 34 * a, y - 74 * a, 68 * a, 62 * a)
-        roof(x - 34 * a, y - 136 * a, 68 * a, 34 * a, 8 * a)
-        onion(x - 48 * a, y - 82 * a, 13 * a)
-        onion(x + 48 * a, y - 82 * a, 13 * a)
-        onion(x, y - 164 * a, 21 * a)
-        window(x - 38 * a, y - 46 * a, 11 * a, 19 * a)
-        window(x + 38 * a, y - 46 * a, 11 * a, 19 * a)
-        window(x, y - 116 * a, 11 * a, 19 * a)
-        o.append(path(f"M{x - 13 * a:.1f},{y:.1f} v{-30 * a:.1f} q{13 * a:.1f},{-17 * a:.1f} {26 * a:.1f},0 v{30 * a:.1f}Z", "#3B2314"))
-
-    def izba(x, y, k):
-        a = u * k
-        o.append(path(f"M{x + 62 * a:.1f},{y - 128 * a:.1f} q{-22 * a:.1f},{-46 * a:.1f} {6 * a:.1f},{-84 * a:.1f} t{4 * a:.1f},{-84 * a:.1f} q{26 * a:.1f},{44 * a:.1f} {4 * a:.1f},{84 * a:.1f} t{2 * a:.1f},{84 * a:.1f}Z", "url(#smoke)"))
-        o.append(f'<rect x="{x + 54 * a:.1f}" y="{y - 128 * a:.1f}" width="{17 * a:.1f}" height="{50 * a:.1f}" fill="#A4533B"/>')
-        o.append(f'<rect x="{x + 51 * a:.1f}" y="{y - 134 * a:.1f}" width="{23 * a:.1f}" height="{8 * a:.1f}" rx="{4 * a:.1f}" fill="#fff"/>')
-        logs(x - 70 * a, y, 140 * a, 64 * a)
-        roof(x - 70 * a, y - 64 * a, 140 * a, 58 * a, 15 * a)
-        for i in (-1, 0, 1):
-            window(x + i * 43 * a, y - 48 * a, 16 * a, 24 * a)
-        o.append(f'<circle cx="{x:.1f}" cy="{y - 86 * a:.1f}" r="{9 * a:.1f}" fill="#FFD06B" stroke="#DDEBF7" stroke-width="{4 * a:.1f}"/>')
-
     tall = w < h
-    church(w * (.34 if tall else .60), gy + 12 * u, 1.12 if tall else 1.2)
-    for x, hh in ((.60, 118), (.66, 92), (.10, 104)) if tall else ((.505, 128), (.475, 96), (.69, 130), (.72, 100), (.33, 120), (.12, 110), (.15, 80)):
-        fir(w * x, gy + 26 * u, hh * u, "#24435F", "#E6EFF8")
-    o.append(ridge(w, h, gy + 40 * u, 26 * u, 260 * u, r, "url(#snow)"))
-    izba(w * (.72 if tall else .24), gy + 66 * u, 1.06 if tall else 1.2)
-    o.append(path(f"M0,{gy + 74 * u:.0f} Q{w * .35:.0f},{gy + 44 * u:.0f} {w * .62:.0f},{gy + 66 * u:.0f} T{w},{gy + 62 * u:.0f} V{h} H0Z", "url(#snow)"))
-    # Path to the house
-    px = w * (.72 if tall else .24)
-    o.append(path(f"M{px - 10 * u:.0f},{gy + 66 * u:.0f} Q{px - 60 * u:.0f},{gy + 110 * u:.0f} {px - 10 * u:.0f},{h} H{px + 90 * u:.0f} Q{px + 6 * u:.0f},{gy + 110 * u:.0f} {px + 10 * u:.0f},{gy + 66 * u:.0f}Z", "#8FAED0", opacity=".5"))
+    o = ["<defs>", grad("sky", [(0, "#101C3A"), (.34, "#1F3B68"), (.56, "#4F7FAE"), (.68, "#C9A9BE"), (.76, "#F4CDB6"), (1, "#F4CDB6")]),
+         grad("snow", [(0, "#F4F8FD"), (1, "#A9C3E0")]), grad("snow2", [(0, "#E3EDF8"), (1, "#9DB9DA")]),
+         grad("ice", [(0, "#F0C9BE"), (.25, "#9DBBDA"), (1, "#4E7CAF")]), glow("sun", "#FFE3C0", .9), "</defs>",
+         f'<rect width="{w}" height="{h}" fill="url(#sky)"/>']
+    stars(o, r, w, h, h * .45, int(60 * w / h) + 40, u)
+    gy = h * .735
+    sx = w * (.56 if tall else .55)
+    o.append(f'<circle cx="{sx}" cy="{gy - 62 * u}" r="{300 * u}" fill="url(#sun)"/>')
+    o.append(f'<circle cx="{sx}" cy="{gy - 62 * u}" r="{30 * u}" fill="#FFF1DC"/>')
+    # Hills and the forest on the horizon
+    o.append(ridge(w, h, gy - 26 * u, 70 * u, 190 * u, r, "#9AA6CB"))
+    o.append(ridge(w, h, gy - 10 * u, 46 * u, 150 * u, r, "#7F93BD"))
+    firs(o, r, w, gy + 6 * u, 34 * u, 62 * u, 15 * u, "#6582AD")
+    firs(o, r, w, gy + 22 * u, 40 * u, 84 * u, 19 * u, "#46658F")
+    o.append(path(f"M0,{gy + 12 * u:.0f} H{w} V{h} H0Z", "url(#snow2)"))
+    # The river comes from the forest in wide bends
+    c = w * (.50 if tall else .52)
+    k = 1 if tall else 1.7
+    pts = [(12, 6 * k, 3 * k), (40, 46 * k, 9 * k), (72, -34 * k, 20 * k), (120, 40 * k, 40 * k), (200, -20 * k, 82 * k), (275, 30 * k, 130 * k)]
+    left = [(c + (x - q) * u, gy + y * u) for y, x, q in pts]
+    right = [(c + (x + q) * u, gy + y * u) for y, x, q in pts]
 
-    # Birches in front
+    def curve(ps):
+        d = ""
+        for (x0, y0), (x1, y1) in zip(ps, ps[1:]):
+            m = (y0 + y1) / 2
+            d += f" C{x0:.0f},{m:.0f} {x1:.0f},{m:.0f} {x1:.0f},{y1:.0f}"
+        return d
+
+    bank = [(x - 5 * u, y + 5 * u) for x, y in left], [(x - 3 * u, y + 5 * u) for x, y in right]
+    o.append(path(f"M{bank[0][0][0]:.0f},{bank[0][0][1]:.0f}{curve(bank[0])} L{bank[1][-1][0]:.0f},{bank[1][-1][1]:.0f}{curve(bank[1][::-1])}Z", "#7FA0C9"))
+    o.append(path(f"M{left[0][0]:.0f},{left[0][1]:.0f}{curve(left)} L{right[-1][0]:.0f},{right[-1][1]:.0f}{curve(right[::-1])}Z", "url(#ice)"))
+    for i in range(16):
+        t = r.random() ** .6
+        y = gy + (60 + 200 * t) * u
+        j = max(n for n, p in enumerate(pts) if gy + p[0] * u <= y)
+        q = pts[j][2] * u
+        x = c + pts[j][1] * u + r.uniform(-.5, .4) * q
+        o.append(f'<rect x="{x:.0f}" y="{y:.0f}" width="{q * r.uniform(.2, .5):.0f}" height="{2 * u:.1f}" rx="{u:.1f}" fill="#fff" opacity=".4"/>')
+    # Trees on the banks
+    rows = [(.05, 34, 96), (.16, 44, 128), (.28, 40, 88), (.76, 36, 104), (.88, 52, 140), (.97, 46, 100)] if tall else \
+        [(.17, 44, 104), (.21, 58, 146), (.255, 48, 98), (.31, 40, 118), (.345, 44, 82), (.64, 38, 92), (.675, 46, 126), (.72, 58, 156), (.765, 50, 108), (.81, 44, 86)]
+    for x, y, hh in rows:
+        o.append(f'<ellipse cx="{w * x + hh * .3 * u:.0f}" cy="{gy + y * u:.0f}" rx="{hh * .5 * u:.0f}" ry="{7 * u:.0f}" fill="#7FA0C9" opacity=".45"/>')
+        fir(o, w * x, gy + y * u, hh * u, "#24435F", "#E6EFF8")
+    # Snowdrifts in front
+    e = w * (.26 if tall else .30)
+    o.append(path(f"M0,{gy + 118 * u:.0f} C{e * .5:.0f},{gy + 122 * u:.0f} {e * .9:.0f},{gy + 205 * u:.0f} {e * 1.35:.0f},{h} H0Z", "url(#snow)"))
+    o.append(path(f"M{w},{gy + 104 * u:.0f} C{w - e * .4:.0f},{gy + 112 * u:.0f} {w - e * .8:.0f},{gy + 200 * u:.0f} {w - e * 1.3:.0f},{h} H{w}Z", "url(#snow)"))
+
     def birch(x, k, lean):
         a = u * k
-        top = gy - 330 * a
-        o.append(path(f"M{x - 13 * a:.1f},{h} Q{x + lean * .3 * a:.1f},{gy - 80 * a:.1f} {x + lean * a - 3 * a:.1f},{top:.1f} h{6 * a:.1f} Q{x + lean * .3 * a + 24 * a:.1f},{gy - 80 * a:.1f} {x + 15 * a:.1f},{h}Z", "#F3F1EC"))
+        top = h * .80 - 330 * a
+        g = h * .80
+        o.append(path(f"M{x - 13 * a:.1f},{h} Q{x + lean * .3 * a:.1f},{g - 80 * a:.1f} {x + lean * a - 3 * a:.1f},{top:.1f} h{6 * a:.1f} Q{x + lean * .3 * a + 24 * a:.1f},{g - 80 * a:.1f} {x + 15 * a:.1f},{h}Z", "#F3F1EC"))
         for i in range(24):
             t = i / 24
             yy = h - (h - top) * t
@@ -421,20 +406,436 @@ def russia(w, h):
                 o.append(path(f"M{bx:.1f},{by:.1f} q{sd * 12 * a:.1f},{8 * a:.1f} {sd * 13 * a:.1f},{r.uniform(28, 62) * a:.1f}", stroke="#4A4A5A", stroke_width=f"{1.3 * a:.1f}", stroke_linecap="round"))
 
     if tall:
-        birch(w * .045, 1.0, 26)
-        birch(w * .965, .82, -14)
+        birch(w * .07, 1.0, 26)
+        birch(w * .95, .84, -14)
     else:
-        birch(w * .035, 1.1, 30)
-        birch(w * .075, .85, 10)
-        birch(w * .94, 1.15, -24)
-        birch(w * .86, .8, 12)
-    # Falling snow
-    for _ in range(int(120 * w / h) + 60):
-        o.append(f'<circle cx="{r.uniform(0, w):.0f}" cy="{r.uniform(0, h):.0f}" r="{r.uniform(1.2, 3.6) * u:.1f}" fill="#fff" opacity="{r.uniform(.35, .9):.2f}"/>')
+        birch(w * .10, 1.1, 30)
+        birch(w * .145, .85, 10)
+        birch(w * .90, 1.15, -24)
+        birch(w * .845, .8, 12)
+    for _ in range(int(110 * w / h) + 50):
+        o.append(f'<circle cx="{r.uniform(0, w):.0f}" cy="{r.uniform(0, h):.0f}" r="{r.uniform(1.2, 3.4) * u:.1f}" fill="#fff" opacity="{r.uniform(.35, .9):.2f}"/>')
     return o
 
 
-SCENES = {"philippines": philippines, "uzbekistan": uzbekistan, "russia": russia}
+# ---------- Mountains: snowy peaks at sunrise and their reflection in a lake ----------
+
+
+def mountains(w, h):
+    r, u = random.Random(21), h / 1000
+    tall = w < h
+    hz = h * .775
+    o = ["<defs>", grad("sky", [(0, "#0F2D4A"), (.30, "#2A668C"), (.55, "#86B4CB"), (.72, "#F3CDB9"), (.78, "#FBE3C8"), (1, "#FBE3C8")]),
+         grad("water", [(0, "#BFD9DC"), (.18, "#4F97A8"), (1, "#0F4A63")]), grad("mist", [(0, "#FBE9DA", 0), (1, "#FBE9DA", .75)]),
+         "</defs>", f'<rect width="{w}" height="{h}" fill="url(#sky)"/>']
+    for _ in range(5 if tall else 10):
+        x, y, l = r.uniform(0, w), r.uniform(h * .34, h * .50), r.uniform(120, 260) * u
+        o.append(f'<rect x="{x - l / 2:.0f}" y="{y:.0f}" width="{l:.0f}" height="{8 * u:.0f}" rx="{4 * u}" fill="#FFE9DC" opacity=".35"/>')
+        o.append(f'<rect x="{x - l / 5:.0f}" y="{y + 14 * u:.0f}" width="{l * .8:.0f}" height="{6 * u:.0f}" rx="{3 * u}" fill="#FFE9DC" opacity=".25"/>')
+    m = []
+
+    def peak(x, hh, wl, wr, lit, dark, snow, shade, cap=.42):
+        top, base = hz - hh * u, hz + 2
+        wl, wr = wl * u, wr * u
+
+        def edge(sign, ww, n=9):
+            out = [(x, top)]
+            for i in range(1, n + 1):
+                t = i / n
+                j = 0 if i == n else r.uniform(-.045, .045) * ww
+                out.append((x + sign * ww * t ** .94 + j, top + (base - top) * t))
+            return out
+
+        le, ri = edge(-1, wl), edge(1, wr)
+        spine = [(x, top)] + [(x + (r.uniform(.02, .12) if i % 2 else r.uniform(-.10, 0)) * wr + wr * .16 * i / 8, top + (base - top) * i / 8) for i in range(1, 9)]
+        pt = lambda ps: " L".join(f"{a:.1f},{b:.1f}" for a, b in ps)
+        m.append(path(f"M{pt(le)} L{pt(spine[::-1])}Z", lit))
+        m.append(path(f"M{pt(ri)} L{pt(spine[::-1])}Z", dark))
+        for side, eg, col in ((-1, le, snow), (1, ri, shade)):
+            n = max(2, round(cap * 9))
+            up = eg[:n + 1]
+            sp = [q for q in spine if q[1] <= up[-1][1]]
+            (ax, ay), (bx, by) = up[-1], sp[-1]
+            zig = []
+            for i in range(1, 6):
+                t = i / 6
+                zig.append((ax + (bx - ax) * t, ay + (by - ay) * t + (24 if i % 2 else -20) * u * hh / 300))
+            m.append(path(f"M{pt(up)} L{pt(zig)} L{pt(sp[::-1])}Z", col))
+
+    far = ("#8FA9C6", "#7690B3", "#F8DCD2", "#B9C6DD")
+    near = ("#5F7FA3", "#3D5C84", "#FFE6DA", "#A9BBD8")
+    c = w * (.55 if tall else .53)
+    if tall:
+        peak(w * .12, 200, 190, 170, *far); peak(w * .92, 230, 180, 190, *far)
+        peak(c, 372, 250, 230, *near); peak(w * .14, 176, 170, 150, *near, .36)
+    else:
+        for x, q in ((.06, 190), (.20, 250), (.36, 210), (.72, 260), (.88, 220), (.99, 180)):
+            peak(w * x, q, 200, 210, *far)
+        peak(w * .335, 280, 230, 210, *near); peak(w * .745, 250, 220, 230, *near, .38); peak(c, 392, 300, 270, *near)
+        peak(w * .13, 190, 190, 180, *near, .36); peak(w * .93, 200, 190, 190, *near, .36)
+    m.append(ridge(w, hz + 2, hz - 12 * u, 26 * u, 90 * u, r, "#2F5C66"))
+    firs(m, r, w, hz + 2 * u, 16 * u, 40 * u, 10 * u, "#1F4A52")
+    o += m
+    o.append(f'<rect y="{hz - 90 * u:.0f}" width="{w}" height="{90 * u:.0f}" fill="url(#mist)" opacity=".35"/>')
+    o.append(f'<rect y="{hz}" width="{w}" height="{h - hz}" fill="url(#water)"/>')
+    o.append(f'<svg y="{hz}" width="{w}" height="{h - hz}" viewBox="0 {hz} {w} {h - hz}"><g transform="translate(0,{hz * 2}) scale(1,-1)" opacity=".42">{"".join(m)}</g></svg>')
+    for _ in range(26 if tall else 70):
+        t = r.random()
+        y, l = hz + (h - hz) * t, (30 + 110 * t) * u
+        o.append(f'<rect x="{r.uniform(-40, w):.0f}" y="{y:.0f}" width="{l:.0f}" height="{(1.4 + 2 * t) * u:.1f}" rx="{2 * u}" fill="#E9F6F6" opacity=".28"/>')
+    # The near shore
+    if tall:
+        o.append(path(f"M0,{h * .90:.0f} C{w * .2:.0f},{h * .885:.0f} {w * .3:.0f},{h * .95:.0f} {w * .52:.0f},{h} H0Z", "#0E3140"))
+        for x, y, q in ((.02, .915, 200), (.13, .93, 150), (.24, .95, 104), (.98, .985, 170), (.89, 1.0, 112)):
+            fir(o, w * x, h * y, q * u, "#0E3140")
+    else:
+        o.append(path(f"M0,{h * .89:.0f} C{w * .14:.0f},{h * .87:.0f} {w * .22:.0f},{h * .95:.0f} {w * .36:.0f},{h} H0Z", "#0E3140"))
+        o.append(path(f"M{w},{h * .91:.0f} C{w * .88:.0f},{h * .89:.0f} {w * .82:.0f},{h * .96:.0f} {w * .70:.0f},{h} H{w}Z", "#0E3140"))
+        for x, y, q in ((.02, .92, 220), (.065, .93, 160), (.11, .925, 250), (.15, .94, 170), (.19, .95, 120), (.86, .95, 150), (.90, .94, 230), (.945, .95, 170), (.985, .95, 240)):
+            fir(o, w * x, h * y, q * u, "#0E3140")
+    return o
+
+
+# ---------- Forest: a tent with a light among misty firs ----------
+
+
+def forest(w, h):
+    r, u = random.Random(5), h / 1000
+    tall = w < h
+    o = ["<defs>", grad("sky", [(0, "#0C3030"), (.30, "#1F5F56"), (.52, "#6FAE8E"), (.68, "#DDE9B9"), (1, "#DDE9B9")]), glow("sun", "#FFF6CF", .95),
+         grad("mist", [(0, "#E4F0CB", 0), (1, "#E4F0CB", .55)]), grad("ground", [(0, "#1E4A3A"), (1, "#0B2620")]), glow("lamp", "#FFC769", .75),
+         grad("ray", [(0, "#FFF9D8", .34), (1, "#FFF9D8", 0)]), "</defs>", f'<rect width="{w}" height="{h}" fill="url(#sky)"/>']
+    sx, sy = w * (.44 if tall else .47), h * .565
+    o.append(f'<circle cx="{sx}" cy="{sy}" r="{430 * u}" fill="url(#sun)"/><circle cx="{sx}" cy="{sy}" r="{34 * u}" fill="#FFFBE6"/>')
+    for x, y in ((-90, -150), (-58, -172), (-30, -146), (60, -196), (88, -180)):
+        x, y = sx + x * u, sy + y * u
+        o.append(path(f"M{x - 11 * u:.1f},{y - 4 * u:.1f} q{6 * u:.1f},{-6 * u:.1f} {11 * u:.1f},{4 * u:.1f} q{5 * u:.1f},{-10 * u:.1f} {11 * u:.1f},{-4 * u:.1f}", stroke="#1F5148", stroke_width=f"{2.4 * u:.1f}", stroke_linecap="round"))
+    base = h * .72
+    for i, (col, dy, lo, hi) in enumerate((("#A5CBA2", -26, 60, 120), ("#79AE8C", 4, 80, 160), ("#4C8B72", 34, 90, 190), ("#2D6A57", 66, 90, 170))):
+        firs(o, r, w, base + dy * u, lo * u, hi * u, hi * .30 * u, col, 10 * u)
+        o.append(f'<rect y="{base + (dy - 70) * u:.0f}" width="{w}" height="{(h * .02 + 90 * u):.0f}" fill="url(#mist)" opacity="{.8 - i * .2:.1f}"/>')
+        o.append(path(f"M0,{base + dy * u + h * .02 - 2:.0f} H{w} V{h} H0Z", col))
+    for a in (-.52, -.24, .06, .36, .62):
+        q = .055
+        x1, x2 = sx + math.tan(a - q) * 460 * u, sx + math.tan(a + q) * 460 * u
+        o.append(path(f"M{sx:.0f},{sy:.0f} L{x1:.0f},{sy + 330 * u:.0f} L{x2:.0f},{sy + 330 * u:.0f}Z", "url(#ray)"))
+    gy = h * .835
+    o.append(path(f"M0,{gy + 12 * u:.0f} C{w * .25:.0f},{gy - 26 * u:.0f} {w * .6:.0f},{gy + 26 * u:.0f} {w},{gy - 6 * u:.0f} V{h} H0Z", "url(#ground)"))
+    # The tent
+    tx, ty, k = w * (.56 if tall else .54), gy + 44 * u, u * (1.0 if tall else 1.12)
+    o.append(f'<ellipse cx="{tx}" cy="{ty - 20 * k}" rx="{270 * k}" ry="{170 * k}" fill="url(#lamp)"/>')
+    o.append(path(f"M{tx - 34 * k:.1f},{ty - 92 * k:.1f} L{tx + 62 * k:.1f},{ty - 84 * k:.1f} L{tx + 118 * k:.1f},{ty - 6 * k:.1f} L{tx + 40 * k:.1f},{ty:.1f}Z", "#C4552D"))
+    o.append(path(f"M{tx - 34 * k:.1f},{ty - 92 * k:.1f} L{tx + 40 * k:.1f},{ty:.1f} L{tx - 96 * k:.1f},{ty:.1f}Z", "#F08A3C"))
+    o.append(path(f"M{tx - 34 * k:.1f},{ty - 74 * k:.1f} Q{tx - 22 * k:.1f},{ty - 26 * k:.1f} {tx + 6 * k:.1f},{ty:.1f} L{tx - 64 * k:.1f},{ty:.1f} Q{tx - 42 * k:.1f},{ty - 26 * k:.1f} {tx - 34 * k:.1f},{ty - 74 * k:.1f}Z", "#FFE3A0"))
+    o.append(path(f"M{tx - 34 * k:.1f},{ty - 92 * k:.1f} L{tx - 122 * k:.1f},{ty + 5 * k:.1f} M{tx + 62 * k:.1f},{ty - 84 * k:.1f} L{tx + 142 * k:.1f},{ty + 1 * k:.1f}", stroke="#F6D9A8", stroke_width=f"{1.6 * k:.1f}"))
+    # Large trees frame the picture
+    big = ((.00, .97, 420), (.17, .985, 280), (1.0, .98, 380), (.87, 1.0, 210)) if tall else \
+        ((.03, .97, 470), (.105, .985, 330), (.165, 1.0, 240), (.97, .98, 480), (.90, .985, 350), (.84, 1.0, 250), (.235, 1.01, 170), (.775, 1.01, 180))
+    for x, y, q in big:
+        fir(o, w * x, h * y, q * u, "#0B2620")
+    for _ in range(int(120 * w / h) + 60):
+        x, y, q = r.uniform(0, w), h - r.uniform(0, 14) * u, r.uniform(14, 42) * u
+        o.append(path(f"M{x:.0f},{h} q{r.uniform(-8, 8) * u:.0f},{-q * .6:.0f} {r.uniform(-14, 14) * u:.0f},{-q:.0f}", stroke="#0B2620", stroke_width=f"{3 * u:.1f}", stroke_linecap="round"))
+    return o
+
+
+# ---------- Autumn: hills with golden trees, a path and falling leaves ----------
+
+
+def autumn(w, h):
+    r, u = random.Random(9), h / 1000
+    tall = w < h
+    o = ["<defs>", grad("sky", [(0, "#3A2036"), (.26, "#6E3344"), (.48, "#C06A4C"), (.64, "#F0B26A"), (.74, "#FBDFA6"), (1, "#FBDFA6")]), glow("sun", "#FFF0C2", .9),
+         grad("g1", [(0, "#E0A24C"), (1, "#B9742F")]), grad("g2", [(0, "#C9822F"), (1, "#8E4C1E")]), grad("g3", [(0, "#A9602A"), (1, "#5A2A1A")]), "</defs>",
+         f'<rect width="{w}" height="{h}" fill="url(#sky)"/>']
+    sx, sy = w * (.66 if tall else .60), h * .60
+    o.append(f'<circle cx="{sx}" cy="{sy}" r="{390 * u}" fill="url(#sun)"/><circle cx="{sx}" cy="{sy}" r="{40 * u}" fill="#FFF6DC"/>')
+    palettes = [("#B8371F", "#D8552B", "#EE7F3D"), ("#C8641A", "#E68A26", "#F7B14A"), ("#C98E15", "#E8B62B", "#FAD562"), ("#8E2A23", "#B53E2C", "#D9623F")]
+
+    def tree(x, y, k, pal=None):
+        a = u * k
+        dark, mid, light = pal or r.choice(palettes)
+        o.append(path(f"M{x - 5 * a:.1f},{y:.1f} Q{x - 2 * a:.1f},{y - 40 * a:.1f} {x - 3 * a:.1f},{y - 78 * a:.1f} H{x + 3 * a:.1f} Q{x + 2 * a:.1f},{y - 40 * a:.1f} {x + 6 * a:.1f},{y:.1f}Z", "#4A2A20"))
+        o.append(path(f"M{x:.1f},{y - 48 * a:.1f} l{-20 * a:.1f},{-26 * a:.1f} M{x:.1f},{y - 42 * a:.1f} l{18 * a:.1f},{-24 * a:.1f}", stroke="#4A2A20", stroke_width=f"{3.4 * a:.1f}"))
+        blobs = [(-26, -78, 26), (24, -76, 27), (0, -92, 32), (-16, -108, 25), (18, -106, 26), (0, -126, 22)]
+        for col, dx, dy, s in ((dark, 0, 4, 1.06), (mid, -3, -3, .92), (light, -8, -10, .52)):
+            for bx, by, br in blobs:
+                o.append(f'<circle cx="{x + (bx + dx) * a:.1f}" cy="{y + (by + dy) * a:.1f}" r="{br * s * a:.1f}" fill="{col}"/>')
+
+    o.append(ridge(w, h, h * .705, 50 * u, 200 * u, r, "#D79A74"))
+    o.append(ridge(w, h, h * .73, 34 * u, 170 * u, r, "#C47E55"))
+    n = 9 if tall else 30
+    for i in range(n):
+        tree((i + r.uniform(.2, .8)) * w / n, h * .757 + r.uniform(-4, 6) * u, r.uniform(.34, .5))
+    o.append(path(f"M0,{h * .755:.0f} C{w * .3:.0f},{h * .735:.0f} {w * .6:.0f},{h * .775:.0f} {w},{h * .745:.0f} V{h} H0Z", "url(#g1)"))
+    for x, y, k in ((.08, .80, .82), (.28, .79, .62), (.92, .80, .86), (.74, .787, .6)) if tall else \
+            ((.15, .80, .9), (.21, .79, .66), (.27, .805, .84), (.36, .79, .6), (.66, .79, .66), (.72, .806, .92), (.79, .792, .7), (.86, .805, .95), (.05, .80, .8), (.95, .80, .8)):
+        tree(w * x, h * y, k)
+    o.append(path(f"M0,{h * .83:.0f} C{w * .25:.0f},{h * .79:.0f} {w * .5:.0f},{h * .85:.0f} {w},{h * .80:.0f} V{h} H0Z", "url(#g2)"))
+    # The path runs to the sun
+    c, k = w * (.52 if tall else .53), 1 if tall else 1.35
+    o.append(path(f"M{c - 90 * u * k:.0f},{h} C{c - 40 * u * k:.0f},{h * .93:.0f} {c + 70 * u * k:.0f},{h * .90:.0f} {c + 34 * u * k:.0f},{h * .862:.0f} C{c + 10 * u * k:.0f},{h * .842:.0f} {c + 14 * u * k:.0f},{h * .832:.0f} {c + 40 * u * k:.0f},{h * .824:.0f} "
+                  f"L{c + 50 * u * k:.0f},{h * .824:.0f} C{c + 34 * u * k:.0f},{h * .836:.0f} {c + 40 * u * k:.0f},{h * .845:.0f} {c + 66 * u * k:.0f},{h * .862:.0f} C{c + 130 * u * k:.0f},{h * .905:.0f} {c + 90 * u * k:.0f},{h * .94:.0f} {c + 80 * u * k:.0f},{h}Z", "#F3CF93", opacity=".9"))
+    o.append(path(f"M0,{h * .905:.0f} C{w * .12:.0f},{h * .885:.0f} {w * .26:.0f},{h * .93:.0f} {w * (.36 if tall else .42):.0f},{h} H0Z", "url(#g3)"))
+    o.append(path(f"M{w},{h * .89:.0f} C{w * .88:.0f},{h * .875:.0f} {w * .76:.0f},{h * .93:.0f} {w * (.72 if tall else .64):.0f},{h} H{w}Z", "url(#g3)"))
+    for x, y, k, p in ((.06, .945, 1.9, 0), (.95, .93, 1.7, 2)) if tall else ((.10, .945, 2.1, 0), (.20, .955, 1.5, 1), (.90, .935, 2.0, 2), (.805, .945, 1.45, 3)):
+        tree(w * x, h * y, k, palettes[p])
+    for _ in range(int(34 * w / h) + 16):
+        x, y, q, a = r.uniform(0, w), r.uniform(h * .05, h), r.uniform(5, 10) * u, r.uniform(0, 360)
+        o.append(f'<g transform="translate({x:.0f},{y:.0f}) rotate({a:.0f})">{path(f"M{-q:.1f},0 Q0,{-q * .9:.1f} {q:.1f},0 Q0,{q * .9:.1f} {-q:.1f},0Z", r.choice(["#F7B14A", "#EE7F3D", "#FAD562", "#D8552B"]), opacity=".9")}</g>')
+    return o
+
+
+# ---------- Ocean: a whale above a reef ----------
+
+
+def ocean(w, h):
+    r, u = random.Random(17), h / 1000
+    tall = w < h
+    o = ["<defs>", grad("sea", [(0, "#0F5F86"), (.30, "#0E7C9E"), (.58, "#0B5C85"), (1, "#062A4C")]), grad("ray", [(0, "#D8FBFF", .30), (1, "#D8FBFF", 0)]),
+         grad("whale", [(0, "#3F6E9A"), (1, "#234A74")]), grad("sand", [(0, "#2B6A86"), (1, "#0C3554")]), "</defs>",
+         f'<rect width="{w}" height="{h}" fill="url(#sea)"/>']
+    for i in range(5 if tall else 10):
+        x = w * (i + .5) / (5 if tall else 10) + r.uniform(-40, 40) * u
+        q, l = r.uniform(18, 46) * u, r.uniform(420, 700) * u
+        o.append(path(f"M{x:.0f},0 h{q:.0f} L{x + q * 3 - 120 * u:.0f},{l:.0f} H{x - q - 150 * u:.0f}Z", "url(#ray)"))
+
+    def fish(x, y, k, col, d=1):
+        a = u * k
+        o.append(path(f"M{x - 14 * a * d:.1f},{y:.1f} Q{x:.1f},{y - 11 * a:.1f} {x + 14 * a * d:.1f},{y:.1f} Q{x:.1f},{y + 11 * a:.1f} {x - 14 * a * d:.1f},{y:.1f}Z M{x - 11 * a * d:.1f},{y:.1f} L{x - 22 * a * d:.1f},{y - 8 * a:.1f} V{y + 8 * a:.1f}Z", col))
+        o.append(f'<circle cx="{x + 7 * a * d:.1f}" cy="{y - 2 * a:.1f}" r="{1.5 * a:.1f}" fill="#062A4C"/>')
+
+    def whale(x, y, k):
+        a = u * k
+        P = lambda q: " ".join(f"{x + float(c.split(',')[0]) * a:.1f},{y + float(c.split(',')[1]) * a:.1f}" for c in q.split())
+        o.append(path(f"M{P('0,60')} C{P('6,18 80,-4 140,6')} C{P('200,16 245,42 276,38')} C{P('284,28 292,10 316,0')} C{P('318,20 310,34 300,44')} C{P('314,50 326,62 326,82')} C{P('304,78 286,66 274,58')} C{P('240,72 200,100 130,104')} C{P('60,108 4,95 0,60')}Z", "url(#whale)"))
+        o.append(path(f"M{P('0,62')} C{P('6,96 60,108 130,104')} C{P('175,101 208,86 236,73')} C{P('190,84 140,88 104,80')} C{P('70,72 30,72 0,62')}Z", "#D5E7F0"))
+        for i in range(5):
+            o.append(path(f"M{P(f'{14 + i * 9},{75 + i * 4.6}')} Q{P(f'{70 + i * 6},{86 + i * 4}')} {P(f'{128 + i * 5},{88 + i * 3}')}", stroke="#9DBDD0", stroke_width=f"{1.6 * a:.1f}"))
+        o.append(path(f"M{P('92,84')} C{P('100,112 122,138 154,146')} C{P('154,124 142,100 126,86')}Z", "#1E4168"))
+        o.append(path(f"M{P('0,62')} C{P('20,70 44,72 62,66')}", stroke="#163555", stroke_width=f"{2.2 * a:.1f}", stroke_linecap="round"))
+        o.append(f'<circle cx="{x + 66 * a:.1f}" cy="{y + 55 * a:.1f}" r="{3.6 * a:.1f}" fill="#0A2038"/><circle cx="{x + 65 * a:.1f}" cy="{y + 54 * a:.1f}" r="{1.2 * a:.1f}" fill="#fff"/>')
+
+    if tall:
+        whale(w * .14, h * .575, 1.08)
+        whale(w * .60, h * .715, .46)
+    else:
+        whale(w * .36, h * .53, 1.45)
+        whale(w * .60, h * .72, .6)
+    for cx, cy, n, d in ((.80, .545, 8, 1),) if tall else ((.24, .66, 12, 1), (.74, .52, 12, -1)):
+        for _ in range(n):
+            fish(w * cx + r.uniform(-70, 70) * u, h * cy + r.uniform(-34, 34) * u, r.uniform(.45, .75), r.choice(["#FFC45C", "#FF9A57", "#FFE08A"]), d)
+    # The bottom with corals and seaweed
+    o.append(ridge(w, h, h * .885, 46 * u, 170 * u, r, "#15557A"))
+    o.append(path(f"M0,{h * .905:.0f} C{w * .3:.0f},{h * .87:.0f} {w * .62:.0f},{h * .935:.0f} {w},{h * .895:.0f} V{h} H0Z", "url(#sand)"))
+
+    def coral(x, y, k, col):
+        def branch(x, y, ln, a, wd, n):
+            ex, ey = x + math.cos(a) * ln, y + math.sin(a) * ln
+            o.append(path(f"M{x:.1f},{y:.1f} L{ex:.1f},{ey:.1f}", stroke=col, stroke_width=f"{wd:.1f}", stroke_linecap="round"))
+            if n:
+                for da in (-.52, .05, .55):
+                    branch(ex, ey, ln * r.uniform(.62, .8), a + da + r.uniform(-.1, .1), wd * .72, n - 1)
+        branch(x, y, 34 * u * k, -math.pi / 2, 10 * u * k, 3)
+
+    def weed(x, y, q, col):
+        d = f"M{x:.1f},{y:.1f}"
+        s = 1
+        for i in range(5):
+            d += f" q{s * 16 * u:.1f},{-q / 10:.1f} 0,{-q / 5:.1f}"
+            s = -s
+        o.append(path(d, stroke=col, stroke_width=f"{8 * u:.1f}", stroke_linecap="round"))
+
+    spots = ((.06, 1.25, "#E8607A"), (.90, 1.35, "#F08A4B"), (.76, .8, "#C65BA6"), (.27, .75, "#F2B84B")) if tall else \
+        ((.10, 1.4, "#E8607A"), (.17, .9, "#F2B84B"), (.88, 1.5, "#F08A4B"), (.80, 1.0, "#C65BA6"), (.31, .8, "#C65BA6"), (.66, .75, "#E8607A"), (.96, 1.1, "#F2B84B"))
+    for x, k, col in spots:
+        coral(w * x, h * .925, k, col)
+    for _ in range(9 if tall else 24):
+        x = r.uniform(0, w)
+        if .36 * w < x < .64 * w:
+            continue
+        weed(x, h * .945, r.uniform(70, 150) * u, r.choice(["#1E8C7A", "#2BA58A", "#177367"]))
+    for _ in range(int(26 * w / h) + 14):
+        x, y, q = r.uniform(0, w), r.uniform(h * .12, h * .88), r.uniform(2.5, 8) * u
+        o.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{q:.1f}" fill="#fff" fill-opacity=".10" stroke="#DDFBFF" stroke-opacity=".55" stroke-width="{1.4 * u:.1f}"/>')
+    return o
+
+
+# ---------- Space: a ringed planet and a rocket over a moon ----------
+
+
+def space(w, h):
+    r, u = random.Random(33), h / 1000
+    tall = w < h
+    o = ["<defs>", grad("sky", [(0, "#0A0A26"), (.40, "#1C1450"), (.72, "#46246F"), (1, "#8A3B82")]), glow("n1", "#B14BC8", .45), glow("n2", "#3F6FE0", .40),
+         grad("planet", [(0, "#FFD28A"), (.5, "#F08F5E"), (1, "#A8435F")], .7, 1), grad("small", [(0, "#8EE3E0"), (1, "#2B6E9E")], .8, 1),
+         grad("moon", [(0, "#8F7BC0"), (1, "#352457")]), grad("trail", [(0, "#FFE9B0", 0), (1, "#FFE9B0", .75)], 1, 0), "</defs>",
+         f'<rect width="{w}" height="{h}" fill="url(#sky)"/>']
+    for x, y, q, g in ((.2, .52, 330, "n1"), (.85, .36, 300, "n2"), (.55, .72, 300, "n1")):
+        o.append(f'<ellipse cx="{w * x}" cy="{h * y}" rx="{q * u * (1 if tall else 1.7)}" ry="{q * .62 * u}" fill="url(#{g})"/>')
+    stars(o, r, w, h, h * .86, int(150 * w / h) + 70, u)
+    for _ in range(6 if tall else 14):
+        x, y, q = r.uniform(0, w), r.uniform(0, h * .7), r.uniform(5, 9) * u
+        o.append(path(f"M{x:.1f},{y - q:.1f} Q{x:.1f},{y:.1f} {x + q:.1f},{y:.1f} Q{x:.1f},{y:.1f} {x:.1f},{y + q:.1f} Q{x:.1f},{y:.1f} {x - q:.1f},{y:.1f} Q{x:.1f},{y:.1f} {x:.1f},{y - q:.1f}Z", "#FFF4D6"))
+    # The ringed planet
+    px, py, pr = w * (.60 if tall else .62), h * (.565 if tall else .60), 104 * u
+    o.append(f'<clipPath id="pc"><circle cx="{px}" cy="{py}" r="{pr}"/></clipPath>')
+    ring = lambda sweep, rr, col, wd: path(f"M{px - rr:.1f},{py:.1f} A{rr:.1f},{rr * .26:.1f} 0 0 {sweep} {px + rr:.1f},{py:.1f}", stroke=col, stroke_width=f"{wd:.1f}")
+    rings = ((1.42, "#F6D8A8", 13), (1.62, "#D99A8E", 17), (1.82, "#F6D8A8", 6))
+    o.append(f'<g transform="rotate(-16 {px} {py})">' + "".join(ring(1, pr * a, c, q * u) for a, c, q in rings))
+    o.append(f'<circle cx="{px}" cy="{py}" r="{pr}" fill="url(#planet)"/><g clip-path="url(#pc)">')
+    for y, q, col, op in ((-66, 16, "#FFF0C8", .45), (-34, 22, "#C95B55", .40), (2, 14, "#FFE0A6", .45), (30, 24, "#9E3E5A", .40), (66, 18, "#FFD28A", .25)):
+        o.append(path(f"M{px - pr:.0f},{py + y * u:.0f} Q{px:.0f},{py + (y + 20) * u:.0f} {px + pr:.0f},{py + y * u:.0f} v{q * u:.0f} Q{px:.0f},{py + (y + q + 20) * u:.0f} {px - pr:.0f},{py + (y + q) * u:.0f}Z", col, opacity=op))
+    o.append(path(f"M{px:.0f},{py - pr:.0f} A{pr},{pr} 0 0 1 {px:.0f},{py + pr:.0f} A{pr * 1.35},{pr * 1.35} 0 0 0 {px:.0f},{py - pr:.0f}Z", "#3A1748", opacity=".0") + "</g>")
+    o.append("".join(ring(0, pr * a, c, q * u) for a, c, q in rings) + "</g>")
+    sx, sy = w * (.17 if tall else .30), h * (.44 if tall else .45)
+    o.append(f'<circle cx="{sx}" cy="{sy}" r="{34 * u}" fill="url(#small)"/><circle cx="{sx - 10 * u}" cy="{sy - 8 * u}" r="{7 * u}" fill="#D9FFFB" opacity=".45"/><circle cx="{sx + 11 * u}" cy="{sy + 12 * u}" r="{5 * u}" fill="#174A78" opacity=".45"/>')
+    # The moon under everything
+    o.append(path(f"M0,{h * .86:.0f} C{w * .25:.0f},{h * .80:.0f} {w * .7:.0f},{h * .80:.0f} {w},{h * .87:.0f} V{h} H0Z", "url(#moon)"))
+    for x, y, q in ((.16, .875, 34), (.42, .848, 20), (.66, .872, 40), (.88, .885, 22), (.34, .92, 48), (.80, .945, 44)) if tall else \
+            ((.09, .875, 34), (.20, .855, 24), (.33, .875, 46), (.46, .842, 22), (.57, .872, 38), (.70, .85, 26), (.80, .88, 48), (.93, .885, 30), (.25, .94, 52), (.66, .95, 50)):
+        o.append(f'<ellipse cx="{w * x:.0f}" cy="{h * y:.0f}" rx="{q * u:.0f}" ry="{q * .30 * u:.0f}" fill="#2F2052" opacity=".55"/>')
+        o.append(path(f"M{w * x - q * u:.0f},{h * y:.0f} A{q * u:.0f},{q * .30 * u:.0f} 0 0 0 {w * x + q * u:.0f},{h * y:.0f}", stroke="#C3B2E6", stroke_width=f"{2.4 * u:.1f}", opacity=".7"))
+    # The rocket
+    rx, ry, k = w * (.25 if tall else .40), h * (.735 if tall else .70), u * (1.0 if tall else 1.1)
+    g = [path(f"M{-7 * k:.1f},{34 * k:.1f} Q0,{190 * k:.1f} 0,{190 * k:.1f} Q0,{190 * k:.1f} {7 * k:.1f},{34 * k:.1f}Z", "#FFE9B0", opacity=".35"),
+         path(f"M{-10 * k:.1f},{32 * k:.1f} Q{-9 * k:.1f},{58 * k:.1f} 0,{78 * k:.1f} Q{9 * k:.1f},{58 * k:.1f} {10 * k:.1f},{32 * k:.1f}Z", "#FF9A3D"),
+         path(f"M{-5 * k:.1f},{32 * k:.1f} Q{-4 * k:.1f},{46 * k:.1f} 0,{56 * k:.1f} Q{4 * k:.1f},{46 * k:.1f} {5 * k:.1f},{32 * k:.1f}Z", "#FFF1B8"),
+         path(f"M{-15 * k:.1f},{4 * k:.1f} Q{-32 * k:.1f},{18 * k:.1f} {-30 * k:.1f},{42 * k:.1f} L{-12 * k:.1f},{28 * k:.1f}Z M{15 * k:.1f},{4 * k:.1f} Q{32 * k:.1f},{18 * k:.1f} {30 * k:.1f},{42 * k:.1f} L{12 * k:.1f},{28 * k:.1f}Z", "#D8435A"),
+         path(f"M0,{-62 * k:.1f} C{20 * k:.1f},{-40 * k:.1f} {22 * k:.1f},{4 * k:.1f} {12 * k:.1f},{32 * k:.1f} H{-12 * k:.1f} C{-22 * k:.1f},{4 * k:.1f} {-20 * k:.1f},{-40 * k:.1f} 0,{-62 * k:.1f}Z", "#F5F3FB"),
+         path(f"M0,{-62 * k:.1f} C{9 * k:.1f},{-52 * k:.1f} {13.6 * k:.1f},{-40 * k:.1f} {15.6 * k:.1f},{-28 * k:.1f} H{-15.6 * k:.1f} C{-13.6 * k:.1f},{-40 * k:.1f} {-9 * k:.1f},{-52 * k:.1f} 0,{-62 * k:.1f}Z", "#D8435A"),
+         f'<circle cx="0" cy="{-10 * k:.1f}" r="{8.4 * k:.1f}" fill="#2B4E8E" stroke="#B9BCD6" stroke-width="{3 * k:.1f}"/>']
+    o.append(f'<g transform="translate({rx:.0f},{ry:.0f}) rotate(34)">{"".join(g)}</g>')
+    return o
+
+
+# ---------- Desert: dunes and cacti in front of a huge setting sun ----------
+
+
+def desert(w, h):
+    r, u = random.Random(41), h / 1000
+    tall = w < h
+    o = ["<defs>", grad("sky", [(0, "#2C1440"), (.28, "#6B2150"), (.50, "#C24350"), (.66, "#F08250"), (.76, "#FBC078"), (1, "#FBC078")]),
+         grad("sun", [(0, "#FFF0B8"), (1, "#FF9E57")]), "</defs>", f'<rect width="{w}" height="{h}" fill="url(#sky)"/>']
+    stars(o, r, w, h, h * .30, int(30 * w / h) + 20, u)
+    sx, sy, sr = w * (.42 if tall else .48), h * .655, 112 * u
+    o.append(f'<circle cx="{sx}" cy="{sy}" r="{sr * 1.7}" fill="#FFD08A" opacity=".16"/><circle cx="{sx}" cy="{sy}" r="{sr * 1.33}" fill="#FFD08A" opacity=".20"/><circle cx="{sx}" cy="{sy}" r="{sr}" fill="url(#sun)"/>')
+    for x, y, l in ((.30, .60, 200), (.62, .625, 230), (.10, .53, 190), (.86, .555, 220)) if tall else ((.42, .60, 240), (.55, .628, 260), (.20, .52, 240), (.76, .55, 280), (.90, .60, 200), (.08, .60, 200)):
+        o.append(f'<rect x="{w * x - l * u / 2:.0f}" y="{h * y:.0f}" width="{l * u:.0f}" height="{7 * u:.0f}" rx="{4 * u}" fill="#FFE0B0" opacity=".45"/>')
+
+    def mesa(x, ww, hh, col, side):
+        x, ww, hh = w * x, ww * u, hh * u
+        b = h * .775
+        o.append(path(f"M{x - ww * .72:.0f},{b:.0f} L{x - ww * .5:.0f},{b - hh * .55:.0f} L{x - ww * .42:.0f},{b - hh:.0f} H{x + ww * .40:.0f} L{x + ww * .48:.0f},{b - hh * .55:.0f} L{x + ww * .72:.0f},{b:.0f}Z", col))
+        o.append(path(f"M{x + ww * .12:.0f},{b:.0f} L{x + ww * .08:.0f},{b - hh * .5:.0f} L{x + ww * .16:.0f},{b - hh:.0f} H{x + ww * .40:.0f} L{x + ww * .48:.0f},{b - hh * .55:.0f} L{x + ww * .72:.0f},{b:.0f}Z", side))
+
+    for a in ((.90, 150, 120), (.05, 130, 86)) if tall else ((.80, 210, 140), (.90, 130, 90), (.20, 180, 112), (.09, 120, 74)):
+        mesa(*a, "#B5455A", "#8C2F52")
+
+    def dune(x, y, xl, xr, lit, shade, bend):
+        x, y, xl, xr = w * x, h * y, w * xl, w * xr
+        H = h - y
+        o.append(path(f"M{xl:.0f},{h} C{xl + (x - xl) * .45:.0f},{y + H * .55:.0f} {x - (x - xl) * .30:.0f},{y + H * .03:.0f} {x:.0f},{y:.0f} C{x + (xr - x) * .28:.0f},{y + H * .08:.0f} {x + (xr - x) * .5:.0f},{y + H * .52:.0f} {xr:.0f},{h}Z", lit))
+        o.append(path(f"M{x:.0f},{y:.0f} C{x + bend * 34 * u:.0f},{y + H * .20:.0f} {x - bend * 60 * u:.0f},{y + H * .42:.0f} {x + bend * 10 * u:.0f},{y + H * .62:.0f} S{x + bend * 90 * u:.0f},{y + H * .9:.0f} {x + bend * 60 * u:.0f},{h} H{xr:.0f} C{x + (xr - x) * .5:.0f},{y + H * .52:.0f} {x + (xr - x) * .28:.0f},{y + H * .08:.0f} {x:.0f},{y:.0f}Z", shade))
+
+    if tall:
+        o.append(path(f"M0,{h * .77:.0f} H{w} V{h} H0Z", "#E98A55"))
+        dune(.74, .745, .1, 1.35, "#F2A264", "#C65A4E", 1)
+        dune(.20, .775, -.4, .95, "#EE9058", "#B34A4B", 1)
+        dune(.80, .845, -.1, 1.5, "#D9694A", "#8C3148", -1)
+        dune(.12, .875, -.9, 1.35, "#B24A45", "#6B2443", 1)
+    else:
+        o.append(path(f"M0,{h * .77:.0f} H{w} V{h} H0Z", "#E98A55"))
+        dune(.30, .745, -.15, .80, "#F2A264", "#C65A4E", 1)
+        dune(.66, .75, .22, 1.2, "#F2A264", "#C65A4E", 1)
+        dune(.92, .77, .45, 1.5, "#EE9058", "#B34A4B", 1)
+        dune(.10, .785, -.5, .66, "#EE9058", "#B34A4B", 1)
+        dune(.50, .825, -.15, 1.25, "#D9694A", "#8C3148", 1)
+        dune(.84, .86, .18, 1.7, "#B24A45", "#6B2443", -1)
+        dune(.14, .87, -.6, .84, "#B24A45", "#6B2443", 1)
+
+    def cactus(x, y, k, col="#2E1838", edge="#7C3049"):
+        a, x, y = u * k, w * x, h * y
+        for c, dx, wd in ((edge, -1.6, 0), (col, 0, 0)):
+            q = lambda d, ww: o.append(path(d, stroke=c, stroke_width=f"{ww * a:.1f}", stroke_linecap="round", stroke_linejoin="round"))
+            X = x + dx * a
+            q(f"M{X:.1f},{y:.1f} V{y - 150 * a:.1f}", 24)
+            q(f"M{X:.1f},{y - 58 * a:.1f} H{X - 24 * a:.1f} Q{X - 40 * a:.1f},{y - 58 * a:.1f} {X - 40 * a:.1f},{y - 76 * a:.1f} V{y - 112 * a:.1f}", 17)
+            q(f"M{X:.1f},{y - 40 * a:.1f} H{X + 22 * a:.1f} Q{X + 38 * a:.1f},{y - 40 * a:.1f} {X + 38 * a:.1f},{y - 58 * a:.1f} V{y - 88 * a:.1f}", 17)
+
+    for a in ((.86, .925, 1.25), (.16, .905, .8), (.61, .845, .42)) if tall else ((.86, .93, 1.5), (.935, .945, .95), (.17, .925, 1.25), (.10, .945, .8), (.40, .845, .48), (.665, .84, .42)):
+        cactus(*a)
+    return o
+
+
+# ---------- City: lit windows on a river bank at night ----------
+
+
+def city(w, h):
+    r, u = random.Random(64), h / 1000
+    tall = w < h
+    hz = h * .865
+    o = ["<defs>", grad("sky", [(0, "#0A1030"), (.36, "#1B2459"), (.62, "#4C3B83"), (.80, "#B65C8A"), (.88, "#F0A08A"), (1, "#F0A08A")]), glow("mg", "#FFF1CE", .5),
+         grad("river", [(0, "#5A4080"), (.3, "#232A5E"), (1, "#0B1233")]), "</defs>", f'<rect width="{w}" height="{h}" fill="url(#sky)"/>']
+    stars(o, r, w, h, h * .52, int(70 * w / h) + 40, u)
+    mx, my = w * (.74 if tall else .64), h * .47
+    o.append(f'<circle cx="{mx}" cy="{my}" r="{260 * u}" fill="url(#mg)"/><circle cx="{mx}" cy="{my}" r="{40 * u}" fill="#FFF4DA"/>')
+    for dx, dy, q in ((-12, -10, 8), (13, 4, 10), (-6, 17, 6)):
+        o.append(f'<circle cx="{mx + dx * u}" cy="{my + dy * u}" r="{q * u}" fill="#EBD9B4" opacity=".7"/>')
+    m = []
+
+    def block(x, ww, hh, col, side, lit, cell):
+        x, ww, hh = x, ww * u, hh * u
+        t = hz - hh
+        kind = r.choice(("flat", "flat", "step", "mast", "slant", "round"))
+        if kind == "step":
+            m.append(f'<rect x="{x + ww * .2:.1f}" y="{t - 22 * u:.1f}" width="{ww * .6:.1f}" height="{24 * u:.1f}" fill="{col}"/>')
+            m.append(f'<rect x="{x + ww * .36:.1f}" y="{t - 38 * u:.1f}" width="{ww * .28:.1f}" height="{18 * u:.1f}" fill="{col}"/>')
+        elif kind == "mast":
+            m.append(path(f"M{x + ww * .5:.1f},{t:.1f} v{-46 * u:.1f}", stroke=col, stroke_width=f"{3 * u:.1f}"))
+            m.append(f'<circle cx="{x + ww * .5:.1f}" cy="{t - 47 * u:.1f}" r="{3 * u:.1f}" fill="#FF6B6B"/>')
+        elif kind == "slant":
+            m.append(path(f"M{x:.1f},{t + 1:.1f} L{x + ww:.1f},{t - 34 * u:.1f} V{t + 1:.1f}Z", col))
+        elif kind == "round":
+            m.append(path(f"M{x:.1f},{t + 1:.1f} Q{x + ww / 2:.1f},{t - 40 * u:.1f} {x + ww:.1f},{t + 1:.1f}Z", col))
+        m.append(f'<rect x="{x:.1f}" y="{t:.1f}" width="{ww:.1f}" height="{hh + 2:.1f}" fill="{col}"/>')
+        m.append(f'<rect x="{x + ww * .78:.1f}" y="{t:.1f}" width="{ww * .22:.1f}" height="{hh + 2:.1f}" fill="{side}"/>')
+        c = cell * u
+        nx, ny = int((ww * .74 - c * .5) / c), int((hh - c) / (c * 1.25))
+        gap = (ww * .78 - nx * c) / 2
+        for i in range(nx):
+            for j in range(ny):
+                if r.random() < lit:
+                    m.append(f'<rect x="{x + gap + (i + .2) * c:.1f}" y="{t + c * .8 + j * c * 1.25:.1f}" width="{c * .6:.1f}" height="{c * .72:.1f}" fill="{r.choice(["#FFD98C", "#FFD98C", "#FFEBC0", "#FFB870", "#A9D4FF"])}" opacity="{r.uniform(.65, 1):.2f}"/>')
+
+    for col, side, lo, hi, wl, wh, lit, cell in (("#6A5296", "#5C4788", 130, 300, 40, 74, .16, 9), ("#3A3672", "#312E66", 100, 250, 46, 84, .34, 11), ("#1A1E49", "#13173C", 60, 170, 58, 100, .48, 13)):
+        x = -r.uniform(0, 40) * u
+        while x < w:
+            ww = r.uniform(wl, wh)
+            # Buildings are taller around the middle, like in a real center.
+            f = 1 - .55 * abs(x / w - .48) * (1.2 if tall else 1.6)
+            block(x, ww, r.uniform(lo, hi) * max(.4, f), col, side, lit, cell)
+            x += (ww + r.uniform(-4, 12)) * u
+    o += m
+    o.append(f'<rect y="{hz}" width="{w}" height="{h - hz}" fill="url(#river)"/>')
+    o.append(f'<svg y="{hz}" width="{w}" height="{h - hz}" viewBox="0 {hz} {w} {h - hz}"><g transform="translate(0,{hz * 2}) scale(1,-1)" opacity=".38">{"".join(m)}</g></svg>')
+    o.append(f'<rect y="{hz - 5 * u}" width="{w}" height="{9 * u}" fill="#0E1230"/>')
+    n = 8 if tall else 24
+    for i in range(n):
+        x = (i + .5) * w / n
+        o.append(path(f"M{x:.0f},{hz - 4 * u:.0f} v{-22 * u:.0f}", stroke="#0E1230", stroke_width=f"{2.4 * u:.1f}"))
+        o.append(f'<circle cx="{x:.0f}" cy="{hz - 27 * u:.0f}" r="{11 * u:.0f}" fill="#FFD98C" opacity=".25"/><circle cx="{x:.0f}" cy="{hz - 27 * u:.0f}" r="{4 * u:.1f}" fill="#FFF0C4"/>')
+        for j in range(4):
+            l = r.uniform(8, 22) * u
+            o.append(f'<rect x="{x - l / 2:.0f}" y="{hz + (10 + j * 11) * u:.0f}" width="{l:.0f}" height="{2.6 * u:.1f}" rx="{u:.1f}" fill="#FFD98C" opacity="{.6 - j * .13:.2f}"/>')
+    for _ in range(24 if tall else 70):
+        t = r.random()
+        l = (24 + 70 * t) * u
+        o.append(f'<rect x="{r.uniform(-20, w):.0f}" y="{hz + (h - hz) * (.08 + t * .9):.0f}" width="{l:.0f}" height="{2 * u:.1f}" rx="{u:.1f}" fill="#C9B6EE" opacity=".22"/>')
+    return o
+
+
+SCENES = {f.__name__: f for f in (philippines, uzbekistan, russia, mountains, forest, autumn, ocean, space, desert, city)}
 
 
 def main():

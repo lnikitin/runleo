@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../i18n.dart';
@@ -37,6 +38,13 @@ const listThemes = <String, ListTheme>{
   'philippines': ListTheme('Philippines', Color(0xFFB4452F), picture: 'philippines'),
   'uzbekistan': ListTheme('Uzbekistan', Color(0xFF0F7280), picture: 'uzbekistan'),
   'russia': ListTheme('Russia', Color(0xFF335F99), picture: 'russia'),
+  'mountains': ListTheme('Mountains', Color(0xFF2A6A8C), picture: 'mountains'),
+  'forest': ListTheme('Forest', Color(0xFF26694F), picture: 'forest'),
+  'autumn': ListTheme('Autumn', Color(0xFFA9501C), picture: 'autumn'),
+  'ocean': ListTheme('Ocean', Color(0xFF0D658F), picture: 'ocean'),
+  'space': ListTheme('Space', Color(0xFF6A3FA3), picture: 'space'),
+  'desert': ListTheme('Desert', Color(0xFFB03A48), picture: 'desert'),
+  'city': ListTheme('Night city', Color(0xFF434C9C), picture: 'city'),
   'teal': ListTheme('Teal', Color(0xFF0F766E)),
   'blue': ListTheme('Blue', Color(0xFF4A6FB5)),
   'purple': ListTheme('Purple', Color(0xFF7A5DA8)),
@@ -120,29 +128,32 @@ Future<void> chooseTheme(BuildContext context, ViewRef view) {
     showDragHandle: true,
     isScrollControlled: true,
     barrierColor: Colors.transparent,
-    constraints: const BoxConstraints(maxWidth: 560),
+    constraints: const BoxConstraints(maxWidth: _sheetWidth),
     elevation: 12,
     builder: (ctx) => ListenableBuilder(
       listenable: store,
       builder: (ctx, _) {
         final current = view.themeKey(store);
         final selected = listThemes.containsKey(current) ? current : (view.kind == 'list' ? 'teal' : null);
-        Widget row(ThemeKind kind, String title, double height) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 6),
-                  child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600))),
-              SizedBox(
-                height: height,
-                child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 14), children: [
-                  if (kind == ThemeKind.color && view.kind != 'list')
-                    _Swatch(view.defaultTheme(), selected: selected == null, onTap: () => view.setTheme(store, null)),
-                  for (final e in listThemes.entries)
-                    if (e.value.kind == kind)
-                      _Swatch(e.value, selected: selected == e.key, onTap: () => view.setTheme(store, e.key)),
-                ]),
-              ),
-              const SizedBox(height: 10),
-            ]);
+        Widget group(ThemeKind kind, String title) {
+          final keys = [
+            if (kind == ThemeKind.color && view.kind != 'list') null, // the original color of the view
+            for (final e in listThemes.entries)
+              if (e.value.kind == kind) e.key,
+          ];
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+                child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600))),
+            _Swatches(selected: keys.indexOf(selected), extent: kind == ThemeKind.picture ? _Swatch.picture.width + 12 : 52, children: [
+              for (final k in keys)
+                _Swatch(k == null ? view.defaultTheme() : listThemes[k]!,
+                    selected: selected == k, onTap: () => view.setTheme(store, k)),
+            ]),
+            const SizedBox(height: 8),
+          ]);
+        }
+
         return SafeArea(
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -150,9 +161,9 @@ Future<void> chooseTheme(BuildContext context, ViewRef view) {
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                   child: Text(tr('Theme for “{0}”', [view.title(store)]),
                       style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
-              row(ThemeKind.picture, tr('Pictures'), 116),
-              row(ThemeKind.color, tr('Colors'), 56),
-              row(ThemeKind.light, tr('Light shades'), 56),
+              group(ThemeKind.picture, tr('Pictures')),
+              group(ThemeKind.color, tr('Colors')),
+              group(ThemeKind.light, tr('Light shades')),
             ]),
           ),
         );
@@ -161,11 +172,52 @@ Future<void> chooseTheme(BuildContext context, ViewRef view) {
   );
 }
 
+/// Five pictures in a row on a computer.
+const _sheetWidth = 660.0;
+
+/// Samples in one line that is dragged sideways, or in several lines when there is room for them.
+class _Swatches extends StatefulWidget {
+  const _Swatches({required this.selected, required this.extent, required this.children});
+  final int selected;
+  final double extent;
+  final List<Widget> children;
+  @override
+  State<_Swatches> createState() => _SwatchesState();
+}
+
+class _SwatchesState extends State<_Swatches> {
+  // The chosen sample is visible at once, with a part of the previous one.
+  late final scroll = ScrollController(initialScrollOffset: widget.selected < 2 ? 0 : (widget.selected - .5) * widget.extent);
+
+  @override
+  void dispose() {
+    scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, size) => size.maxWidth >= _sheetWidth
+            ? Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14), child: Wrap(children: widget.children))
+            : ScrollConfiguration(
+                behavior: ScrollConfiguration.of(context).copyWith(dragDevices: PointerDeviceKind.values.toSet(), scrollbars: false),
+                child: SingleChildScrollView(
+                  controller: scroll,
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Row(children: widget.children),
+                ),
+              ),
+      );
+}
+
 class _Swatch extends StatelessWidget {
   const _Swatch(this.theme, {required this.selected, required this.onTap});
   final ListTheme theme;
   final bool selected;
   final VoidCallback onTap;
+  static const picture = Size(114, 70);
 
   @override
   Widget build(BuildContext context) {
@@ -173,8 +225,8 @@ class _Swatch extends StatelessWidget {
     final picture = theme.picture != null;
     final radius = BorderRadius.circular(picture ? 10 : 24);
     final sample = Container(
-      width: picture ? 132 : 40,
-      height: picture ? 82 : 40,
+      width: picture ? _Swatch.picture.width : 40,
+      height: picture ? _Swatch.picture.height : 40,
       foregroundDecoration: BoxDecoration(
           borderRadius: radius,
           border: Border.all(color: selected ? scheme.onSurface : scheme.outlineVariant, width: selected ? 2.5 : 1)),
@@ -199,7 +251,7 @@ class _Swatch extends StatelessWidget {
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(6),
-            child: Column(children: [
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
               sample,
               if (picture)
                 ExcludeSemantics(
