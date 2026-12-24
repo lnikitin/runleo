@@ -14,10 +14,13 @@ import 'store.dart';
 void backgroundMain() {
   Workmanager().executeTask((_, _) async {
     final store = await Store.open();
+    print('RLDBG bgmain signedIn=${store.signedIn} tasks=${store.tasks.length}');
     if (!store.signedIn) return true;
     await store.sync();
     // The open app has saved its own edits in the meantime, so its version wins.
-    if (await store.changedOnDisk()) return true;
+    final ch = await store.changedOnDisk();
+    print('RLDBG bgmain changed=$ch');
+    if (ch) return true;
     await store.save();
     final reminders = Reminders(store);
     await reminders.init(background: true);
