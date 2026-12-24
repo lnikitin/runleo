@@ -26,7 +26,11 @@ adb shell am force-stop $P; put_data /tmp/runleo.json
 adb shell am start -W -n $P/.MainActivity; sleep 15
 adb exec-out screencap -p > /tmp/android-inexact.png
 adb shell dumpsys alarm | grep -A3 "$P" > /tmp/android-inexact.txt
-grep -q ScheduledNotificationReceiver /tmp/android-inexact.txt || { echo "::error::No reminder without the exact time permission"; exit 1; }
+adb shell dumpsys alarm > /tmp/android-alarms-all.txt
+adb logcat -d | grep -E "flutter|dexterous|AlarmManager|$P" | tail -150 > /tmp/android-inexact-log.txt
+adb shell cat $D/runleo.json | grep -o '"settings".*' > /tmp/android-inexact-settings.txt
+adb shell cat /data/data/$P/shared_prefs/scheduled_notifications.xml > /tmp/android-inexact-prefs.txt
+grep -q ScheduledNotificationReceiver /tmp/android-inexact.txt || { echo "::error::No reminder without the exact time permission: $(cat /tmp/android-inexact-settings.txt)"; exit 1; }
 adb shell cat $D/runleo.json | grep -q reminder_error && { echo "::error::Reminder error without the exact time permission"; exit 1; }
 adb shell appops set $P SCHEDULE_EXACT_ALARM allow
 
