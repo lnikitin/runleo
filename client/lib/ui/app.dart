@@ -386,6 +386,7 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
         ]),
         if (providers.contains('google')) _button(tr('Continue with Google'), () => openBrowser('google')),
         if (providers.contains('microsoft')) _button(tr('Continue with Microsoft'), () => openBrowser('microsoft')),
+        if (providers.contains('apple')) _button(tr('Continue with Apple'), () => openBrowser('apple')),
         if (withPassword) ...[
           TextField(
               controller: user,

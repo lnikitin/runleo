@@ -5,6 +5,7 @@ Every scene is drawn twice, tall for phones and wide for computers. Task cards c
 the interesting things stand in the lower third, and the sky stays dark enough for white text.
 Needs rsvg-convert and ImageMagick.
 """
+import json
 import math
 import random
 import subprocess
@@ -12,6 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).parents[2]
+XCODE = {"author": "xcode", "version": 1}
 SIZES = {"tall": (1080, 2160), "wide": (2400, 1500)}
 
 
@@ -850,6 +852,19 @@ def main():
             tmp.with_suffix(".svg").write_text(svg)
             subprocess.run(["rsvg-convert", "-w", str(w), tmp.with_suffix(".svg"), "-o", tmp.with_suffix(".png")], check=True)
             subprocess.run(["convert", tmp.with_suffix(".png"), "-quality", "86", out / f"{name}_{shape}.webp"], check=True)
+        # The iPhone shows only the tall picture; the samples in the theme panel and the widgets use the small one.
+        tall = f"/tmp/{name}_tall.png"
+        asset(name, [tall, "-quality", "84"])
+        asset(f"{name}_small", [tall, "-gravity", "south", "-crop", "1080x720+0+230", "+repage", "-resize", "510x340", "-quality", "84"])
+
+
+def asset(name, args):
+    """A picture for Xcode."""
+    folder = ROOT / f"ios/Shared/Themes.xcassets/{name}.imageset"
+    folder.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["convert", *args, folder / "picture.jpg"], check=True)
+    images = [{"filename": "picture.jpg", "idiom": "universal"}]
+    (folder / "Contents.json").write_text(json.dumps({"images": images, "info": XCODE}, indent=2) + "\n")
 
 
 if __name__ == "__main__":

@@ -60,7 +60,7 @@ def user_count(conn: sqlite3.Connection) -> int:
 
 
 def create_user(conn: sqlite3.Connection, username: str, password: str | None, email: str | None = None) -> int:
-    """Create a user together with their default list. Without a password only Google or Microsoft sign-in works."""
+    """Create a user together with their default list. Without a password only Google, Microsoft or Apple sign-in works."""
     ts = now_ms()
     hashed = hash_password(password) if password else ""
     conn.execute("BEGIN IMMEDIATE")

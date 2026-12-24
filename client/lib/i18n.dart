@@ -226,6 +226,7 @@ const translations = <String, (String, String)>{
   'Change': ('Изменить', 'O‘zgartirish'),
   'Continue with Google': ('Войти через Google', 'Google orqali kirish'),
   'Continue with Microsoft': ('Войти через Microsoft', 'Microsoft orqali kirish'),
+  'Continue with Apple': ('Войти с Apple', 'Apple orqali kirish'),
   'Sign in with a password': ('Войти с паролем', 'Parol bilan kirish'),
   'Finish signing in in the browser, then return here.': ('Завершите вход в браузере и вернитесь сюда.', 'Brauzerda kirishni yakunlang va shu yerga qayting.'),
   'Return to RunLeo. You can close this page.': ('Вернитесь в RunLeo. Эту страницу можно закрыть.', 'RunLeo’ga qayting. Bu sahifani yopishingiz mumkin.'),

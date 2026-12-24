@@ -1,0 +1,68 @@
+import Foundation
+import RunLeoCore
+
+/// The user's other device: fills the account with tasks and later changes them.
+final class SecondDevice {
+    private final class Memory: TokenStore, @unchecked Sendable {
+        private var value: String?
+        func token() -> String? { value }
+        func setToken(_ token: String?) { value = token }
+    }
+
+    let storage = Storage(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+    private let tokens = Memory()
+    private var syncer: Syncer { Syncer(storage: storage, tokens: tokens) }
+
+    func signIn(server: String, username: String, password: String) async throws {
+        syncer.signIn(try await API(server: server).login(username: username, password: password, device: "Tablet"))
+        try await syncer.sync()
+    }
+
+    func edit(_ change: (inout Database) -> Void) async throws {
+        storage.edit(change)
+        try await syncer.sync()
+    }
+
+    func read() async throws -> Database {
+        try await syncer.sync()
+        return storage.read()
+    }
+
+    /// The account from the design drafts.
+    func fill() async throws {
+        try await edit { db in
+            for t in db.tasks { db.delete(.tasks, t.id) }
+            for l in db.lists where !l.isDefault { db.deleteList(l.id) }
+            for g in db.groups { db.deleteGroup(g.id) }
+            let today = Day.today
+            let trip = db.addList("Поездка в Ташкент"), islands = db.addList("Отпуск на островах"), work = db.addList("Работа")
+            let own = db.addGroup("Личное")
+            let home = db.addList("Дом", group: own), sport = db.addList("Тренировки", group: own), shopping = db.addList("Покупки", group: own)
+            for (list, theme) in [(trip, "uzbekistan"), (islands, "philippines"), (work, "city"), (home, "autumn"), (sport, "forest"), (shopping, "pink")] {
+                db.setTheme(of: .list(list), theme)
+            }
+            db.setTheme(of: .myDay, "mountains")
+
+            // New tasks go to the top of a list, so the last ones here come first.
+            db.addTask("Собрать чемодан", list: trip)
+            db.addTask("Обменять деньги", list: trip, due: today + 3)
+            db.addTask("Купить билеты в Ташкент", list: trip, myDay: true)
+            db.addTask("Регистрация на рейс", list: trip, important: true, due: today + 4, reminder: (today + 4).date(9, 30))
+            for title in ["Продлить паспорт", "Выбрать даты"] { db.setDone(db.addTask(title, list: trip), true) }
+            db.addTask("Забронировать билеты в музей", list: islands, due: today + 6)
+            db.addTask("Крем от солнца", list: islands)
+            let rent = db.addTask("Оплатить аренду", list: home, myDay: true, due: today - 1, recurrence: .init(.monthly))
+            db.edit(.tasks, rent, ["note": "Квитанция приходит на почту"])
+            db.addTask("Генеральная уборка", list: home, due: today + 1, recurrence: .init(.weekly, every: 2))
+            db.addTask("Собрать сумку на тренировку", list: sport)
+            db.addTask("Продлить абонемент", list: sport, important: true, due: today + 6)
+            db.addTask("Выбрать подарки", list: shopping, due: today + 1)
+            db.addTask("Забрать посылку", due: today)
+            db.setDone(db.addTask("Записаться к врачу", myDay: true), true)
+            let talk = db.addTask("Подготовить презентацию", list: work, important: true, myDay: true, due: today, recurrence: nil)
+            db.edit(.tasks, talk, ["note": "Начать с выводов, таблицы убрать в приложение. Уложиться в 10 слайдов."])
+            db.edit(.steps, db.addStep("Собрать цифры за квартал", to: talk), ["is_completed": true])
+            db.addStep("Сделать слайды", to: talk)
+        }
+    }
+}

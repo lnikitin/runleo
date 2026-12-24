@@ -10,8 +10,10 @@ import os
 import sqlite3
 from contextlib import asynccontextmanager
 from typing import Annotated, Any, Iterator
+from urllib.parse import parse_qsl
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 
@@ -150,7 +152,7 @@ def login(body: LoginIn, request: Request, conn: Conn) -> dict[str, str]:
 @app.get("/api/auth")
 def auth_options() -> dict[str, Any]:
     """Which sign-in buttons the app should show and whether there are terms to accept."""
-    return {"providers": list(sso.providers()), "terms": pages.enabled()}
+    return {"providers": list(sso.providers()), "apple": sso.apple_ready(), "terms": pages.enabled()}
 
 
 def _page(language: str, url: str = "") -> HTMLResponse:
@@ -194,7 +196,8 @@ def oauth_start(
     response = RedirectResponse(url, 302)
     # Ties the sign-in to this browser: the callback address does not work in anyone else's.
     response.set_cookie(
-        f"runleo_{flow_state[:16]}", browser, max_age=sso.FLOW_TTL, path="/api/oauth", httponly=True, samesite="lax",
+        f"runleo_{flow_state[:16]}", browser, max_age=sso.FLOW_TTL, path="/api/oauth", httponly=True,
+        samesite="none" if provider == "apple" else "lax",  # Apple returns with a POST request from its own site
         secure=sso.public_url().startswith("https://"))
     return _private(response)
 
@@ -203,13 +206,25 @@ def oauth_start(
 def oauth_callback(
     provider: str, request: Request, conn: Conn, state: str = "", code: str = "", error: str = ""
 ) -> Response:
+    return _finish(provider, request, conn, state, code, error)
+
+
+@app.post("/api/oauth/callback/apple")
+async def oauth_callback_apple(request: Request, conn: Conn) -> Response:
+    form = dict(parse_qsl((await request.body()).decode("utf-8", "replace")))
+    return await run_in_threadpool(
+        _finish, "apple", request, conn, form.get("state", ""), form.get("code", ""), form.get("error", ""))
+
+
+def _finish(provider: str, request: Request, conn: sqlite3.Connection, state: str, code: str, error: str) -> Response:
     cookie = f"runleo_{state[:16]}"
     flow, p = sso.flows.take(state), sso.providers().get(provider)
     if flow is None or p is None or flow.provider != provider or request.cookies.get(cookie) != flow.browser:
         return _private(_page(request.headers.get("accept-language", "")[:2]))
     try:
         if error or not code:
-            raise sso.SsoError("cancelled" if error == "access_denied" else "failed", f"provider error: {error}")
+            cancelled = error in ("access_denied", "user_cancelled_authorize")
+            raise sso.SsoError("cancelled" if cancelled else "failed", f"provider error: {error}")
         user_id = sso.sign_in(conn, provider, sso.finish(p, flow, code))
         url = sso.app_url(flow, code=sso.codes.put((user_id, flow.app_challenge)))
     except sso.SsoError as e:
@@ -237,6 +252,28 @@ def oauth_token(body: ExchangeIn, conn: Conn) -> dict[str, str]:
     return {"token": auth.issue_token(conn, user["id"], body.device_name), "username": user["username"]}
 
 
+class AppleIn(BaseModel):
+    code: str = Field(max_length=2000)
+    nonce: str = Field(min_length=20, max_length=200)
+    device_name: str = ""
+
+
+@app.post("/api/oauth/apple")
+def oauth_apple(body: AppleIn, request: Request, conn: Conn) -> dict[str, str]:
+    """Sign in with Apple on an iPhone, where the system itself asks the user."""
+    if not start_limit.allow(client_address(request)):
+        raise HTTPException(429, "Too many sign-ins from this network, try again in 10 minutes")
+    if not sso.apple_ready():
+        raise HTTPException(404, "This sign-in method is off")
+    try:
+        user_id = sso.sign_in(conn, "apple", sso.finish_native(body.code, body.nonce))
+    except sso.SsoError as e:
+        log.warning("apple sign-in refused (%s): %s", e.code, e)
+        raise HTTPException(403, e.code) from e
+    user = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    return {"token": auth.issue_token(conn, user_id, body.device_name), "username": user["username"]}
+
+
 @app.post("/api/logout")
 def logout(conn: Conn, token: Token) -> dict[str, bool]:
     auth.revoke_token(conn, token)
@@ -250,8 +287,10 @@ def logout_all(conn: Conn, user: User) -> dict[str, bool]:
 
 
 @app.post("/api/account/delete")
-def delete_account(conn: Conn, user: User) -> dict[str, bool]:
+def delete_account(conn: Conn, user: User, later: BackgroundTasks) -> dict[str, bool]:
+    access = sso.access_to_revoke(conn, user["id"])
     auth.delete_user(conn, user["id"])
+    later.add_task(sso.revoke, access)
     return {"ok": True}
 
 

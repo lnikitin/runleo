@@ -1,4 +1,6 @@
 import base64
+import hashlib
+import html
 import json
 import sqlite3
 import sys
@@ -8,6 +10,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec, utils
 from fastapi.testclient import TestClient
 
 sys.path[:0] = [str(Path(__file__).parents[1]), str(Path(__file__).parents[1] / "tools")]
@@ -197,7 +201,7 @@ def exchange(c, code, verifier=VERIFIER):
 
 
 def test_sso_creates_a_user_once(web, monkeypatch):
-    assert web.get("/api/auth").json() == {"providers": ["google", "microsoft"], "terms": False}
+    assert web.get("/api/auth").json() == {"providers": ["google", "microsoft"], "apple": False, "terms": False}
     for _ in range(2):
         got = go(web, monkeypatch, google())
         r = exchange(web, got["code"]).json()
@@ -393,3 +397,70 @@ def test_backups(client, monkeypatch):
     files = sorted((db.DB_PATH.parent / "backups").glob("*"))
     assert [f.name for f in files] == ["runleo-2099-01-03.db", "runleo-2099-01-04.db"]
     assert sqlite3.connect(files[1]).execute("SELECT title FROM tasks").fetchone()[0] == "Task"
+
+
+# ---------- Apple ----------
+
+
+@pytest.fixture
+def apple(sso_env, monkeypatch, client):
+    """A server with Apple sign-in, and everything it sends to Apple."""
+    key = ec.generate_private_key(ec.SECP256R1())
+    pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
+    for k, v in {"APPLE_TEAM_ID": "TEAM", "APPLE_KEY_ID": "KEY", "APPLE_SERVICE_ID": "io.example.web",
+                 "APPLE_PRIVATE_KEY": pem.decode(), "RUNLEO_ALLOWED": "*", "RUNLEO_OPERATOR": "Lev",
+                 "RUNLEO_CONTACT": "lev@example.com"}.items():
+        monkeypatch.setenv(k, v)
+    sso.check_config()
+    sent = []
+    claims = {"iss": sso.APPLE, "sub": "001.a", "exp": time.time() + 60, "email": "x1@privaterelay.appleid.com",
+              "email_verified": "true"}
+
+    def endpoint(url, form):
+        head, body, signature = form["client_secret"].split(".")
+        raw = base64.urlsafe_b64decode(signature + "==")
+        der = utils.encode_dss_signature(int.from_bytes(raw[:32], "big"), int.from_bytes(raw[32:], "big"))
+        key.public_key().verify(der, f"{head}.{body}".encode(), ec.ECDSA(hashes.SHA256()))
+        assert json.loads(base64.urlsafe_b64decode(body + "=="))["sub"] == form["client_id"]
+        sent.append((url, form))
+        token = base64.urlsafe_b64encode(json.dumps({"aud": form["client_id"], **claims}).encode()).decode()
+        return {"id_token": f"h.{token}.s", "refresh_token": f"refresh-{form['client_id']}"}
+
+    monkeypatch.setattr(sso, "_post_form", endpoint)
+    c = TestClient(main.app, base_url="https://testserver", follow_redirects=False)
+    return c, claims, sent
+
+
+def test_apple_on_iphone(apple):
+    c, claims, sent = apple
+    assert c.get("/api/auth").json() == {"providers": ["google", "microsoft", "apple"], "apple": True, "terms": True}
+    nonce = "n" * 32
+    claims["nonce"] = hashlib.sha256(nonce.encode()).hexdigest()
+    r = c.post("/api/oauth/apple", json={"code": "c1", "nonce": nonce, "device_name": "iPhone"}).json()
+    assert r["username"] == "x1@privaterelay.appleid.com"
+    assert sent[0][1]["client_id"] == sso.APPLE_APP and "redirect_uri" not in sent[0][1]
+    assert c.post("/api/oauth/apple", json={"code": "c1", "nonce": "o" * 32}).json() == {"detail": "failed"}
+    h = {"Authorization": "Bearer " + r["token"]}
+    assert len(sync(c, h)["changes"]["lists"]) == 1
+    # Deleting the account withdraws the access to the Apple account.
+    assert c.post("/api/account/delete", headers=h).json() == {"ok": True}
+    url, form = sent[-1]
+    assert url == "https://appleid.apple.com/auth/revoke" and form["token"] == f"refresh-{sso.APPLE_APP}"
+
+
+def test_apple_in_a_browser(apple):
+    c, claims, sent = apple
+    ask = begin(c, "apple", "runleo://auth")
+    assert ask["response_mode"] == "form_post" and "code_challenge" not in ask
+    claims["nonce"] = ask["nonce"]
+    r = c.post("/api/oauth/callback/apple", data={"state": ask["state"], "code": "c2"})
+    code = parse_qs(html.unescape(r.text).split("runleo://auth?")[1].split('"')[0])["code"][0]
+    assert exchange(c, code).json()["username"] == "x1@privaterelay.appleid.com"
+    assert sent[-1][1]["client_id"] == "io.example.web"
+    ask = begin(c, "apple")
+    r = c.post("/api/oauth/callback/apple", data={"state": ask["state"], "error": "user_cancelled_authorize"})
+    assert "error=cancelled" in r.headers["location"]
+
+
+def test_apple_is_off_by_default(client):
+    assert client.post("/api/oauth/apple", json={"code": "c", "nonce": "n" * 32}).status_code == 404

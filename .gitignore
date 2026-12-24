@@ -10,3 +10,8 @@ client/analyze.txt
 client/test.txt
 client/test/shots/
 dist/
+ios/RunLeo.xcodeproj/
+ios/*/Info.plist
+ios/*/*.entitlements
+.build/
+.swiftpm/

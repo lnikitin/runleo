@@ -1,9 +1,12 @@
-"""Sign-in with Google and Microsoft (OpenID Connect, authorization code flow).
+"""Sign-in with Google, Microsoft and Apple (OpenID Connect, authorization code flow).
 
 The app opens /api/oauth/start/<provider> in the system browser. After the provider returns the user
 to /api/oauth/callback/<provider>, the server hands the app a one-time code through a loopback address
 (Windows) or the runleo:// scheme (Android). The app exchanges it for a device token together with the
 secret whose hash it sent at the start, so an intercepted code is useless.
+
+The iPhone app gets the authorization code for Apple from the system, without a browser, and sends it to
+/api/oauth/apple. Apple requires apps to give up their access when an account is deleted: see revoke().
 """
 
 from __future__ import annotations
@@ -12,6 +15,7 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import os
 import re
 import secrets
@@ -21,15 +25,24 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from functools import lru_cache
+
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec, utils
 
 from . import auth
+
+log = logging.getLogger("uvicorn.error")
 
 PERSONAL_TENANT = "9188040d-6c67-4c5b-b112-36a304b66dad"  # personal Microsoft accounts
 GUID = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 APP_REDIRECT = re.compile(r"http://127\.0\.0\.1:\d{1,5}/|runleo://auth")
 GOOGLE_MAIL = {"gmail.com", "googlemail.com"}
 MICROSOFT_MAIL = {"outlook.com", "hotmail.com", "live.com", "msn.com"}
+APPLE_MAIL = {"icloud.com", "me.com", "mac.com", "privaterelay.appleid.com"}
+APPLE = "https://appleid.apple.com"
+APPLE_APP = "io.github.lnikitin.runleo"  # bundle ID of the iPhone app
 FLOW_TTL, CODE_TTL, MAX_PENDING = 600, 300, 5000
 
 
@@ -58,6 +71,8 @@ class Person:
     verified: bool  # the provider has checked that this person receives mail at the address
     owns_domain: bool  # the owner of the email domain vouches for this account
     owns_mailbox: bool  # the provider runs or manages the mailbox, so the address belongs to this account for certain
+    refresh_token: str = ""  # Apple only
+    client_id: str = ""
 
 
 def _env(name: str) -> str:
@@ -84,7 +99,44 @@ def providers() -> dict[str, Provider]:
         out["microsoft"] = Provider(
             "microsoft", _env("MICROSOFT_CLIENT_ID"), _env("MICROSOFT_CLIENT_SECRET"),
             f"{base}/authorize", f"{base}/token", tenant)
+    if apple_ready() and _env("APPLE_SERVICE_ID"):
+        out["apple"] = _apple(_env("APPLE_SERVICE_ID"))
     return out
+
+
+def apple_ready() -> bool:
+    """The iPhone app may offer Sign in with Apple. Windows and Android also need APPLE_SERVICE_ID."""
+    return bool(_env("APPLE_TEAM_ID") and _env("APPLE_KEY_ID") and _env("APPLE_PRIVATE_KEY"))
+
+
+def _apple(client_id: str) -> Provider:
+    return Provider("apple", client_id, "", f"{APPLE}/auth/authorize", f"{APPLE}/auth/token")
+
+
+@lru_cache(1)
+def _apple_key(text: str) -> ec.EllipticCurvePrivateKey:
+    """The .p8 file from Apple, with or without its first and last lines."""
+    body = "".join(line for line in text.replace("\\n", "\n").splitlines() if "-----" not in line)
+    key = serialization.load_der_private_key(base64.b64decode(body), None)
+    if not isinstance(key, ec.EllipticCurvePrivateKey):
+        raise ValueError("not an EC key")
+    return key
+
+
+def _b64(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+
+def _client_secret(p: Provider) -> str:
+    """Apple expects a short-lived token signed with our key instead of a fixed secret."""
+    if p.name != "apple":
+        return p.client_secret
+    now = int(time.time())
+    head = {"alg": "ES256", "kid": _env("APPLE_KEY_ID")}
+    claims = {"iss": _env("APPLE_TEAM_ID"), "iat": now, "exp": now + 300, "aud": APPLE, "sub": p.client_id}
+    text = ".".join(_b64(json.dumps(x).encode()) for x in (head, claims))
+    r, s = utils.decode_dss_signature(_apple_key(_env("APPLE_PRIVATE_KEY")).sign(text.encode(), ec.ECDSA(hashes.SHA256())))
+    return f"{text}.{_b64(r.to_bytes(32, 'big') + s.to_bytes(32, 'big'))}"
 
 
 def allowed_rules() -> list[str]:
@@ -99,10 +151,18 @@ def is_open() -> bool:
 def check_config() -> None:
     """Stop at startup with a clear message instead of failing at the first sign-in."""
     wanted = [n for n in ("GOOGLE", "MICROSOFT") if _env(f"{n}_CLIENT_ID")]
-    if not wanted:
+    apple = any(_env(f"APPLE_{n}") for n in ("TEAM_ID", "KEY_ID", "PRIVATE_KEY", "SERVICE_ID"))
+    if not wanted and not apple:
         return
     if not public_url():
-        raise RuntimeError("Set RUNLEO_DOMAIN: Google and Microsoft sign-in needs a public HTTPS address")
+        raise RuntimeError("Set RUNLEO_DOMAIN: Google, Microsoft and Apple sign-in needs a public HTTPS address")
+    if apple:
+        if not apple_ready():
+            raise RuntimeError("Apple sign-in needs APPLE_TEAM_ID, APPLE_KEY_ID and APPLE_PRIVATE_KEY")
+        try:
+            _apple_key(_env("APPLE_PRIVATE_KEY"))
+        except (ValueError, TypeError) as e:
+            raise RuntimeError(f"APPLE_PRIVATE_KEY is not the content of a .p8 file: {e}") from None
     for n in wanted:
         if not _env(f"{n}_CLIENT_SECRET"):
             raise RuntimeError(f"{n}_CLIENT_SECRET is empty")
@@ -137,7 +197,7 @@ def _post_form(url: str, form: dict[str, str]) -> dict:
     request = urllib.request.Request(url, urllib.parse.urlencode(form).encode(), {"Accept": "application/json"})
     try:
         with urllib.request.urlopen(request, timeout=15) as r:
-            return json.load(r)
+            return json.loads(r.read() or b"{}")
     except urllib.error.HTTPError as e:
         raise SsoError("failed", f"token endpoint: {e.code} {e.read(500)!r}") from None
     except (OSError, ValueError) as e:
@@ -175,6 +235,12 @@ def identify(p: Provider, claims: dict, nonce: str) -> Person:
         owns_domain = verified and str(claims.get("hd") or "").lower() == domain
         return Person(str(claims["sub"]), email, verified, owns_domain, owns_domain or (verified and domain in GOOGLE_MAIL))
 
+    if p.name == "apple":
+        if claims.get("iss") != APPLE or not claims.get("sub"):
+            raise SsoError("failed", "wrong issuer")
+        verified = "@" in email and _true(claims.get("email_verified"))
+        return Person(str(claims["sub"]), email, verified, False, verified and email.rpartition("@")[2] in APPLE_MAIL)
+
     tid, oid = str(claims.get("tid") or "").lower(), str(claims.get("oid") or "").lower()
     if not GUID.fullmatch(tid) or not oid or claims.get("iss") != f"https://login.microsoftonline.com/{tid}/v2.0":
         raise SsoError("failed", "wrong issuer")
@@ -208,9 +274,31 @@ def sign_in(conn: sqlite3.Connection, provider: str, person: Person) -> int:
     if not is_allowed(person):
         raise SsoError("not_allowed", f"{person.email} is not on the RUNLEO_ALLOWED list")
     try:
-        return _find_or_create(conn, provider, person)
+        user_id = _find_or_create(conn, provider, person)
     except sqlite3.IntegrityError:
-        return _find_or_create(conn, provider, person)  # the same person signed in twice at the same moment
+        user_id = _find_or_create(conn, provider, person)  # the same person signed in twice at the same moment
+    if person.refresh_token:
+        conn.execute("UPDATE identities SET refresh_token = ?, client_id = ? WHERE provider = ? AND subject = ?",
+                     (person.refresh_token, person.client_id, provider, person.subject))
+    return user_id
+
+
+def access_to_revoke(conn: sqlite3.Connection, user_id: int) -> list[tuple[str, str]]:
+    """What revoke() needs. Read it before the user is deleted."""
+    return [(r["client_id"], r["refresh_token"]) for r in conn.execute(
+        "SELECT client_id, refresh_token FROM identities WHERE user_id = ? AND refresh_token IS NOT NULL", (user_id,))]
+
+
+def revoke(access: list[tuple[str, str]]) -> None:
+    """Withdraws our access to the Apple accounts of a deleted user."""
+    for client_id, token in access:
+        try:
+            p = _apple(client_id)
+            _post_form(f"{APPLE}/auth/revoke", {
+                "client_id": client_id, "client_secret": _client_secret(p), "token": token,
+                "token_type_hint": "refresh_token"})
+        except (SsoError, ValueError) as e:
+            log.warning("Apple access was not revoked: %s", e)
 
 
 def _find_or_create(conn: sqlite3.Connection, provider: str, person: Person) -> int:
@@ -303,15 +391,31 @@ def start(p: Provider, app_redirect: str, app_state: str, app_challenge: str, la
         "redirect_uri": callback_url(p.name), "state": state, "nonce": flow.nonce,
         "code_challenge": s256(flow.verifier), "code_challenge_method": "S256", "prompt": "select_account",
     }
+    if p.name == "apple":  # sends the address only in a POST request and has no account picker
+        query |= {"scope": "email", "response_mode": "form_post"}
+        for unused in ("code_challenge", "code_challenge_method", "prompt"):
+            del query[unused]
     return f"{p.authorize_url}?{urllib.parse.urlencode(query)}", state, flow.browser
 
 
-def finish(p: Provider, flow: Flow, code: str) -> Person:
+def _exchange(p: Provider, code: str, nonce: str, **extra: str) -> Person:
     tokens = _post_form(p.token_url, {
-        "grant_type": "authorization_code", "code": code, "redirect_uri": callback_url(p.name),
-        "client_id": p.client_id, "client_secret": p.client_secret, "code_verifier": flow.verifier,
-    })
-    return identify(p, _claims(tokens.get("id_token", "")), flow.nonce)
+        "grant_type": "authorization_code", "code": code, "client_id": p.client_id, "client_secret": _client_secret(p),
+        **extra})
+    person = identify(p, _claims(tokens.get("id_token", "")), nonce)
+    if p.name != "apple":
+        return person
+    return replace(person, refresh_token=str(tokens.get("refresh_token") or ""), client_id=p.client_id)
+
+
+def finish(p: Provider, flow: Flow, code: str) -> Person:
+    extra = {} if p.name == "apple" else {"code_verifier": flow.verifier}
+    return _exchange(p, code, flow.nonce, redirect_uri=callback_url(p.name), **extra)
+
+
+def finish_native(code: str, nonce: str) -> Person:
+    """The iPhone app: Apple puts the SHA-256 of the app's [nonce] into the token."""
+    return _exchange(_apple(_env("APPLE_BUNDLE_ID") or APPLE_APP), code, hashlib.sha256(nonce.encode()).hexdigest())
 
 
 def app_url(flow: Flow, **params: str) -> str:

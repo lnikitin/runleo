@@ -15,7 +15,7 @@ from fastapi.responses import HTMLResponse
 from . import maintenance
 
 router = APIRouter()
-UPDATED = "24 December 2026"
+UPDATED = "25 December 2026"
 SOURCE = "https://github.com/lnikitin/runleo"
 
 STYLE = """body{font:17px/1.6 system-ui,sans-serif;color:#17211f;background:#f5fbf9;margin:0}
@@ -49,15 +49,15 @@ def _page(title: str, body: str) -> HTMLResponse:
 
 @router.get("/", response_class=HTMLResponse)
 def home() -> HTMLResponse:
-    return _page("RunLeo: a to-do list for Windows and Android", f"""
-<h1>A to-do list for Windows and Android</h1>
+    return _page("RunLeo: a to-do list for your computer and phone", f"""
+<h1>A to-do list for your computer and phone</h1>
 <p>RunLeo keeps your lists, tasks, steps, notes, due dates and reminders in sync between your computer and your phone.
 It works offline and sends your changes when you are back online.</p>
 <p>Plan the day in My Day, see everything with a date in Planned, group your lists and set tasks to repeat.
 The app is available in English, Russian and Uzbek.</p>
 <a class="button" href="{SOURCE}/releases/latest">Download the apps</a>
 <h2>Signing in</h2>
-<p>You sign in with a Google or Microsoft account. RunLeo uses it only to recognize you: it receives your account ID
+<p>You sign in with a Google, Microsoft or Apple account. RunLeo uses it only to recognize you: it receives your account ID
 and email address, and has no access to your mail, files, calendar or contacts.</p>
 <h2>Your data</h2>
 <p>There are no ads and no tracking. You can delete your account and all your tasks at any time in the app settings.
@@ -73,7 +73,8 @@ def privacy() -> HTMLResponse:
 <h1>Privacy policy</h1><p>Last updated: {UPDATED}. This policy covers the RunLeo apps and this website.
 {operator} runs the service and is responsible for your data.</p>
 <h2>What we store</h2><ul>
-<li><b>Your account:</b> the email address and account ID that Google or Microsoft give us when you sign in.
+<li><b>Your account:</b> the email address and account ID that Google, Microsoft or Apple give us when you sign in.
+With Apple you can hide your address: then we receive one that Apple creates for RunLeo.
 We never receive your password.</li>
 <li><b>Your content:</b> the lists, tasks, steps, notes, dates and reminders that you create.</li>
 <li><b>Your devices:</b> the name of each device you sign in on and when it last connected.</li>
@@ -81,7 +82,7 @@ We never receive your password.</li>
 Logs are limited in size, and old entries are overwritten.</li></ul>
 <h2>What we use it for</h2>
 <p>To sign you in, to sync your tasks between your devices, and to keep the service running and secure. We do not sell
-your data, show ads, build profiles or use analytics. Information received from Google and Microsoft is used only for
+your data, show ads, build profiles or use analytics. Information received from Google, Microsoft and Apple is used only for
 signing you in.</p>
 <h2>Who can see it</h2>
 <p>Your tasks are not shown to other users. They are encrypted on the way between the app and the server, but not inside
@@ -112,7 +113,7 @@ def delete_account() -> HTMLResponse:
 from the email address of your account, with the subject &ldquo;Delete my RunLeo account&rdquo;. We delete it within
 7 days and reply when it is done.</p>
 <h2>What is deleted</h2><p>Your email address and account ID, all lists, tasks, steps, notes and reminders, and the list
-of your devices.</p>{copies}
+of your devices. If you signed in with Apple, we also give up our access to that account.</p>{copies}
 <h2>Delete only some data</h2><p>You can delete single tasks and lists in the app and keep the account.</p>""")
 
 
@@ -123,7 +124,7 @@ def terms() -> HTMLResponse:
 <h1>Terms of service</h1><p>Last updated: {UPDATED}. By using RunLeo you agree to these terms with {operator}.</p>
 <h2>The service</h2><p>RunLeo stores your to-do lists and syncs them between your devices. An account may have limits on
 the number of tasks and requests, so that the service works for everyone.</p>
-<h2>Your account</h2><p>You are responsible for the Google or Microsoft account you sign in with. If you lose a device,
+<h2>Your account</h2><p>You are responsible for the Google, Microsoft or Apple account you sign in with. If you lose a device,
 use Sign out on all devices in the app settings.</p>
 <h2>Your content</h2><p>Your tasks belong to you. You allow us to store and process them only to provide the
 service.</p>

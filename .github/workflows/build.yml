@@ -3,6 +3,7 @@ on:
   push:
     branches: [main, "claude/**"]
     tags: ["v*"]
+    paths-ignore: ["ios/**", ".github/workflows/ios.yml"]
   workflow_dispatch:
 permissions:
   contents: write

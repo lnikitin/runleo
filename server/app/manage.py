@@ -4,7 +4,7 @@
   python -m app.manage stats                number of users, tasks and devices
   python -m app.manage adduser NAME         create a user with a password
   python -m app.manage passwd NAME          change a password
-  python -m app.manage email NAME ADDRESS   let this user sign in with Google or Microsoft and keep their tasks
+  python -m app.manage email NAME ADDRESS   let this user sign in with Google, Microsoft or Apple and keep their tasks
   python -m app.manage disable NAME         sign the user out everywhere and block sign-in; tasks are kept
   python -m app.manage enable NAME          undo disable
   python -m app.manage delete NAME          delete the user with all tasks
@@ -16,7 +16,7 @@ import sqlite3
 import sys
 from datetime import datetime
 
-from . import auth, db
+from . import auth, db, sso
 
 
 def ask_password() -> str:
@@ -90,7 +90,9 @@ def main() -> None:
     elif a.command == "delete":
         if input(f"Delete {user['username']} and all tasks? Type yes: ") != "yes":
             sys.exit("Cancelled")
+        access = sso.access_to_revoke(conn, user["id"])
         auth.delete_user(conn, user["id"])
+        sso.revoke(access)
     else:
         auth.set_disabled(conn, user["id"], a.command == "disable")
     print("Done")

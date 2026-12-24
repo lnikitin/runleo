@@ -1,0 +1,259 @@
+import RunLeoCore
+import XCTest
+
+/// Walks through the app in the simulator against a real server on this Mac and takes pictures of the screens.
+@MainActor
+final class RunLeoUITests: XCTestCase {
+    private let server = ProcessInfo.processInfo.environment["RUNLEO_TEST_SERVER"] ?? "http://127.0.0.1:18080"
+    private let ssoServer = ProcessInfo.processInfo.environment["RUNLEO_TEST_SSO_SERVER"] ?? "http://127.0.0.1:18081"
+    private let shots = URL(fileURLWithPath: "/tmp/ios-shots")
+    private let app = XCUIApplication()
+    private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        try FileManager.default.createDirectory(at: shots, withIntermediateDirectories: true)
+        XCUIDevice.shared.appearance = .light
+    }
+
+    override func record(_ issue: XCTIssue) {
+        MainActor.assumeIsolated {
+            shot("failure")
+            try? app.debugDescription.write(to: shots.appendingPathComponent("failure.txt"), atomically: true, encoding: .utf8)
+            try? springboard.debugDescription.write(to: shots.appendingPathComponent("failure-system.txt"), atomically: true, encoding: .utf8)
+        }
+        super.record(issue)
+    }
+
+    private func shot(_ name: String) {
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: shots.appendingPathComponent("\(name).png"))
+    }
+
+    private func launch(_ language: String) {
+        app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", ["ru": "ru_RU", "uz": "uz_UZ"][language] ?? "en_US"]
+        app.launch()
+    }
+
+    /// Waits for an element whose label contains the text.
+    @discardableResult
+    private func find(_ text: String, in type: XCUIElement.ElementType = .any, timeout: TimeInterval = 15, line: UInt = #line) -> XCUIElement {
+        let e = app.descendants(matching: type).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        XCTAssert(e.waitForExistence(timeout: timeout), "No “\(text)” on the screen", line: line)
+        return e
+    }
+
+    private func tab(_ name: String) { app.tabBars.buttons[name].firstMatch.tap() }
+
+    private func signIn() {
+        let address = app.textFields["server"]
+        XCTAssert(address.waitForExistence(timeout: 20))
+        address.tap()
+        address.typeText(server + "\n")
+        let username = app.textFields["username"]
+        XCTAssert(username.waitForExistence(timeout: 20))
+        username.tap()
+        username.typeText("test")
+        app.secureTextFields["password"].tap()
+        app.secureTextFields["password"].typeText("test-password\n")
+    }
+
+    func test1SignInWithGoogle() async throws {
+        launch("ru")
+        let address = app.textFields["server"]
+        XCTAssert(address.waitForExistence(timeout: 20))
+        address.tap()
+        address.typeText(ssoServer + "\n")
+        find("Google", in: .button)
+        sleep(1)
+        shot("01-sign-in")
+        find("Google", in: .button).tap()
+        // iOS asks whether the app may open the sign-in page.
+        let allow = springboard.alerts.buttons.element(boundBy: 1)
+        if allow.waitForExistence(timeout: 10) { allow.tap() }
+        XCTAssert(app.tabBars.firstMatch.waitForExistence(timeout: 30))
+        find("Спланируйте день")
+        shot("02-first-start")
+
+        // Leave the account: the next test signs in with a password.
+        tab("Списки")
+        find("Настройки", in: .button).tap()
+        find("anna@example.com")
+        shot("03-settings")
+        app.buttons.matching(NSPredicate(format: "label == 'Выйти'")).firstMatch.tap()
+        app.alerts.buttons["Выйти"].tap()
+        XCTAssert(address.waitForExistence(timeout: 20))
+    }
+
+    func test2Tour() async throws {
+        let tablet = SecondDevice()
+        try await tablet.signIn(server: server, username: "test", password: "test-password")
+        try await tablet.fill()
+
+        launch("ru")
+        signIn()
+        find("Подготовить презентацию")
+        sleep(1)
+        shot("10-my-day")
+
+        // A task and its details
+        find("Подготовить презентацию", in: .button).tap()
+        XCTAssert(app.buttons["task-close"].waitForExistence(timeout: 10))
+        sleep(1)
+        shot("11-task")
+        let step = app.textFields["new-step"].exists ? app.textFields["new-step"] : app.descendants(matching: .any)["new-step"]
+        step.tap()
+        step.typeText("Отрепетировать\n")
+        find("Напоминание", in: .button).tap()
+        sleep(1)
+        shot("12-reminder-menu")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Завтра'")).firstMatch.tap()
+        let allow = springboard.alerts.buttons.element(boundBy: 1)
+        XCTAssert(allow.waitForExistence(timeout: 10), "No question about notifications")
+        allow.tap()
+        find("Повтор", in: .button).tap()
+        find("Настроить", in: .button).tap()
+        sleep(1)
+        shot("13-custom-repeat")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        sleep(1)
+        app.buttons["task-close"].tap()
+
+        // A new task
+        app.buttons["add-task"].firstMatch.tap()
+        let entry = app.textFields["new-task"]
+        XCTAssert(entry.waitForExistence(timeout: 10))
+        entry.typeText("Заказать торт")
+        sleep(1)
+        shot("14-new-task")
+        app.buttons["new-task-add"].tap()
+        find("Заказать торт")
+        entry.typeText("\n")  // an empty line closes the entry
+        XCTAssert(entry.waitForNonExistence(timeout: 10))
+
+        // Everything arrives at the other device.
+        try await Task.sleep(for: .seconds(5))
+        var db = try await tablet.read()
+        let cake = try XCTUnwrap(db.tasks.first { $0.title == "Заказать торт" })
+        XCTAssertEqual(cake.myDay, .today)
+        let talk = try XCTUnwrap(db.tasks.first { $0.title == "Подготовить презентацию" })
+        XCTAssertEqual(db.steps(of: talk.id).count, 3)
+        XCTAssertEqual(talk.reminder, (Day.today + 1).date(9))
+
+        // Completing, deleting and bringing back
+        let circles = app.buttons.matching(NSPredicate(format: "label == 'Отметить завершённой' OR label == 'Завершить'"))
+        XCTAssertGreaterThan(circles.count, 0)
+        find("Заказать торт", in: .button).swipeLeft()
+        sleep(1)
+        shot("15-swipe")
+        find("Удалить задачу", in: .button).tap()
+        find("Отменить", in: .button)
+        shot("16-undo")
+        find("Отменить", in: .button).tap()
+        find("Заказать торт")
+
+        // Plans, lists, a list, themes
+        tab("Планы")
+        find("Просрочено")
+        sleep(1)
+        shot("20-plans")
+        find("Показать месяц", in: .button).tap()
+        sleep(1)
+        shot("21-month")
+        app.swipeDown(velocity: .fast)
+        tab("Списки")
+        find("Отпуск на островах")
+        sleep(1)
+        shot("30-lists")
+        find("Поездка в Ташкент", in: .button).tap()
+        find("Обменять деньги")
+        sleep(1)
+        shot("31-list")
+        find("Параметры списка", in: .button).tap()
+        find("Тема", in: .button).tap()
+        sleep(2)
+        shot("32-themes")
+        find("Океан", in: .button).tap()
+        sleep(1)
+        shot("33-ocean")
+        find("Узбекистан", in: .button).tap()
+        app.navigationBars.buttons.matching(NSPredicate(format: "label == 'Закрыть' OR label == 'Close'")).firstMatch.tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["tile-all"].tap()
+        find("Генеральная уборка")
+        app.swipeUp()
+        sleep(1)
+        shot("34-all-scrolled")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        // Search
+        tab("Поиск")
+        let search = app.searchFields.firstMatch
+        XCTAssert(search.waitForExistence(timeout: 10))
+        search.typeText("билет")
+        find("Забронировать")
+        sleep(1)
+        shot("40-search")
+
+        // Dark mode
+        XCUIDevice.shared.appearance = .dark
+        launch("ru")
+        find("Подготовить презентацию")
+        sleep(1)
+        shot("50-dark-my-day")
+        tab("Списки")
+        sleep(1)
+        shot("51-dark-lists")
+        XCUIDevice.shared.appearance = .light
+
+        // Changes and reminders from another device
+        try await tablet.edit { db in
+            db.addTask("Позвонить родителям", myDay: true, due: .today, reminder: Date().addingTimeInterval(75))
+        }
+        tab("Мой день")
+        find("Позвонить родителям", timeout: 45)
+        sleep(2)
+        XCUIDevice.shared.press(.home)
+        let banner = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Позвонить родителям'")).firstMatch
+        XCTAssert(banner.waitForExistence(timeout: 90), "No reminder")
+        shot("60-reminder")
+        banner.press(forDuration: 1.5)
+        let done = springboard.buttons.matching(NSPredicate(format: "label CONTAINS 'авершить' OR label CONTAINS 'завершённой'")).firstMatch
+        XCTAssert(done.waitForExistence(timeout: 10))
+        sleep(1)
+        shot("61-reminder-actions")
+        done.tap()
+        try await Task.sleep(for: .seconds(8))
+        db = try await tablet.read()
+        XCTAssertEqual(db.tasks.first { $0.title == "Позвонить родителям" }?.isDone, true)
+    }
+
+    func test3OtherLanguages() async throws {
+        launch("uz")
+        find("Подготовить презентацию")
+        sleep(1)
+        shot("70-uzbek")
+        tab("Rejalar")
+        sleep(1)
+        shot("71-uzbek-plans")
+        launch("en")
+        find("Подготовить презентацию")
+        tab("Plans")
+        sleep(1)
+        shot("72-english-plans")
+        find("Подготовить презентацию", in: .button).tap()
+        sleep(1)
+        shot("73-english-task")
+    }
+
+    /// Adds a widget to the Home Screen the way a person does it.
+    func test4Widgets() async throws {
+        launch("ru")
+        find("Подготовить презентацию")
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)).press(forDuration: 2)
+        sleep(2)
+        shot("80-home-editing")
+        try? springboard.debugDescription.write(to: shots.appendingPathComponent("home-editing.txt"), atomically: true, encoding: .utf8)
+    }
+}

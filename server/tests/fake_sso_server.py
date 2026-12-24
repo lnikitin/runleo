@@ -16,6 +16,14 @@ os.environ.update({
     "GOOGLE_CLIENT_ID": "test-client", "GOOGLE_CLIENT_SECRET": "test-secret",
 })
 
+if os.environ.get("ALL_BUTTONS"):  # for pictures of the sign-in screen
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    key = ec.generate_private_key(ec.SECP256R1()).private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()).decode()
+    os.environ.update({"MICROSOFT_CLIENT_ID": "test", "MICROSOFT_CLIENT_SECRET": "test",
+                       "APPLE_TEAM_ID": "test", "APPLE_KEY_ID": "test", "APPLE_PRIVATE_KEY": key})
+
 import uvicorn  # noqa: E402
 from fastapi import Request  # noqa: E402
 from fastapi.responses import RedirectResponse  # noqa: E402

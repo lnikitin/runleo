@@ -1,0 +1,111 @@
+import Foundation
+
+public struct Reminder: Equatable, Sendable {
+    public let taskID: String, title: String, listID: String, date: Date
+}
+
+extension Database {
+    /// Unfinished tasks of a view in the order in which it shows them.
+    public func open(in view: ViewRef, today: Day = .today) -> [TaskItem] {
+        let open = tasks.filter { !$0.isDone }
+        switch view {
+        case .myDay: return open.filter { $0.myDay == today }
+        case .important: return open.filter(\.isImportant)
+        case .planned: return Self.sorted(open.filter { $0.due != nil }) { $0.due!.number - $1.due!.number }
+        case .all:
+            let order = Dictionary(uniqueKeysWithValues: lists.enumerated().map { ($1.id, $0) })
+            return Self.sorted(open) { (order[$0.listID] ?? 0) - (order[$1.listID] ?? 0) }
+        case .completed: return []
+        case .list(let id): return Self.sorted(open.filter { $0.listID == id }, by: list(id)?.sort)
+        }
+    }
+
+    /// Finished tasks of a view, the latest first.
+    public func done(in view: ViewRef, today: Day = .today) -> [TaskItem] {
+        let done = tasks.filter { t in
+            guard t.isDone else { return false }
+            return switch view {
+            case .myDay: t.myDay == today
+            case .important, .planned: false
+            case .all, .completed: true
+            case .list(let id): t.listID == id
+            }
+        }
+        return done.sorted { $0.completed != $1.completed ? $0.completed > $1.completed : $0.id < $1.id }
+    }
+
+    /// [tasks] come in their own order, which decides between equals.
+    private static func sorted(_ tasks: [TaskItem], _ compare: (TaskItem, TaskItem) -> Int) -> [TaskItem] {
+        tasks.enumerated().sorted { a, b in
+            let c = compare(a.element, b.element)
+            return c != 0 ? c < 0 : a.offset < b.offset
+        }.map(\.element)
+    }
+
+    static func sorted(_ tasks: [TaskItem], by order: SortOrder?) -> [TaskItem] {
+        func last<T: Comparable>(_ a: T?, _ b: T?) -> Int {
+            switch (a, b) {
+            case (nil, nil): 0
+            case (nil, _): 1
+            case (_, nil): -1
+            case (let a?, let b?): a == b ? 0 : a < b ? -1 : 1
+            }
+        }
+        return sorted(tasks) { a, b in
+            switch order {
+            case .important: (b.isImportant ? 1 : 0) - (a.isImportant ? 1 : 0)
+            case .due: last(a.due, b.due)
+            case .my_day: last(b.myDay, a.myDay)
+            case .title: last(a.title.lowercased(), b.title.lowercased())
+            case .created: last(b.created, a.created)
+            case nil: 0
+            }
+        }
+    }
+
+    public struct Suggestions: Sendable {
+        public var due: [TaskItem] = [], earlier: [TaskItem] = [], recent: [TaskItem] = []
+        public var isEmpty: Bool { due.isEmpty && earlier.isEmpty && recent.isEmpty }
+    }
+
+    /// Tasks that may be worth adding to My Day.
+    public func suggestions(today: Day = .today) -> Suggestions {
+        var s = Suggestions()
+        for t in tasks where !t.isDone && t.myDay != today {
+            if let due = t.due, due <= today { s.due.append(t) } else if t.myDay != nil { s.earlier.append(t) } else { s.recent.append(t) }
+        }
+        s.earlier = Array(s.earlier.sorted { $0.myDay! > $1.myDay! }.prefix(10))
+        s.recent = Array(s.recent.sorted { $0.created > $1.created }.prefix(10))
+        return s
+    }
+
+    public struct Found: Sendable {
+        public var tasks: [TaskItem] = []
+        /// Tasks where only a step or the note matches, with the matching text.
+        public var inside: [(task: TaskItem, text: String)] = []
+    }
+
+    public func search(_ query: String) -> Found {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        var out = Found()
+        guard !needle.isEmpty else { return out }
+        let steps = stepsByTask
+        for t in tasks.sorted(by: { !$0.isDone && $1.isDone }) {
+            if t.title.lowercased().contains(needle) {
+                out.tasks.append(t)
+            } else if let text = ((steps[t.id] ?? []).map(\.title) + t.note.components(separatedBy: .newlines))
+                .first(where: { $0.lowercased().contains(needle) }) {
+                out.inside.append((t, text.trimmingCharacters(in: .whitespaces)))
+            }
+        }
+        return out
+    }
+
+    /// The nearest reminders. iOS keeps at most 64 of them for an app.
+    public func reminders(after now: Date = Date(), limit: Int = 60) -> [Reminder] {
+        tasks.compactMap { t in
+            guard !t.isDone, let at = t.reminder, at > now else { return nil }
+            return Reminder(taskID: t.id, title: t.title, listID: t.listID, date: at)
+        }.sorted { $0.date != $1.date ? $0.date < $1.date : $0.taskID < $1.taskID }.prefix(limit).map { $0 }
+    }
+}

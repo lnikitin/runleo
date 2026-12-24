@@ -1,0 +1,92 @@
+# The Xcode project is made from this file: brew install xcodegen, then run "xcodegen" in this folder.
+name: RunLeo
+options:
+  developmentLanguage: en
+  deploymentTarget: {iOS: "26.0"}
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: 1.3.0
+    CURRENT_PROJECT_VERSION: 1
+    SWIFT_VERSION: 5
+    TARGETED_DEVICE_FAMILY: 1
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: $(RUNLEO_TEAM)
+    ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    SWIFT_EMIT_LOC_STRINGS: NO
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    # Address of the public service. Without it the app asks for the address of the user's own server.
+    RUNLEO_SERVER: ""
+packages:
+  Core: {path: Core}
+targets:
+  RunLeo:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    dependencies:
+      - {package: Core, product: RunLeoCore}
+      - target: RunLeoWidgets
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: io.github.lnikitin.runleo
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: RunLeo
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, ru, uz]
+        ITSAppUsesNonExemptEncryption: false
+        NSAppTransportSecurity: {NSAllowsLocalNetworking: true}
+        NSLocalNetworkUsageDescription: RunLeo connects to your own server if it is on your local network.
+        LSApplicationCategoryType: public.app-category.productivity
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIApplicationSceneManifest: {UIApplicationSupportsMultipleScenes: false}
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [io.github.lnikitin.runleo.refresh]
+        CFBundleURLTypes:
+          - {CFBundleURLName: io.github.lnikitin.runleo, CFBundleURLSchemes: [runleo]}
+        RunLeoServer: $(RUNLEO_SERVER)
+    entitlements:
+      path: App/RunLeo.entitlements
+      properties:
+        com.apple.security.application-groups: [group.io.github.lnikitin.runleo]
+        com.apple.developer.applesignin: [Default]
+  RunLeoWidgets:
+    type: app-extension
+    platform: iOS
+    sources: [Widgets, Shared]
+    dependencies:
+      - {package: Core, product: RunLeoCore}
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: io.github.lnikitin.runleo.widgets
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: RunLeo
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, ru, uz]
+        NSAppTransportSecurity: {NSAllowsLocalNetworking: true}
+        NSExtension: {NSExtensionPointIdentifier: com.apple.widgetkit-extension}
+    entitlements:
+      path: Widgets/RunLeoWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.io.github.lnikitin.runleo]
+  RunLeoUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: RunLeo
+      - {package: Core, product: RunLeoCore}
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: io.github.lnikitin.runleo.uitests
+      GENERATE_INFOPLIST_FILE: YES
+      INFOPLIST_KEY_NSAppTransportSecurity_NSAllowsLocalNetworking: YES
+schemes:
+  RunLeo:
+    build: {targets: {RunLeo: all}}
+    test: {targets: [RunLeoUITests]}

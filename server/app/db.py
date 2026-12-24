@@ -126,7 +126,9 @@ CREATE INDEX IF NOT EXISTS ix_views_user_rev ON views(user_id, rev);
 """
 
 # Columns added after the first release: table -> {column: definition}.
-ADDED_COLUMNS = {"users": {"email": "TEXT", "disabled": "INTEGER NOT NULL DEFAULT 0"}}
+ADDED_COLUMNS = {"users": {"email": "TEXT", "disabled": "INTEGER NOT NULL DEFAULT 0"},
+                 # Lets the server withdraw its access to an Apple account when the user deletes theirs.
+                 "identities": {"refresh_token": "TEXT", "client_id": "TEXT"}}
 
 
 def _migrate(conn: sqlite3.Connection) -> None:

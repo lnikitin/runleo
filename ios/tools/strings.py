@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Makes the String Catalogs of the iPhone app.
+
+Most translations come from client/lib/i18n.dart, so that all apps use the same words. Texts that exist only
+on the iPhone are below. Run it after changing a text; with --check it only reports what is missing or outdated.
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+IOS = Path(__file__).parents[1]
+DART = IOS.parent / "client/lib/i18n.dart"
+
+# English: (Russian, Uzbek)
+OWN = {
+    "Plans": ("Планы", "Rejalar"),
+    "Lists": ("Списки", "Ro‘yxatlar"),
+    "List": ("Список", "Ro‘yxat"),
+    "Add your first task with the button below.": ("Добавьте первую задачу кнопкой внизу.", "Pastdagi tugma bilan birinchi vazifani qo‘shing."),
+    "No tasks": ("Задач нет", "Vazifalar yo‘q"),
+    "Overdue": ("Просрочено", "Muddati o‘tgan"),
+    "Show a month": ("Показать месяц", "Oyni ko‘rsatish"),
+    "Remind in an hour": ("Отложить на час", "Bir soatdan keyin eslatish"),
+    "Move to tomorrow": ("Перенести на завтра", "Ertaga ko‘chirish"),
+    "Next step": ("Следующий шаг", "Keyingi bosqich"),
+    "None": ("Нет", "Yo‘q"),
+    "Important tasks": ("Важные", "Muhim"),
+    "With a due date": ("Со сроком", "Muddatli"),
+    "With a note": ("С заметкой", "Izohli"),
+    "In steps and notes": ("В шагах и заметках", "Bosqich va izohlarda"),
+    "Your photo": ("Своё фото", "O‘z rasmim"),
+    "No picture": ("Без картинки", "Rasmsiz"),
+    "The photo stays on this iPhone. Other devices show the theme chosen before it.": (
+        "Фото остаётся на этом iPhone. На других устройствах видна тема, выбранная до него.",
+        "Rasm shu iPhone’da qoladi. Boshqa qurilmalarda undan oldin tanlangan mavzu ko‘rinadi."),
+    "Apple account": ("Учётная запись Apple", "Apple hisobi"),
+    "Notifications are off": ("Уведомления выключены", "Bildirishnomalar o‘chirilgan"),
+    "Reminders will not appear. Tap to turn notifications on.": (
+        "Напоминания не появятся. Нажмите, чтобы включить уведомления.", "Eslatmalar chiqmaydi. Bildirishnomalarni yoqish uchun bosing."),
+    "Reminders set on another device reach this iPhone when RunLeo syncs. iOS decides how often that happens in the background.": (
+        "Напоминания с других устройств попадают на этот iPhone при синхронизации. Как часто она идёт в фоне, решает iOS.",
+        "Boshqa qurilmalardagi eslatmalar bu iPhone’ga sinxronlash paytida keladi. Fonda u qanchalik tez-tez bo‘lishini iOS hal qiladi."),
+    "Source code": ("Исходный код", "Manba kodi"),
+    "Tasks, lists and reminders on your phone and computer": (
+        "Дела, списки и напоминания на телефоне и компьютере", "Vazifalar, ro‘yxatlar va eslatmalar telefon va kompyuteringizda"),
+    "I have my own server": ("У меня свой сервер", "O‘z serverim bor"),
+    "Another server": ("Другой сервер", "Boshqa server"),
+    "By signing in, you accept the [terms of service]({0}/terms) and the [privacy policy]({0}/privacy).": (
+        "Продолжая, вы принимаете [условия использования]({0}/terms) и [политику конфиденциальности]({0}/privacy).",
+        "Davom etib, siz [foydalanish shartlari]({0}/terms) va [maxfiylik siyosatini]({0}/privacy) qabul qilasiz."),
+    "Choose a list in the widget settings": ("Выберите список в настройках виджета", "Vidjet sozlamalarida ro‘yxatni tanlang"),
+    "Tasks for today with check marks.": ("Задачи на сегодня с отметками.", "Bugungi vazifalar va belgilar."),
+    "One of your lists with its theme.": ("Один из ваших списков с его темой.", "Ro‘yxatlaringizdan biri o‘z mavzusi bilan."),
+    "This week and the nearest tasks with a due date.": ("Неделя и ближайшие задачи со сроком.", "Shu hafta va muddati yaqin vazifalar."),
+    "Opens the entry of a new task.": ("Открывает ввод новой задачи.", "Yangi vazifa kiritishni ochadi."),
+}
+
+# English: one, other; Russian: one, few, many, other; Uzbek does not change the noun.
+PLURALS = {
+    "%lld tasks": (("%lld task", "%lld tasks"), ("%lld задача", "%lld задачи", "%lld задач", "%lld задачи"), "%lld ta vazifa"),
+    "%lld completed": (("%lld completed", "%lld completed"), ("%lld завершена", "%lld завершены", "%lld завершено", "%lld завершено"), "%lld tasi bajarilgan"),
+}
+
+INFO = {
+    "NSLocalNetworkUsageDescription": (
+        "RunLeo connects to your own server if it is on your local network.",
+        "RunLeo подключается к вашему серверу, если он находится в локальной сети.",
+        "Serveringiz mahalliy tarmoqda bo‘lsa, RunLeo unga ulanadi."),
+}
+
+
+def dart() -> dict:
+    def text(s): return "".join(re.findall(r"'((?:[^'\\]|\\.)*)'", s)).replace("\\'", "'").replace("\\n", "\n")
+    source = DART.read_text(encoding="utf-8")
+    source = source[source.index("translations"):]
+    string = r"(?:'(?:[^'\\]|\\.)*'\s*)+"
+    return {text(k): (text(ru), text(uz)) for k, ru, uz in re.findall(rf"({string}):\s*\(\s*({string}),\s*({string}),?\s*\)", source)}
+
+
+def used(folder: str) -> set:
+    """Texts in the code: tr("…"), titles of widgets and intents, names of themes."""
+    found = set()
+    for f in [*IOS.glob(f"{folder}/*.swift"), *IOS.glob("Shared/*.swift")]:
+        s = f.read_text(encoding="utf-8")
+        string = r'"((?:[^"\\]|\\.)*)"'
+        for p in (rf"\btr\({string}", rf"(?:configurationDisplayName|description)\({string}", rf"(?:LocalizedStringResource|TypeDisplayRepresentation) = {string}",
+                  rf"@Parameter\(title: {string}", rf"\.init\(id: \"[a-z_]*\", name: {string}"):
+            found |= {x.replace('\\"', '"') for x in re.findall(p, s)}
+    return found
+
+
+def unit(value: str) -> dict:
+    return {"stringUnit": {"state": "translated", "value": value}}
+
+
+def forms(names, values) -> dict:
+    return {"variations": {"plural": {n: unit(v) for n, v in zip(names, values)}}}
+
+
+def catalog(strings: dict) -> str:
+    return json.dumps({"sourceLanguage": "en", "strings": dict(sorted(strings.items())), "version": "1.0"}, ensure_ascii=False, indent=2) + "\n"
+
+
+def main() -> int:
+    known = {**dart(), **OWN}
+    files, missing, needed = {}, set(), set()
+    for folder in ("App", "Widgets"):
+        keys = used(folder)
+        needed |= keys
+        missing |= keys - known.keys()
+        strings = {k: {"extractionState": "manual", "localizations": {"en": unit(k), "ru": unit(known[k][0]), "uz": unit(known[k][1])}} for k in keys & known.keys()}
+        for k, (en, ru, uz) in PLURALS.items():
+            strings[k] = {"extractionState": "manual", "localizations": {
+                "en": forms(("one", "other"), en), "ru": forms(("one", "few", "many", "other"), ru), "uz": unit(uz)}}
+        files[IOS / folder / "Localizable.xcstrings"] = catalog(strings)
+    files[IOS / "App/InfoPlist.xcstrings"] = catalog(
+        {k: {"extractionState": "manual", "localizations": {lang: unit(v) for lang, v in zip(("en", "ru", "uz"), values)}} for k, values in INFO.items()})
+
+    for k in sorted(missing):
+        print("Not translated:", k)
+    for k in sorted(OWN.keys() - needed):
+        print("Not used:", k)
+    for k in sorted(OWN.keys() & dart().keys()):
+        print("Already in i18n.dart:", k)
+    old = [p for p, text in files.items() if not p.exists() or p.read_text(encoding="utf-8") != text]
+    if "--check" in sys.argv:
+        for p in old:
+            print("Outdated, run ios/tools/strings.py:", p.relative_to(IOS))
+        return bool(missing or old)
+    for p in old:
+        p.write_text(files[p], encoding="utf-8")
+    return bool(missing)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
