@@ -1,0 +1,42 @@
+# Publishing on Google Play
+
+The texts and pictures for the store page are in `en-US` and `ru-RU`, the icon is `icon.png`. This page holds the answers for the Play Console. They describe the program as it is now: check them again whenever you change what it collects.
+
+## Before the first upload
+
+1. **Decide on the application ID.** It is `io.github.lnikitin.runleo` and can never be changed after the first upload. If you would rather use your own domain, change it now.
+2. **Launch the public server** (see the main README) and add the `RUNLEO_SERVER` variable, otherwise the app asks for a server address.
+3. **Create the signing key** and add both secrets (see the main README). Google Play calls it the upload key; let Google manage the app signing key itself. APKs from the Releases page are then signed with a different key than the ones from Google Play, so a user cannot switch between the two without reinstalling.
+4. Take `RunLeo-GooglePlay.aab` from the `android` archive of the latest build under Actions.
+
+## App content
+
+| Section | Answer |
+| --- | --- |
+| Privacy policy | `https://YOUR_DOMAIN/privacy` |
+| Ads | No ads |
+| App access | Access is restricted. Create a user for reviewers with `docker compose exec runleo python -m app.manage adduser google-review`, then enter the username, the password and this instruction: "On the first screen tap Sign in with a password." |
+| Target audience | 13 and over is the simplest choice: an app for younger children has to meet extra rules |
+| Content rating | Category "Utility, Productivity, Communication, or Other"; users cannot communicate with each other in the app |
+| Government, financial and health features | None |
+| Category | Productivity |
+
+## Data safety
+
+Does the app collect or share user data: **yes, it collects; it does not share**. Encrypted in transit: **yes**. Users can request deletion: **yes**, at `https://YOUR_DOMAIN/delete-account`. Account creation: **OAuth**, and also username and password for users created by the administrator.
+
+| Data type | Collected | Required | Purpose |
+| --- | --- | --- | --- |
+| Personal info: email address | Yes | Yes | App functionality, account management |
+| Personal info: user IDs | Yes | Yes | App functionality, account management |
+| App activity: other user-generated content (tasks, notes) | Yes | Yes | App functionality |
+
+None of it is processed only temporarily. The app contains no advertising, analytics or crash reporting libraries.
+
+## Permissions
+
+`SCHEDULE_EXACT_ALARM` is for reminders at the time the user has chosen. The user grants it in the system settings, and without it reminders still arrive, but possibly late. `USE_EXACT_ALARM` must not come back: Google Play allows it only for alarm clocks and calendars, and the build fails if it appears.
+
+## Testing before release
+
+A personal developer account created after 13 November 2023 needs a closed test with at least 12 people who stay in it for 14 days in a row. Invite a few more than 12, because one person leaving restarts the count. Ask them to use the app and write to you: Google asks what you learned from the test.

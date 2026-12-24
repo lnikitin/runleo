@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -444,6 +445,78 @@ void main() {
       expect(s.hasAccount, isFalse);
       await finish(t, s);
     });
+
+    for (final lang in ['en', 'ru']) {
+      testWidgets('store screenshots $lang', skip: Platform.environment['SHOTS'] == null, (t) async {
+        final en = lang == 'en';
+        final s = (await t.runAsync(() async {
+          final s = await device(FakeServer());
+          s.username = 'Alex';
+          s.setSetting('lang', lang);
+          final now = dayOf(DateTime.now());
+          final home = s.addGroup(en ? 'Home' : 'Дом');
+          final shopping = s.addList(en ? 'Shopping' : 'Покупки', groupId: home);
+          final repairs = s.addList(en ? 'Renovation' : 'Ремонт', groupId: home);
+          final trip = s.addList(en ? 'Trip to the sea' : 'Поездка к морю');
+          final books = s.addList(en ? 'Books to read' : 'Что почитать');
+          s.edit('lists', shopping, {'color': 'orange'});
+          s.edit('lists', repairs, {'color': 'grey'});
+          s.edit('lists', trip, {'color': 'blue'});
+          s.edit('lists', books, {'color': 'purple'});
+          s.addTask(en ? 'A history of the lighthouse' : 'История маяков', listId: books);
+          s.addTask(en ? 'Choose tiles' : 'Выбрать плитку', listId: repairs, due: addDays(now, 12));
+          s.addTask(en ? 'Buy sunscreen' : 'Купить солнцезащитный крем', listId: trip, due: addDays(now, 4));
+          s.addTask(en ? 'Print the tickets' : 'Распечатать билеты', listId: trip, due: addDays(now, 1), important: true);
+          final d = s.addTask(en ? 'Water the plants' : 'Полить цветы', myDay: true);
+          s.setDone(s.task(d)!, true);
+          s.addTask(en ? 'Call grandma' : 'Позвонить бабушке', myDay: true, due: now, rule: const Recurrence('weekly'));
+          s.addTask(en ? 'Fruit and bread' : 'Фрукты и хлеб', listId: shopping, myDay: true);
+          s.addTask(en ? 'Morning run' : 'Утренняя пробежка', myDay: true, due: now, rule: const Recurrence('weekly', days: [1, 3, 5]));
+          final id = s.addTask(en ? 'Book a hotel' : 'Забронировать гостиницу',
+              listId: trip, myDay: true, important: true, due: now, reminder: DateTime(now.year, now.month, now.day, 23, 30));
+          for (final (n, x) in (en
+                  ? ['Compare three options', 'Check the reviews', 'Ask about breakfast']
+                  : ['Сравнить три варианта', 'Прочитать отзывы', 'Спросить про завтрак'])
+              .indexed) {
+            final step = s.addStep(id, x);
+            if (n == 0) s.edit('steps', step, {'is_completed': true});
+          }
+          s.edit('tasks', id, {'note': en ? 'Close to the beach, with a quiet room.' : 'Рядом с пляжем, номер потише.'});
+          await s.sync();
+          return s;
+        }))!;
+        await pump(t, s, const Size(405, 720));
+        Future<void> save(String name) async {
+          await settle(t);
+          final boundary = t.renderObject<RenderRepaintBoundary>(find.byType(RepaintBoundary).first);
+          await t.runAsync(() async {
+            final image = await boundary.toImage(pixelRatio: 1080 / 405);
+            final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+            final file = File('test/shots/store/$lang/$name.png')..createSync(recursive: true);
+            file.writeAsBytesSync(bytes!.buffer.asUint8List());
+          });
+        }
+
+        await save('4');
+        await t.tap(find.text(tr('My Day')));
+        await save('1');
+        await t.tap(find.text(en ? 'Book a hotel' : 'Забронировать гостиницу'));
+        await save('2');
+        await t.tap(find.byTooltip(tr('Back')).last);
+        await settle(t);
+        await t.tap(find.byTooltip(tr('Back')));
+        await settle(t);
+        await t.tap(find.text(tr('Planned')));
+        await save('3');
+        s.setSetting('theme', 'dark');
+        for (var i = 0; i < 4; i++) {
+          await settle(t);
+        }
+        await save('5');
+        expect(t.takeException(), isNull);
+        await finish(t, s);
+      });
+    }
 
     testWidgets('sign-in', (t) async {
       final server = FakeServer();

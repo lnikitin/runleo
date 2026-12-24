@@ -2,16 +2,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../i18n.dart';
 import '../recurrence.dart';
+import '../reminders.dart';
 import '../store.dart';
 import 'app.dart';
 import 'common.dart';
 import 'tasks.dart';
 
 class Sidebar extends StatelessWidget {
-  const Sidebar({super.key, required this.selected, required this.onSelect, required this.onSearch});
+  const Sidebar({super.key, required this.selected, required this.onSelect, required this.onSearch, this.onAllowExactTime});
   final ViewRef? selected;
   final ValueChanged<ViewRef> onSelect;
   final VoidCallback onSearch;
+  final VoidCallback? onAllowExactTime;
 
   @override
   Widget build(BuildContext context) {
@@ -100,6 +102,7 @@ class Sidebar extends StatelessWidget {
               ],
             ]),
           ),
+          _ExactTimeHint(onAllow: onAllowExactTime),
           const _SyncStatus(),
           Row(children: [
             Expanded(
@@ -125,6 +128,39 @@ class Sidebar extends StatelessWidget {
           ]),
         ]),
       ),
+    );
+  }
+}
+
+/// Shown while there are reminders that Android may deliver late.
+class _ExactTimeHint extends StatelessWidget {
+  const _ExactTimeHint({this.onAllow});
+  final VoidCallback? onAllow;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = Scope.of(context);
+    return ValueListenableBuilder(
+      valueListenable: Reminders.exactAllowed,
+      builder: (context, allowed, _) {
+        final now = DateTime.now();
+        if (allowed ||
+            store.settings['exact_hint'] == false ||
+            !store.tasks.any((t) => !t.done && (t.reminder?.isAfter(now) ?? false))) {
+          return const SizedBox.shrink();
+        }
+        return ListTile(
+          dense: true,
+          leading: const Icon(Icons.alarm),
+          title: Text(tr('Reminders may be late')),
+          subtitle: Text(tr('Tap to allow reminders at the exact time')),
+          trailing: IconButton(
+              tooltip: tr('Close'),
+              onPressed: () => store.setSetting('exact_hint', false),
+              icon: const Icon(Icons.close, size: 18)),
+          onTap: onAllow,
+        );
+      },
     );
   }
 }

@@ -219,4 +219,9 @@ const translations = <String, (String, String)>{
   'Delete account': ('Удалить учётную запись', 'Hisobni o‘chirish'),
   'Delete account?': ('Удалить учётную запись?', 'Hisob o‘chirilsinmi?'),
   'Your account and all your lists and tasks will be deleted permanently. This cannot be undone.': ('Учётная запись, все списки и задачи будут удалены навсегда. Отменить это нельзя.', 'Hisobingiz, barcha ro‘yxat va vazifalaringiz butunlay o‘chiriladi. Buni qaytarib bo‘lmaydi.'),
+  'Reminders may be late': ('Напоминания могут опаздывать', 'Eslatmalar kechikishi mumkin'),
+  'Tap to allow reminders at the exact time': (
+    'Нажмите, чтобы разрешить точное время',
+    'Aniq vaqtda eslatishga ruxsat berish uchun bosing'
+  ),
 };

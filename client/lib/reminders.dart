@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -16,6 +17,9 @@ class Reminders {
   final void Function(String taskId)? onOpen;
   final _plugin = FlutterLocalNotificationsPlugin();
   final Map<int, int> _scheduled = {};
+
+  /// Android 14+: false until the user allows reminders at the exact time. Without it the system may delay them.
+  static final exactAllowed = ValueNotifier<bool>(true);
   Timer? _timer;
   bool _ready = false, _busy = false, _repeat = false;
 
@@ -59,10 +63,15 @@ class Reminders {
     if (id != null && id.isNotEmpty) onOpen?.call(id);
   }
 
-  Future<void> requestPermission() async {
-    await _plugin
-        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-        ?.requestNotificationsPermission();
+  AndroidFlutterLocalNotificationsPlugin? get _android =>
+      _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+
+  Future<void> requestPermission() async => _android?.requestNotificationsPermission();
+
+  /// Opens the system page where the user allows exact reminders.
+  Future<void> requestExactTime() async {
+    await _android?.requestExactAlarmsPermission();
+    await refresh();
   }
 
   void _changed() {
@@ -95,6 +104,8 @@ class Reminders {
 
   Future<void> _refreshAndroid() async {
     final now = DateTime.now();
+    final exact = await _android?.canScheduleExactNotifications() ?? true;
+    exactAllowed.value = exact;
     final wanted = _active.where((t) => t.reminder!.isAfter(now)).toList()
       ..sort((a, b) => a.reminder!.compareTo(b.reminder!));
     final next = {for (final t in wanted.take(200)) idFor(t.id): t};
@@ -108,7 +119,7 @@ class Reminders {
     }
     for (final e in next.entries) {
       final t = e.value;
-      final key = Object.hash(t.reminder, t.title);
+      final key = Object.hash(t.reminder, t.title, exact);
       if (_scheduled[e.key] == key) continue;
       await _plugin.zonedSchedule(
         id: e.key,
@@ -117,7 +128,7 @@ class Reminders {
         payload: t.id,
         scheduledDate: tz.TZDateTime.from(t.reminder!, tz.UTC),
         notificationDetails: _details,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
       );
       _scheduled[e.key] = key;
     }

@@ -114,11 +114,14 @@ Interface texts are in `client/lib/i18n.dart`: the English string is the key, fo
 
 Every push to `main` runs the tests and builds both apps; the files are at the bottom of the run page under Actions. To publish a version, create a release on GitHub with a new tag such as `v1.0.1`: in about 10 minutes the build attaches the installers to it.
 
-To install a new APK over the old one, you need a permanent signing key. Create it once and keep it in a safe place:
+To install a new APK over the old one, you need a permanent signing key. Create it once, on any computer with Docker, for example on the server:
 
 ```bash
-keytool -genkeypair -keystore runleo.jks -alias runleo -keyalg RSA -keysize 4096 -validity 10000
+docker run --rm -it -v "$PWD:/key" -w /key eclipse-temurin:21 \
+  keytool -genkeypair -keystore runleo.jks -alias runleo -keyalg RSA -keysize 4096 -validity 10000
 base64 -w0 runleo.jks
 ```
 
-Then, in the repository settings (Settings → Secrets and variables → Actions), add `ANDROID_KEYSTORE_BASE64` with the output of the second command and `ANDROID_KEYSTORE_PASSWORD` with the password. Without the key you have to uninstall the app before updating; your data stays on the server.
+Then, in the repository settings (Settings → Secrets and variables → Actions), add `ANDROID_KEYSTORE_BASE64` with the output of the second command and `ANDROID_KEYSTORE_PASSWORD` with the password you chose. Keep `runleo.jks` and the password in a password manager and delete the file from the server. Without the key you have to uninstall the app before updating; your data stays on the server.
+
+Everything for Google Play is in [store](store/README.md).

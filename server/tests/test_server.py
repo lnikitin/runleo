@@ -335,7 +335,7 @@ def test_anyone_can_register(public, monkeypatch):
 
 def test_public_pages(public, monkeypatch):
     assert public.get("/api/auth").json()["terms"] is True
-    for path in ["/", "/privacy", "/terms"]:
+    for path in ["/", "/privacy", "/terms", "/delete-account"]:
         r = public.get(path)
         assert r.status_code == 200 and "Lev &lt;b&gt;" in r.text and "hi@example.com" in r.text
     monkeypatch.setenv("RUNLEO_CONTACT", "")

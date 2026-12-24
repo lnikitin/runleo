@@ -93,10 +93,27 @@ nobody else unless the law requires it.</p>
 the account with everything in it, open Settings in the app and choose Delete account: this takes effect
 immediately.{copies} If you cannot use the app, write to <a href="mailto:{contact}">{contact}</a> from the address of
 your account.</p>
+<p>The steps are also described on the <a href="/delete-account">account deletion page</a>.</p>
 <h2>Your rights</h2>
 <p>You can ask for a copy of your data, or ask us to correct or delete it, at
 <a href="mailto:{contact}">{contact}</a>. You may also complain to the data protection authority of your country.</p>
 <h2>Changes</h2><p>We publish changes on this page and update the date at the top.</p>""")
+
+
+@router.get("/delete-account", response_class=HTMLResponse)
+def delete_account() -> HTMLResponse:
+    _, contact = _operator()
+    keep = maintenance.backups_to_keep()
+    copies = f"<p>Backup copies of the database are kept for {keep} days and then erased.</p>" if keep else ""
+    return _page("Delete your RunLeo account", f"""
+<h1>Delete your RunLeo account</h1>
+<h2>In the app</h2><p>Open RunLeo, go to Settings and choose <b>Delete account</b>. The account is deleted at once.</p>
+<h2>Without the app</h2><p>Write to <a href="mailto:{contact}?subject=Delete%20my%20RunLeo%20account">{contact}</a>
+from the email address of your account, with the subject &ldquo;Delete my RunLeo account&rdquo;. We delete it within
+7 days and reply when it is done.</p>
+<h2>What is deleted</h2><p>Your email address and account ID, all lists, tasks, steps, notes and reminders, and the list
+of your devices.</p>{copies}
+<h2>Delete only some data</h2><p>You can delete single tasks and lists in the app and keep the account.</p>""")
 
 
 @router.get("/terms", response_class=HTMLResponse)

@@ -132,6 +132,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final store = Scope.read(context);
     if (state == AppLifecycleState.resumed) {
       store.sync();
+      widget.reminders?.refresh(); // the user may have just changed the reminder permission
       setState(() {});
     } else if (state == AppLifecycleState.paused) {
       store.save();
@@ -163,6 +164,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         });
 
     final side = Sidebar(
+      onAllowExactTime: widget.reminders?.requestExactTime,
       selected: narrow || searching ? null : view,
       onSelect: (v) => setState(() {
         view = v;

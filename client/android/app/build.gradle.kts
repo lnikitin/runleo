@@ -25,7 +25,7 @@ android {
     defaultConfig {
         applicationId = "io.github.lnikitin.runleo"
         minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+        targetSdk = maxOf(flutter.targetSdkVersion, 36)
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }

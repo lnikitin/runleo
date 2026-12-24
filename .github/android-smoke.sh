@@ -20,6 +20,16 @@ put_data() {
   adb push "$1" $D/runleo.json
   adb shell "rm -f $D/runleo.json.bak; chown \$(stat -c %u:%g $D) $D/runleo.json && chmod 600 $D/runleo.json && restorecon $D/runleo.json"
 }
+# Without the exact time permission (the default on Android 14) the reminder is still scheduled and the app offers to fix it.
+python3 .github/seed.py $(( $(adb shell date +%s) + 3600 )) > /tmp/runleo.json
+adb shell am force-stop $P; put_data /tmp/runleo.json
+adb shell am start -W -n $P/.MainActivity; sleep 15
+adb exec-out screencap -p > /tmp/android-inexact.png
+adb shell dumpsys alarm | grep -A3 "$P" > /tmp/android-inexact.txt
+grep -q ScheduledNotificationReceiver /tmp/android-inexact.txt || { echo "::error::No reminder without the exact time permission"; exit 1; }
+adb shell cat $D/runleo.json | grep -q reminder_error && { echo "::error::Reminder error without the exact time permission"; exit 1; }
+adb shell appops set $P SCHEDULE_EXACT_ALARM allow
+
 MISSING=0
 for round in 1 2 3 4; do
   adb shell am force-stop $P

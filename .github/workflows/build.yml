@@ -79,9 +79,12 @@ jobs:
         run: |
           set -o pipefail
           flutter build apk --release --dart-define=RUNLEO_SERVER=${{ vars.RUNLEO_SERVER }} --build-number=${{ github.run_number }} 2>&1 | tee /tmp/log.txt
-      - run: mkdir dist && cp client/build/app/outputs/flutter-apk/app-release.apk dist/RunLeo.apk
+          flutter build appbundle --release --dart-define=RUNLEO_SERVER=${{ vars.RUNLEO_SERVER }} --build-number=${{ github.run_number }} 2>&1 | tee -a /tmp/log.txt
+      - run: mkdir dist && cp client/build/app/outputs/flutter-apk/app-release.apk dist/RunLeo.apk && cp client/build/app/outputs/bundle/release/app-release.aab dist/RunLeo-GooglePlay.aab
+      - name: Google Play requirements
+        run: python3 .github/check_play.py dist/RunLeo.apk
       - uses: actions/upload-artifact@v4
-        with: {name: android, path: dist/RunLeo.apk}
+        with: {name: android, path: "dist/RunLeo*"}
       - if: failure()
         run: tail -c 3500 /tmp/log.txt | python3 -c "import sys;print('::error title=log::'+sys.stdin.read().replace('%','%25').replace('\n','%0A'))"
       - name: Emulator access
@@ -162,5 +165,6 @@ jobs:
       - run: |
           gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 ||
             gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "RunLeo $GITHUB_REF_NAME" --generate-notes
+          rm -f dist/*.aab # only for the Play Console
           gh release upload "$GITHUB_REF_NAME" dist/* --clobber --repo "$GITHUB_REPOSITORY"
         env: {GH_TOKEN: "${{ github.token }}"}
