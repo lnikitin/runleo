@@ -297,7 +297,12 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
   Future<void> connect() => run(() async {
         if (server.text.trim().isEmpty) return false;
         final found = await store.providers(server.text);
-        if (mounted) setState(() => (providers, withPassword) = (found, found.isEmpty));
+        if (mounted) {
+          setState(() {
+            providers = found;
+            withPassword = found.isEmpty;
+          });
+        }
         return false;
       });
 
@@ -354,7 +359,10 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
         Row(children: [
           Expanded(child: Text(Store.normalizeServer(server.text), overflow: TextOverflow.ellipsis)),
           TextButton(
-              onPressed: busy ? null : () => setState(() => (this.providers, error) = (null, null)),
+              onPressed: busy ? null : () => setState(() {
+                        this.providers = null;
+                        error = null;
+                      }),
               child: Text(tr('Change'))),
         ]),
         if (providers.contains('google')) _button(tr('Continue with Google'), () => openBrowser('google')),
