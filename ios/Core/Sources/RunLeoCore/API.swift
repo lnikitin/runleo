@@ -4,7 +4,8 @@ import FoundationNetworking
 #endif
 
 public enum APIError: Error, Equatable, Sendable {
-    case offline, notRunLeo, wrongPassword, unauthorized, signInFailed, limitReached, tooManyAttempts, tooManyRequests
+    case offline, notRunLeo, oldServer, wrongPassword, unauthorized, signInFailed, limitReached, tooManyAttempts, tooManyRequests
+    // oldServer has to be updated: it does not know this way of syncing yet.
     /// The server let the user sign in with the provider but not into RunLeo: not_allowed, no_email, disabled, failed.
     case refused(String)
     case server(Int)
@@ -39,7 +40,7 @@ public struct API: Sendable {
         return s.isEmpty || s.contains("://") ? s : "https://" + s
     }
 
-    private func call(_ path: String, body: Row? = nil, token: String? = nil, timeout: TimeInterval = 60) async throws -> Row {
+    private func call(_ path: String, body: Row? = nil, token: String? = nil, timeout: TimeInterval = 30) async throws -> Row {
         guard let url = URL(string: "\(server)/api/\(path)"), url.host != nil else { throw APIError.notRunLeo }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
@@ -50,8 +51,10 @@ public struct API: Sendable {
         }
         let data: Data, response: URLResponse
         do { (data, response) = try await session.data(for: request) } catch { throw APIError.offline }
-        guard let status = (response as? HTTPURLResponse)?.statusCode, let reply = try? JSONValue.parse(data).object else {
-            throw APIError.notRunLeo
+        guard let status = (response as? HTTPURLResponse)?.statusCode else { throw APIError.notRunLeo }
+        guard let reply = try? JSONValue.parse(data).object else {
+            // A proxy answers instead of a server that is being restarted.
+            throw (502...504).contains(status) ? APIError.offline : .notRunLeo
         }
         switch status {
         case 200: return reply
@@ -108,13 +111,18 @@ public struct API: Sendable {
         return c?.url
     }
 
-    struct Reply { var revision: Int64, reset: Bool, changes: Row }
-
-    func sync(since: Int64, changes: [DataTable: [Row]], token: String) async throws -> Reply {
+    func sync(cursor: String, changes: [DataTable: [Row]], token: String, check: Bool) async throws -> Reply {
         let sent = changes.reduce(into: Row()) { $0[$1.key.rawValue] = .array($1.value.map { .object($0) }) }
-        let r = try await call("sync", body: ["since": .int(since), "changes": .object(sent)], token: token)
-        guard let revision = r["rev"]?.int, let changes = r["changes"]?.object else { throw APIError.notRunLeo }
-        return Reply(revision: revision, reset: r["reset"]?.bool == true, changes: changes)
+        let r = try await call("sync", body: ["protocol": 2, "cursor": .string(cursor), "changes": .object(sent), "check": .bool(check)], token: token)
+        guard let cursor = r["cursor"]?.string else { throw r["rev"] == nil ? APIError.notRunLeo : .oldServer }
+        return Reply(cursor: cursor, more: r["more"]?.bool == true, reset: r["reset"]?.bool == true, changes: r["changes"]?.object ?? [:],
+                     rejected: Set((r["rejected"]?.array ?? []).compactMap { $0.object?["id"]?.string }), now: r["now"]?.int ?? 0, digest: r["digest"]?.string)
+    }
+
+    /// Returns when something has changed after [revision] or after half a minute, with the revision of the last change.
+    func waitForChange(after revision: Int64, token: String) async throws -> Int64 {
+        guard let r = try await call("wait?rev=\(revision)", token: token, timeout: 40)["rev"]?.int else { throw APIError.notRunLeo }
+        return r
     }
 }
 
@@ -138,27 +146,44 @@ public struct Syncer: Sendable {
         storage.edit { $0.signedIn(server: s.server, username: s.username) }
     }
 
-    /// Sends local changes and takes in those from other devices.
-    public func sync() async throws {
-        for _ in 0..<5 {
+    /// Sends local changes and takes in those from other devices. Returns when both sides have the same data. It may be
+    /// broken off at any point and started again. With [check] the checksums are compared as well, and if they differ, all
+    /// rows are compared one by one.
+    public func sync(check: Bool = false) async throws {
+        var reading = false  // from the beginning: first find out what the server has, then send only what it lacks
+        var checked = false
+        while true {
             guard let token = tokens.token() else { return }
-            let start = storage.read(), sent = start.outgoing()
+            let start = storage.read()
             guard start.hasAccount else { return }
-            let reply: API.Reply
+            if start.cursor.isEmpty { reading = true }
+            let sent = reading ? [:] : start.outgoing()
+            let reply: Reply
             do {
-                reply = try await API(server: start.server, session: session).sync(since: start.revision, changes: sent, token: token)
+                reply = try await API(server: start.server, session: session).sync(cursor: start.cursor, changes: sent, token: token, check: check && !checked && sent.isEmpty)
             } catch APIError.unauthorized {
                 if tokens.token() == token { tokens.setToken(nil) }
                 throw APIError.unauthorized
             }
-            let again = storage.edit { db -> Bool in
-                guard db.session == start.session else { return false }  // signed out in the meantime
+            enum Result { case merged, ask, notMine }
+            let result = storage.edit { db -> Result in
+                guard db.session == start.session else { return .notMine }  // signed out in the meantime
                 // A widget has synced while this request was on its way. Its answer is newer, so ask again.
-                guard db.revision == start.revision else { return true }
-                db.merge(reply.changes, revision: reply.revision, reset: reply.reset, sent: sent)
-                return db.pending > 0
+                guard db.cursor == start.cursor else { return .ask }
+                db.merge(reply, sent: sent)
+                db.setClock(server: reply.now)
+                // An edit in the meantime changes the sum, so only quiet moments count.
+                if let digest = reply.digest, !reply.more, db.pending == 0 {
+                    checked = true
+                    if digest != db.digest() { db.startOver() }
+                }
+                return .merged
             }
-            if !again { return }
+            if result == .notMine { return }
+            if result == .ask { continue }
+            reading = reply.more && (reading || reply.reset)
+            let now = storage.read()
+            if !reply.more, !now.cursor.isEmpty, now.outgoing(limit: 1).isEmpty { return }
         }
     }
 }

@@ -26,7 +26,7 @@ struct TaskScreen: View {
             Section {
                 HStack(alignment: .top, spacing: 2) {
                     DoneButton(title: t.title, done: t.isDone, color: .brand) { withAnimation { model.edit { $0.setDone(id, !t.isDone) } } }
-                    SyncedField(tr("Add a task"), value: t.title, limit: 1000, required: true) { v in model.edit { $0.edit(.tasks, id, ["title": .string(v)]) } }
+                    SyncedField(tr("Add a task"), value: t.title, limit: 1000, required: true) { v, _ in model.edit { $0.edit(.tasks, id, ["title": .string(v)]) } }
                         .font(.title2.bold())
                         .strikethrough(t.isDone)
                         .padding(.vertical, 8)
@@ -57,7 +57,7 @@ struct TaskScreen: View {
                 }
             }
             Section {
-                SyncedField(tr("Add note"), value: t.note, limit: 100_000) { v in model.edit { $0.edit(.tasks, id, ["note": .string(v)]) } }
+                SyncedField(tr("Add note"), value: t.note, limit: 100_000) { text, from in model.edit { $0.setNote(id, text, from: from) } }
                     .lineLimit(3...)
                     .accessibilityIdentifier("task-note")
             }
@@ -109,7 +109,7 @@ struct TaskScreen: View {
                     DoneButton(title: s.title, done: s.isDone, color: .brand) {
                         withAnimation { model.edit { $0.edit(.steps, s.id, ["is_completed": .bool(!s.isDone)]) } }
                     }
-                    SyncedField("", value: s.title, limit: 1000, required: true) { v in model.edit { $0.edit(.steps, s.id, ["title": .string(v)]) } }
+                    SyncedField("", value: s.title, limit: 1000, required: true) { v, _ in model.edit { $0.edit(.steps, s.id, ["title": .string(v)]) } }
                         .strikethrough(s.isDone)
                         .foregroundStyle(s.isDone ? .secondary : .primary)
                 }
@@ -168,14 +168,17 @@ struct SyncedField: View {
     let value: String
     let limit: Int
     var required = false
-    let save: (String) -> Void
+    /// Gets the new text and the one that the user started from.
+    let save: (String, String) -> Void
     @State private var text: String
+    @State private var start: String
     @State private var pause: Task<Void, Never>?
     @FocusState private var focused: Bool
 
-    init(_ prompt: String, value: String, limit: Int, required: Bool = false, save: @escaping (String) -> Void) {
+    init(_ prompt: String, value: String, limit: Int, required: Bool = false, save: @escaping (String, String) -> Void) {
         (self.prompt, self.value, self.limit, self.required, self.save) = (prompt, value, limit, required, save)
         _text = State(initialValue: value)
+        _start = State(initialValue: value)
     }
 
     var body: some View {
@@ -193,14 +196,21 @@ struct SyncedField: View {
                     if !Task.isCancelled { commit() }
                 }
             }
-            .onChange(of: value) { if !focused { text = value } }
-            .onChange(of: focused) { if !focused { commit(); if required, text.isEmpty { text = value } } }
+            // What comes from another device does not get in the way of someone who is typing.
+            .onChange(of: value) { if !focused || text == start { show() } }
+            .onChange(of: focused) { if !focused, !commit() { show() } }
             .onDisappear { commit() }
     }
 
-    private func commit() {
+    private func show() { (text, start) = (value, value) }
+
+    @discardableResult
+    private func commit() -> Bool {
         pause?.cancel()
         let new = required ? text.trimmingCharacters(in: .whitespacesAndNewlines) : text
-        if new != value, !(required && new.isEmpty) { save(new) }
+        guard new != start, !(required && new.isEmpty) else { return false }
+        save(new, start)
+        start = new
+        return true
     }
 }

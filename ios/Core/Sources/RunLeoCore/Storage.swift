@@ -10,12 +10,17 @@ import Darwin
 public final class Storage: @unchecked Sendable {
     private let url: URL, spare: URL, lock: URL
     private let mutex = NSRecursiveLock()
+    private let time: (@Sendable () -> Int64)?
     private var cached = Database()
     private var stamp: Stamp?
 
     private struct Stamp: Equatable { var inode: UInt64, size: Int64, time: Double }
 
-    public init(directory: URL) {
+    public convenience init(directory: URL) { self.init(directory: directory, time: nil) }
+
+    /// - Parameter time: the clock of the device in tests
+    init(directory: URL, time: (@Sendable () -> Int64)?) {
+        self.time = time
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         url = directory.appendingPathComponent("runleo.json")
         spare = directory.appendingPathComponent("runleo.json.bak")
@@ -59,6 +64,7 @@ public final class Storage: @unchecked Sendable {
     private func load() -> Database {
         let now = currentStamp()
         if now == stamp, now != nil { return cached }
+        defer { if let time { cached.time = time } }
         // If the file is damaged (the battery ran out, for example), the previous copy is used.
         for file in [url, spare] {
             if let data = try? Data(contentsOf: file), let db = try? Database(data: data) {
@@ -76,6 +82,9 @@ public final class Storage: @unchecked Sendable {
         let temporary = url.appendingPathExtension("tmp")
         do {
             try db.data().write(to: temporary)
+            // Without this the file may be empty after the battery has run out.
+            let file = open(temporary.path, O_RDONLY)
+            if file >= 0 { _ = fsync(file); _ = close(file) }
             try? FileManager.default.removeItem(at: spare)
             try? FileManager.default.linkItem(at: url, to: spare)
             guard rename(temporary.path, url.path) == 0 else { throw CocoaError(.fileWriteUnknown) }

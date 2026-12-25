@@ -3845,6 +3845,29 @@
         }
       }
     },
+    "The server needs an update to sync with this version of the app": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server needs an update to sync with this version of the app"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Серверу нужно обновление, чтобы синхронизироваться с этой версией приложения"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ilovaning bu versiyasi bilan sinxronlash uchun serverni yangilash kerak"
+          }
+        }
+      }
+    },
     "Theme": {
       "extractionState": "manual",
       "localizations": {

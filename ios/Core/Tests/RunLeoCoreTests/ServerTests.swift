@@ -1,4 +1,7 @@
 import XCTest
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 @testable import RunLeoCore
 
 final class MemoryTokens: TokenStore, @unchecked Sendable {
@@ -7,13 +10,191 @@ final class MemoryTokens: TokenStore, @unchecked Sendable {
     func setToken(_ token: String?) { value = token }
 }
 
-/// Runs against a real server when RUNLEO_TEST_SERVER is set: user test, password test-password.
+/// Runs against server/tests/chaos.py when RUNLEO_TEST_SERVER is set.
 final class ServerTests: XCTestCase {
     var server = ""
 
-    override func setUpWithError() throws {
-        guard let s = ProcessInfo.processInfo.environment["RUNLEO_TEST_SERVER"] else { throw XCTSkip("no server") }
+    private let environment = ProcessInfo.processInfo.environment
+
+    override func setUp() async throws {
+        guard let s = environment["RUNLEO_TEST_SERVER"] else { throw XCTSkip("no server") }
         server = s
+        #if os(Linux)
+        try await chaos("rate=0&polite")
+        #else
+        try await chaos("rate=0")
+        #endif
+    }
+
+    private func chaos(_ query: String) async throws { _ = try await URLSession.shared.data(from: URL(string: "\(server)/chaos?\(query)")!) }
+
+    /// A phone. Its clock may be wrong, and its app may be closed at any moment.
+    private final class Phone: @unchecked Sendable {
+        let tokens = MemoryTokens(), folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString), skew: Int64
+        private(set) var syncer: Syncer
+        var db: Database { syncer.storage.read() }
+
+        init(_ server: String, skew: Int64 = 0) async throws {
+            self.skew = skew
+            syncer = Syncer(storage: Storage(directory: folder) { Date().milliseconds + skew }, tokens: tokens)
+            syncer.signIn(try await API(server: server).login(username: "test", password: "test-password", device: "swift"))
+            try await syncer.sync()
+        }
+
+        func restart() {
+            let skew = skew
+            syncer = Syncer(storage: Storage(directory: folder) { Date().milliseconds + skew }, tokens: tokens)
+        }
+
+        @discardableResult
+        func edit<T>(_ body: (inout Database) -> T) -> T { syncer.storage.edit(body) }
+    }
+
+    /// Five devices edit the same tasks while requests get lost, apps are closed, clocks are wrong and the server is
+    /// restored from a copy. At the end everyone must have the same data and every edit.
+    func testNothingIsLostOnABadConnection() async throws {
+        struct Dice: RandomNumberGenerator {
+            var state: UInt64
+            mutating func next() -> UInt64 {
+                state &+= 0x9E37_79B9_7F4A_7C15
+                var z = state
+                z = (z ^ z >> 30) &* 0xBF58_476D_1CE4_E5B9
+                z = (z ^ z >> 27) &* 0x94D0_49BB_1331_11EB
+                return z ^ z >> 31
+            }
+        }
+        var dice = Dice(state: environment["RUNLEO_TEST_SEED"].flatMap(UInt64.init) ?? 7)
+        var phones: [Phone] = []
+        for skew in [0, 40 * 60_000, -3 * 3_600_000, 700, -86_400_000] as [Int64] { phones.append(try await Phone(server, skew: skew)) }
+        let home = phones[0].db.defaultList!.id
+        phones[0].edit { db in for n in 0..<8 { db.addTask("start \(n)", list: home) } }
+        for p in phones { try await p.syncer.sync() }
+
+        struct Key: Hashable { var id: String, field: String }
+        var written: [Key: [(time: Int64, value: String)]] = [:]
+        var deleted: [String: Int64] = [:], edited: [String: Int64] = [:], lines: [String: Set<String>] = [:]
+        var removed: [(Phone, TaskItem)] = [], syncs: [Task<Void, Never>] = []
+        let began = Date().milliseconds, length = Int64((environment["RUNLEO_TEST_SECONDS"].flatMap(Double.init) ?? 20) * 1000)
+        var counter = 0, copied = false, restored = false
+        try await chaos("rate=0.45")
+        while Date().milliseconds < began + length {
+            let p = phones.randomElement(using: &dice)!, now = Date().milliseconds, db = p.db
+            counter += 1
+            let n = counter
+            func wrote(_ id: String, _ field: String, _ value: String) {
+                written[Key(id: id, field: field), default: []].append((now, value))
+                edited[id] = now
+            }
+            if let t = db.tasks.randomElement(using: &dice) {
+                switch Int.random(in: 0..<12, using: &dice) {
+                case 0, 1: if let id = p.edit({ $0.addTask("new \(n)", list: home) }) { wrote(id, "title", "new \(n)") }
+                case 2, 3: p.edit { $0.edit(.tasks, t.id, ["title": .string("title \(n)")]) }; wrote(t.id, "title", "title \(n)")
+                case 4: p.edit { $0.edit(.tasks, t.id, ["is_important": .bool(!t.isImportant)]) }; wrote(t.id, "important", "\(!t.isImportant)")
+                case 5: let due = Day(2027, 1, 1) + n; p.edit { $0.setDue(t.id, due) }; wrote(t.id, "due", due.iso)
+                case 6, 7:
+                    p.edit { $0.setNote(t.id, t.note.isEmpty ? "line \(n)" : t.note + "\nline \(n)", from: t.note) }
+                    edited[t.id] = now
+                    lines[t.id, default: []].insert("line \(n)")
+                case 8: p.edit { $0.setDone(t.id, !t.isDone) }; wrote(t.id, "done", "\(!t.isDone)")
+                case 9 where Int.random(in: 0..<4, using: &dice) == 0:
+                    // Moving a task is not an edit that brings it back, but undoing the deletion is.
+                    p.edit { db in db.reorder(.tasks, db.tasks, from: db.tasks.firstIndex { $0.id == t.id }!, to: 0) }
+                    removed.append((p, p.db.task(t.id)!))
+                    p.edit { $0.delete(.tasks, t.id) }
+                    deleted[t.id] = now
+                case 10 where Int.random(in: 0..<3, using: &dice) == 0: p.restart()  // the app was closed and opened again
+                case 11 where !removed.isEmpty && Bool.random(using: &dice):
+                    let (phone, before) = removed.removeLast()
+                    if phone.db.task(before.id) == nil { phone.edit { $0.restore(before) }; edited[before.id] = now }
+                default: break
+                }
+            }
+            // Often the next edit comes before the sync has finished, and sometimes the sync is broken off.
+            if Int.random(in: 0..<3, using: &dice) > 0 {
+                let s = p.syncer, check = Int.random(in: 0..<10, using: &dice) == 0
+                syncs.append(Task { try? await s.sync(check: check) })
+            }
+            if Int.random(in: 0..<8, using: &dice) == 0 { syncs.suffix(3).randomElement(using: &dice)?.cancel() }
+            try await Task.sleep(for: .milliseconds(Int.random(in: 0..<60, using: &dice)))
+            let part = Double(Date().milliseconds - began) / Double(length)
+            if !copied, part > 0.35 { try await chaos("copy"); copied = true }
+            if !restored, part > 0.7 { try await chaos("restore"); restored = true }
+        }
+        for s in syncs { s.cancel() }
+        for s in syncs { await s.value }
+        try await chaos("rate=0")
+        for _ in 0..<3 { for p in phones { try await p.syncer.sync(check: true) } }
+        let db = phones[0].db
+        print("\(counter) actions, \(db.tasks.count) tasks")
+        for p in phones {
+            XCTAssertEqual(p.db.pending, 0)
+            XCTAssertEqual(p.db.digest(), db.digest())
+            for (a, b) in zip(p.db.tasks, db.tasks) where a != b {
+                XCTFail("\(a.row.filter { b.row[$0.key] != $0.value }) \(b.row.filter { a.row[$0.key] != $0.value })")
+            }
+            XCTAssertEqual(p.db.tasks.count, db.tasks.count)
+        }
+        // Two devices may set the same field almost at once; which of them is later is known only up to the clocks.
+        let close: Int64 = 2500
+        for (key, writes) in written where deleted[key.id] == nil {
+            guard let t = db.task(key.id) else { XCTFail("task \(key.id) is lost: \(writes)"); continue }
+            let value = switch key.field {
+            case "title": t.title
+            case "important": "\(t.isImportant)"
+            case "due": t.due?.iso ?? ""
+            default: "\(t.isDone)"
+            }
+            let possible = writes.filter { $0.time >= writes.last!.time - close }.map(\.value)
+            XCTAssertTrue(possible.contains(value), "\(key.field) of \(key.id) is \(value), not \(possible)")
+        }
+        for (id, expected) in lines where deleted[id] == nil {
+            let note = Set(db.task(id)?.note.components(separatedBy: "\n") ?? [])
+            XCTAssertTrue(note.isSuperset(of: expected), "\(expected.subtracting(note)) are not in the note of \(id)")
+        }
+        for (id, time) in deleted {
+            let later = edited[id] ?? 0
+            if later > time + close { XCTAssertNotNil(db.task(id), "\(id) was edited after it had been deleted") }
+            if later < time - close { XCTAssertNil(db.task(id), "\(id) was deleted") }
+        }
+    }
+
+    func testChangesArriveAtOnce() async throws {
+        let a = try await Phone(server), b = try await Phone(server)
+        let live = [a, b].map { Live(syncer: $0.syncer) { _ in } }
+        var jobs = live.map { l in Task { await l.run() } }
+        func arrival(_ name: String, from: Phone, to: Phone, by: Live) async throws -> Int64 {
+            let start = Date().milliseconds, id = from.edit { $0.addTask(name)! }
+            by.nudge()
+            while to.db.task(id) == nil {
+                try await Task.sleep(for: .milliseconds(2))
+                if Date().milliseconds - start > 30_000 { XCTFail("\(name) has not arrived"); break }
+            }
+            return Date().milliseconds - start
+        }
+        try await Task.sleep(for: .seconds(1.5))
+        var times: [Int64] = []
+        for n in 0..<20 {
+            try await Task.sleep(for: .milliseconds(Int.random(in: 0..<300)))
+            times.append(n % 2 == 0 ? try await arrival("a\(n)", from: a, to: b, by: live[0]) : try await arrival("b\(n)", from: b, to: a, by: live[1]))
+        }
+        times.sort()
+        print("another device has an edit after \(times[10]) ms, at most \(times[19]) ms")
+        XCTAssertTrue(times[10] < 500 && times[19] < 1500, "\(times)")
+        // A third of the requests fail: it takes longer, but it never stops.
+        try await chaos("rate=0.35")
+        times = []
+        for n in 0..<12 { times.append(try await arrival("bad\(n)", from: a, to: b, by: live[0])) }
+        times.sort()
+        print("on a bad connection after \(times[6]) ms, at most \(times[11]) ms")
+        // The server is away for a while and comes back.
+        try await chaos("copy&restore&rate=0")
+        _ = try await arrival("after a restart", from: b, to: a, by: live[1])
+        for j in jobs { j.cancel() }
+        for j in jobs { await j.value }
+        jobs = live.map { l in Task { await l.run() } }
+        let after = try await arrival("after a change of the network", from: a, to: b, by: live[0])
+        XCTAssertLessThan(after, 5000)
+        for j in jobs { j.cancel() }
     }
 
     func device() async throws -> Syncer {

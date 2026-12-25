@@ -2,7 +2,7 @@ name: ios
 on:
   push:
     branches: [main, "claude/**"]
-    paths: ["ios/**", "server/**", "client/lib/i18n.dart", ".github/workflows/ios.yml"]
+    paths: ["ios/**", "server/**", "tests/**", "client/lib/i18n.dart", ".github/workflows/ios.yml"]
   workflow_dispatch:
     inputs:
       testflight: {type: boolean, description: Send to TestFlight, default: false}
@@ -32,13 +32,16 @@ jobs:
         working-directory: server
         run: |
           python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q -r requirements.txt
-          RUNLEO_DB=/tmp/a.db RUNLEO_USER=test RUNLEO_PASSWORD=test-password nohup /tmp/venv/bin/uvicorn app.main:app --port 18080 > /tmp/server.txt 2>&1 &
+          nohup /tmp/venv/bin/python tests/chaos.py 18080 > /tmp/server.txt 2>&1 &
           RUNLEO_DB=/tmp/b.db PORT=18081 PUBLIC_PORT=18081 ALL_BUTTONS=1 RUNLEO_OPERATOR=Test RUNLEO_CONTACT=test@example.com \
             nohup /tmp/venv/bin/python tests/fake_sso_server.py > /tmp/sso.txt 2>&1 &
           for p in 18080 18081; do for i in $(seq 30); do curl -sf localhost:$p/api/health && break; sleep 1; done; done
       - name: Core
         working-directory: ios/Core
-        run: swift test 2>&1 | tail -30
+        run: |
+          swift test > /tmp/core.txt 2>&1; ok=$?
+          grep -hE "^[0-9]+ actions|another device has|on a bad connection" /tmp/core.txt | while read -r x; do echo "::notice title=sync::$x"; done
+          tail -30 /tmp/core.txt | cut -c1-600; exit $ok
       - name: Build
         working-directory: ios
         run: |

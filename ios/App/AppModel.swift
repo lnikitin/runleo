@@ -1,10 +1,11 @@
 import BackgroundTasks
+import Network
 import Observation
 import RunLeoCore
 import SwiftUI
 import WidgetKit
 
-/// The data on the screen. Changes go to the shared file at once and to the server a moment later.
+/// The data on the screen. A change goes to the shared file at once and to the server right after that.
 @MainActor @Observable
 final class AppModel {
     nonisolated static let refreshTask = "io.github.lnikitin.runleo.refresh"
@@ -18,8 +19,11 @@ final class AppModel {
     var deleted: TaskItem?
 
     @ObservationIgnored private var delayed: Task<Void, Never>?
-    @ObservationIgnored private var polling: Task<Void, Never>?
+    @ObservationIgnored private var failing: Task<Void, Never>?
     @ObservationIgnored private var running: Task<Void, Never>?
+    @ObservationIgnored private var network: NWPathMonitor?
+    @ObservationIgnored private var path: NWPath?
+    @ObservationIgnored private var live: Live!
     @ObservationIgnored private var background = UIBackgroundTaskIdentifier.invalid
 
     init() {
@@ -31,6 +35,7 @@ final class AppModel {
             signedIn = false
         }
         steps = db.stepsByTask
+        live = Live(syncer: Shared.syncer) { [weak self] error in await self?.synced(error) }
         NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.reload() }
         }
@@ -49,14 +54,12 @@ final class AppModel {
     func edit<T>(_ body: (inout Database) -> T) -> T {
         let result = Shared.storage.edit(body)
         reload()
+        live.nudge()
+        // Once for several quick changes
         delayed?.cancel()
         delayed = Task {
             try? await Task.sleep(for: .milliseconds(300))
-            guard !Task.isCancelled else { return }
-            await outside()
-            try? await Task.sleep(for: .milliseconds(1200))
-            guard !Task.isCancelled else { return }
-            await sync()
+            if !Task.isCancelled { await outside() }
         }
         return result
     }
@@ -76,37 +79,59 @@ final class AppModel {
 
     // MARK: Sync
 
-    func sync() async {
-        while let running { await running.value }
-        guard signedIn else { return }
-        let task = Task {
-            do {
-                try await Shared.syncer.sync()
-                syncError = nil
-            } catch { syncError = error as? APIError ?? .offline }
-            let before = db.revision
-            withAnimation { reload() }
-            running = nil
-            if db.revision != before { await outside() }
+    private func synced(_ error: APIError?) async {
+        let before = db.cursor
+        withAnimation { reload() }
+        failing?.cancel()
+        if error == nil || error != .offline || syncError != nil {
+            syncError = error
+        } else {
+            // A connection that comes back within seconds is not worth a message.
+            failing = Task {
+                try? await Task.sleep(for: .seconds(4))
+                if !Task.isCancelled { syncError = error }
+            }
         }
-        running = task
-        await task.value
+        if db.cursor != before { await outside() }
+    }
+
+    /// Pulling down a list, a widget or the background refresh. An open app syncs by itself.
+    func sync() async {
+        guard signedIn else { return }
+        do {
+            try await Shared.syncer.sync()
+            await synced(nil)
+        } catch { await synced(error as? APIError ?? .offline) }
+    }
+
+    private func connect() {
+        running?.cancel()
+        running = Task { await live.run() }
     }
 
     func becameActive() {
         reload()
-        polling?.cancel()
-        polling = Task {
-            await outside()
-            while !Task.isCancelled {
-                await sync()
-                try? await Task.sleep(for: .seconds(30))
+        connect()
+        Task { await outside() }
+        // Old connections may be dead after a change of the network.
+        network?.cancel()
+        path = nil
+        let monitor = NWPathMonitor()
+        monitor.pathUpdateHandler = { [weak self] new in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if let path = self.path, path != new, new.status == .satisfied { self.connect() }
+                self.path = new
             }
         }
+        monitor.start(queue: .main)
+        network = monitor
     }
 
     func wentToBackground() {
-        polling?.cancel()
+        running?.cancel()
+        network?.cancel()
+        network = nil
         delayed?.cancel()
         Self.planRefresh()
         // iOS gives a few seconds to send the last changes.
@@ -184,6 +209,7 @@ extension APIError {
         switch self {
         case .offline: tr("Cannot reach the server")
         case .notRunLeo: tr("There is no RunLeo server at this address")
+        case .oldServer: tr("The server needs an update to sync with this version of the app")
         case .wrongPassword: tr("Wrong username or password")
         case .unauthorized: tr("Sign-in required")
         case .signInFailed: tr("Sign-in failed. Please try again.")

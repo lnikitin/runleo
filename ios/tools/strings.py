@@ -41,6 +41,8 @@ OWN = {
     "Reminders set on another device reach this iPhone when RunLeo syncs. iOS decides how often that happens in the background.": (
         "Напоминания с других устройств попадают на этот iPhone при синхронизации. Как часто она идёт в фоне, решает iOS.",
         "Boshqa qurilmalardagi eslatmalar bu iPhone’ga sinxronlash paytida keladi. Fonda u qanchalik tez-tez bo‘lishini iOS hal qiladi."),
+    "The server needs an update to sync with this version of the app": (
+        "Серверу нужно обновление, чтобы синхронизироваться с этой версией приложения", "Ilovaning bu versiyasi bilan sinxronlash uchun serverni yangilash kerak"),
     "Source code": ("Исходный код", "Manba kodi"),
     "Tasks, lists and reminders on your phone and computer": (
         "Дела, списки и напоминания на телефоне и компьютере", "Vazifalar, ro‘yxatlar va eslatmalar telefon va kompyuteringizda"),

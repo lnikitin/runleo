@@ -2,18 +2,36 @@ import Foundation
 
 public enum DataTable: String, CaseIterable, Sendable { case groups, lists, tasks, steps, views }
 
+/// An answer of the server, see server/app/sync.py.
+struct Reply {
+    var cursor: String, more = false, reset = false, changes: Row = [:]
+    /// Ids of the rows that the server has not accepted.
+    var rejected: Set<String> = []
+    var now: Int64 = 0, digest: String?
+}
+
 /// Local copy of the data with the rules for editing and merging. The apps always work with it; the server is only
-/// needed for syncing. The rules are the same as in client/lib/store.dart: change both together.
+/// needed for syncing. The Android app has the same rules in Kotlin: change them together, tests/rules.json checks that
+/// they agree.
 public struct Database: Sendable {
     public private(set) var rows: [DataTable: [String: Row]] = [:]
     public private(set) var dirty: [DataTable: Set<String>] = [:]
-    public private(set) var revision: Int64 = 0
+    /// How far this device has read the changes on the server.
+    public private(set) var cursor = ""
+    public var revision: Int64 { Int64(cursor.prefix { $0 != "." }) ?? 0 }
+    /// How far the clock of the server is ahead of this device, in milliseconds.
+    public private(set) var clock: Int64 = 0
+    /// Rows that the server does not accept, with the time of their last edit. They are tried again after the next edit
+    /// or start.
+    private var refused: [String: Int64] = [:]
     public private(set) var server = ""
     public private(set) var username = ""
     /// Changes with every sign-in, so that a late answer to a previous user is not mixed in.
     public private(set) var session = ""
     /// Settings of this device only.
     public private(set) var settings: Row = [:]
+    /// The clock of the device.
+    var time: @Sendable () -> Int64 = { Date().milliseconds }
     /// There is something to save.
     var touched = false
 
@@ -28,13 +46,16 @@ public struct Database: Sendable {
         guard let o = try JSONValue.parse(data).object, let tables = o["rows"]?.object, let marks = o["dirty"]?.object else {
             throw CocoaError(.fileReadCorruptFile)
         }
+        let oldest = Date().milliseconds - Self.keepDeleted
         for t in DataTable.allCases {
-            for case .object(let r) in tables[t.rawValue]?.array ?? [] {
-                if let id = r["id"]?.string { rows[t, default: [:]][id] = r }
-            }
             dirty[t] = Set((marks[t.rawValue]?.array ?? []).compactMap(\.string))
+            for case .object(let r) in tables[t.rawValue]?.array ?? [] {
+                guard let id = r["id"]?.string, !r.isDeleted || r.updated > oldest || dirty[t]!.contains(id) else { continue }
+                rows[t, default: [:]][id] = r
+            }
         }
-        revision = o["rev"]?.int ?? 0
+        cursor = o["cursor"]?.string ?? ""
+        clock = o["clock"]?.int ?? 0
         server = o["server"]?.string ?? ""
         username = o["username"]?.string ?? ""
         session = o["session"]?.string ?? ""
@@ -48,10 +69,12 @@ public struct Database: Sendable {
             marks[t.rawValue] = .array((dirty[t] ?? []).map { .string($0) })
         }
         return try JSONValue.object([
-            "rows": .object(tables), "dirty": .object(marks), "rev": .int(revision), "server": .string(server),
+            "rows": .object(tables), "dirty": .object(marks), "cursor": .string(cursor), "clock": .int(clock), "server": .string(server),
             "username": .string(username), "session": .string(session), "settings": .object(settings),
         ]).data()
     }
+
+    private static let keepDeleted: Int64 = 60 * 24 * 3_600_000
 
     // MARK: Account
 
@@ -67,7 +90,8 @@ public struct Database: Sendable {
     public mutating func signOut() {
         rows = [:]
         dirty = [:]
-        revision = 0
+        cursor = ""
+        refused = [:]
         username = ""
         session = ""
         touched = true
@@ -81,37 +105,86 @@ public struct Database: Sendable {
 
     // MARK: Sync
 
-    public func outgoing() -> [DataTable: [Row]] {
-        dirty.reduce(into: [:]) { out, e in out[e.key] = e.value.compactMap { rows[e.key]?[$0] } }
-    }
-
-    /// Takes in the server's answer to [sent].
-    public mutating func merge(_ changes: Row, revision: Int64, reset: Bool, sent: [DataTable: [Row]]) {
-        touched = true
+    /// Rows to send, at most [limit]. A list is deleted after its tasks: otherwise the server would think they are to be
+    /// kept.
+    func outgoing(limit: Int = 300, size: Int = 1_000_000) -> [DataTable: [Row]] {
+        var out: [DataTable: [Row]] = [:], last: [Row] = [], count = 0, room = size
+        func take(_ t: DataTable, _ r: Row) {
+            guard count < limit, room > 0 else { return }
+            out[t, default: []].append(r)
+            count += 1
+            room -= 300 + (r["note"]?.string?.utf8.count ?? 0)
+        }
         for t in DataTable.allCases {
-            for s in sent[t] ?? [] {
-                guard let id = s["id"]?.string else { continue }
-                // Edited again while the request was on its way: it stays marked.
-                if rows[t]?[id]?["updated_at"] == s["updated_at"] { dirty[t]?.remove(id) }
-            }
-            for case .object(let row) in changes[t.rawValue]?.array ?? [] {
-                guard let id = row["id"]?.string else { continue }
-                if dirty[t]?.contains(id) == true, let mine = rows[t]?[id]?["updated_at"]?.int,
-                   mine > row["updated_at"]?.int ?? 0 { continue }
-                dirty[t]?.remove(id)
-                if row["deleted"]?.bool == true { rows[t]?[id] = nil } else { rows[t, default: [:]][id] = row }
+            for id in dirty[t] ?? [] {
+                guard let r = rows[t]?[id], refused[id] != r.updated else { continue }
+                if t == .lists, r.isDeleted { last.append(r) } else { take(t, r) }
             }
         }
-        self.revision = revision
-        // The server was restored from an old backup: send it everything this device has.
-        if reset { for t in DataTable.allCases { dirty[t, default: []].formUnion((rows[t] ?? [:]).keys) } }
+        for r in last { take(.lists, r) }
+        return out
     }
+
+    /// Takes in the answer of the server to [sent].
+    mutating func merge(_ reply: Reply, sent: [DataTable: [Row]]) {
+        touched = true
+        // The server was restored from a copy: every row is compared anew, and what it lacks is sent again.
+        if reply.reset { compareAll() }
+        for t in DataTable.allCases {
+            let asked = Dictionary((sent[t] ?? []).map { ($0["id"]?.string ?? "", $0) }) { $1 }
+            var answered: Set<String> = []
+            for case .object(let remote) in reply.changes[t.rawValue]?.array ?? [] {
+                guard let id = remote["id"]?.string else { continue }
+                answered.insert(id)
+                refused[id] = nil
+                let before = asked[id]
+                if let local = rows[t]?[id], dirty[t]?.contains(id) == true, before?.updated != local.updated,
+                   // Edited again while the request was on its way, or not sent yet.
+                   var merged = Row.merge(local: local, remote: remote) {
+                    // The note that has just been accepted is what the next edit started from.
+                    if let before, merged["base"] != nil { merged["base"] = .object(["note": before["note"] ?? ""]) }
+                    rows[t]![id] = merged
+                } else {
+                    dirty[t]?.remove(id)
+                    rows[t, default: [:]][id] = remote
+                }
+            }
+            for (id, r) in asked where reply.rejected.contains(id) || !answered.contains(id) { refused[id] = r.updated }
+        }
+        cursor = reply.cursor
+    }
+
+    /// Sets the clock by the server.
+    mutating func setClock(server: Int64) {
+        // A second of difference is the road, not the clock.
+        let difference = server - time(), ahead = abs(difference) <= 1000 ? 0 : difference
+        guard ahead / 1000 != clock / 1000 else { return }
+        clock = ahead
+        touched = true
+    }
+
+    /// Checksum of all rows, the same as on the server when both have the same data.
+    func digest() -> String {
+        var sum: UInt64 = 0
+        for (t, table) in rows { for r in table.values where !r.isDeleted { sum &+= r.digest(t) } }
+        let s = String(sum, radix: 16)
+        return String(repeating: "0", count: 16 - s.count) + s
+    }
+
+    /// Compares every row with the server anew.
+    mutating func startOver() {
+        compareAll()
+        cursor = ""
+        touched = true
+    }
+
+    private mutating func compareAll() { for t in DataTable.allCases { dirty[t, default: []].formUnion((rows[t] ?? [:]).keys) } }
 
     // MARK: Reading
 
-    private func live(_ t: DataTable, _ id: String) -> Row? { rows[t]?[id].flatMap { $0["deleted"]?.bool == true ? nil : $0 } }
+    private func live(_ t: DataTable, _ id: String) -> Row? { rows[t]?[id].flatMap { $0.isDeleted ? nil : $0 } }
     private func all<E: Entity>(_ t: DataTable) -> [E] {
-        (rows[t] ?? [:]).values.filter { $0["deleted"]?.bool != true }.map(E.init(row:)).sorted(by: E.byPosition)
+        (rows[t] ?? [:]).values.filter { !$0.isDeleted }.map(E.init(row:)).sorted(by: E.byPosition)
     }
 
     public var groups: [ListGroup] { all(.groups) }
@@ -135,13 +208,12 @@ public struct Database: Sendable {
 
     // MARK: Editing
 
-    private mutating func write(_ t: DataTable, _ id: String, _ fields: Row, now: Date = Date()) {
-        var row = rows[t]?[id] ?? [:]
-        let before = row["updated_at"]?.int ?? 0
-        row.merge(fields) { $1 }
-        row["id"] = .string(id)
+    /// - Parameter more: what is stored in the row beside its fields
+    private mutating func write(_ t: DataTable, _ id: String, _ fields: Row, more: Row = [:]) {
+        let old = rows[t]?[id] ?? [:]
         // A new edit is always later than the previous one, even if the device clock is behind.
-        row["updated_at"] = .int(max(now.milliseconds, before + 1))
+        var row = old.edited(fields, at: max(time() + clock, old.updated + 1)).merging(more) { $1 }
+        row["id"] = .string(id)
         rows[t, default: [:]][id] = row
         dirty[t, default: []].insert(id)
         touched = true
@@ -149,12 +221,13 @@ public struct Database: Sendable {
 
     private mutating func add(_ t: DataTable, _ fields: Row) -> String {
         let id = Identifiers.random()
-        write(t, id, ["created_at": .int(Date().milliseconds), "deleted": false].merging(fields) { $1 })
+        write(t, id, ["created_at": .int(time()), "deleted": false].merging(fields) { $1 })
         return id
     }
 
+    /// Fields that belong together are given together, even if some of them stay the same.
     public mutating func edit(_ t: DataTable, _ id: String, _ fields: Row) {
-        guard let old = live(t, id), fields.contains(where: { old[$0.key] != $0.value }) else { return }
+        guard let old = live(t, id), fields.contains(where: { old[$0.key] ?? .null != $0.value }) else { return }
         write(t, id, fields)
     }
 
@@ -193,6 +266,12 @@ public struct Database: Sendable {
         add(.steps, ["task_id": .string(task), "title": .string(title), "is_completed": false, "position": bottom(steps(of: task))])
     }
 
+    /// [from] is the text that the user started from. The server uses it to join edits made on two devices at once.
+    public mutating func setNote(_ id: String, _ text: String, from: String) {
+        guard let old = task(id), old.note != text else { return }
+        write(.tasks, id, ["note": .string(text)], more: old.row["base"] == nil ? ["base": .object(["note": .string(from)])] : [:])
+    }
+
     public mutating func setMyDay(_ id: String, _ on: Bool, today: Day = .today) {
         edit(.tasks, id, ["my_day": .init(on ? today.iso : nil)])
     }
@@ -216,8 +295,9 @@ public struct Database: Sendable {
         edit(.tasks, id, ["due_date": .init(due?.iso), "recurrence": .init(due.flatMap { rule?.anchored(to: $0).encoded })])
     }
 
-    public mutating func setDone(_ id: String, _ done: Bool, now: Date = Date()) {
+    public mutating func setDone(_ id: String, _ done: Bool, now: Date? = nil) {
         guard let t = task(id), t.isDone != done else { return }
+        let now = now ?? Date(milliseconds: time())
         let rule = t.recurrence
         var fields: Row = ["is_completed": .bool(done), "completed_at": done ? .int(now.milliseconds) : .null]
         if done, rule != nil { fields["recurrence"] = .null }
@@ -242,13 +322,13 @@ public struct Database: Sendable {
     public mutating func restore(_ task: TaskItem) { write(.tasks, task.id, task.row.merging(["deleted": false]) { $1 }) }
 
     public mutating func deleteList(_ id: String) {
-        for t in tasks where t.listID == id { write(.tasks, t.id, ["deleted": true]) }
+        for t in tasks where t.listID == id { delete(.tasks, t.id) }
         delete(.lists, id)
     }
 
     /// The lists of the group stay.
     public mutating func deleteGroup(_ id: String) {
-        for l in lists where l.groupID == id { write(.lists, l.id, ["group_id": nil]) }
+        for l in lists where l.groupID == id { edit(.lists, l.id, ["group_id": nil]) }
         delete(.groups, id)
     }
 

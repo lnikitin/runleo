@@ -62,8 +62,48 @@ func seeded() -> Database {
     var db = Database()
     db.signedIn(server: "https://s", username: "lev")
     let list: Row = ["id": "home", "name": "Задачи", "is_default": true, "position": 0, "updated_at": 1, "deleted": false]
-    db.merge(["lists": .array([.object(list)])], revision: 1, reset: false, sent: [:])
+    db.merge(Reply(cursor: "1.1.x", changes: ["lists": .array([.object(list)])]), sent: [:])
     return db
+}
+
+/// Rules that the server and all apps share: tests/rules.json.
+final class SharedRulesTests: XCTestCase {
+    private let rules: Row = {
+        let root = (0..<5).reduce(URL(fileURLWithPath: #filePath)) { url, _ in url.deletingLastPathComponent() }
+        return try! JSONValue.parse(Data(contentsOf: root.appendingPathComponent("tests/rules.json"))).object!
+    }()
+
+    func testIdentifiers() {
+        for (name, id) in rules["identifiers"]!.object! { XCTAssertEqual(Identifiers.named(name), id.string) }
+    }
+
+    func testRecurrence() throws {
+        for c in rules["recurrence"]!.array!.map({ $0.object! }) {
+            let rule = Recurrence(String(decoding: try c["rule"]!.data(), as: UTF8.self))!, due = Day(iso: c["due"]!.string!)!
+            XCTAssertEqual(rule.next(after: due, today: c["today"]?.string.flatMap(Day.init(iso:)) ?? due).iso, c["next"]!.string, "\(c)")
+        }
+    }
+
+    func testMerge() {
+        for c in rules["merge"]!.array!.map({ $0.object! }) {
+            let a = c["a"]!.object!, b = c["b"]!.object!
+            for (local, remote) in [(a, b), (b, a)] {
+                let merged = Row.merge(local: local, remote: remote) ?? remote
+                var expected = c["result"]!.object!
+                // The text of a deleted row that comes from the server is empty and stays empty.
+                if expected.isDeleted, merged["title"] == "" { expected["title"] = "" }
+                XCTAssertEqual(merged, expected, c["name"]!.string!)
+            }
+        }
+    }
+
+    func testDigest() {
+        var d = rules["digest"]!.object!
+        let sum = d.removeValue(forKey: "sum")?.string
+        var db = Database()
+        db.merge(Reply(cursor: "1.1.x", changes: d), sent: [:])
+        XCTAssertEqual(db.digest(), sum)
+    }
 }
 
 final class DatabaseTests: XCTestCase {
@@ -138,29 +178,120 @@ final class DatabaseTests: XCTestCase {
         XCTAssertEqual(Set(db.tasks.map(\.id)), Set(ids))
     }
 
-    func testMergeKeepsNewerEdits() {
+    private func answer(_ db: inout Database, _ tasks: [Row], sent: [DataTable: [Row]] = [:], reset: Bool = false) {
+        db.merge(Reply(cursor: "9.9.x", reset: reset, changes: ["tasks": .array(tasks.map { .object($0) })]), sent: sent)
+    }
+
+    /// The server accepts everything as it is.
+    private func accept(_ db: inout Database) {
+        let sent = db.outgoing()
+        db.merge(Reply(cursor: "9.9.x", changes: sent.reduce(into: Row()) { $0[$1.key.rawValue] = .array($1.value.map { .object($0) }) }), sent: sent)
+    }
+
+    func testEditDuringARequest() {
         var db = seeded()
         let id = db.addTask("Старое")!
-        let sent = db.outgoing()
+        var sent = db.outgoing()
+        answer(&db, sent[.tasks]!.map { $0.merging(["extra": 5]) { $1 } }, sent: sent)
+        XCTAssertEqual(db.pending, 0)
+        db.edit(.tasks, id, ["title": "Первое"])
+        sent = db.outgoing()
         db.edit(.tasks, id, ["title": "Новое"])  // while the request is on its way
-        db.merge(["tasks": .array(sent[.tasks]!.map { .object($0.merging(["extra": 5]) { $1 }) })], revision: 7, reset: false, sent: sent)
+        answer(&db, sent[.tasks]!, sent: sent)
         XCTAssertEqual(db.task(id)?.title, "Новое")
         XCTAssertEqual(db.pending, 1)
-        var row = db.outgoing()[.tasks]![0]
-        row["updated_at"] = .int(row["updated_at"]!.int! + 1)
-        row["title"] = "С сервера"
-        row["extra"] = 5
-        db.merge(["tasks": .array([.object(row)])], revision: 8, reset: false, sent: [:])
-        XCTAssertEqual(db.task(id)?.title, "С сервера")
-        XCTAssertEqual(db.pending, 0)
-        db.edit(.tasks, id, ["title": "С сервера"])
-        XCTAssertEqual(db.pending, 0)  // nothing has changed
-        db.setMyDay(id, true)
         XCTAssertEqual(db.outgoing()[.tasks]?[0]["extra"], 5)  // unknown fields are kept
-        db.merge([:], revision: 2, reset: true, sent: db.outgoing())
+        accept(&db)
+        db.edit(.tasks, id, ["title": "Новое"])
+        XCTAssertEqual(db.pending, 0)  // nothing has changed
+        answer(&db, [], reset: true)
         XCTAssertEqual(db.pending, 2)  // a restored server gets everything again
         db.signedIn(server: "https://s", username: "anna")
-        XCTAssertTrue(db.tasks.isEmpty && db.revision == 0)
+        XCTAssertTrue(db.tasks.isEmpty && db.cursor.isEmpty && db.pending == 0)
+    }
+
+    func testDifferentFieldsOnTwoDevices() {
+        var db = seeded()
+        let id = db.addTask("Билеты")!
+        accept(&db)
+        var other = db
+        db.edit(.tasks, id, ["is_important": true])
+        other.setDue(id, today)
+        // The edit of the other device arrives first and is later than ours.
+        answer(&db, other.outgoing()[.tasks]!)
+        XCTAssertTrue(db.task(id)!.isImportant)
+        XCTAssertEqual(db.task(id)!.due, today)
+        XCTAssertEqual(db.pending, 1)
+    }
+
+    func testNotesAreJoinedByTheServer() {
+        var db = seeded()
+        let id = db.addTask("Т")!
+        accept(&db)
+        db.setNote(id, "a", from: "")
+        db.setNote(id, "a\nb", from: "a")
+        XCTAssertEqual(db.outgoing()[.tasks]?[0]["base"], .object(["note": ""]))
+        let sent = db.outgoing()
+        db.setNote(id, "a\nb\nc", from: "a\nb")
+        answer(&db, sent[.tasks]!.map { $0.filter { $0.key != "base" } }, sent: sent)
+        XCTAssertEqual(db.outgoing()[.tasks]?[0]["base"], .object(["note": "a\nb"]))
+        XCTAssertEqual(db.task(id)?.note, "a\nb\nc")
+        accept(&db)
+        XCTAssertEqual(db.pending, 0)
+    }
+
+    func testUndoOfADeletionIsAnEdit() {
+        var db = seeded()
+        let id = db.addTask("Билеты")!
+        db.addTask("Другая")
+        accept(&db)
+        db.reorder(.tasks, db.tasks, from: 1, to: 0)  // the last change before the deletion is only a move
+        let before = db.task(id)!
+        db.delete(.tasks, id)
+        let deletion = db.outgoing()[.tasks]!.first { $0["id"]?.string == id }!
+        accept(&db)
+        db.restore(before)
+        let back = db.outgoing()[.tasks]![0]
+        XCTAssertNil(back["stamps"])  // all its fields are new, none of them is older than the deletion
+        XCTAssertEqual(Row.merge(local: back, remote: deletion)?["deleted"], false)
+    }
+
+    func testRefusedRowsDoNotBlockTheOthers() {
+        var db = seeded()
+        let bad = db.addTask("bad")!
+        db.merge(Reply(cursor: "2.2.x", rejected: [bad]), sent: db.outgoing())
+        XCTAssertTrue(db.outgoing().isEmpty)
+        db.addTask("good")
+        XCTAssertEqual(db.outgoing()[.tasks]?.map { $0["title"]?.string }, ["good"])
+        db.edit(.tasks, bad, ["title": "better"])
+        XCTAssertEqual(db.outgoing()[.tasks]?.count, 2)
+    }
+
+    func testAListIsDeletedAfterItsTasks() {
+        var db = seeded()
+        let list = db.addList("Л")
+        for n in 0..<5 { db.addTask("\(n)", list: list) }
+        accept(&db)
+        db.deleteList(list)
+        XCTAssertNil(db.outgoing(limit: 5)[.lists])
+        XCTAssertEqual(db.outgoing(limit: 6)[.lists]?.count, 1)
+    }
+
+    func testDeviceClock() {
+        var db = seeded()
+        db.time = { 1_000_000 }
+        db.setClock(server: 9_000_000)
+        let id = db.addTask("Т")!
+        XCTAssertEqual(db.task(id)?.row.updated, 9_000_000)
+        db.setClock(server: 1_000_500)
+        XCTAssertEqual(db.clock, 0)
+    }
+
+    func testFileOfTheFirstVersion() throws {
+        let text = #"{"rows":{"lists":[{"id":"d","is_default":true,"updated_at":1}],"tasks":[{"id":"t","list_id":"d","title":"Old","updated_at":5}]},"dirty":{"tasks":["t"]},"rev":7,"server":"https://s","username":"lev","session":"x","settings":{"lang":"ru"}}"#
+        let db = try Database(data: Data(text.utf8))
+        XCTAssertTrue(db.hasAccount && db.cursor.isEmpty && db.pending == 1)
+        XCTAssertEqual(try Database(data: db.data()).task("t")?.title, "Old")
     }
 
     func testStorageIsSharedBetweenProcesses() throws {

@@ -7,6 +7,7 @@ done its work, answered with an error of the proxy, delayed, or delivered twice.
     /chaos?rate=0.3     how many requests go wrong; 0 switches the trouble off
     /chaos?copy         makes a copy of the database
     /chaos?restore      stops the server, puts the copy back and starts the server again
+    /chaos?polite       always answers something: Swift on Linux stops the whole program if there is no answer at all
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from urllib.parse import parse_qs, urlsplit
 FOLDER = Path(tempfile.mkdtemp())
 DB, COPY = FOLDER / "runleo.db", FOLDER / "copy.db"
 rate = 0.0
+polite = False
 process: subprocess.Popen | None = None
 
 
@@ -55,10 +57,11 @@ async def start() -> None:
 
 
 async def control(query: str) -> None:
-    global rate
+    global rate, polite
     q = parse_qs(query, keep_blank_values=True)
     if "rate" in q:
         rate = float(q["rate"][0])
+    polite = polite or "polite" in q
     if "copy" in q:
         source, target = sqlite3.connect(DB), sqlite3.connect(COPY)
         source.backup(target)
@@ -83,14 +86,18 @@ async def forward(request: bytes) -> bytes:
         writer.close()
 
 
+OOPS = b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 15\r\nConnection: close\r\n\r\n<h1>Oops</h1>\r\n"
+
+
 async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    answer = b""
     try:
         head = await reader.readuntil(b"\r\n\r\n")
         lines = head.split(b"\r\n")
         path = urlsplit(lines[0].split(b" ")[1].decode())
         if path.path == "/chaos":
             await control(path.query)
-            writer.write(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}")
+            answer = b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}"
             return
         headers = {k.lower(): v.strip() for k, _, v in (x.partition(b":") for x in lines[1:] if x)}
         body = await reader.readexactly(int(headers.get(b"content-length", b"0")))
@@ -104,16 +111,18 @@ async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> 
         if trouble == "twice" and path.path == "/api/sync":
             await forward(request)
         if trouble == "error":
-            writer.write(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 15\r\nConnection: close\r\n\r\n<h1>Oops</h1>\r\n")
+            answer = OOPS
             return
         answer = await forward(request)
         if trouble == "lose":
-            return
-        writer.write(answer[:random.randrange(len(answer) + 1)] if trouble == "cut" else answer)
+            answer = b""
+        if trouble == "cut":
+            answer = answer[:random.randrange(len(answer) + 1)]
     except (OSError, asyncio.IncompleteReadError):
         pass  # the server is being restarted, or the app has hung up
     finally:
         try:
+            writer.write(OOPS if polite and b"\r\n\r\n" not in answer else answer)
             await writer.drain()
             writer.close()
         except OSError:
