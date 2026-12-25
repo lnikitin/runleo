@@ -75,6 +75,7 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.navigation3.runtime.NavEntry
@@ -241,8 +242,8 @@ private fun Bar(router: Router) {
             Surface(Modifier.weight(1f).height(64.dp), CircleShape, if (theme.isVivid) scheme.surfaceContainerHigh else scheme.surfaceBright, shadowElevation = 6.dp) {
                 BoxWithConstraints(Modifier.padding(6.dp)) {
                     val each = maxWidth / list.size
-                    val x by animateDpAsState(each * chosen, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "section")
-                    Box(Modifier.offset(x = x).width(each).fillMaxHeight().background(scheme.secondaryContainer, CircleShape))
+                    val x = animateDpAsState(each * chosen, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "section")
+                    Box(Modifier.offset { IntOffset(x.value.roundToPx(), 0) }.width(each).fillMaxHeight().background(scheme.secondaryContainer, CircleShape))
                     Row {
                         list.forEachIndexed { i, s ->
                             val on = i == chosen

@@ -7,6 +7,7 @@ import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
 import android.os.Build
+import android.os.Handler
 import io.github.lnikitin.runleo.core.ApiException
 import kotlin.concurrent.thread
 
@@ -16,7 +17,7 @@ class SyncJob : JobService() {
         thread(name = "sync") {
             val error = runCatching { model.syncer.sync(check = params.jobId == REGULAR) }.exceptionOrNull()
             model.bringOutsideUpToDate()
-            mainExecutor.execute { model.refresh() }
+            Handler(mainLooper).post { model.refresh() }
             // Android tries again later, with a growing pause.
             jobFinished(params, params.jobId == NOW && error is ApiException && error !is ApiException.Unauthorized)
         }
