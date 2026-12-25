@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -131,13 +132,22 @@ private fun Task(id: String, pane: Boolean) {
                     val inMyDay = t.myDay == today
                     val onDay = { model.edit { setMyDay(id, !inMyDay) } }
                     Option(Icons.SunFilled, tr("My Day"), null, inMyDay, segment(0, 4, 20.dp), { onDay() }) { Switch(inMyDay, { onDay() }, thumbContent = if (inMyDay) { { Icon(Icons.Check, null, Modifier.size(16.dp)) } } else null) }
+                    // Every menu opens next to its row.
+                    @Composable
+                    fun choice(what: Picking) = ChoiceMenu(picking.takeIf { it == what }, t.due, t.reminder, t.recurrence, { picking = null },
+                        { model.edit { setDue(id, it) } }, { model.edit { setReminder(id, it) } }, { model.edit { setRecurrence(id, it) } })
                     Box {
                         Option(Icons.Bell, tr("Reminder"), t.reminder?.let { if (it.day() == today) "${tr("Today")}, ${reminderText(it, today)}" else reminderText(it, today) } ?: tr("None"), t.reminder != null, segment(1, 4, 20.dp), { picking = Picking.REMINDER }, Modifier.testTag("reminder"))
-                        ChoiceMenu(picking, t.due, t.reminder, t.recurrence, { picking = null },
-                            { model.edit { setDue(id, it) } }, { model.edit { setReminder(id, it) } }, { model.edit { setRecurrence(id, it) } })
+                        choice(Picking.REMINDER)
                     }
-                    Option(Icons.Calendar, tr("Due date"), t.due?.text(today) ?: tr("None"), t.due != null, segment(2, 4, 20.dp), { picking = Picking.DUE }, Modifier.testTag("due"), late = !t.isDone && t.due != null && t.due < today)
-                    Option(Icons.Repeat, tr("Repeat"), t.recurrence?.label ?: tr("Does not repeat"), t.recurrence != null, segment(3, 4, 20.dp), { picking = Picking.RECURRENCE }, Modifier.testTag("repeat"))
+                    Box {
+                        Option(Icons.Calendar, tr("Due date"), t.due?.text(today) ?: tr("None"), t.due != null, segment(2, 4, 20.dp), { picking = Picking.DUE }, Modifier.testTag("due"), late = !t.isDone && t.due != null && t.due < today)
+                        choice(Picking.DUE)
+                    }
+                    Box {
+                        Option(Icons.Repeat, tr("Repeat"), t.recurrence?.label ?: tr("Does not repeat"), t.recurrence != null, segment(3, 4, 20.dp), { picking = Picking.RECURRENCE }, Modifier.testTag("repeat"))
+                        choice(Picking.RECURRENCE)
+                    }
                 }
             }
             item("note") {
@@ -210,8 +220,10 @@ private fun Option(
     icon: ImageVector, name: String, value: String?, on: Boolean, shape: Shape, act: () -> Unit, modifier: Modifier = Modifier, late: Boolean = false, tail: @Composable () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
+    val focus = LocalFocusManager.current
     Row(
-        modifier.fillMaxWidth().clip(shape).background(scheme.surfaceBright).clickable(role = Role.Button, onClick = act).heightIn(min = 68.dp).padding(start = 16.dp, end = 20.dp),
+        // A text field above would open the keyboard again when the menu closes.
+        modifier.fillMaxWidth().clip(shape).background(scheme.surfaceBright).clickable(role = Role.Button) { focus.clearFocus(); act() }.heightIn(min = 68.dp).padding(start = 16.dp, end = 20.dp),
         Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
     ) {
         Box(Modifier.size(40.dp).background(if (on) scheme.primaryContainer else scheme.surfaceContainerHighest, CircleShape), Alignment.Center) {

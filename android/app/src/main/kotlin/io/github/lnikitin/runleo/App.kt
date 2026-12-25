@@ -10,9 +10,11 @@ class App : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        mark("app")
         model = Model(this)
         applyLanguage(model.db)
         SyncJob.plan(this)
+        mark("app ready")
     }
 
     override fun onConfigurationChanged(new: Configuration) {
@@ -24,3 +26,5 @@ class App : Application() {
 
 /** The one model of the process: screens, widgets, reminders and background work share it. */
 val Context.model get() = (applicationContext as App).model
+
+fun mark(what: String) { android.util.Log.i("uitest", "START $what ${android.os.SystemClock.uptimeMillis() - android.os.Process.getStartUptimeMillis()}") }

@@ -5,8 +5,11 @@ SDK=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 adb install -r dist/RunLeo-Kotlin.apk && adb install -r dist/uitest.apk || exit 1
 adb shell settings put global window_animation_scale 1
 adb logcat -G 8M; adb logcat -c
-# As after an installation from Google Play
-adb shell cmd package compile -m speed-profile -f $P
+# As after an installation from Google Play: the parts needed at the start are compiled
+adb shell am start -W -n $P/.MainActivity > /dev/null; sleep 3
+adb shell am broadcast -a androidx.profileinstaller.action.INSTALL_PROFILE $P/androidx.profileinstaller.ProfileInstallReceiver | grep -o "result=.*"
+adb shell am force-stop $P; adb shell cmd package compile -m speed-profile -f $P
+adb shell dumpsys package dexopt | grep -A4 "\[$P\]"
 
 adb shell am instrument -w -r -e server http://10.0.2.2:18082 $TESTS $T/androidx.test.runner.AndroidJUnitRunner > $R/instrument.txt 2>&1
 adb pull /sdcard/shots $R/ > /dev/null
@@ -19,6 +22,8 @@ start_time() { adb shell am force-stop "${1%%/*}"; sleep 3; adb shell am start -
 memory() { adb shell dumpsys meminfo "$1" | grep -m1 -E "TOTAL PSS|TOTAL:" | grep -oE "[0-9]+" | head -1; }
 weigh() { for _ in 1 2 3 4 5; do t="$t $(start_time "$1")"; done; sleep 10; echo "::notice title=API $SDK::$1 starts in$t ms, $(( $(memory "${1%%/*}") / 1024 )) MB of memory"; t=; }
 weigh $P/.MainActivity
+adb logcat -d | grep "START" | tail -9 | sed 's/.*START //' | tr '\n' ',' | sed "s/^/::notice title=API $SDK start::/"; echo
+adb shell cmd package compile -m speed -f $P; echo "all compiled:"; weigh $P/.MainActivity
 weigh com.google.android.deskclock/com.android.deskclock.DeskClock
 adb shell dumpsys meminfo $P > $R/memory.txt
 

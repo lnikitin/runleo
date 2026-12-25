@@ -49,6 +49,9 @@ final class RulesTests: XCTestCase {
         let text = #"{"a":1,"b":true,"c":1.5,"d":null,"e":"ё","f":[0,false],"g":{"h":1766620800000}}"#
         let v = try JSONValue.parse(Data(text.utf8))
         XCTAssertEqual(v.object?["a"], 1)
+        XCTAssertEqual(v.object?["a"], .double(1))
+        XCTAssertEqual(Set([JSONValue.int(1), .double(1), 2]).count, 2)
+        XCTAssertNotEqual(v.object?["b"], 1)
         XCTAssertEqual(v.object?["b"], true)
         XCTAssertEqual(v.object?["c"], .double(1.5))
         XCTAssertEqual(v.object?["f"], .array([0, false]))

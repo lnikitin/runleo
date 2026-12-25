@@ -74,6 +74,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -240,7 +242,9 @@ private fun Bar(router: Router) {
             val list = sections()
             val chosen = list.indexOfFirst { it.home == router.home }
             Surface(Modifier.weight(1f).height(64.dp), CircleShape, if (theme.isVivid) scheme.surfaceContainerHigh else scheme.surfaceBright, shadowElevation = 6.dp) {
-                BoxWithConstraints(Modifier.padding(6.dp)) {
+                // With a very large font the names still have to fit in the bar.
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, 1.25f))) { BoxWithConstraints(Modifier.padding(6.dp)) {
                     val each = maxWidth / list.size
                     val x = animateDpAsState(each * chosen, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "section")
                     Box(Modifier.offset { IntOffset(x.value.roundToPx(), 0) }.width(each).fillMaxHeight().background(scheme.secondaryContainer, CircleShape))
@@ -258,7 +262,7 @@ private fun Bar(router: Router) {
                             }
                         }
                     }
-                }
+                } }
             }
             // On the screen with the lists the button opens a menu, see AddMenu.
             if (router.top != Screen.Home.LISTS) AddButton(Modifier.size(64.dp)) { router.add(today) } else Box(Modifier.size(64.dp))

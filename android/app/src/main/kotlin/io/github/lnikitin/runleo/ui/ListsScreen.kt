@@ -84,7 +84,7 @@ fun ListsScreen(rail: Boolean) {
     Refreshable {
         LazyColumn(
             Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer), state,
-            contentPadding = PaddingValues(16.dp, topSpace(rail), 16.dp, barSpace(rail)),
+            contentPadding = PaddingValues(16.dp, topSpace(rail), 16.dp, if (rail) 96.dp else barSpace(false)),
             verticalArrangement = Arrangement.spacedBy(2.dp), horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             item("search") { SearchBar(Modifier.widthIn(max = 720.dp).padding(bottom = 14.dp)) }

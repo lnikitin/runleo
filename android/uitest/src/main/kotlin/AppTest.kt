@@ -85,7 +85,8 @@ class AppTest {
 
     private fun signIn() {
         launch()
-        if (device.wait(Until.hasObject(By.res("tab-my_day")), 4000) == true) return
+        val screen = device.wait({ d -> listOf("tab-my_day", "task-close", "server", "username").firstOrNull { d.hasObject(By.res(it)) } }, 10_000)
+        if (screen == "tab-my_day" || screen == "task-close") return launch("myday").also { id("tab-my_day") }
         if (device.hasObject(By.res("another-server"))) id("another-server").click()
         type(id("server"), server)
         id("connect").click()
@@ -180,12 +181,12 @@ class AppTest {
         pause()
         shot("15-new-task")
         id("new-task-add").click()
-        text("Заказать торт")
         pause(500)
         device.pressBack()
         pause()
-        device.pressBack()
+        if (device.hasObject(By.res("new-task"))) device.pressBack()
         gone(By.res("new-task"))
+        text("Заказать торт")
         val cake = tablet.db.tasks.first { it.title == "Заказать торт" }
         assertEquals(today, cake.myDay)
         val talk = tablet.db.tasks.first { it.title == "Подготовить презентацию" }
@@ -361,8 +362,7 @@ class AppTest {
         pause(1000)
         shell("appwidget grantbind --package ${context.packageName} --user 0")
         context.startActivity(Intent(context, HostActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        find(By.text("Оплатить аренду").pkg(context.packageName))
-        pause(1500)
+        pause(3000)
         shot("70-widgets")
         val rent = find(By.text("Оплатить аренду")).visibleBounds
         val check = device.findObjects(By.descContains("Оплатить аренду")).minBy { kotlin.math.abs(it.visibleBounds.centerY() - rent.centerY()) }

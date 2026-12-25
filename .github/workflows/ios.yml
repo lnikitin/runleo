@@ -39,8 +39,8 @@ jobs:
       - name: Core
         working-directory: ios/Core
         run: |
-          swift test > /tmp/core.txt 2>&1; ok=$?
-          grep -hE "^[0-9]+ actions|another device has|on a bad connection" /tmp/core.txt | while read -r x; do echo "::notice title=sync::$x"; done
+          ok=0; swift test > /tmp/core.txt 2>&1 || ok=$?
+          grep -hE "^[0-9]+ actions|another device has|on a bad connection" /tmp/core.txt | while read -r x; do echo "::notice title=sync::$x"; done || true
           tail -30 /tmp/core.txt | cut -c1-600; exit $ok
       - name: Build
         working-directory: ios

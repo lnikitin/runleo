@@ -6,6 +6,31 @@ public typealias Row = [String: JSONValue]
 public enum JSONValue: Equatable, Hashable, Sendable {
     case null, bool(Bool), int(Int64), double(Double), string(String), array([JSONValue]), object([String: JSONValue])
 
+    /// Whether a whole number arrives as 1 or 1.0 depends on who wrote it, and it means the same.
+    public static func == (a: JSONValue, b: JSONValue) -> Bool {
+        switch (a, b) {
+        case (.null, .null): true
+        case (.bool(let x), .bool(let y)): x == y
+        case (.int(let x), .int(let y)): x == y
+        case (.string(let x), .string(let y)): x == y
+        case (.array(let x), .array(let y)): x == y
+        case (.object(let x), .object(let y)): x == y
+        case (.int, .double), (.double, .int), (.double, .double): a.double == b.double
+        default: false
+        }
+    }
+
+    public func hash(into h: inout Hasher) {
+        switch self {
+        case .null: h.combine(0)
+        case .bool(let b): h.combine(b)
+        case .int, .double: h.combine(double)
+        case .string(let s): h.combine(s)
+        case .array(let a): h.combine(a)
+        case .object(let o): h.combine(o)
+        }
+    }
+
     public init(_ any: Any) {
         switch any {
         case let s as String: self = .string(s)
