@@ -8,17 +8,19 @@ final class RunLeoUITests: XCTestCase {
     private let ssoServer = ProcessInfo.processInfo.environment["RUNLEO_TEST_SSO_SERVER"] ?? "http://127.0.0.1:18081"
     private let shots = URL(fileURLWithPath: "/tmp/ios-shots")
     private let app = XCUIApplication()
+    private var failures = 0
     private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
     override func setUp() async throws {
-        continueAfterFailure = false
+        continueAfterFailure = true
         try FileManager.default.createDirectory(at: shots, withIntermediateDirectories: true)
         XCUIDevice.shared.appearance = .light
     }
 
     override func record(_ issue: XCTIssue) {
         MainActor.assumeIsolated {
-            shot("failure-" + (name.split(separator: " ").last.map { $0.trimmingCharacters(in: .punctuationCharacters) } ?? ""))
+            failures += 1
+            shot("failure-\(failures)-" + (name.split(separator: " ").last.map { $0.trimmingCharacters(in: .punctuationCharacters) } ?? ""))
             try? app.debugDescription.write(to: shots.appendingPathComponent("failure.txt"), atomically: true, encoding: .utf8)
             try? springboard.debugDescription.write(to: shots.appendingPathComponent("failure-system.txt"), atomically: true, encoding: .utf8)
         }
@@ -76,11 +78,13 @@ final class RunLeoUITests: XCTestCase {
         let allow = springboard.alerts.buttons.element(boundBy: 1)
         if allow.waitForExistence(timeout: 10) { allow.tap() }
         XCTAssert(app.tabBars.firstMatch.waitForExistence(timeout: 30))
-        find("Спланируйте день")
+        find("Планы на сегодня")
         shot("02-first-start")
 
         // Leave the account: the next test signs in with a password.
         tab("Списки")
+        sleep(1)
+        shot("02-first-lists")
         find("Настройки", in: .button).tap()
         find("anna@example.com")
         shot("03-settings")
