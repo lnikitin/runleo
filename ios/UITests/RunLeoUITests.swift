@@ -241,6 +241,7 @@ final class RunLeoUITests: XCTestCase {
         shot("40-search")
 
         // Changes and reminders from another device
+        launch("ru")
         run {
             try await tablet.edit { _ = $0.addTask("Позвонить родителям", myDay: true, due: .today, reminder: Date().addingTimeInterval(75)) }
         }
