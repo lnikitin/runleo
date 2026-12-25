@@ -47,7 +47,11 @@ class AppTest {
     val onFailure = object : TestWatcher() {
         override fun failed(e: Throwable, description: Description) {
             shot("failure-${description.methodName}")
-            shell("uiautomator dump /sdcard/shots/failure-${description.methodName}.xml")
+            android.util.Log.e("uitest", description.methodName, e)
+            java.io.File(context.cacheDir, "screen.xml").let { f ->
+                device.dumpWindowHierarchy(f)
+                f.readText().chunked(3500).forEach { android.util.Log.i("uitest", it) }
+            }
         }
     }
 
@@ -81,7 +85,8 @@ class AppTest {
 
     private fun signIn() {
         launch()
-        if (device.wait(Until.hasObject(By.res("server")), 4000) != true) return
+        if (device.wait(Until.hasObject(By.res("tab-my_day")), 4000) == true) return
+        if (device.hasObject(By.res("another-server"))) id("another-server").click()
         type(id("server"), server)
         id("connect").click()
         type(id("username"), "test")
@@ -104,7 +109,7 @@ class AppTest {
         id("server")
         pause()
         shot("01-server")
-        type(id("server"), "$server/nowhere")
+        type(id("server"), "10.0.2.2:9")
         id("connect").click()
         id("error")
         shot("02-wrong-address")
