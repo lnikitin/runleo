@@ -13,6 +13,7 @@ dist/
 ios/RunLeo.xcodeproj/
 ios/*/Info.plist
 ios/*/*.entitlements
+!ios/Mac/*.entitlements
 .build/
 .swiftpm/
 cloud/node_modules/

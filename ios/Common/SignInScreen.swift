@@ -7,6 +7,12 @@ struct SignInScreen: View {
     /// Address of the public service, set when the app is built. Empty in builds for self-hosting.
     private static let publicServer = (Bundle.main.object(forInfoDictionaryKey: "RunLeoServer") as? String) ?? ""
 
+    #if os(iOS)
+    private static let height = 54.0
+    #else
+    private static let height = 38.0
+    #endif
+
     @Environment(AppModel.self) private var model
     @Environment(\.webAuthenticationSession) private var browser
     @Environment(\.colorScheme) private var scheme
@@ -21,7 +27,12 @@ struct SignInScreen: View {
     @State private var nonce = ""
 
     var body: some View {
-        ZStack(alignment: .bottom) {
+        #if os(iOS)
+        let place = Alignment.bottom, top = 90.0
+        #else
+        let place = Alignment.center, top = 48.0
+        #endif
+        ZStack(alignment: place) {
             Backdrop(theme: ListTheme.byID["philippines"]!)
             VStack(spacing: 8) {
                 Text("RunLeo").font(.system(size: 40, weight: .bold))
@@ -29,7 +40,7 @@ struct SignInScreen: View {
             }
             .foregroundStyle(.white)
             .padding(.horizontal, 24)
-            .padding(.top, 90)
+            .padding(.top, top)
             .frame(maxHeight: .infinity, alignment: .top)
             panel
         }
@@ -49,13 +60,17 @@ struct SignInScreen: View {
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6)
             }
             if let options { methods(options) } else if ownServer { address } else {
-                ProgressView().frame(height: 54).opacity(busy ? 1 : 0)
+                ProgressView().frame(height: Self.height).opacity(busy ? 1 : 0)
                 if !busy { button(tr("Try again"), prominent: true) { await connect() } }
             }
             footer
         }
         .padding(16)
-        .glassEffect(.regular.tint(Color(.systemBackground).opacity(0.75)), in: .rect(cornerRadius: 40))
+        #if os(macOS)
+        .frame(width: 380)
+        .padding(4)
+        #endif
+        .glassEffect(.regular.tint(Color.field.opacity(0.75)), in: .rect(cornerRadius: 40))
         .padding(8)
         .disabled(busy)
         .animation(.default, value: withPassword)
@@ -63,16 +78,16 @@ struct SignInScreen: View {
     }
 
     @ViewBuilder private var address: some View {
-        field(TextField(tr("Server address"), text: $server).textContentType(.URL).keyboardType(.URL).accessibilityIdentifier("server"))
+        field(TextField(tr("Server address"), text: $server).plainText(address: true).accessibilityIdentifier("server"))
             .onSubmit { Task { await connect() } }
         button(busy ? tr("Connecting…") : tr("Continue"), prominent: true) { await connect() }
     }
 
     @ViewBuilder private func methods(_ o: AuthOptions) -> some View {
         if withPassword {
-            field(TextField(tr("Username"), text: $username).textContentType(.username).accessibilityIdentifier("username"))
+            field(TextField(tr("Username"), text: $username).textContentType(.username).plainText().accessibilityIdentifier("username"))
             // With another layout, Russian for example, the hidden letters would turn out to be wrong.
-            field(SecureField(tr("Password"), text: $password).textContentType(.password).keyboardType(.asciiCapable).accessibilityIdentifier("password"))
+            field(SecureField(tr("Password"), text: $password).textContentType(.password).plainText(ascii: true).accessibilityIdentifier("password"))
                 .onSubmit { Task { await signIn() } }
             button(busy ? tr("Connecting…") : tr("Sign in"), prominent: true) { await signIn() }
         } else {
@@ -83,7 +98,7 @@ struct SignInScreen: View {
                     request.nonce = SHA256.hash(data: Data(nonce.utf8)).map { String(format: "%02x", $0) }.joined()
                 } onCompletion: { result in Task { await finishApple(result) } }
                 .signInWithAppleButtonStyle(scheme == .dark ? .white : .black)
-                .frame(height: 54)
+                .frame(height: Self.height)
                 .clipShape(.capsule)
             }
             if o.providers.contains("google") { button(tr("Continue with Google")) { await open("google") } }
@@ -120,27 +135,26 @@ struct SignInScreen: View {
 
     private func field(_ content: some View) -> some View {
         content
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
+            .textFieldStyle(.plain)
             .padding(.horizontal, 20)
-            .frame(height: 54)
-            .background(Color(.systemBackground), in: .capsule)
-            .overlay { Capsule().strokeBorder(Color(.separator), lineWidth: 1) }
+            .frame(height: Self.height)
+            .background(Color.field, in: .capsule)
+            .overlay { Capsule().strokeBorder(Color.line, lineWidth: 1) }
     }
 
     private func button(_ title: String, prominent: Bool = false, action: @escaping () async -> Void) -> some View {
         Button { Task { await action() } } label: {
-            Text(title).fontWeight(.semibold).frame(maxWidth: .infinity).frame(height: 54)
+            Text(title).fontWeight(.semibold).frame(maxWidth: .infinity).frame(height: Self.height)
                 .foregroundStyle(prominent ? AnyShapeStyle(.white) : AnyShapeStyle(Color.primary))
-                .background(prominent ? AnyShapeStyle(Color(hex: 0x0F766E)) : AnyShapeStyle(Color(.systemBackground)), in: .capsule)
-                .overlay { if !prominent { Capsule().strokeBorder(Color(.separator), lineWidth: 1) } }
+                .background(prominent ? AnyShapeStyle(Color(hex: 0x0F766E)) : AnyShapeStyle(Color.field), in: .capsule)
+                .overlay { if !prominent { Capsule().strokeBorder(Color.line, lineWidth: 1) } }
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)
     }
 
     private func link(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(title, action: action).font(.subheadline.weight(.medium)).frame(minHeight: 44)
+        Button(title, action: action).buttonStyle(.borderless).font(.subheadline.weight(.medium)).frame(minHeight: Self.height - 10)
     }
 
     // MARK: Actions
@@ -163,11 +177,9 @@ struct SignInScreen: View {
         }
     }
 
-    private var device: String { UIDevice.current.name }
-
     private func signIn() async {
         await run {
-            let s = try await API(server: server).login(username: username.trimmingCharacters(in: .whitespaces), password: password, device: device)
+            let s = try await API(server: server).login(username: username.trimmingCharacters(in: .whitespaces), password: password, device: deviceName)
             await model.signIn(s)
         }
     }
@@ -186,7 +198,7 @@ struct SignInScreen: View {
             func value(_ name: String) -> String? { items.first { $0.name == name }?.value }
             guard value("state") == state else { throw APIError.signInFailed }
             guard let code = value("code") else { throw APIError.refused(value("error") ?? "failed") }
-            await model.signIn(try await api.exchange(code: code, verifier: verifier, device: device))
+            await model.signIn(try await api.exchange(code: code, verifier: verifier, device: deviceName))
         }
     }
 
@@ -196,7 +208,7 @@ struct SignInScreen: View {
             do { credential = try result.get().credential } catch ASAuthorizationError.canceled { return }
             guard let apple = credential as? ASAuthorizationAppleIDCredential,
                   let code = apple.authorizationCode.flatMap({ String(data: $0, encoding: .utf8) }) else { throw APIError.signInFailed }
-            await model.signIn(try await API(server: server).apple(code: code, nonce: nonce, device: device))
+            await model.signIn(try await API(server: server).apple(code: code, nonce: nonce, device: deviceName))
         }
     }
 }

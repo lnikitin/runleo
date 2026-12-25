@@ -72,6 +72,8 @@ docker compose exec runleo python -m app.manage email lev lev@company.com
 
 ### Public service
 
+There are two ways to run it. This server with one database is enough for a few thousand people. For more, or to pay nothing at the start and have no machine to look after, use [the server for Cloudflare](cloud/README.md): it answers the same requests, keeps every account in a small database of its own near its owner and grows by itself.
+
 With these settings, anyone can register with a Google, Microsoft or Apple account:
 
 ```

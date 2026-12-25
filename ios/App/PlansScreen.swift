@@ -46,7 +46,7 @@ struct PlansScreen: View {
             .contentMargins(.top, 8, for: .scrollContent)
             .contentMargins(.bottom, 24, for: .scrollContent)
             .scrollContentBackground(.hidden)
-            .background { Backdrop(theme: theme).opacity(isPlain ? 0 : 1).background(Color(.systemGroupedBackground).ignoresSafeArea()) }
+            .background { Backdrop(theme: theme).opacity(isPlain ? 0 : 1).background(Color.ground.ignoresSafeArea()) }
             .refreshable { await model.sync() }
             .safeAreaBar(edge: .top, spacing: 0) {
                 WeekStrip(week: $week, busy: busy, color: isPlain ? .primary : theme.foreground(scheme)) { day in
@@ -175,15 +175,5 @@ private struct MonthSheet: View {
         .padding(.top, 28)
         .presentationDetents([.height(420)])
         .presentationDragIndicator(.visible)
-    }
-}
-
-extension Calendar {
-    /// Weeks start on Monday, as in the other apps.
-    static var monday: Calendar {
-        var c = Calendar(identifier: .gregorian)
-        c.locale = appLocale
-        c.firstWeekday = 2
-        return c
     }
 }

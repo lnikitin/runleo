@@ -4650,25 +4650,25 @@
         }
       }
     },
-    "The photo stays on this iPhone. Other devices show the theme chosen before it.": {
+    "The photo stays on this device. Other devices show the theme chosen before it.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The photo stays on this iPhone. Other devices show the theme chosen before it."
+            "value": "The photo stays on this device. Other devices show the theme chosen before it."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Фото остаётся на этом iPhone. На других устройствах видна тема, выбранная до него."
+            "value": "Фото остаётся на этом устройстве. На других устройствах видна тема, выбранная до него."
           }
         },
         "uz": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rasm shu iPhone’da qoladi. Boshqa qurilmalarda undan oldin tanlangan mavzu ko‘rinadi."
+            "value": "Rasm shu qurilmada qoladi. Boshqa qurilmalarda undan oldin tanlangan mavzu ko‘rinadi."
           }
         }
       }

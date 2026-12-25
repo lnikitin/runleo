@@ -7,9 +7,14 @@ enum Shared {
     static let group = "group.io.github.lnikitin.runleo"
 
     static let directory: URL = {
+        #if os(macOS)
+        // The program for the Mac has no parts that run on their own, so its data stays in its own folder.
+        return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("RunLeo", isDirectory: true)
+        #else
         let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
             ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return base.appendingPathComponent("RunLeo", isDirectory: true)
+        #endif
     }()
 
     static let storage = Storage(directory: directory)
@@ -18,42 +23,59 @@ enum Shared {
     static let syncer = Syncer(storage: storage, tokens: tokens, makesKeys: Bundle.main.bundleURL.pathExtension != "appex")
 }
 
-/// The device token never leaves this iPhone: it is not in backups and not in iCloud Keychain. The key of the account may
+/// The device token never leaves this device: it is not in backups and not in iCloud Keychain. The key of the account may
 /// go to the other Apple devices of the user through iCloud Keychain, which Apple cannot read either.
 struct Keychain: TokenStore {
-    private func query(_ account: String) -> [CFString: Any] {
-        [kSecClass: kSecClassGenericPassword, kSecAttrService: "RunLeo", kSecAttrAccount: account,
-         kSecAttrAccessGroup: Shared.group, kSecUseDataProtectionKeychain: true, kSecAttrSynchronizable: kSecAttrSynchronizableAny]
+    /// Where the secrets may be, the best place first. The group is the same on the iPhone and the Mac.
+    private static let places: [[CFString: Any]] = {
+        var places: [[CFString: Any]] = []
+        if let group = Bundle.main.object(forInfoDictionaryKey: "RunLeoKeychain") as? String, !group.isEmpty {
+            places.append([kSecAttrAccessGroup: group, kSecUseDataProtectionKeychain: true])
+        }
+        #if os(iOS)
+        places.append([kSecAttrAccessGroup: Shared.group, kSecUseDataProtectionKeychain: true])
+        #else
+        places.append([:])  // The login keychain, for a program that is not signed with a certificate of Apple
+        #endif
+        return places
+    }()
+
+    private func query(_ account: String, _ place: [CFString: Any], everywhere: Bool? = nil) -> [CFString: Any] {
+        var q = place
+        q[kSecClass] = kSecClassGenericPassword
+        q[kSecAttrService] = "RunLeo"
+        q[kSecAttrAccount] = account
+        guard !place.isEmpty else { return q }
+        q[kSecAttrSynchronizable] = everywhere ?? kSecAttrSynchronizableAny
+        if let everywhere { q[kSecAttrAccessible] = everywhere ? kSecAttrAccessibleAfterFirstUnlock : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly }
+        return q
     }
 
     private func read(_ account: String) -> Data? {
-        var q = query(account), result: CFTypeRef?
-        q[kSecReturnData] = true
-        return SecItemCopyMatching(q as CFDictionary, &result) == errSecSuccess ? result as? Data : nil
+        for place in Self.places {
+            var q = query(account, place), result: CFTypeRef?
+            q[kSecReturnData] = true
+            if SecItemCopyMatching(q as CFDictionary, &result) == errSecSuccess { return result as? Data }
+        }
+        return nil
     }
 
-    @discardableResult
-    private func write(_ account: String, _ data: Data?, everywhere: Bool) -> OSStatus {
-        SecItemDelete(query(account) as CFDictionary)
-        guard let data else { return errSecSuccess }
-        var q = query(account)
-        q[kSecValueData] = data
-        q[kSecAttrSynchronizable] = everywhere
-        q[kSecAttrAccessible] = everywhere ? kSecAttrAccessibleAfterFirstUnlock : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        return SecItemAdd(q as CFDictionary, nil)
+    private func write(_ account: String, _ data: Data?, everywhere: Bool) {
+        for place in Self.places { SecItemDelete(query(account, place) as CFDictionary) }
+        guard let data else { return }
+        // Without iCloud Keychain the key stays on this device.
+        for place in Self.places {
+            for everywhere in everywhere && !place.isEmpty ? [true, false] : [false] {
+                var q = query(account, place, everywhere: everywhere)
+                q[kSecValueData] = data
+                if SecItemAdd(q as CFDictionary, nil) == errSecSuccess { return }
+            }
+        }
+        assertionFailure("keychain")
     }
 
     func token() -> String? { read("token").map { String(decoding: $0, as: UTF8.self) } }
-
-    func setToken(_ token: String?) {
-        let status = write("token", token.map { Data($0.utf8) }, everywhere: false)
-        assert(status == errSecSuccess, "keychain: \(status)")
-    }
-
+    func setToken(_ token: String?) { write("token", token.map { Data($0.utf8) }, everywhere: false) }
     func secret(of account: String) -> Data? { read("key \(account)") }
-
-    func setSecret(_ secret: Data?, of account: String) {
-        // Without iCloud Keychain the key stays on this iPhone.
-        if write("key \(account)", secret, everywhere: true) != errSecSuccess { write("key \(account)", secret, everywhere: false) }
-    }
+    func setSecret(_ secret: Data?, of account: String) { write("key \(account)", secret, everywhere: true) }
 }

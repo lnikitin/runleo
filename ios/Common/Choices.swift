@@ -84,34 +84,58 @@ struct PickerSheet: View {
     }
 
     var body: some View {
+        let title = what == .due ? tr("Due date") : what == .reminder ? tr("Reminder") : tr("Repeat every")
+        #if os(iOS)
         NavigationStack {
-            Group {
-                switch what {
-                case .due: calendar(.date)
-                case .reminder: calendar([.date, .hourAndMinute])
-                case .recurrence: form
+            content
+                .sheetTitle(title)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
+                    ToolbarItem(placement: .confirmationAction) { Button(role: .confirm) { finish() } }
                 }
-            }
-            .environment(\.calendar, .monday)
-            .navigationTitle(what == .due ? tr("Due date") : what == .reminder ? tr("Reminder") : tr("Repeat every"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(role: .confirm) {
-                        save(date, rule)
-                        if what == .reminder { Task { await Reminders.askPermission() } }
-                        dismiss()
-                    }
-                }
-            }
         }
         .presentationDetents([.height(what == .recurrence ? 380 : what == .due ? 480 : 540)])
+        #else
+        VStack(spacing: 14) {
+            Text(title).font(.headline)
+            content
+            HStack {
+                Button(tr("Cancel"), role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(tr("Save")) { finish() }.buttonStyle(.glassProminent).keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(width: what == .recurrence ? 380 : 260)
+        #endif
+    }
+
+    private func finish() {
+        save(date, rule)
+        if what == .reminder { Task { await Reminders.askPermission() } }
+        dismiss()
+    }
+
+    private var content: some View {
+        Group {
+            switch what {
+            case .due: calendar(.date)
+            case .reminder: calendar([.date, .hourAndMinute])
+            case .recurrence: form
+            }
+        }
+        .environment(\.calendar, .monday)
     }
 
     private func calendar(_ parts: DatePickerComponents) -> some View {
+        #if os(iOS)
         DatePicker("", selection: $date, displayedComponents: parts).datePickerStyle(.graphical).padding(.horizontal)
             .frame(maxHeight: .infinity, alignment: .top)
+        #else
+        VStack {
+            DatePicker("", selection: $date, displayedComponents: .date).datePickerStyle(.graphical).labelsHidden()
+            if parts.contains(.hourAndMinute) { DatePicker("", selection: $date, displayedComponents: .hourAndMinute).labelsHidden() }
+        }
+        #endif
     }
 
     private var form: some View {
@@ -146,6 +170,21 @@ struct PickerSheet: View {
                 }
             }
         }
+        #if os(macOS)
+        .formStyle(.grouped)
+        .scrollDisabled(true)
+        .fixedSize(horizontal: false, vertical: true)
+        #endif
         .onChange(of: rule.frequency) { if rule.frequency != .weekly { rule.days = [] } }
+    }
+}
+
+extension Calendar {
+    /// Weeks start on Monday, as in the other apps.
+    static var monday: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.locale = appLocale
+        c.firstWeekday = 2
+        return c
     }
 }

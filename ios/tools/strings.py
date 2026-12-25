@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Makes the String Catalogs of the iPhone app.
+"""Makes the String Catalogs of the apps for the iPhone and the Mac.
 
 Most translations come from client/lib/i18n.dart, so that all apps use the same words. Texts that exist only
-on the iPhone are below. Run it after changing a text; with --check it only reports what is missing or outdated.
+in these apps are below. Run it after changing a text; with --check it only reports what is missing or outdated.
 """
 import json
 import re
@@ -31,9 +31,9 @@ OWN = {
     "In steps and notes": ("В шагах и заметках", "Bosqich va izohlarda"),
     "Your photo": ("Своё фото", "O‘z rasmim"),
     "No picture": ("Без картинки", "Rasmsiz"),
-    "The photo stays on this iPhone. Other devices show the theme chosen before it.": (
-        "Фото остаётся на этом iPhone. На других устройствах видна тема, выбранная до него.",
-        "Rasm shu iPhone’da qoladi. Boshqa qurilmalarda undan oldin tanlangan mavzu ko‘rinadi."),
+    "The photo stays on this device. Other devices show the theme chosen before it.": (
+        "Фото остаётся на этом устройстве. На других устройствах видна тема, выбранная до него.",
+        "Rasm shu qurilmada qoladi. Boshqa qurilmalarda undan oldin tanlangan mavzu ko‘rinadi."),
     "Apple account": ("Учётная запись Apple", "Apple hisobi"),
     "Notifications are off": ("Уведомления выключены", "Bildirishnomalar o‘chirilgan"),
     "Reminders will not appear. Tap to turn notifications on.": (
@@ -131,6 +131,21 @@ OWN = {
     "Update the app to keep syncing": ("Обновите приложение, чтобы синхронизация продолжилась", "Sinxronlash davom etishi uchun ilovani yangilang"),
     "Your other Apple devices get the key through iCloud Keychain.": (
         "Другие ваши устройства Apple получают ключ через Связку ключей iCloud.", "Boshqa Apple qurilmalaringiz kalitni iCloud Keychain orqali oladi."),
+    "Add your first task below.": ("Добавьте первую задачу внизу.", "Birinchi vazifani pastda qo‘shing."),
+    "Choose a task in the list": ("Выберите задачу в списке", "Ro‘yxatdan vazifani tanlang"),
+    "Task": ("Задача", "Vazifa"),
+    "Step": ("Шаг", "Bosqich"),
+    "Move up": ("Переместить выше", "Yuqoriga ko‘chirish"),
+    "Move down": ("Переместить ниже", "Pastga ko‘chirish"),
+    "Sync now": ("Синхронизировать", "Sinxronlash"),
+    "Account": ("Учётная запись", "Hisob"),
+    "General": ("Основные", "Umumiy"),
+    "Show": ("Показать", "Ko‘rsatish"),
+    "Open at login": ("Открывать при входе", "Kirishda ochish"),
+    "Reminders set on another device appear on this Mac only while RunLeo is running.": (
+        "Напоминания с других устройств появляются на этом Mac, только пока RunLeo запущен.",
+        "Boshqa qurilmalardagi eslatmalar bu Mac’da faqat RunLeo ishlab turganda chiqadi."),
+    "Turn on": ("Включить", "Yoqish"),
     "Confirm that it is you": ("Подтвердите, что это вы", "Bu siz ekaningizni tasdiqlang"),
 }
 
@@ -164,10 +179,10 @@ def dart() -> dict:
     return {text(k): (text(ru), text(uz)) for k, ru, uz in re.findall(rf"({string}):\s*\(\s*({string}),\s*({string}),?\s*\)", source)}
 
 
-def used(folder: str) -> set:
+def used(*folders: str) -> set:
     """Texts in the code: tr("…"), titles of widgets and intents, names of themes."""
     found = set()
-    for f in [*IOS.glob(f"{folder}/*.swift"), *IOS.glob("Shared/*.swift")]:
+    for f in [x for folder in folders for x in IOS.glob(f"{folder}/*.swift")]:
         s = f.read_text(encoding="utf-8")
         string = r'"((?:[^"\\]|\\.)*)"'
         for p in (rf"\btr\({string}", rf"(?:configurationDisplayName|description)\({string}", rf"(?:LocalizedStringResource|TypeDisplayRepresentation) = {string}",
@@ -191,8 +206,8 @@ def catalog(strings: dict) -> str:
 def main() -> int:
     known = {**dart(), **OWN}
     files, missing, needed = {}, set(), set()
-    for folder in ("App", "Widgets"):
-        keys = used(folder)
+    for folder, *parts in (("App", "Common", "Shared"), ("Mac", "Common", "Shared"), ("Widgets", "Shared")):
+        keys = used(folder, *parts)
         needed |= keys
         missing |= keys - known.keys()
         strings = {k: {"extractionState": "manual", "localizations": {"en": unit(k), "ru": unit(known[k][0]), "uz": unit(known[k][1])}} for k in keys & known.keys()}
@@ -200,8 +215,9 @@ def main() -> int:
             strings[k] = {"extractionState": "manual", "localizations": {
                 "en": forms(("one", "other"), en), "ru": forms(("one", "few", "many", "other"), ru), "uz": unit(uz)}}
         files[IOS / folder / "Localizable.xcstrings"] = catalog(strings)
-    files[IOS / "App/InfoPlist.xcstrings"] = catalog(
-        {k: {"extractionState": "manual", "localizations": {lang: unit(v) for lang, v in zip(("en", "ru", "uz"), values)}} for k, values in INFO.items()})
+    for folder, names in (("App", INFO), ("Mac", ["NSLocalNetworkUsageDescription"])):
+        files[IOS / folder / "InfoPlist.xcstrings"] = catalog(
+            {k: {"extractionState": "manual", "localizations": {lang: unit(v) for lang, v in zip(("en", "ru", "uz"), INFO[k])}} for k in names})
 
     for k in sorted(missing):
         print("Not translated:", k)

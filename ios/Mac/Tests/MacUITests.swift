@@ -1,0 +1,109 @@
+import RunLeoCore
+import XCTest
+
+/// Walks through the program for the Mac against a real server and takes pictures of its windows.
+@MainActor
+final class MacUITests: XCTestCase {
+    private let server = ProcessInfo.processInfo.environment["RUNLEO_TEST_SERVER"] ?? "http://127.0.0.1:18080"
+    private let app = XCUIApplication()
+
+    override func setUpWithError() throws { continueAfterFailure = false }
+
+    override func record(_ issue: XCTIssue) {
+        MainActor.assumeIsolated {
+            shot("failure")
+            let text = XCTAttachment(string: app.debugDescription)
+            text.name = "failure"
+            text.lifetime = .keepAlways
+            add(text)
+        }
+        super.record(issue)
+    }
+
+    private func shot(_ name: String) {
+        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
+    }
+
+    private func launch(_ language: String = "ru", dark: Bool = false) {
+        app.launchEnvironment = ["RUNLEO_TEST_ACCOUNT": "\(server) test test-password", "RUNLEO_TEST_CODE": (try? String(contentsOfFile: "/tmp/runleo-code", encoding: .utf8)) ?? SecondDevice.code]
+        app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", language == "ru" ? "ru_RU" : "en_US", "-ApplePersistenceIgnoreState", "YES"] + (dark ? ["-AppleInterfaceStyle", "Dark"] : [])
+        app.launch()
+    }
+
+    private func run(_ work: @escaping @Sendable () async throws -> Void) {
+        let done = expectation(description: "The other device")
+        Task.detached {
+            do { try await work() } catch { XCTFail("\(error)") }
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 60)
+    }
+
+    @discardableResult
+    private func find(_ text: String, timeout: TimeInterval = 15, line: UInt = #line) -> XCUIElement {
+        let e = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@ OR title CONTAINS %@", text, text, text)).firstMatch
+        XCTAssert(e.waitForExistence(timeout: timeout), "No “\(text)” on the screen", line: line)
+        return e
+    }
+
+    func test1Tour() throws {
+        let tablet = SecondDevice(), server = server
+        run {
+            try await tablet.signIn(server: server, username: "test", password: "test-password")
+            try await tablet.fill()
+        }
+        launch()
+        find("Подготовить презентацию", timeout: 40)
+        sleep(1)
+        shot("1-my-day")
+
+        // A new task with the keyboard, then a change from the other device
+        app.typeKey("n", modifierFlags: .command)
+        let field = app.textFields["new-task"]
+        XCTAssert(field.waitForExistence(timeout: 5))
+        field.typeText("Позвонить маме")
+        shot("2-new-task")
+        field.typeText("\r")
+        find("Позвонить маме")
+        run {
+            for _ in 0..<40 where !tablet.storage.read().tasks.contains(where: { $0.title == "Позвонить маме" }) {
+                try await tablet.sync()
+                try await Task.sleep(for: .milliseconds(100))
+            }
+            guard let task = tablet.storage.read().tasks.first(where: { $0.title == "Позвонить маме" }) else { throw APIError.offline }
+            try await tablet.edit { $0.edit(.tasks, task.id, ["title": "Позвонить родителям"]) }
+        }
+        find("Позвонить родителям")
+
+        find("Подготовить презентацию").click()
+        XCTAssert(app.descendants(matching: .any)["task-note"].waitForExistence(timeout: 5))
+        sleep(1)
+        shot("3-task")
+
+        app.typeKey("3", modifierFlags: .command)
+        sleep(1)
+        shot("4-planned")
+        find("Поездка в Ташкент").click()
+        sleep(1)
+        shot("5-list")
+        app.typeKey("f", modifierFlags: .command)
+        app.typeText("би")
+        find("Забронировать")
+        sleep(1)
+        shot("6-search")
+        app.typeKey(",", modifierFlags: .command)
+        XCTAssert(app.descendants(matching: .any)["recovery-code"].waitForExistence(timeout: 5))
+        sleep(1)
+        shot("7-settings")
+    }
+
+    func test2Dark() throws {
+        launch("en", dark: true)
+        find("Подготовить презентацию", timeout: 40).click()
+        sleep(1)
+        shot("8-dark")
+    }
+}

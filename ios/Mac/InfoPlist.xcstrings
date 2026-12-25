@@ -1,0 +1,29 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSLocalNetworkUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RunLeo connects to your own server if it is on your local network."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RunLeo подключается к вашему серверу, если он находится в локальной сети."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serveringiz mahalliy tarmoqda bo‘lsa, RunLeo unga ulanadi."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

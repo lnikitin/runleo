@@ -2,8 +2,9 @@ import CoreImage.CIFilterBuiltins
 import LocalAuthentication
 import RunLeoCore
 import SwiftUI
-import UniformTypeIdentifiers
+#if os(iOS)
 import VisionKit
+#endif
 
 /// The user has put off writing down the recovery code; a notice reminds of it.
 let codeLater = "code_later"
@@ -40,8 +41,7 @@ struct CodeScreen: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
                     Button(copied ? tr("Copied") : tr("Copy"), systemImage: copied ? "checkmark" : "doc.on.doc") {
-                        // It does not go to other devices and does not stay in the clipboard.
-                        UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: keys.recoveryCode]], options: [.localOnly: true, .expirationDate: Date(timeIntervalSinceNow: 300)])
+                        copySecret(keys.recoveryCode)
                         copied = true
                     }
                     ShareLink(item: "RunLeo (\(model.db.username)): \(keys.recoveryCode)") { Label(tr("Save to…"), systemImage: "square.and.arrow.up") }
@@ -51,8 +51,7 @@ struct CodeScreen: View {
                     Text(tr("To connect a new device, sign in on it and scan this QR code or type the code."))
                 } footer: { Text(tr("Your other Apple devices get the key through iCloud Keychain.")) }
             }
-            .navigationTitle(first ? tr("Save your recovery code") : tr("Recovery code"))
-            .navigationBarTitleDisplayMode(.inline)
+            .sheetTitle(first ? tr("Save your recovery code") : tr("Recovery code"), height: 640)
             .toolbar { if !first { ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } } } }
             .safeAreaInset(edge: .bottom) {
                 if model.db.settings[Syncer.codeSaved] == false {
@@ -66,6 +65,9 @@ struct CodeScreen: View {
                     }
                     .controlSize(.large)
                     .padding(.horizontal, 20)
+                    #if os(macOS)
+                    .padding(.vertical, 16)
+                    #endif
                 }
             }
         }
@@ -99,12 +101,14 @@ struct EnterCodeScreen: View {
             Form {
                 Section { Text(tr("Your tasks are encrypted, and only your devices have the key. On a device where you are already signed in, open Settings → Recovery code.")) }
                     .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
+                #if os(iOS)
                 if DataScannerViewController.isSupported {
                     Section { Button(tr("Scan the QR code"), systemImage: "qrcode.viewfinder") { scanning = true } }
                 }
+                #endif
                 Section {
                     TextField(tr("Recovery code"), text: $code, axis: .vertical)
-                        .font(.system(.body, design: .monospaced)).textInputAutocapitalization(.characters).autocorrectionDisabled().keyboardType(.asciiCapable)
+                        .font(.system(.body, design: .monospaced)).plainText(ascii: true, capitals: true)
                         .accessibilityIdentifier("code-entry")
                         .onChange(of: code) {
                             guard code.contains("\n") else { return }
@@ -119,8 +123,7 @@ struct EnterCodeScreen: View {
                 }
             }
             .disabled(busy)
-            .navigationTitle(tr("Enter the recovery code"))
-            .navigationBarTitleDisplayMode(.inline)
+            .sheetTitle(tr("Enter the recovery code"), height: 420)
             .toolbar { if model.db.defaultList != nil { ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } } } }
             .alert(tr("Start over?"), isPresented: $startingOver) {
                 Button(tr("Cancel"), role: .cancel) {}
@@ -133,6 +136,7 @@ struct EnterCodeScreen: View {
             } message: {
                 Text(tr("Without the code nobody can read the tasks on the server. They will be deleted, and you will get a new code. Tasks that are still on your other devices will come back when you enter the new code there."))
             }
+            #if os(iOS)
             .sheet(isPresented: $scanning) {
                 Scanner { text in
                     guard Keys(code: text) != nil else { return }
@@ -144,6 +148,7 @@ struct EnterCodeScreen: View {
                     Text(tr("Point the camera at the QR code on your other device")).font(.headline).multilineTextAlignment(.center).padding(20).glassEffect().padding(24)
                 }
             }
+            #endif
         }
     }
 
@@ -166,6 +171,7 @@ struct EnterCodeScreen: View {
     }
 }
 
+#if os(iOS)
 /// The picture of the camera; [found] gets the text of every QR code in it.
 private struct Scanner: UIViewControllerRepresentable {
     let found: (String) -> Void
@@ -189,3 +195,4 @@ private struct Scanner: UIViewControllerRepresentable {
         }
     }
 }
+#endif

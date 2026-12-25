@@ -69,7 +69,7 @@ struct SearchScreen: View {
             .foregroundStyle(on ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
             .padding(.horizontal, 16)
             .frame(height: 44)
-            .background(on ? AnyShapeStyle(Color(hex: 0x0F766E)) : AnyShapeStyle(Color(.secondarySystemGroupedBackground)), in: .capsule)
+            .background(on ? AnyShapeStyle(Color(hex: 0x0F766E)) : AnyShapeStyle(Color.plate), in: .capsule)
             .buttonStyle(.plain)
             .accessibilityAddTraits(on ? .isSelected : [])
     }

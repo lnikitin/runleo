@@ -91,14 +91,9 @@ struct TaskListScreen: View {
         }
     }
 
-    /// Consecutive tasks with the same title form a section.
     @ViewBuilder
     private func sections(_ tasks: [TaskItem], _ theme: ListTheme, by title: (TaskItem) -> String) -> some View {
-        let groups = tasks.reduce(into: [(title: String, tasks: [TaskItem])]()) { out, t in
-            let name = title(t)
-            if out.last?.title == name { out[out.count - 1].tasks.append(t) } else { out.append((name, [t])) }
-        }
-        ForEach(groups, id: \.tasks[0].id) { group in
+        ForEach(grouped(tasks, by: title), id: \.tasks[0].id) { group in
             Section {
                 ForEach(group.tasks) { TaskRow(task: $0, view: view, theme: theme) }
             } header: { SectionTitle(text: group.title, theme: theme) }
@@ -228,85 +223,4 @@ struct BarIcon: View {
     init(_ title: String, _ icon: String, _ theme: ListTheme) { (self.title, self.icon, self.theme) = (title, icon, theme) }
 
     var body: some View { Label(title, systemImage: icon).foregroundStyle(theme.foreground(scheme)) }
-}
-
-struct SectionTitle: View {
-    let text: String
-    let theme: ListTheme
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        let plate = theme.kind == .picture
-        Text(text)
-            .font(.subheadline.weight(.semibold))
-            .textCase(nil)
-            .foregroundStyle(theme.foreground(scheme))
-            .padding(.horizontal, plate ? 10 : 0)
-            .padding(.vertical, plate ? 4 : 0)
-            .background(plate ? Color.black.opacity(0.5) : .clear, in: .capsule)
-    }
-}
-
-extension TaskSort {
-    var label: String {
-        switch self {
-        case .important: tr("By importance")
-        case .due: tr("By due date")
-        case .my_day: tr("Added to My Day")
-        case .title: tr("Alphabetically")
-        case .created: tr("By creation date")
-        }
-    }
-}
-
-extension AppModel {
-    func rename(_ table: DataTable, _ id: String?, _ name: String) {
-        let name = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200))
-        if let id, !name.isEmpty { edit { $0.edit(table, id, ["name": .string(name)]) } }
-    }
-}
-
-/// Tasks that may be worth adding to My Day.
-struct SuggestionsSheet: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        let s = model.db.suggestions(today: model.today)
-        NavigationStack {
-            List {
-                section(tr("Due today or earlier"), s.due)
-                section(tr("Not finished on previous days"), s.earlier)
-                section(tr("Recently added"), s.recent)
-            }
-            .overlay { if s.isEmpty { ContentUnavailableView(tr("No suggestions"), systemImage: "lightbulb") } }
-            .navigationTitle(tr("Suggestions"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } } }
-        }
-        .presentationDetents([.medium, .large])
-    }
-
-    @ViewBuilder private func section(_ title: String, _ tasks: [TaskItem]) -> some View {
-        if !tasks.isEmpty {
-            Section(title) {
-                ForEach(tasks) { t in
-                    Button { withAnimation { model.edit { $0.setMyDay(t.id, true) } } } label: {
-                        HStack {
-                            VStack(alignment: .leading) {
-                                Text(t.title).foregroundStyle(.primary)
-                                Text([model.db.list(t.listID)?.title, t.due?.text(today: model.today)].compactMap(\.self).joined(separator: " · "))
-                                    .font(.footnote).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Image(systemName: "plus.circle.fill").font(.title2).foregroundStyle(.tint)
-                        }
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityHint(tr("Add to My Day"))
-                }
-            }
-        }
-    }
 }

@@ -4,16 +4,10 @@ import SwiftUI
 struct ListsScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
-    @State private var naming: Naming?
-    @State private var name = ""
+    @State private var naming: ListNaming.What?
     @State private var showsSettings = false
     @State private var theming: ViewRef?
     @State private var deleting: TaskList?
-
-    /// What the name in the dialog is for.
-    enum Naming: Equatable {
-        case newList(group: String?), newGroup, list(String), group(String)
-    }
 
     var body: some View {
         let db = model.db, groups = db.groups
@@ -45,17 +39,13 @@ struct ListsScreen: View {
                 Button(tr("Settings"), systemImage: "gearshape") { showsSettings = true }
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Button(tr("Create group"), systemImage: "folder.badge.plus") { ask(.newGroup) }
-                Button(tr("Create list"), systemImage: "plus") { ask(.newList(group: nil)) }
+                Button(tr("Create group"), systemImage: "folder.badge.plus") { naming = .newGroup }
+                Button(tr("Create list"), systemImage: "plus") { naming = .newList(group: nil) }
             }
         }
         .sheet(isPresented: $showsSettings) { SettingsScreen() }
         .sheet(item: Binding(get: { theming.map(ThemeTarget.init) }, set: { theming = $0?.view })) { ThemeSheet(view: $0.view) }
-        .alert(question, isPresented: Binding(get: { naming != nil }, set: { if !$0 { naming = nil } }), presenting: naming) { what in
-            TextField(question, text: $name)
-            Button(tr("Cancel"), role: .cancel) {}
-            Button(tr("Save")) { save(what) }
-        }
+        .modifier(ListNaming(what: $naming) { router.lists.append(.list($0)) })
         .confirmationDialog(tr("Delete list?"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                             titleVisibility: .visible, presenting: deleting) { list in
             Button(tr("Delete"), role: .destructive) { withAnimation { model.edit { $0.deleteList(list.id) } } }
@@ -91,7 +81,7 @@ struct ListsScreen: View {
             }
             .padding(14)
             .frame(minHeight: 84)
-            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 22))
+            .background(Color.plate, in: .rect(cornerRadius: 22))
             .contentShape(.rect(cornerRadius: 22))
         }
         .buttonStyle(.plain)
@@ -129,7 +119,7 @@ struct ListsScreen: View {
 
     @ViewBuilder private func menu(_ l: TaskList, _ groups: [ListGroup]) -> some View {
         Button(tr("Theme"), systemImage: "paintpalette") { theming = .list(l.id) }
-        Button(tr("Rename"), systemImage: "pencil") { ask(.list(l.id), l.name) }
+        Button(tr("Rename"), systemImage: "pencil") { naming = .list(l) }
         if !groups.isEmpty {
             Divider()
             ForEach(groups.filter { $0.id != l.groupID }) { g in
@@ -158,49 +148,11 @@ struct ListsScreen: View {
             }
             .buttonStyle(.plain)
             .contextMenu {
-                Button(tr("New list in group"), systemImage: "plus") { ask(.newList(group: g.id)) }
-                Button(tr("Rename"), systemImage: "pencil") { ask(.group(g.id), g.name) }
+                Button(tr("New list in group"), systemImage: "plus") { naming = .newList(group: g.id) }
+                Button(tr("Rename"), systemImage: "pencil") { naming = .group(g) }
                 Button(tr("Ungroup"), systemImage: "folder.badge.minus") { withAnimation { model.edit { $0.deleteGroup(g.id) } } }
             }
         }
         .textCase(nil)
     }
-
-    // MARK: Names
-
-    private var question: String {
-        switch naming {
-        case .newList: tr("New list")
-        case .newGroup: tr("New group")
-        case .group: tr("Group name")
-        case .list, nil: tr("List name")
-        }
-    }
-
-    private func ask(_ what: Naming, _ initial: String = "") {
-        name = initial
-        naming = what
-    }
-
-    private func save(_ what: Naming) {
-        let text = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
-        withAnimation { apply(what, text) }
-    }
-
-    private func apply(_ what: Naming, _ text: String) {
-        switch what {
-        case .newList(let group):
-            let id = model.edit { $0.addList(text, group: group) }
-            router.lists.append(.list(id))
-        case .newGroup: model.edit { _ = $0.addGroup(text) }
-        case .list(let id): model.rename(.lists, id, text)
-        case .group(let id): model.rename(.groups, id, text)
-        }
-    }
-}
-
-struct TintStyle: ShapeStyle {
-    let theme: ListTheme
-    func resolve(in environment: EnvironmentValues) -> Color { theme.accent(environment.colorScheme) }
 }

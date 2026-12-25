@@ -10,7 +10,7 @@ struct Backdrop: View {
         theme.background(scheme)
             .overlay(alignment: .bottom) {
                 if let image = theme.photoImage(2000) {
-                    Image(uiImage: image).resizable().scaledToFill()
+                    Image(decorative: image, scale: 1).resizable().scaledToFill()
                 } else if theme.picture {
                     Image(theme.id).resizable().scaledToFill()
                 }
@@ -39,7 +39,7 @@ struct ThemeSample: View {
         Color(hex: theme.light ?? theme.tint)
             .overlay {
                 if let image = theme.photoImage(500) {
-                    Image(uiImage: image).resizable().scaledToFill()
+                    Image(decorative: image, scale: 1).resizable().scaledToFill()
                 } else if theme.picture {
                     Image("\(theme.id)_small").resizable().scaledToFill()
                 } else if let icon {

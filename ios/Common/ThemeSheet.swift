@@ -30,15 +30,16 @@ struct ThemeSheet: View {
                     }
                     swatches(.color, hasPhoto ? "" : key)
                     swatches(.light, hasPhoto ? "" : key)
-                    if hasPhoto { Text(tr("The photo stays on this iPhone. Other devices show the theme chosen before it.")).font(.footnote).foregroundStyle(.secondary) }
+                    if hasPhoto { Text(tr("The photo stays on this device. Other devices show the theme chosen before it.")).font(.footnote).foregroundStyle(.secondary) }
                 }
                 .buttonStyle(.plain)
                 .padding(.horizontal, 18)
                 .padding(.bottom, 20)
             }
-            .navigationTitle(tr("Theme"))
-            .navigationBarTitleDisplayMode(.inline)
+            .sheetTitle(tr("Theme"), width: 420, height: 500)
+            #if os(iOS)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } } }
+            #endif
         }
         .presentationDetents([.height(500), .large])
         .presentationBackgroundInteraction(.enabled(upThrough: .height(500)))
@@ -120,6 +121,9 @@ struct ThemeSheet: View {
                 kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
                 kCGImageSourceThumbnailMaxPixelSize: 2000,
               ] as CFDictionary) else { return nil }
-        return UIImage(cgImage: image).jpegData(compressionQuality: 0.8)
+        let data = NSMutableData()
+        guard let file = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImage(file, image, [kCGImageDestinationLossyCompressionQuality: 0.8] as CFDictionary)
+        return CGImageDestinationFinalize(file) ? data as Data : nil
     }
 }

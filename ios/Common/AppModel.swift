@@ -1,15 +1,15 @@
-import BackgroundTasks
 import Network
 import Observation
 import RunLeoCore
 import SwiftUI
 import WidgetKit
+#if os(iOS)
+import BackgroundTasks
+#endif
 
 /// The data on the screen. A change goes to the shared file at once and to the server right after that.
 @MainActor @Observable
 final class AppModel {
-    nonisolated static let refreshTask = "io.github.lnikitin.runleo.refresh"
-
     private(set) var db: Database
     private(set) var steps: [String: [Step]] = [:]
     private(set) var today = Day.today
@@ -26,7 +26,13 @@ final class AppModel {
     @ObservationIgnored private var network: NWPathMonitor?
     @ObservationIgnored private var path: NWPath?
     @ObservationIgnored private var live: Live!
+    #if os(iOS)
+    nonisolated static let refreshTask = "io.github.lnikitin.runleo.refresh"
     @ObservationIgnored private var background = UIBackgroundTaskIdentifier.invalid
+    #else
+    /// The connector for Claude and ChatGPT runs in a process of its own and tells the app about its changes.
+    nonisolated static let changed = Notification.Name("io.github.lnikitin.runleo.changed")
+    #endif
 
     init() {
         db = Shared.storage.read()
@@ -42,6 +48,19 @@ final class AppModel {
         NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.reload() }
         }
+        #if os(macOS)
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.becameActive() }
+        }
+        DistributedNotificationCenter.default().addObserver(forName: Self.changed, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                withAnimation { self.reload() }
+                self.live.nudge()
+                Task { await self.outside() }
+            }
+        }
+        #endif
     }
 
     // MARK: Data
@@ -134,6 +153,7 @@ final class AppModel {
         network = monitor
     }
 
+    #if os(iOS)
     func wentToBackground() {
         running?.cancel()
         network?.cancel()
@@ -166,6 +186,7 @@ final class AppModel {
         await sync()
         await outside()
     }
+    #endif
 
     // MARK: Import from Microsoft To Do
 
@@ -302,60 +323,6 @@ extension APIError {
         case .refused("no_email"): tr("The provider did not confirm the email address of this account")
         case .refused("disabled"): tr("Your access has been turned off by the server administrator")
         case .refused: tr("Sign-in failed. Please try again.")
-        }
-    }
-}
-
-enum AppTab: Hashable { case myDay, plans, lists, search }
-
-/// What is open.
-@MainActor @Observable
-final class Router {
-    var tab = AppTab.myDay
-    var lists: [ViewRef] = []
-    var task: OpenTask?
-    var draft: Draft?
-    /// Day chosen in Plans: a new task gets it as its due date.
-    var plansDay = Day.today
-
-    struct OpenTask: Identifiable, Hashable { let id: String }
-
-    /// A new task takes its first settings from the screen the user is on.
-    struct Draft: Identifiable {
-        let id = UUID()
-        var list: String?
-        var myDay = false
-        var important = false
-        var due: Day?
-    }
-
-    func add() {
-        switch tab {
-        case .myDay: draft = Draft(myDay: true)
-        case .plans: draft = Draft(due: max(plansDay, .today))
-        case .search: draft = Draft()
-        case .lists: draft = Draft(list: lists.last?.listID, important: lists.last == .important)
-        }
-    }
-
-    func show(task id: String) {
-        draft = nil
-        task = OpenTask(id: id)
-    }
-
-    /// runleo://myday, planned, add, task/ID, list/ID
-    func open(_ url: URL) {
-        guard url.scheme == "runleo" else { return }
-        let id = url.pathComponents.last ?? ""
-        switch url.host() {
-        case "myday": (tab, task) = (.myDay, nil)
-        case "planned": (tab, task) = (.plans, nil)
-        case "list": (tab, task, lists) = (.lists, nil, [.list(id)])
-        case "task": show(task: id)
-        case "add":
-            (tab, task) = (.myDay, nil)
-            add()
-        default: break
         }
     }
 }

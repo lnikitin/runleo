@@ -95,6 +95,59 @@ jobs:
           cd /tmp/r && for f in ios-shots/*.png; do sips -Z 1400 "$f" > /dev/null; done
           git init -q && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm report
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-ios-${{ matrix.runner }}
+  mac:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env: {RUNLEO_TEST_SERVER: "http://127.0.0.1:18080"}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Server for the tests
+        working-directory: server
+        run: |
+          python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q -r requirements.txt
+          nohup /tmp/venv/bin/python tests/chaos.py 18080 > /tmp/server.txt 2>&1 &
+          for i in $(seq 30); do curl -sf localhost:18080/api/health && break; sleep 1; done
+      - name: Build
+        working-directory: ios
+        run: |
+          brew install -q xcodegen > /dev/null
+          xcodegen -q
+          sw_vers -productVersion; xcodebuild -version
+          for c in Debug Release; do
+            what=$([ $c = Debug ] && echo build-for-testing || echo build)
+            xcodebuild $what -project RunLeo.xcodeproj -scheme RunLeoMac -configuration $c -destination "platform=macOS,arch=arm64" -derivedDataPath /tmp/dd \
+              -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGN_IDENTITY=- CODE_SIGN_ENTITLEMENTS=Mac/Debug.entitlements > /tmp/build-$c.txt 2>&1 ||
+              { grep -E "error:" /tmp/build-$c.txt | sort -u | head -80; tail -5 /tmp/build-$c.txt; exit 1; }
+          done
+          grep -h "warning:" /tmp/build-*.txt | grep "/ios/" | sort -u | head -40 || true
+          du -sh /tmp/dd/Build/Products/Release/RunLeo.app
+      - name: Speed and memory
+        run: |
+          app=/tmp/dd/Build/Products/Release/RunLeo.app
+          for i in 1 2 3; do
+            RUNLEO_MEASURE=1 $app/Contents/MacOS/RunLeo > /tmp/run-$i.txt 2>&1 &
+            sleep 8
+            { grep -h "window after" /tmp/run-$i.txt; footprint -p $! | grep -i "phys_footprint\|Footprint:"; } | tee -a /tmp/measure.txt
+            kill $!; wait $! 2>/dev/null || true
+          done
+          while read -r x; do echo "::notice title=mac::$x"; done < /tmp/measure.txt
+      - name: Walk through the program
+        working-directory: ios
+        run: |
+          # The core makes the key of the test account
+          (cd Core && swift test --filter ServerTests > /tmp/core.txt 2>&1 || tail -5 /tmp/core.txt)
+          ok=0
+          xcodebuild test-without-building -project RunLeo.xcodeproj -scheme RunLeoMac -destination "platform=macOS,arch=arm64" -derivedDataPath /tmp/dd -resultBundlePath /tmp/mac.xcresult > /tmp/test.txt 2>&1 || ok=1
+          grep -E "error:|Test Case.*(passed|failed)" /tmp/test.txt | head -40
+          exit $ok
+      - name: Report for the development branch
+        if: always() && startsWith(github.ref, 'refs/heads/claude/')
+        run: |
+          mkdir -p /tmp/r && cp /tmp/*.txt /tmp/r/ 2>/dev/null || true
+          xcrun xcresulttool export attachments --path /tmp/mac.xcresult --output-path /tmp/r/shots || true
+          cd /tmp/r && for f in shots/*.png; do sips -Z 1800 "$f" > /dev/null; done
+          git init -q && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm report
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-mac
   testflight:
     if: inputs.testflight
     needs: ios

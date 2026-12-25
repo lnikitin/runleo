@@ -81,7 +81,7 @@ private struct MyDayView: View {
             }
         }
         .privacySensitive()
-        .containerBackground(for: .widget) { Color(.secondarySystemGroupedBackground) }
+        .containerBackground(for: .widget) { Color.plate }
         .widgetURL(ViewRef.myDay.url)
     }
 
@@ -186,13 +186,13 @@ private struct ListView: View {
             }
             .privacySensitive()
             .containerBackground(for: .widget) {
-                if family == .systemSmall { ThemeSample(theme: theme) } else { Color(.secondarySystemGroupedBackground) }
+                if family == .systemSmall { ThemeSample(theme: theme) } else { Color.plate }
             }
             .widgetURL(view.url)
         } else {
             Text(db.hasAccount ? tr("Choose a list in the widget settings") : tr("Sign-in required"))
                 .font(.subheadline).multilineTextAlignment(.center).padding()
-                .containerBackground(for: .widget) { Color(.secondarySystemGroupedBackground) }
+                .containerBackground(for: .widget) { Color.plate }
         }
     }
 
@@ -269,7 +269,7 @@ private struct PlansView: View {
             }
         }
         .privacySensitive()
-        .containerBackground(for: .widget) { Color(.secondarySystemGroupedBackground) }
+        .containerBackground(for: .widget) { Color.plate }
         .widgetURL(ViewRef.planned.url)
     }
 }

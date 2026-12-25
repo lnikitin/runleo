@@ -21,7 +21,7 @@ struct ListTheme: Identifiable, Equatable {
 
     func background(_ scheme: ColorScheme) -> Color {
         switch kind {
-        case .light: scheme == .dark ? Color(.systemGroupedBackground) : Color(hex: light!)
+        case .light: scheme == .dark ? .ground : Color(hex: light!)
         default: scheme == .dark ? Color(hex: tint).mix(with: .black, by: 0.62) : Color(hex: tint)
         }
     }
@@ -36,12 +36,12 @@ struct ListTheme: Identifiable, Equatable {
 
     /// Color of the cards with tasks.
     func card(_ scheme: ColorScheme) -> Color {
-        let base = Color(.secondarySystemGroupedBackground)
+        let base = Color.plate
         return kind == .picture ? base.opacity(scheme == .dark ? 0.86 : 0.92) : base
     }
 
     /// The photo with a longer edge of at most `side` pixels.
-    func photoImage(_ side: Int) -> UIImage? {
+    func photoImage(_ side: Int) -> CGImage? {
         guard let photo else { return nil }
         let key = "\(photo.lastPathComponent) \(side)" as NSString
         if let known = Self.photos.object(forKey: key) { return known }
@@ -49,12 +49,11 @@ struct ListTheme: Identifiable, Equatable {
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
                   kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: side,
               ] as CFDictionary) else { return nil }
-        let result = UIImage(cgImage: image)
-        Self.photos.setObject(result, forKey: key)
-        return result
+        Self.photos.setObject(image, forKey: key)
+        return image
     }
 
-    private nonisolated(unsafe) static let photos = NSCache<NSString, UIImage>()
+    private nonisolated(unsafe) static let photos = NSCache<NSString, CGImage>()
 
     // Keys and colors are the same as in client/lib/ui/themes.dart.
     static let all: [ListTheme] = [
@@ -102,7 +101,7 @@ struct ListTheme: Identifiable, Equatable {
 }
 
 extension Database {
-    /// Setting that holds the name of the user's photo. The photo stays on this iPhone.
+    /// Setting that holds the name of the user's photo. The photo stays on this device.
     static func photoKey(_ view: ViewRef) -> String { "photo_\(view.listID ?? view.kind)" }
 
     func listTheme(_ view: ViewRef) -> ListTheme {
@@ -118,8 +117,19 @@ extension Database {
 
 extension Color {
     static let brand = Color("AccentColor")
+    #if os(iOS)
+    /// Behind cards, the cards themselves, fields and thin lines
+    static let ground = Color(.systemGroupedBackground), plate = Color(.secondarySystemGroupedBackground), field = Color(.systemBackground), line = Color(.separator)
+    #else
+    static let ground = Color(.windowBackgroundColor), plate = Color(.controlBackgroundColor), field = Color(.textBackgroundColor), line = Color(.separatorColor)
+    #endif
 
     init(hex: UInt32) {
         self.init(.sRGB, red: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255)
     }
+}
+
+struct TintStyle: ShapeStyle {
+    let theme: ListTheme
+    func resolve(in environment: EnvironmentValues) -> Color { theme.accent(environment.colorScheme) }
 }

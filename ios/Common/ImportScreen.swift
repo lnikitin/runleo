@@ -12,15 +12,18 @@ struct ImportScreen: View {
     @State private var missing = false
     @State private var error: String?
     @State private var attempt = 0
+    #if os(iOS)
     @State private var opened: Router.OpenTask?
+    #else
+    @Environment(Router.self) private var router
+    #endif
 
     var body: some View {
         NavigationStack {
             Form {
                 if let (data, brought) = model.brought { finished(data, brought) } else if let reading = model.reading { progress(reading) } else { start }
             }
-            .navigationTitle(model.brought == nil ? tr("Import from Microsoft To Do") : tr("Import finished"))
-            .navigationBarTitleDisplayMode(.inline)
+            .sheetTitle(model.brought == nil ? tr("Import from Microsoft To Do") : tr("Import finished"), height: 440)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close) {
@@ -30,7 +33,9 @@ struct ImportScreen: View {
                     .accessibilityIdentifier("import-close")
                 }
             }
+            #if os(iOS)
             .sheet(item: $opened) { TaskScreen(id: $0.id) }
+            #endif
         }
     }
 
@@ -98,9 +103,19 @@ struct ImportScreen: View {
         let tasks = ids.compactMap(model.db.task)
         if !tasks.isEmpty {
             Section {
-                ForEach(tasks) { t in Button(t.title) { opened = Router.OpenTask(id: t.id) }.foregroundStyle(Color.primary) }
+                ForEach(tasks) { t in Button(t.title) { show(t) }.foregroundStyle(Color.primary) }
             } header: { Text(title).textCase(nil) }
         }
+    }
+
+    private func show(_ task: TaskItem) {
+        #if os(iOS)
+        opened = Router.OpenTask(id: task.id)
+        #else
+        model.brought = nil
+        dismiss()
+        router.show(task: task.id)
+        #endif
     }
 
     /// Microsoft opens in the system browser, so the app never sees the password.
