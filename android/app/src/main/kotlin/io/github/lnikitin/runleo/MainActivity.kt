@@ -13,14 +13,11 @@ class MainActivity : ComponentActivity() {
     private val router = Router()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        mark("activity")
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         applyLanguage(model.db)
         if (savedInstanceState == null) follow(intent) else savedInstanceState.getStringArrayList("screens")?.let(router::restore)
-        setContent { Root(model, router); androidx.compose.runtime.SideEffect { mark("composed") } }
-        mark("content set")
-        window.decorView.viewTreeObserver.addOnPreDrawListener { mark("draw"); true }
+        setContent { Root(model, router) }
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -11,6 +11,9 @@ adb shell am broadcast -a androidx.profileinstaller.action.INSTALL_PROFILE $P/an
 adb shell am force-stop $P; adb shell cmd package compile -m speed-profile -f $P
 adb shell dumpsys package dexopt | grep -A4 "\[$P\]"
 
+adb reverse tcp:18081 tcp:18081  # the address of the stand-in for Google
+adb shell am set-debug-app --persistent com.android.chrome
+adb shell "echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line"
 adb shell am instrument -w -r -e server http://10.0.2.2:18082 $TESTS $T/androidx.test.runner.AndroidJUnitRunner > $R/instrument.txt 2>&1
 adb pull /sdcard/shots $R/ > /dev/null
 adb logcat -d > $R/full.txt
@@ -23,16 +26,30 @@ memory() { adb shell dumpsys meminfo "$1" | grep -m1 -E "TOTAL PSS|TOTAL:" | gre
 weigh() { for _ in 1 2 3 4 5; do t="$t $(start_time "$1")"; done; sleep 10; echo "::notice title=API $SDK::$1 starts in$t ms, $(( $(memory "${1%%/*}") / 1024 )) MB of memory"; t=; }
 weigh $P/.MainActivity
 weigh com.google.android.deskclock/com.android.deskclock.DeskClock
-adb root > /dev/null; sleep 3
-adb shell setprop debug.hwui.skia_tracing_enabled true; adb shell setprop debug.hwui.skia_atrace_enabled true; adb shell setprop debug.hwui.skia_use_perfetto_track_events false
-adb shell am force-stop $P; sleep 2
-(adb shell atrace -b 32768 -t 5 -a $P gfx view res dalvik am binder_driver sched > $R/trace.txt) & sleep 1.5; adb shell am start -W -n $P/.MainActivity; wait
-grep -cE "RenderThread" $R/trace.txt; gzip -f $R/trace.txt
-for a in $P/.MainActivity com.google.android.deskclock/com.android.deskclock.DeskClock; do
-  start_time $a; sleep 4; adb shell dumpsys gfxinfo ${a%%/*} framestats
-done > $R/frames.txt
-adb logcat -c; adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity; sleep 4; adb logcat -d > $R/start.txt
 adb shell dumpsys meminfo $P > $R/memory.txt
+
+# What the test app cannot do: put a file into the app and follow a link while the app is closed
+D=/data/data/$P/files
+adb root > /dev/null; sleep 3; adb wait-for-device
+put_data() {
+  adb shell am force-stop $P; adb shell am wait-for-broadcast-idle > /dev/null
+  adb push "$1" $D/runleo.json > /dev/null
+  adb shell "rm -f $D/runleo.json.bak; chown \$(stat -c %u:%g $D) $D/runleo.json && chmod 600 $D/runleo.json && restorecon $D/runleo.json"
+}
+fail() { echo "::error title=API $SDK::$1"; adb exec-out screencap -p > $R/shots/failure-script.png; FAILED=1; }
+# The data of the first version of the app, which was made with Flutter, and a reminder while the app is closed
+python3 .github/seed.py $(( $(adb shell date +%s | tr -d '\r') + 30 )) > /tmp/seed.json; put_data /tmp/seed.json
+adb shell am start -W -n $P/.MainActivity > /dev/null; sleep 6; adb exec-out screencap -p > $R/shots/90-old-data.png
+adb shell input keyevent HOME; sleep 2; adb shell am kill $P; sleep 30
+adb shell dumpsys notification --noredact | grep -A25 "pkg=$P" | grep -q "Reminder check" || fail "No reminder from the data of the first version"
+# A link from the browser finishes a sign-in with Google, both in a running app and after Android has closed it.
+for mode in running closed; do
+  LINK=$(python3 .github/sso_seed.py http://127.0.0.1:18081 /tmp/sso.json); put_data /tmp/sso.json
+  if [ $mode = running ]; then adb shell am start -W -n $P/.MainActivity > /dev/null; sleep 5; adb shell input keyevent HOME; sleep 1; fi
+  adb shell "am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '$LINK'" > /dev/null; sleep 12
+  adb shell cat $D/runleo.json | grep -q '"username":"anna@example.com"' || fail "Sign-in with Google did not finish ($mode)"
+done
+adb exec-out screencap -p > $R/shots/91-google.png
 
 grep -E "^OK|^Tests run|^There w" $R/instrument.txt
 if ! grep -q "^OK (" $R/instrument.txt; then
@@ -40,3 +57,4 @@ if ! grep -q "^OK (" $R/instrument.txt; then
   python3 -c "import sys;print('::error title=API $SDK::'+open('$R/failures.txt').read()[:3000].replace('%','%25').replace('\n','%0A'))"
   exit 1
 fi
+exit ${FAILED:-0}

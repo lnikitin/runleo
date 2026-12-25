@@ -151,7 +151,7 @@ class AppTest {
         id("reminder").click()
         pause()
         shot("12-reminder-menu")
-        device.findObjects(By.textContains("9:00")).first().click()
+        device.findObjects(By.textContains(" 9:00")).first().click()
         // Android 13 and later ask whether the app may show notifications.
         if (Build.VERSION.SDK_INT >= 33) {
             val allow = By.res("com.android.permissioncontroller:id/permission_allow_button")
@@ -200,7 +200,7 @@ class AppTest {
         text("Заказать торт").swipe(Direction.RIGHT, .5f)
         pause()
         shot("16-swipe")
-        text("Заказать торт").swipe(Direction.LEFT, .5f)
+        text("Заказать торт").visibleBounds.centerY().let { y -> device.swipe(device.displayWidth * 4 / 5, y, device.displayWidth * 9 / 20, y, 60) }
         pause()
         val row = text("Купить билеты в Ташкент").visibleBounds
         val cakeAt = text("Заказать торт").visibleBounds.centerY()
@@ -433,5 +433,32 @@ class AppTest {
         shell("wm density reset")
         device.setOrientationNatural()
         pause(2000)
+    }
+
+    @Test
+    fun test7Google() {
+        if (Build.VERSION.SDK_INT >= 33) language("ru")
+        signIn()
+        id("tab-lists").click()
+        id("settings").click()
+        id("sign-out").click()
+        id("yes").click()
+        id("another-server").click()
+        type(id("server"), "http://127.0.0.1:18081")
+        id("connect").click()
+        id("with-google")
+        device.pressBack()
+        pause()
+        shot("95-google")
+        id("with-google").click()
+        // The browser signs in at once and comes back to the app, on some versions after a tap on the page.
+        val end = SystemClock.uptimeMillis() + 60_000
+        while (!device.hasObject(By.res("tab-my_day")) && SystemClock.uptimeMillis() < end) {
+            pause(1000)
+            device.findObject(By.pkg("com.android.chrome").text(java.util.regex.Pattern.compile(".*(RunLeo|Открыть|Open|Continue|Продолжить|without an account).*")).clickable(true))?.click()
+        }
+        id("tab-my_day")
+        pause()
+        shot("96-after-google")
     }
 }
