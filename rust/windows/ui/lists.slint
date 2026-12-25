@@ -8,6 +8,7 @@ component SideRow inherits Rectangle {
     property <bool> chosen: App.view == side.id && App.search == "";
     callback drag(length);
     callback drop;
+    callback picked;
     height: 38px;
     accessible-role: list-item;
     accessible-label: root.side.title;
@@ -71,7 +72,7 @@ component SideRow inherits Rectangle {
                 }
                 if side.kind == 2: VerticalLayout {
                     alignment: center;
-                    Icon { source: @image-url("icons/chevron.svg"); width: 16px; height: 16px; colorize: Look.weak; transform-rotation: side.open ? 0deg : -90deg; }
+                    Icon { source: side.open ? @image-url("icons/chevron.svg") : @image-url("icons/chevron-right.svg"); width: 16px; height: 16px; colorize: Look.weak; }
                 }
                 Label { text: side.title; horizontal-stretch: 1; font-weight: side.kind == 2 ? 600 : 400; accessible-role: none; }
                 if side.count > 0: Label { text: side.count; color: Look.weak; font-size: 12px; horizontal-stretch: 0; accessible-role: none; }
@@ -79,7 +80,12 @@ component SideRow inherits Rectangle {
         }
         area := TouchArea {
             property <bool> moving;
-            clicked => { if (!self.moving) { root.act(); } }
+            clicked => {
+                if (!self.moving) {
+                    root.picked();
+                    root.act();
+                }
+            }
             moved => {
                 if (side.kind == 1 && abs((self.mouse-y - self.pressed-y) / 1px) > 8) { self.moving = true; }
                 if (self.moving) { root.drag(self.mouse-y); }
@@ -96,6 +102,7 @@ export component Sidebar inherits Rectangle {
     // A task that is being dragged over the lists
     in property <bool> takes-task;
     in property <length> task-y;
+    callback picked;
     out property <string> under-task: takes-task && over >= 0 && over < App.sides.length && App.sides[over].kind == 1 ? App.sides[over].id : "";
     property <int> over: floor((task-y - scroll.y - scroll.content-y) / 38px);
     property <int> dragged: -1;
@@ -142,6 +149,7 @@ export component Sidebar inherits Rectangle {
                 width: scroll.visible-width;
                 side: side;
                 dragged: root.dragged == i;
+                picked => { root.picked(); }
                 drag(y) => {
                     root.dragged = i;
                     root.target = max(0, min(App.sides.length - 1, floor((i * 38px + y) / 38px)));

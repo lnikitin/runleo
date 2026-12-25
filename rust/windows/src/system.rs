@@ -24,3 +24,24 @@ pub struct Notice {
     pub reminder: Reminder,
     pub list: String,
 }
+
+/// Messages of Windows and of other processes
+pub enum Heard {
+    /// The user has started the program again.
+    Show,
+    Link(String),
+    /// The connector has changed the data.
+    Changed,
+    /// The computer has slept.
+    Awake,
+    Quit,
+}
+
+/// The number by which Windows knows the window. 0 if it has none.
+pub fn handle(window: &slint::WindowHandle) -> isize {
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    match window.window_handle().map(|h| h.as_raw()) {
+        Ok(RawWindowHandle::Win32(h)) => h.hwnd.get(),
+        _ => 0,
+    }
+}

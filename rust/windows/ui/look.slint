@@ -69,7 +69,6 @@ export component IconButton inherits Touch {
     in property <image> icon;
     in property <color> ink: Look.text;
     in property <length> size: 20px;
-    in property <angle> rotation;
     width: 36px;
     height: 36px;
     Icon {
@@ -80,7 +79,6 @@ export component IconButton inherits Touch {
         source: root.icon;
         colorize: root.ink;
         opacity: root.enabled ? 1 : 0.4;
-        transform-rotation: root.rotation;
     }
     if root.has-hover && root.name != "": Rectangle {
         // A hint under the button

@@ -19,7 +19,7 @@ component Panel inherits Rectangle {
     in property <length> wide: 440px;
     in property <bool> stays: App.panel-stays;
     in property <length> inner: 0px;             // height of the content
-    pure public function high() -> length { return min(root.height - 32px, root.inner + 24px + 48px); }
+    pure public function high() -> length { return min(root.height - 32px, root.inner + 56px); }
     background: #00000052;
     TouchArea { clicked => { if (!root.stays) { App.panel-closed(); } } }
     keys := FocusScope {
@@ -118,13 +118,13 @@ component CalendarPanel inherits Panel {
         width: min(root.wide, root.width - 32px);
         HorizontalLayout {
             Label { text: App.month; font-weight: 600; horizontal-stretch: 1; }
-            IconButton { icon: @image-url("icons/chevron.svg"); name: T.t("Previous month"); clicked => { App.turn-month(-1); } rotation: 90deg; }
-            IconButton { icon: @image-url("icons/chevron.svg"); name: T.t("Next month"); clicked => { App.turn-month(1); } rotation: -90deg; }
+            IconButton { icon: @image-url("icons/chevron-left.svg"); name: T.t("Previous month"); clicked => { App.turn-month(-1); } }
+            IconButton { icon: @image-url("icons/chevron-right.svg"); name: T.t("Next month"); clicked => { App.turn-month(1); } }
         }
         Rectangle {
             height: 7 * 38px;
             property <length> cell: self.width / 7;
-            for name[i] in App.weekdays: Label { x: i * parent.cell; width: parent.cell; height: 38px; text: name; font-size: 12px; color: Look.weak; horizontal-alignment: center; }
+            for name[i] in App.weekdays: Label { x: i * parent.cell; y: 0; width: parent.cell; height: 38px; text: name; font-size: 12px; color: Look.weak; horizontal-alignment: center; }
             for c[i] in App.cells: Touch {
                 x: mod(i, 7) * parent.cell + (parent.cell - 34px) / 2;
                 y: 38px + floor(i / 7) * 38px;

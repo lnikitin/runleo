@@ -86,6 +86,15 @@ final class RunLeoUITests: XCTestCase {
         fill(app.textFields["username"], "test")
         fill(app.secureTextFields["password"], "test-password")
         press("Войти")
+        // iOS sometimes offers to save the password. It hides everything else until it gets an answer.
+        let later = NSPredicate(format: "label IN %@", ["Not Now", "Не сейчас"])
+        for _ in 0..<8 {
+            for place in [app, springboard] {
+                let button = place.buttons.matching(later).firstMatch
+                if button.exists { return button.tap() }
+            }
+            sleep(1)
+        }
     }
 
     func test1SignInWithGoogle() throws {

@@ -7,6 +7,7 @@ component TaskRow inherits Rectangle {
     in property <bool> dragged;
     callback drag(length, length);
     callback drop;
+    callback picked;
     property <bool> chosen: App.task == line.id;
     accessible-role: list-item;
     accessible-label: root.line.title;
@@ -40,7 +41,12 @@ component TaskRow inherits Rectangle {
             Rectangle { border-radius: 7px; background: area.has-hover ? Look.hover : transparent; }
             area := TouchArea {
                 property <bool> moving;
-                clicked => { if (!self.moving) { App.open-task(line.id); } }
+                clicked => {
+                    if (!self.moving) {
+                        root.picked();
+                        App.open-task(line.id);
+                    }
+                }
                 moved => {
                     if (!line.done && (abs((self.mouse-y - self.pressed-y) / 1px) > 8 || abs((self.mouse-x - self.pressed-x) / 1px) > 12)) { self.moving = true; }
                     if (self.moving) { root.drag(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
@@ -121,6 +127,7 @@ component ChoiceButton inherits Touch {
 export component TaskPane inherits Rectangle {
     in property <bool> narrow;                   // the lists are hidden
     callback menu-clicked;
+    callback picked;                             // the list gets the keyboard
     out property <bool> dragging: dragged >= 0;
     out property <length> drag-x;
     out property <length> drag-y;
@@ -215,6 +222,7 @@ export component TaskPane inherits Rectangle {
                         height: 100%;
                         line: line;
                         dragged: root.dragged == i;
+                        picked => { root.picked(); }
                         drag(x, y) => {
                             root.dragged = i;
                             root.drag-x = x;
@@ -245,7 +253,7 @@ export component TaskPane inherits Rectangle {
                                 spacing: 6px;
                                 if line.kind == 2: VerticalLayout {
                                     alignment: center;
-                                    Icon { source: @image-url("icons/chevron.svg"); width: 14px; height: 14px; colorize: Look.on-back; transform-rotation: line.open ? 0deg : -90deg; }
+                                    Icon { source: line.open ? @image-url("icons/chevron.svg") : @image-url("icons/chevron-right.svg"); width: 14px; height: 14px; colorize: Look.on-back; }
                                 }
                                 Label { text: line.title; font-size: 13px; font-weight: 600; color: Look.on-back; accessible-role: none; }
                             }

@@ -9,7 +9,8 @@ use serde_json::Value;
 use slint::{ComponentHandle, Global, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
@@ -93,7 +94,10 @@ pub struct Program {
     look: RefCell<Option<(Look, bool)>>,
     models: Models,
     small: RefCell<Vec<(String, slint::Image)>>,
-    notices: RefCell<Vec<Notice>>,
+    notices: RefCell<(Vec<Notice>, Vec<String>)>,
+    /// Threads that give reminders to Windows
+    pub(crate) scheduling: Arc<AtomicUsize>,
+    pub(crate) leaving: Timer,
 }
 
 fn update<T: PartialEq + Clone + 'static>(model: &VecModel<T>, new: Vec<T>) {
@@ -159,6 +163,8 @@ impl Program {
             models: Models::default(),
             small: RefCell::default(),
             notices: RefCell::default(),
+            scheduling: Arc::default(),
+            leaving: Timer::default(),
         });
         PROGRAM.with(|p| *p.borrow_mut() = Some(program.clone()));
         program.apply_settings();
@@ -265,6 +271,7 @@ impl Program {
         app.set_pictures(ModelRc::new(VecModel::from(THEMES[..PICTURES].iter().map(theme).collect::<Vec<_>>())));
         app.set_colors(ModelRc::new(VecModel::from(THEMES[PICTURES..].iter().map(theme).collect::<Vec<_>>())));
         *self.look.borrow_mut() = None;
+        system::set_dark_title(self.is_dark());
     }
 
     pub fn system_colors_changed(self: &Rc<Self>) {
@@ -282,7 +289,7 @@ impl Program {
         })
     }
 
-    fn is_dark(&self) -> bool {
+    pub(crate) fn is_dark(&self) -> bool {
         self.ui.upgrade().is_some_and(|ui| Colors::get(&ui).get_dark())
     }
 
@@ -591,10 +598,25 @@ impl Program {
     }
 
     fn schedule(&self, db: &Database) {
-        let notices: Vec<Notice> = db.reminders(now(), 200).into_iter().map(|r| Notice { list: db.list(&r.list).as_ref().map(words::list).unwrap_or_default(), reminder: r }).collect();
-        if *self.notices.borrow() != notices {
-            self.notices.borrow_mut().clone_from(&notices);
-            thread::spawn(move || system::schedule(&notices));
+        let time = now();
+        let ahead = db.reminders(time, 200).into_iter().map(|r| Notice { list: db.list(&r.list).as_ref().map(words::list).unwrap_or_default(), reminder: r }).collect();
+        let past = db.tasks().iter().filter(|t| !t.is_done() && t.reminder().is_some_and(|at| at <= time)).map(|t| t.id().into()).collect();
+        let new = (ahead, past);
+        if *self.notices.borrow() != new {
+            self.notices.borrow_mut().clone_from(&new);
+            let waiting = self.scheduling.clone();
+            waiting.fetch_add(1, Ordering::SeqCst);
+            thread::spawn(move || {
+                // One after another, and only the latest state counts.
+                static NEWEST: AtomicUsize = AtomicUsize::new(0);
+                static TURN: Mutex<()> = Mutex::new(());
+                let mine = NEWEST.fetch_add(1, Ordering::SeqCst) + 1;
+                let _turn = TURN.lock();
+                if NEWEST.load(Ordering::SeqCst) == mine {
+                    let _ = system::schedule(&new.0, &new.1);
+                }
+                waiting.fetch_sub(1, Ordering::SeqCst);
+            });
         }
     }
 
@@ -1027,7 +1049,7 @@ impl Program {
         on!(app, on_save_picked, |p| p.save_picked());
         on!(app, on_panel_closed, |p| p.close_panel());
         on!(app, on_set_theme, |p, id| p.set_theme((!id.is_empty()).then_some(id.as_str())));
-        on!(app, on_choose_photo, |p| if let Some(photo) = system::choose_photo(tr("Your photo")) { p.use_photo(photo) });
+        on!(app, on_choose_photo, |_p| system::choose_photo(tr("Your photo"), |photo| on_screen(|p| p.use_photo(photo))));
         on!(app, on_set_language, |p, i| {
             p.edit(|db| db.set("lang", (i > 0).then(|| Language::ALL[i as usize - 1].1).map_or(Value::Null, Value::from)));
             p.system_colors_changed()

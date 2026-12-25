@@ -27,45 +27,50 @@ export component MainWindow inherits Window {
 
     if App.panel == "sign-in": Rectangle {
         background: Look.back;
+        changed width => { App.resized(self.width, self.height); }
+        changed height => { App.resized(self.width, self.height); }
+        init => { App.resized(self.width, self.height); }
         if App.backdrop.width > 0: Image { width: 100%; height: 100%; source: App.backdrop; image-fit: cover; }
         SignInPanel { width: 100%; height: 100%; }
     }
-    if App.panel != "sign-in": Rectangle {
-        keys := FocusScope {
-            // Shortcuts work wherever the keyboard is.
-            capture-key-pressed(e) => {
-                if (App.panel != "") { return reject; }
-                if (e.modifiers.control && !e.modifiers.alt) {
-                    if (e.text == "n") { pane.focus-new(); return accept; }
-                    if (e.text == "l") { App.name-wanted("list", ""); return accept; }
-                    if (e.text == "f") { root.lists-shown = true; sidebar.focus-search(); return accept; }
-                    if (e.text == "r") { App.sync-now(); return accept; }
-                    if (e.text == ",") { App.panel = "settings"; return accept; }
-                    if (e.text == "t" && App.task != "") { App.set-my-day(App.task, !App.open.my-day); return accept; }
-                    if (e.text == "i" && App.task != "") { App.set-important(App.task, !App.open.important); return accept; }
-                    if (e.text == Key.Return && App.task != "") { App.set-done(App.task, !App.open.done); return accept; }
-                    if (e.text >= "1" && e.text <= "6") { App.show(App.sides[e.text.to-float() - 1].id); return accept; }
-                }
-                reject
+    if App.panel != "sign-in": keys := FocusScope {
+        // Shortcuts work wherever the keyboard is.
+        capture-key-pressed(e) => {
+            if (App.panel != "") { return reject; }
+            if (e.modifiers.control && !e.modifiers.alt) {
+                if (e.text == "n") { pane.focus-new(); return accept; }
+                if (e.text == "l") { App.name-wanted("list", ""); return accept; }
+                if (e.text == "f") { root.lists-shown = true; sidebar.focus-search(); return accept; }
+                if (e.text == "r") { App.sync-now(); return accept; }
+                if (e.text == ",") { App.panel = "settings"; return accept; }
+                if (e.text == "t" && App.task != "") { App.set-my-day(App.task, !App.open.my-day); return accept; }
+                if (e.text == "i" && App.task != "") { App.set-important(App.task, !App.open.important); return accept; }
+                if (e.text == Key.Return && App.task != "") { App.set-done(App.task, !App.open.done); return accept; }
+                if (e.text >= "1" && e.text <= "6") { App.show(App.sides[e.text.to-float() - 1].id); return accept; }
             }
-            key-pressed(e) => {
-                if (App.panel != "") { return reject; }
-                if (e.text == Key.UpArrow) { root.move-in-list(-1); return accept; }
-                if (e.text == Key.DownArrow) { root.move-in-list(1); return accept; }
-                if (e.text == Key.Delete && App.task != "") { App.delete-task(App.task); return accept; }
-                if (e.text == Key.Return && App.task != "") { details-focus(); return accept; }
-                if (e.text == Key.Escape && App.task != "") { App.open-task(""); return accept; }
-                reject
-            }
-            init => { self.focus(); }
+            reject
         }
-        function details-focus() { }
+        key-pressed(e) => {
+            if (App.panel != "") { return reject; }
+            if (e.text == Key.UpArrow) { root.move-in-list(-1); return accept; }
+            if (e.text == Key.DownArrow) { root.move-in-list(1); return accept; }
+            if (e.text == Key.Delete && App.task != "") { App.delete-task(App.task); return accept; }
+            if (e.text == Key.Escape && App.task != "") { App.open-task(""); return accept; }
+            reject
+        }
+        init => { self.focus(); }
+        // The keyboard comes back when a panel or the details close.
+        property <string> panel: App.panel;
+        property <string> task: App.task;
+        changed panel => { if (self.panel == "") { self.focus(); } }
+        changed task => { if (self.task == "") { self.focus(); } }
         pane := TaskPane {
             x: root.narrow ? 0px : 260px;
             width: parent.width - self.x - (App.task != "" && !root.over ? 350px : 0px);
             height: parent.height;
             narrow: root.narrow;
             over-list: sidebar.under-task;
+            picked => { keys.focus(); }
             menu-clicked => { root.lists-shown = !root.lists-shown; }
         }
         if root.narrow && root.lists-shown: TouchArea { clicked => { root.lists-shown = false; } Rectangle { background: #00000052; } }
@@ -75,6 +80,7 @@ export component MainWindow inherits Window {
             height: parent.height;
             takes-task: pane.dragging && pane.drag-x < self.x + self.width;
             task-y: pane.drag-y;
+            picked => { keys.focus(); }
             animate x { duration: 150ms; easing: ease-out; }
         }
         if App.task != "": Rectangle {

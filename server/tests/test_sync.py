@@ -262,6 +262,14 @@ def test_open_devices_hear_of_a_change_at_once(client):  # noqa: F811
     a, b = start(client), login(client)
     rev = int(sync(client, a)["cursor"].split(".")[0])
     address = f"/api/live?key={KEY.check}"
+
+    def forgotten() -> bool:
+        """The server has let go of the closed connection."""
+        for _ in range(100):
+            if not main.hub._waiting:
+                return True
+            time.sleep(0.02)
+        return False
     with client.websocket_connect(address, headers=b) as ws:
         assert ws.receive_json() == {"rev": rev}
         ws.send_text("ping")
@@ -270,16 +278,13 @@ def test_open_devices_hear_of_a_change_at_once(client):  # noqa: F811
         new = int(sync(client, a, items=[(1, 0, "a")])["cursor"].split(".")[0])
         assert ws.receive_json() == {"rev": new} and time.monotonic() - sent < 0.5
         client.post("/api/logout/all", headers=a)
-        assert ws.receive()["type"] == "websocket.close"
-    for _ in range(100):
-        if not main.hub._waiting:
-            break
-        time.sleep(0.02)
-    assert main.hub._waiting == {}
+        assert ws.receive()["type"] == "websocket.close" and forgotten()
     # A browser sends the token in another way.
     token = login(client)["Authorization"].split()[1]
     with client.websocket_connect(address, subprotocols=["runleo", token]) as ws:
         assert ws.accepted_subprotocol == "runleo" and ws.receive_json() == {"rev": new}
+        ws.close()
+        assert forgotten()
     for wrong, status in ((dict(url=address), 401), (dict(url=f"/api/live?key={'0' * 32}", headers=login(client)), 409)):
         with pytest.raises(WebSocketDenialResponse) as e, client.websocket_connect(**wrong):
             pass

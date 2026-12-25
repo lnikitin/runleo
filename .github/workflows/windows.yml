@@ -1,0 +1,85 @@
+name: windows
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["rust/**", "installer/**", "server/app/sync.py", ".github/workflows/windows.yml"]
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: write
+defaults:
+  run:
+    shell: bash
+jobs:
+  walk:
+    # Every screen, drawn without Windows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.13"}
+      - uses: actions/cache@v5
+        with: {path: "~/.cargo/registry\nrust/target", key: "rust-walk-${{ hashFiles('rust/Cargo.lock') }}"}
+      - run: |
+          python3 rust/windows/tools/strings.py --check
+          sudo apt-get -qq update && sudo apt-get -qq install -y fonts-inter > /dev/null
+          pip install -q -r server/requirements.txt
+          (cd server && nohup python3 tests/chaos.py 18080 > /tmp/chaos.txt 2>&1 &)
+          for i in $(seq 60); do grep -q ready /tmp/chaos.txt && break; sleep 1; done
+          mkdir -p /tmp/shots && cd rust && RUNLEO_TEST_SERVER=http://127.0.0.1:18080 RUNLEO_SHOTS=/tmp/shots cargo test -p runleo -- --nocapture
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: windows-pictures, path: /tmp/shots}
+  windows:
+    runs-on: windows-latest
+    env: {PYTHONUTF8: "1"}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.13"}
+      - uses: actions/cache@v5
+        with: {path: "~/.cargo/registry\nrust/target", key: "rust-windows-${{ hashFiles('rust/Cargo.lock') }}"}
+      - name: Build
+        env: {RUNLEO_SERVER: "${{ vars.RUNLEO_SERVER }}", RUSTFLAGS: "-C target-feature=+crt-static"}
+        run: |
+          mkdir -p /tmp/r && cd rust && cargo build --release -p runleo 2>&1 | tee /tmp/r/build.txt | tail -5; test ${PIPESTATUS[0]} = 0
+          echo "::notice title=size::$(($(stat -c %s target/release/RunLeo.exe) / 1000000)) MB"
+      - name: The real program
+        env: {RUSTFLAGS: "-C target-feature=+crt-static"}
+        run: |
+          pip install -q -r server/requirements.txt
+          (cd server && python tests/chaos.py 18080 > /tmp/r/chaos.txt 2>&1 &)
+          for i in $(seq 60); do grep -q ready /tmp/r/chaos.txt && break; sleep 1; done
+          cd rust && RUNLEO_TEST_SERVER=http://127.0.0.1:18080 RUNLEO_SHOTS=$(cygpath -w /tmp/r) RUNLEO_EXE=$(cygpath -w $PWD/target/release/RunLeo.exe) \
+            timeout 900 cargo test -p runleo --test real -- --nocapture 2>&1 | tee /tmp/r/real.txt; s=${PIPESTATUS[0]}
+          grep "^RESULT" /tmp/r/real.txt | while read -r _ x; do echo "::notice title=windows::${x:0:300}"; done
+          exit $s
+      - name: Installer
+        run: |
+          ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
+          [ -f "$ISCC" ] || choco install innosetup -y --no-progress
+          V=$(grep -m1 '^version' rust/Cargo.toml | cut -d'"' -f2)
+          MSYS_NO_PATHCONV=1 "$ISCC" /Q "/DAppVersion=$V" installer/runleo.iss 2>&1 | tee /tmp/r/installer.txt; test ${PIPESTATUS[0]} = 0
+      - name: Install, start, remove
+        shell: pwsh
+        run: |
+          Start-Process dist/RunLeo-Setup.exe -ArgumentList "/VERYSILENT", "/TASKS=autostart" -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\RunLeo\RunLeo.exe"
+          $p = Start-Process $exe -PassThru
+          Start-Sleep 5
+          if ($p.HasExited) { "::error::The program exited with code $($p.ExitCode)"; exit 1 }
+          "::notice title=install::window: $((Get-Process -Id $p.Id).MainWindowTitle), link: $((Get-Item 'HKCU:\Software\Classes\runleo\shell\open\command').GetValue(''))"
+          Start-Process dist/RunLeo-Setup.exe -ArgumentList "/VERYSILENT" -Wait # over the running program
+          if (-not $p.HasExited) { "::error::The old program still runs"; exit 1 }
+          $p = Start-Process $exe -PassThru
+          Start-Sleep 3
+          Start-Process "$env:LOCALAPPDATA\Programs\RunLeo\unins000.exe" -ArgumentList "/VERYSILENT" -Wait
+          Start-Sleep 3
+          if ((Test-Path $exe) -or (Test-Path 'HKCU:\Software\Classes\runleo') -or -not $p.HasExited) { "::error::Something is left"; exit 1 }
+      - uses: actions/upload-artifact@v4
+        with: {name: windows, path: dist/RunLeo-Setup.exe}
+      - name: Report for the development branch
+        if: always() && startsWith(github.ref, 'refs/heads/claude/')
+        run: |
+          cd /tmp/r && git init -q && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm report
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-windows

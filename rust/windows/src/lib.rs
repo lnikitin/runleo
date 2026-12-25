@@ -1,10 +1,15 @@
-//! The program for Windows. Everything but src/system.rs also runs on other systems, where the tests draw its windows.
+//! The program for Windows. Everything but src/windows.rs also runs on other systems, where the tests draw its windows.
 
 slint::include_modules!();
 
 mod account;
+#[cfg_attr(not(windows), allow(dead_code))]
+mod bundle;
 pub mod program;
+mod run;
 pub mod system;
 mod texts;
 pub mod themes;
 pub mod words;
+
+pub use run::run;

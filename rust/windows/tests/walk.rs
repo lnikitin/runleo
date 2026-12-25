@@ -134,7 +134,7 @@ impl Walk {
 
 /// The user's other device
 fn second(server: &str, name: &str, keys: &Keys) -> Arc<Syncer> {
-    let syncer = Syncer::new(Storage::new(std::env::temp_dir().join(format!("runleo-{}", random_id()))), system::tokens(), true);
+    let syncer = Syncer::new(Storage::new(std::env::temp_dir().join(format!("runleo-{}", random_id()))), system::tokens("".as_ref()), true);
     syncer.sign_in(&syncer.api(server).login(name, "test-password", "phone").unwrap());
     assert!(syncer.unlock(keys).unwrap());
     syncer.sync(false).unwrap();
@@ -192,7 +192,7 @@ fn walk() {
         db.set("lang", "ru");
         db.set("mode", 1);
     });
-    let syncer = Arc::new(Syncer::new(storage, system::tokens(), true));
+    let syncer = Arc::new(Syncer::new(storage, system::tokens("".as_ref()), true));
     let ui = MainWindow::new().unwrap();
     let program = Program::start(&ui, syncer.clone());
     ui.show().unwrap();
@@ -289,6 +289,7 @@ fn walk() {
 
     // Other views, search, panels
     w.shortcut("3");
+    assert_eq!(w.app().get_view(), "planned");
     w.rest(300);
     w.shot("10-planned");
     w.click("Поездка в Ташкент");
@@ -297,6 +298,7 @@ fn walk() {
     w.shortcut("f");
     w.write("би");
     w.rest(100);
+    assert_eq!(w.app().get_lines().iter().filter(|l| l.kind == 0).count(), 2);
     w.shot("12-search");
     w.key(Key::Escape);
     for (panel, name) in [("themes", "13-themes"), ("suggestions", "14-suggestions"), ("settings", "15-settings")] {

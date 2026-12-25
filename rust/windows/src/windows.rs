@@ -1,0 +1,534 @@
+//! Windows itself: one running program, the icon near the clock, reminders, the clipboard, the protected store.
+
+use super::{Heard, Notice};
+use crate::words::tr;
+use runleo_core::{Moment, TokenStore, sha256};
+use std::ffi::c_void;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
+use std::sync::{Arc, OnceLock};
+use std::thread;
+use std::time::Duration;
+use windows::Data::Xml::Dom::XmlDocument;
+use windows::Foundation::{DateTime, IReference, PropertyValue};
+use windows::Security::Credentials::UI::{UserConsentVerificationResult, UserConsentVerifier, UserConsentVerifierAvailability};
+use windows::UI::Notifications::{ScheduledToastNotification, ToastNotificationManager};
+use windows::Win32::Foundation::*;
+use windows::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
+use windows::Win32::Graphics::Dwm::{DWMWA_USE_IMMERSIVE_DARK_MODE, DwmSetWindowAttribute};
+use windows::Win32::Graphics::Gdi::{MONITOR_DEFAULTTONULL, MonitorFromRect};
+use windows::Win32::Security::Credentials::*;
+use windows::Win32::System::Com::*;
+use windows::Win32::System::DataExchange::*;
+use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows::Win32::System::Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalUnlock};
+use windows::Win32::System::Ole::CF_UNICODETEXT;
+use windows::Win32::System::Power::RegisterSuspendResumeNotification;
+use windows::Win32::System::Registry::*;
+use windows::Win32::System::Threading::CreateMutexW;
+use windows::Win32::System::WinRT::{IUserConsentVerifierInterop, RO_INIT_MULTITHREADED, RoInitialize};
+use windows::Win32::UI::Shell::Common::COMDLG_FILTERSPEC;
+use windows::Win32::UI::Shell::*;
+use windows::Win32::UI::WindowsAndMessaging::*;
+use windows::core::{BOOL, HSTRING, Interface, PCWSTR, PWSTR, Result, factory, w};
+use windows_future::IAsyncOperation;
+
+/// The name of the program for reminders and the taskbar. The shortcut in the Start menu has the same one.
+const NAME: &str = "LNikitin.RunLeo";
+const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+const LINKS: &str = r"Software\Classes\runleo";
+
+/// The window of the program while it is shown
+static WINDOW: AtomicIsize = AtomicIsize::new(0);
+
+fn window() -> Option<HWND> {
+    Some(WINDOW.load(Ordering::Relaxed)).filter(|w| *w != 0).map(|w| HWND(w as *mut c_void))
+}
+
+fn variable(name: &str) -> String {
+    std::env::var(name).unwrap_or_default()
+}
+
+fn program_path() -> String {
+    std::env::current_exe().unwrap_or_default().display().to_string()
+}
+
+pub fn usual_folder() -> PathBuf {
+    Path::new(&variable("LOCALAPPDATA")).join("RunLeo")
+}
+
+pub fn language() -> String {
+    let (mut count, mut length) = (0, 0);
+    unsafe {
+        if GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut count, None, &mut length).is_err() {
+            return String::new();
+        }
+        let mut names = vec![0u16; length as usize];
+        let _ = GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut count, Some(PWSTR(names.as_mut_ptr())), &mut length);
+        String::from_utf16_lossy(names.split(|c| *c == 0).next().unwrap_or_default())
+    }
+}
+
+pub fn device_name() -> String {
+    Some(variable("COMPUTERNAME")).filter(|n| !n.is_empty()).unwrap_or("Windows".into())
+}
+
+/// Opens a page in the browser or a file in its program.
+pub fn open(address: &str) {
+    let address = HSTRING::from(address);
+    unsafe { ShellExecuteW(None, w!("open"), &address, None, None, SW_SHOWNORMAL) };
+}
+
+// The registry
+
+fn write(key: &str, name: &str, value: &str) {
+    if read(key, name).as_deref() == Some(value) {
+        return;
+    }
+    let text: Vec<u16> = value.encode_utf16().chain([0]).collect();
+    unsafe {
+        let _ = RegSetKeyValueW(HKEY_CURRENT_USER, &HSTRING::from(key), &HSTRING::from(name), REG_SZ.0, Some(text.as_ptr().cast()), (text.len() * 2) as u32);
+    }
+}
+
+fn read(key: &str, name: &str) -> Option<String> {
+    let (mut text, mut size) = (vec![0u16; 1024], 2048);
+    let known = unsafe { RegGetValueW(HKEY_CURRENT_USER, &HSTRING::from(key), &HSTRING::from(name), RRF_RT_REG_SZ, None, Some(text.as_mut_ptr().cast()), Some(&mut size)) };
+    known.is_ok().then(|| String::from_utf16_lossy(&text[..(size as usize / 2).saturating_sub(1)]))
+}
+
+pub fn autostart() -> bool {
+    read(RUN, "RunLeo").is_some()
+}
+
+pub fn set_autostart(on: bool) {
+    if on {
+        write(RUN, "RunLeo", &format!("\"{}\" --minimized", program_path()));
+    } else {
+        unsafe { let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, &HSTRING::from(RUN), w!("RunLeo")); }
+    }
+}
+
+/// Tells Windows who shows the reminders and who opens the links runleo://
+pub fn register(folder: &Path) {
+    let icon = folder.join("icon.png");
+    if !icon.exists() {
+        let _ = std::fs::write(&icon, include_bytes!("../ui/icon.png"));
+    }
+    let about = format!(r"Software\Classes\AppUserModelId\{NAME}");
+    write(&about, "DisplayName", "RunLeo");
+    write(&about, "IconUri", &icon.display().to_string());
+    write(LINKS, "", "URL:RunLeo");
+    write(LINKS, "URL Protocol", "");
+    write(&format!(r"{LINKS}\shell\open\command"), "", &format!("\"{}\" \"%1\"", program_path()));
+    if autostart() {
+        set_autostart(true); // The program may have been moved.
+    }
+    unsafe { let _ = SetCurrentProcessExplicitAppUserModelID(&HSTRING::from(NAME)); }
+}
+
+/// The program is being removed. The tasks stay in their folder.
+pub fn unregister() {
+    set_autostart(false);
+    let _ = schedule(&[], &[]);
+    for key in [LINKS.into(), format!(r"Software\Classes\AppUserModelId\{NAME}")] {
+        unsafe { let _ = RegDeleteTreeW(HKEY_CURRENT_USER, &HSTRING::from(key)); }
+    }
+}
+
+// One running program. Its hidden window gets the messages of other processes: links and changes of the connector.
+
+const CLASS: PCWSTR = w!("RunLeo.Messages");
+const TRAY: u32 = WM_APP + 1;
+const TRAY_SHOWN: u32 = WM_APP + 2;
+static MESSAGES: AtomicIsize = AtomicIsize::new(0);
+static HEARD: OnceLock<Box<dyn Fn(Heard) + Send + Sync>> = OnceLock::new();
+
+/// False if the program already runs with this folder.
+pub fn alone(folder: &Path) -> bool {
+    let name = sha256(&folder.display().to_string().to_lowercase()).iter().take(8).map(|b| format!("{b:02x}")).collect::<String>();
+    unsafe {
+        // The handle stays open as long as the process lives.
+        let Ok(mutex) = CreateMutexW(None, false, &HSTRING::from(format!("Local\\RunLeo-{name}"))) else { return true };
+        let first = GetLastError() != ERROR_ALREADY_EXISTS;
+        if !first {
+            let _ = CloseHandle(mutex);
+        }
+        first
+    }
+}
+
+/// Tells the running program something. False if there is none.
+pub fn tell(folder: &Path, what: &str) -> bool {
+    unsafe {
+        let Ok(window) = FindWindowW(CLASS, &HSTRING::from(folder.as_os_str())) else { return false };
+        let mut process = 0;
+        GetWindowThreadProcessId(window, Some(&mut process));
+        let _ = AllowSetForegroundWindow(process); // It may show its window above this one.
+        let data = COPYDATASTRUCT { dwData: 0, cbData: what.len() as u32, lpData: what.as_ptr() as *mut c_void };
+        SendMessageTimeoutW(window, WM_COPYDATA, WPARAM(0), LPARAM(&raw const data as isize), SMTO_ABORTIFHUNG, 3000, None).0 != 0
+    }
+}
+
+/// Starts to listen to other processes and to Windows.
+pub fn listen(folder: &Path, heard: impl Fn(Heard) + Send + Sync + 'static) {
+    let _ = HEARD.set(Box::new(heard));
+    let title = HSTRING::from(folder.as_os_str());
+    let (ready, wait) = std::sync::mpsc::channel();
+    thread::spawn(move || unsafe {
+        let program = GetModuleHandleW(None).unwrap_or_default().into();
+        RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(message), hInstance: program, lpszClassName: CLASS, ..Default::default() });
+        let made = CreateWindowExW(WINDOW_EX_STYLE(0), CLASS, &title, WS_OVERLAPPED, 0, 0, 0, 0, None, None, Some(program), None);
+        if let Ok(window) = made {
+            MESSAGES.store(window.0 as isize, Ordering::Relaxed);
+            let _ = RegisterSuspendResumeNotification(HANDLE(window.0), DEVICE_NOTIFY_WINDOW_HANDLE);
+        }
+        let _ = ready.send(());
+        let mut m = MSG::default();
+        while GetMessageW(&mut m, None, 0, 0).as_bool() {
+            DispatchMessageW(&m);
+        }
+    });
+    let _ = wait.recv_timeout(Duration::from_secs(2));
+}
+
+fn hear(what: Heard) {
+    if let Some(heard) = HEARD.get() {
+        heard(what);
+    }
+}
+
+unsafe extern "system" fn message(window: HWND, what: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    static TASKBAR: OnceLock<u32> = OnceLock::new();
+    let taskbar = *TASKBAR.get_or_init(|| unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) });
+    unsafe {
+        match what {
+            WM_COPYDATA => {
+                let data = &*(l.0 as *const COPYDATASTRUCT);
+                if data.cbData > 0 && data.cbData < 65536 {
+                    let text = String::from_utf8_lossy(std::slice::from_raw_parts(data.lpData.cast(), data.cbData as usize));
+                    hear(match &*text {
+                        "changed" => Heard::Changed,
+                        "quit" => Heard::Quit,
+                        "show" => Heard::Show,
+                        link => Heard::Link(link.into()),
+                    });
+                }
+                return LRESULT(1);
+            }
+            WM_POWERBROADCAST if w.0 == PBT_APMRESUMEAUTOMATIC as usize => hear(Heard::Awake),
+            WM_CLOSE => {
+                hear(Heard::Quit); // The installer wants to replace the program.
+                return LRESULT(0);
+            }
+            TRAY_SHOWN => tray_icon(window, w.0 != 0),
+            TRAY if l.0 as u32 == WM_LBUTTONUP => hear(Heard::Show),
+            TRAY if l.0 as u32 == WM_RBUTTONUP => tray_menu(window),
+            _ if what == taskbar && TRAY_ON.load(Ordering::Relaxed) => tray_icon(window, true),
+            _ => {}
+        }
+        DefWindowProcW(window, what, w, l)
+    }
+}
+
+static TRAY_ON: AtomicBool = AtomicBool::new(false);
+
+/// The icon near the clock. It is there while the program goes on without a window.
+pub fn set_tray(on: bool) {
+    let window = MESSAGES.load(Ordering::Relaxed);
+    if window != 0 && TRAY_ON.swap(on, Ordering::Relaxed) != on {
+        unsafe { let _ = PostMessageW(Some(HWND(window as *mut c_void)), TRAY_SHOWN, WPARAM(usize::from(on)), LPARAM(0)); }
+    }
+}
+
+unsafe fn tray_icon(window: HWND, on: bool) {
+    let mut icon = NOTIFYICONDATAW {
+        cbSize: size_of::<NOTIFYICONDATAW>() as u32,
+        hWnd: window,
+        uID: 1,
+        uFlags: NIF_ICON | NIF_TIP | NIF_MESSAGE,
+        uCallbackMessage: TRAY,
+        ..Default::default()
+    };
+    unsafe {
+        if on {
+            let program = GetModuleHandleW(None).unwrap_or_default();
+            let size = GetSystemMetrics(SM_CXSMICON);
+            // The icon that build.rs puts into the program
+            icon.hIcon = LoadImageW(Some(program.into()), PCWSTR(1 as *const u16), IMAGE_ICON, size, size, LR_SHARED).map_or(HICON::default(), |i| HICON(i.0));
+        }
+        icon.szTip[..6].copy_from_slice(&"RunLeo".encode_utf16().collect::<Vec<_>>());
+        let _ = Shell_NotifyIconW(if on { NIM_ADD } else { NIM_DELETE }, &icon);
+    }
+}
+
+unsafe fn tray_menu(window: HWND) {
+    unsafe {
+        let (Ok(menu), mut at) = (CreatePopupMenu(), POINT::default()) else { return };
+        let _ = AppendMenuW(menu, MF_STRING, 1, &HSTRING::from(tr("Open RunLeo")));
+        let _ = AppendMenuW(menu, MF_STRING, 2, &HSTRING::from(tr("Quit")));
+        let _ = GetCursorPos(&mut at);
+        let _ = SetForegroundWindow(window); // Otherwise the menu stays when the user clicks elsewhere.
+        match TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, at.x, at.y, None, window, None).0 {
+            1 => hear(Heard::Show),
+            2 => hear(Heard::Quit),
+            _ => {}
+        }
+        let _ = DestroyMenu(menu);
+    }
+}
+
+// The window of the program
+
+/// `handle` is 0 when the window is closed.
+pub fn window_shown(handle: isize) {
+    WINDOW.store(handle, Ordering::Relaxed);
+    if let Some(window) = window() {
+        unsafe {
+            if IsIconic(window).as_bool() {
+                let _ = ShowWindow(window, SW_RESTORE);
+            }
+            let _ = SetForegroundWindow(window);
+        }
+    }
+}
+
+/// The title of the window follows the colors of the program, even if Windows has others.
+pub fn set_dark_title(dark: bool) {
+    if let Some(window) = window() {
+        let on = BOOL::from(dark);
+        unsafe { let _ = DwmSetWindowAttribute(window, DWMWA_USE_IMMERSIVE_DARK_MODE, (&raw const on).cast(), size_of::<BOOL>() as u32); }
+    }
+}
+
+/// Whether a screen shows this place. The user may have taken away the second one.
+pub fn is_visible(x: i32, y: i32, width: i32, height: i32) -> bool {
+    let title = RECT { left: x + width / 4, top: y, right: x + width * 3 / 4, bottom: y + height.min(40) };
+    !unsafe { MonitorFromRect(&title, MONITOR_DEFAULTTONULL) }.is_invalid()
+}
+
+// The clipboard
+
+pub fn copy(text: &str) {
+    put(text, false);
+}
+
+/// The recovery code: it stays out of the history of the clipboard and does not travel to other computers.
+pub fn copy_secret(text: &str) {
+    put(text, true);
+}
+
+fn put(text: &str, secret: bool) {
+    let set = |format: u32, bytes: &[u8]| unsafe {
+        let Ok(memory) = GlobalAlloc(GMEM_MOVEABLE, bytes.len()) else { return };
+        std::ptr::copy_nonoverlapping(bytes.as_ptr(), GlobalLock(memory).cast(), bytes.len());
+        let _ = GlobalUnlock(memory);
+        let _ = SetClipboardData(format, Some(HANDLE(memory.0)));
+    };
+    unsafe {
+        // Another program may be using the clipboard at this moment.
+        if !(0..20).any(|_| OpenClipboard(window()).is_ok() || { thread::sleep(Duration::from_millis(10)); false }) {
+            return;
+        }
+        let _ = EmptyClipboard();
+        set(CF_UNICODETEXT.0.into(), &text.encode_utf16().chain([0]).flat_map(u16::to_le_bytes).collect::<Vec<_>>());
+        if secret {
+            for name in [w!("ExcludeClipboardContentFromMonitorProcessing"), w!("CanIncludeInClipboardHistory"), w!("CanUploadToCloudClipboard")] {
+                set(RegisterClipboardFormatW(name), &[0; 4]);
+            }
+        }
+        let _ = CloseClipboard();
+    }
+}
+
+// Questions of Windows. They run in their own threads, so the window goes on drawing.
+
+/// Asks for the face, the fingerprint or the PIN before the recovery code is shown.
+pub fn ask_owner(answer: impl FnOnce(bool) + Send + 'static) {
+    let window = WINDOW.load(Ordering::Relaxed);
+    let text = HSTRING::from(tr("Recovery code"));
+    thread::spawn(move || {
+        let ask = || -> Result<bool> {
+            unsafe { let _ = RoInitialize(RO_INIT_MULTITHREADED); }
+            if UserConsentVerifier::CheckAvailabilityAsync()?.join()? != UserConsentVerifierAvailability::Available {
+                return Ok(true); // Windows Hello is not set up here.
+            }
+            let verifier = factory::<UserConsentVerifier, IUserConsentVerifierInterop>()?;
+            let asked: IAsyncOperation<UserConsentVerificationResult> = unsafe { verifier.RequestVerificationForWindowAsync(HWND(window as *mut c_void), &text)? };
+            Ok(asked.join()? == UserConsentVerificationResult::Verified)
+        };
+        answer(ask().unwrap_or(true));
+    });
+}
+
+pub fn choose_photo(title: &str, chosen: impl FnOnce(PathBuf) + Send + 'static) {
+    let (title, owner) = (HSTRING::from(title), WINDOW.load(Ordering::Relaxed));
+    thread::spawn(move || {
+        let ask = || -> Result<PathBuf> {
+            unsafe {
+                CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE).ok()?;
+                let dialog: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?;
+                dialog.SetTitle(&title)?;
+                dialog.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: w!("JPEG, PNG, WebP"), pszSpec: w!("*.jpg;*.jpeg;*.png;*.webp") }])?;
+                dialog.Show(Some(HWND(owner as *mut c_void)))?;
+                let name = dialog.GetResult()?.GetDisplayName(SIGDN_FILESYSPATH)?;
+                let path = name.to_string().unwrap_or_default();
+                CoTaskMemFree(Some(name.0.cast()));
+                Ok(path.into())
+            }
+        };
+        if let Ok(path) = ask() {
+            chosen(path);
+        }
+    });
+}
+
+/// Gives Claude the connector: Claude shows what it is and asks the user. False if Claude is not installed.
+pub fn add_to_claude(folder: &Path) -> bool {
+    let known = [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE].iter().any(|root| unsafe {
+        let mut key = HKEY::default();
+        let found = RegOpenKeyExW(*root, w!(r"Software\Classes\.mcpb"), None, KEY_READ, &mut key).is_ok();
+        if found {
+            let _ = RegCloseKey(key);
+        }
+        found
+    });
+    let file = folder.join("RunLeo.mcpb");
+    if !known || std::fs::write(&file, crate::bundle::bundle(&program_path())).is_err() {
+        return false;
+    }
+    open(&file.display().to_string());
+    true
+}
+
+// Reminders. Windows shows them at their time even if the program does not run; the buttons open links runleo://
+
+const GROUP: &str = "reminders";
+
+fn ticks(at: Moment) -> DateTime {
+    DateTime { UniversalTime: (at + 11_644_473_600_000) * 10_000 }
+}
+
+fn escaped(text: &str) -> String {
+    let clean = text.chars().filter(|c| !c.is_control());
+    clean.fold(String::new(), |out, c| match c {
+        '&' => out + "&amp;",
+        '<' => out + "&lt;",
+        '>' => out + "&gt;",
+        '"' => out + "&quot;",
+        c => out + c.encode_utf8(&mut [0; 4]),
+    })
+}
+
+fn toast(n: &Notice) -> String {
+    let id = escaped(&n.reminder.task);
+    let button = |link: &str, text: &str| format!("<action activationType=\"protocol\" arguments=\"runleo://{link}/{id}\" content=\"{}\"/>", escaped(tr(text)));
+    format!(
+        "<toast activationType=\"protocol\" launch=\"runleo://task/{id}\" scenario=\"reminder\"><visual><binding template=\"ToastGeneric\"><text>{}</text><text>{}</text></binding></visual>\
+         <actions>{}{}{}</actions><audio src=\"ms-winsoundevent:Notification.Reminder\"/></toast>",
+        escaped(&n.reminder.title),
+        escaped(&n.list),
+        button("done", "Done"),
+        button("later", "In an hour"),
+        button("tomorrow", "Tomorrow"),
+    )
+}
+
+/// `past` are the tasks whose reminders have already come and still matter: other notices disappear.
+pub fn schedule(notices: &[Notice], past: &[String]) -> Result<()> {
+    unsafe { let _ = RoInitialize(RO_INIT_MULTITHREADED); }
+    let (name, group) = (HSTRING::from(NAME), HSTRING::from(GROUP));
+    let notifier = ToastNotificationManager::CreateToastNotifierWithId(&name)?;
+    // The mark tells whether Windows already has the same reminder.
+    let mark = |n: &Notice, xml: &str| HSTRING::from(sha256(&format!("{}{xml}", n.reminder.at)).iter().take(8).map(|b| format!("{b:02x}")).collect::<String>());
+    let mut wanted: Vec<_> = notices.iter().map(|n| (n, toast(n))).map(|(n, xml)| (mark(n, &xml), n, xml)).collect();
+    for old in notifier.GetScheduledToastNotifications()? {
+        match wanted.iter().position(|(id, ..)| old.Id().is_ok_and(|x| x == *id)) {
+            Some(i) => drop(wanted.remove(i)),
+            None => notifier.RemoveFromSchedule(&old)?,
+        }
+    }
+    for (id, n, xml) in wanted {
+        let content = XmlDocument::new()?;
+        content.LoadXml(&HSTRING::from(xml))?;
+        let new = ScheduledToastNotification::CreateScheduledToastNotification(&content, ticks(n.reminder.at))?;
+        new.SetId(&id)?;
+        new.SetTag(&HSTRING::from(&n.reminder.task))?;
+        new.SetGroup(&group)?;
+        // Tomorrow nobody needs it any more in the list of notices.
+        new.SetExpirationTime(&PropertyValue::CreateDateTime(ticks(n.reminder.at + 3 * 86_400_000))?.cast::<IReference<DateTime>>()?)?;
+        let _ = notifier.AddToSchedule(&new); // Fails if the time has just come: the next change schedules the others anyway.
+    }
+    let history = ToastNotificationManager::History()?;
+    for shown in history.GetHistoryWithId(&name)? {
+        let tag = shown.Tag()?;
+        if shown.Group()? == group && !past.iter().any(|id| tag == *id) {
+            history.RemoveGroupedTagWithId(&tag, &group, &name)?;
+        }
+    }
+    Ok(())
+}
+
+/// The reminders that Windows is going to show, for the tests: tasks and texts
+pub fn planned() -> Result<Vec<(String, String)>> {
+    let notifier = ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(NAME))?;
+    notifier.GetScheduledToastNotifications()?.into_iter().map(|t| Ok((t.Tag()?.to_string(), t.Content()?.GetXml()?.to_string()))).collect()
+}
+
+// The token of the device and the secret of the account lie in the Credential Manager, which encrypts them for this user.
+
+struct Protected(String);
+
+impl Protected {
+    fn get(&self, name: &str) -> Option<Vec<u8>> {
+        let mut found = std::ptr::null_mut();
+        unsafe {
+            CredReadW(&HSTRING::from(format!("{}/{name}", self.0)), CRED_TYPE_GENERIC, None, &mut found).ok()?;
+            let c = &*found;
+            let value = std::slice::from_raw_parts(c.CredentialBlob, c.CredentialBlobSize as usize).to_vec();
+            CredFree(found.cast());
+            Some(value)
+        }
+    }
+
+    fn put(&self, name: &str, value: Option<&[u8]>) {
+        let target = HSTRING::from(format!("{}/{name}", self.0));
+        unsafe {
+            let _ = match value {
+                None => CredDeleteW(&target, CRED_TYPE_GENERIC, None),
+                Some(v) => CredWriteW(
+                    &CREDENTIALW {
+                        Type: CRED_TYPE_GENERIC,
+                        TargetName: PWSTR(target.as_ptr() as *mut u16),
+                        CredentialBlobSize: v.len() as u32,
+                        CredentialBlob: v.as_ptr() as *mut u8,
+                        Persist: CRED_PERSIST_LOCAL_MACHINE,
+                        ..Default::default()
+                    },
+                    0,
+                ),
+            };
+        }
+    }
+}
+
+impl TokenStore for Protected {
+    fn token(&self) -> Option<String> {
+        String::from_utf8(self.get("token")?).ok()
+    }
+    fn set_token(&self, token: Option<&str>) {
+        self.put("token", token.map(str::as_bytes));
+    }
+    fn secret(&self, account: &str) -> Option<[u8; 16]> {
+        self.get(&format!("key/{account}"))?.try_into().ok()
+    }
+    fn set_secret(&self, secret: Option<&[u8; 16]>, account: &str) {
+        self.put(&format!("key/{account}"), secret.map(|s| s.as_slice()));
+    }
+}
+
+/// Another folder, as in tests, has its own store.
+pub fn tokens(folder: &Path) -> Arc<dyn TokenStore> {
+    let name = if folder == usual_folder() { "RunLeo".into() } else { format!("RunLeo {}", folder.display()) };
+    Arc::new(Protected(name))
+}

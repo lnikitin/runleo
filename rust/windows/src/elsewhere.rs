@@ -1,6 +1,6 @@
 //! The program is made for Windows. This is enough to test and to look at it on another system.
 
-use super::Notice;
+use super::{Heard, Notice};
 use runleo_core::TokenStore;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -45,19 +45,43 @@ pub fn set_autostart(on: bool) {
     ask(format!("autostart {on}"));
 }
 
-pub fn is_owner() -> bool {
-    true
+pub fn ask_owner(answer: impl FnOnce(bool) + Send + 'static) {
+    answer(true);
 }
 
-pub fn choose_photo(_title: &str) -> Option<PathBuf> {
-    None
-}
+pub fn choose_photo(_title: &str, _chosen: impl FnOnce(PathBuf) + Send + 'static) {}
 
 pub fn add_to_claude(_folder: &Path) -> bool {
     true
 }
 
-pub fn schedule(_notices: &[Notice]) {}
+pub fn schedule(_notices: &[Notice], _past: &[String]) -> Result<(), ()> {
+    Ok(())
+}
+
+pub fn register(_folder: &Path) {}
+
+pub fn unregister() {}
+
+pub fn alone(_folder: &Path) -> bool {
+    true
+}
+
+pub fn tell(_folder: &Path, _what: &str) -> bool {
+    false
+}
+
+pub fn listen(_folder: &Path, _heard: impl Fn(Heard) + Send + Sync + 'static) {}
+
+pub fn set_tray(_on: bool) {}
+
+pub fn window_shown(_handle: isize) {}
+
+pub fn set_dark_title(_dark: bool) {}
+
+pub fn is_visible(_x: i32, _y: i32, _width: i32, _height: i32) -> bool {
+    true
+}
 
 #[derive(Default)]
 struct Memory(Mutex<(Option<String>, HashMap<String, [u8; 16]>)>);
@@ -81,6 +105,6 @@ impl TokenStore for Memory {
     }
 }
 
-pub fn tokens() -> Arc<dyn TokenStore> {
+pub fn tokens(_folder: &Path) -> Arc<dyn TokenStore> {
     Arc::new(Memory::default())
 }

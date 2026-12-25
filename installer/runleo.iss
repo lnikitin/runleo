@@ -13,8 +13,8 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\dist
 OutputBaseFilename=RunLeo-Setup
-SetupIconFile=..\client\windows\runner\resources\app_icon.ico
-UninstallDisplayIcon={app}\runleo.exe
+SetupIconFile=..\rust\windows\ui\icon.ico
+UninstallDisplayIcon={app}\RunLeo.exe
 Compression=lzma2
 SolidCompression=yes
 CloseApplications=force
@@ -24,25 +24,31 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [CustomMessages]
-en.Autostart=Start with Windows (needed for reminders)
-ru.Autostart=Запускать вместе с Windows (нужно для напоминаний)
+en.Autostart=Start with Windows (for reminders set on other devices)
+ru.Autostart=Запускать вместе с Windows (для напоминаний с других устройств)
 en.OpenApp=Open RunLeo
 ru.OpenApp=Открыть RunLeo
 
 [Tasks]
-Name: autostart; Description: "{cm:Autostart}"
+Name: autostart; Description: "{cm:Autostart}"; Flags: unchecked
+
+[InstallDelete]
+; The files of the versions made with Flutter
+Type: filesandordirs; Name: "{app}\data"
+Type: files; Name: "{app}\*.dll"
 
 [Files]
-Source: "..\client\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+Source: "..\rust\target\release\RunLeo.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\RunLeo"; Filename: "{app}\runleo.exe"; AppUserModelID: "LNikitin.RunLeo"
+Name: "{autoprograms}\RunLeo"; Filename: "{app}\RunLeo.exe"; AppUserModelID: "LNikitin.RunLeo"
 
 [Registry]
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "RunLeo"; ValueData: """{app}\runleo.exe"" --minimized"; Tasks: autostart; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "RunLeo"; ValueData: """{app}\RunLeo.exe"" --minimized"; Tasks: autostart; Flags: uninsdeletevalue
 
 [Run]
-Filename: "{app}\runleo.exe"; Description: "{cm:OpenApp}"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\RunLeo.exe"; Description: "{cm:OpenApp}"; Flags: postinstall nowait skipifsilent
 
 [UninstallRun]
-Filename: "taskkill"; Parameters: "/f /im runleo.exe"; Flags: runhidden; RunOnceId: "stop"
+; Quits, takes the planned reminders back and forgets the links runleo://. The tasks stay in %LOCALAPPDATA%\RunLeo.
+Filename: "{app}\RunLeo.exe"; Parameters: "--uninstall"; RunOnceId: "forget"

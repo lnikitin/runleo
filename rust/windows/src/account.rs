@@ -532,13 +532,17 @@ impl Program {
     }
 
     fn show_code(self: &Rc<Self>) {
-        let Some(keys) = self.syncer.keys().filter(|_| system::is_owner()) else { return };
-        self.app(|a| {
-            a.set_code_copied(false);
-            a.set_code_is_new(false);
-            self.show_keys(&a, &keys);
+        system::ask_owner(|yes| {
+            on_screen(move |p| {
+                let Some(keys) = p.syncer.keys().filter(|_| yes) else { return };
+                p.app(|a| {
+                    a.set_code_copied(false);
+                    a.set_code_is_new(false);
+                    p.show_keys(&a, &keys);
+                });
+                p.open_panel("code");
+            });
         });
-        self.open_panel("code");
     }
 }
 
