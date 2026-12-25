@@ -18,7 +18,7 @@ android {
         applicationId = "io.github.lnikitin.runleo"
         minSdk = 26
         targetSdk = 37
-        versionCode = (findProperty("build") as String?)?.toInt() ?: 1
+        versionCode = (findProperty("buildNumber") as String?)?.toInt() ?: 1
         versionName = "2.0.0"
         // Address of the public service. Empty in builds for self-hosting: the app then asks for the address.
         buildConfigField("String", "SERVER", "\"${findProperty("server") ?: ""}\"")

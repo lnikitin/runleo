@@ -34,7 +34,7 @@ jobs:
         working-directory: android
         run: |
           set -o pipefail
-          gradle --console=plain -Pserver=${{ vars.RUNLEO_SERVER }} -Pbuild=$((1000 + ${{ github.run_number }})) app:assembleRelease uitest:assembleDebug 2>&1 | tee /tmp/log.txt
+          gradle --console=plain -Pserver=${{ vars.RUNLEO_SERVER }} -PbuildNumber=$((1000 + ${{ github.run_number }})) app:assembleRelease uitest:assembleDebug 2>&1 | tee /tmp/log.txt
       - name: Rules and sync, with a good and a bad connection
         working-directory: android
         run: |
@@ -48,7 +48,7 @@ jobs:
         working-directory: android
         run: |
           set -o pipefail
-          gradle --console=plain -Pserver=${{ vars.RUNLEO_SERVER }} -Pbuild=$((1000 + ${{ github.run_number }})) app:lintRelease app:bundleRelease 2>&1 | tee /tmp/log.txt
+          gradle --console=plain -Pserver=${{ vars.RUNLEO_SERVER }} -PbuildNumber=$((1000 + ${{ github.run_number }})) app:lintRelease app:bundleRelease 2>&1 | tee /tmp/log.txt
       - if: failure()
         run: |
           mkdir -p /tmp/r && cp /tmp/log.txt /tmp/r/ && cp -r android/app/build/reports /tmp/r/ 2>/dev/null || true

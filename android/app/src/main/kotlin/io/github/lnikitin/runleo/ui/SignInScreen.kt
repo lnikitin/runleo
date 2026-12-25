@@ -44,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -74,6 +75,7 @@ import io.github.lnikitin.runleo.language
 import io.github.lnikitin.runleo.text
 import io.github.lnikitin.runleo.tr
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -144,6 +146,7 @@ fun SignInScreen(close: (() -> Unit)? = null) {
     LaunchedEffect(Unit) { if (server.isNotEmpty()) connect() }
     LaunchedEffect(router.signIn) {
         val link = router.signIn ?: return@LaunchedEffect
+        snapshotFlow { busy }.first { !it }
         router.signIn = null
         val request = model.db.settings["sso"].obj ?: return@LaunchedEffect
         if (link.getQueryParameter("state") != request["state"].string) return@LaunchedEffect
