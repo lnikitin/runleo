@@ -122,8 +122,11 @@ struct TaskRow: View {
         let steps = model.steps[task.id] ?? []
         if !steps.isEmpty { parts.append(Text(tr("{0} of {1}", steps.filter(\.isDone).count, steps.count))) }
         if view.listID == nil, view != .all, let list = model.db.list(task.listID) { parts.append(Text(list.title)) }
-        if !task.note.isEmpty { parts.append(Text("\(Image(systemName: "text.alignleft"))").accessibilityLabel(tr("Note"))) }
-        return parts.isEmpty ? nil : parts.dropFirst().reduce(parts[0]) { Text("\($0) · \($1)") }
+        let note = task.note.isEmpty ? nil : Text("\(Image(systemName: "text.alignleft"))").accessibilityLabel(tr("Note"))
+        guard let first = parts.first ?? note else { return nil }
+        // Hard spaces: a new line starts neither with a dot nor with the lonely sign of a note.
+        let line = parts.dropFirst().reduce(first) { Text("\($0)\u{A0}· \($1)") }
+        return note.map { parts.isEmpty ? $0 : Text("\(line)\u{A0}·\u{A0}\($0)") } ?? line
     }
 
     private func highlighted(_ text: String) -> AttributedString {

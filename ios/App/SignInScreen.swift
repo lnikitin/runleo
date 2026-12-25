@@ -71,20 +71,9 @@ struct SignInScreen: View {
     @ViewBuilder private func methods(_ o: AuthOptions) -> some View {
         if withPassword {
             field(TextField(tr("Username"), text: $username).textContentType(.username).accessibilityIdentifier("username"))
-            // TEMPORARY: find out why typed letters get lost
-            let variant = ProcessInfo.processInfo.environment["RUNLEO_VARIANT"] ?? "0"
-            Group {
-                switch variant {
-                case "1": field(SecureField(tr("Password"), text: $password).accessibilityIdentifier("password"))
-                case "2": SecureField(tr("Password"), text: $password).accessibilityIdentifier("password")
-                case "3": field(SecureField(tr("Password"), text: $password).textContentType(.password).keyboardType(.asciiCapable).accessibilityIdentifier("password"))
-                default: field(SecureField(tr("Password"), text: $password).textContentType(.password).accessibilityIdentifier("password")).onSubmit { Task { await signIn() } }
-                }
-            }
-            .onChange(of: password) {
-                let f = "/tmp/ios-shots/letters-\(variant).txt"
-                try? (((try? String(contentsOfFile: f, encoding: .utf8)) ?? "") + "\(Date().timeIntervalSince1970) \(password)\n").write(toFile: f, atomically: true, encoding: .utf8)
-            }
+            // With another layout, Russian for example, the hidden letters would turn out to be wrong.
+            field(SecureField(tr("Password"), text: $password).textContentType(.password).keyboardType(.asciiCapable).accessibilityIdentifier("password"))
+                .onSubmit { Task { await signIn() } }
             button(busy ? tr("Connecting…") : tr("Sign in"), prominent: true) { await signIn() }
         } else {
             if o.apple {

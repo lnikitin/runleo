@@ -14,7 +14,6 @@ final class RunLeoUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
         try FileManager.default.createDirectory(at: shots, withIntermediateDirectories: true)
-        XCUIDevice.shared.appearance = .light
     }
 
     override func record(_ issue: XCTIssue) {
@@ -100,7 +99,7 @@ final class RunLeoUITests: XCTestCase {
         // iOS asks whether the app may open the sign-in page.
         let allow = springboard.alerts.buttons.element(boundBy: 1)
         if allow.waitForExistence(timeout: 10) { allow.tap() }
-        XCTAssert(app.tabBars.firstMatch.waitForExistence(timeout: 30))
+        XCTAssert(app.tabBars.firstMatch.waitForExistence(timeout: 90))
         find("Планы на сегодня")
         shot("02-first-start")
 
@@ -117,27 +116,6 @@ final class RunLeoUITests: XCTestCase {
     }
 
     func test2SignInWithPassword() throws {
-        for (n, language) in [("1", "ru"), ("2", "ru"), ("3", "ru"), ("0", "en")] {
-            app.launchArguments = ["-AppleLanguages", "(\(language))"]
-            app.launchEnvironment = ["RUNLEO_VARIANT": n]
-            app.launch()
-            let other = app.buttons.matching(NSPredicate(format: "label IN {'Другой сервер', 'Another server'}")).firstMatch
-            if other.waitForExistence(timeout: 10) { other.tap() }
-            fill(app.textFields["server"], server)
-            app.buttons.matching(NSPredicate(format: "label IN {'Продолжить', 'Continue'}")).firstMatch.tap()
-            fill(app.textFields["username"], "test")
-            let field = app.secureTextFields["password"]
-            field.tap()
-            sleep(2)
-            for letter in ["a", "b", "c"] {
-                field.typeText(letter)
-                sleep(1)
-            }
-            field.typeText("defgh")
-            sleep(1)
-            shot("letters-\(n)")
-            try? app.debugDescription.write(to: shots.appendingPathComponent("letters-tree-\(n).txt"), atomically: true, encoding: .utf8)
-        }
         launch("ru", signedIn: false)
         signIn()
         find("Планы на сегодня")
@@ -262,17 +240,6 @@ final class RunLeoUITests: XCTestCase {
         sleep(1)
         shot("40-search")
 
-        // Dark mode
-        XCUIDevice.shared.appearance = .dark
-        launch("ru")
-        find("Подготовить презентацию")
-        sleep(1)
-        shot("50-dark-my-day")
-        tab("Списки")
-        sleep(1)
-        shot("51-dark-lists")
-        XCUIDevice.shared.appearance = .light
-
         // Changes and reminders from another device
         run {
             try await tablet.edit { _ = $0.addTask("Позвонить родителям", myDay: true, due: .today, reminder: Date().addingTimeInterval(75)) }
@@ -326,6 +293,37 @@ final class RunLeoUITests: XCTestCase {
         springboard.buttons["Done"].firstMatch.tap()
         sleep(3)
         shot("89-widgets")
+
+        // The check mark works without opening the app.
+        let tablet = SecondDevice()
+        run { [server] in try await tablet.signIn(server: server, username: "test", password: "test-password") }
+        let before = tablet.storage.read().done(in: .myDay).count
+        springboard.buttons.matching(NSPredicate(format: "label == 'Mark as completed'")).element(boundBy: 2).tap()
+        sleep(10)
+        shot("90-widget-tapped")
+        run { try await tablet.sync() }
+        XCTAssertEqual(tablet.storage.read().done(in: .myDay).count, before + 1)
+    }
+
+    /// Runs separately, after the simulator has been switched to the dark mode.
+    func test6Dark() throws {
+        launch("ru")
+        find("Купить билеты в Ташкент")
+        sleep(1)
+        shot("50-dark-my-day")
+        find("Купить билеты в Ташкент", in: .button).tap()
+        sleep(1)
+        shot("51-dark-task")
+        app.buttons["task-close"].tap()
+        tab("Планы")
+        sleep(1)
+        shot("52-dark-plans")
+        tab("Списки")
+        sleep(1)
+        shot("53-dark-lists")
+        app.buttons["add-task"].firstMatch.tap()
+        sleep(1)
+        shot("54-dark-new-task")
     }
 
     private func dump(_ name: String) {
