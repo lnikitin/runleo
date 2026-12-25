@@ -115,7 +115,7 @@ struct TaskScreen: View {
                 }
                 .listRowInsets(EdgeInsets(top: 2, leading: 6, bottom: 2, trailing: 16))
                 .swipeActions {
-                    Button(role: .destructive) { withAnimation { model.edit { $0.delete(.steps, s.id) } } } label: { Label(tr("Delete step"), systemImage: "trash") }
+                    Button(role: .destructive) { withAnimation { model.edit { $0.delete(.steps, s.id) } } } label: { Label(tr("Delete step"), systemImage: "trash") }.tint(.red)
                     Button {
                         withAnimation {
                             model.edit {

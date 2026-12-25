@@ -39,6 +39,7 @@ final class SecondDevice: @unchecked Sendable {
                 db.setTheme(of: .list(list), theme)
             }
             db.setTheme(of: .myDay, "mountains")
+            db.setTheme(of: .list(db.defaultList!.id), "ocean")
 
             // New tasks go to the top of a list, so the last ones here come first.
             db.addTask("Собрать чемодан", list: trip)

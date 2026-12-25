@@ -80,7 +80,7 @@ struct TaskRow: View {
                 .tint(Color(hex: 0xAF5F21))
         }
         .swipeActions(edge: .trailing) {
-            Button(role: .destructive) { model.delete(task) } label: { Label(tr("Delete task"), systemImage: "trash") }
+            Button(role: .destructive) { model.delete(task) } label: { Label(tr("Delete task"), systemImage: "trash") }.tint(.red)
         }
         .contextMenu { menu }
     }

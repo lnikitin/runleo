@@ -119,7 +119,7 @@ struct ListsScreen: View {
             }
             .listRowInsets(EdgeInsets(top: 8, leading: 10, bottom: 8, trailing: 16))
             .contextMenu { menu(l, groups) }
-            .swipeActions { Button(role: .destructive) { deleting = l } label: { Label(tr("Delete list"), systemImage: "trash") } }
+            .swipeActions { Button(role: .destructive) { deleting = l } label: { Label(tr("Delete list"), systemImage: "trash") }.tint(.red) }
         }
         .onMove { from, to in
             guard let i = from.first, to != i, to != i + 1 else { return }

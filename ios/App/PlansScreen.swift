@@ -48,7 +48,7 @@ struct PlansScreen: View {
             .scrollContentBackground(.hidden)
             .background { Backdrop(theme: theme).opacity(isPlain ? 0 : 1).background(Color(.systemGroupedBackground).ignoresSafeArea()) }
             .refreshable { await model.sync() }
-            .safeAreaInset(edge: .top, spacing: 0) {
+            .safeAreaBar(edge: .top, spacing: 0) {
                 WeekStrip(week: $week, busy: busy, color: isPlain ? .primary : theme.foreground(scheme)) { day in
                     choose(day, days.map(\.key), hasLate: !late.isEmpty, scroll)
                 }

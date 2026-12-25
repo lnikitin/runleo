@@ -149,18 +149,18 @@ struct TaskListScreen: View {
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
             if view == .myDay {
-                Button(tr("Suggestions"), systemImage: "lightbulb") { showsSuggestions = true }
+                Button { showsSuggestions = true } label: { BarIcon(tr("Suggestions"), "lightbulb", theme) }
             }
             if let list {
-                Menu(tr("Sort"), systemImage: "arrow.up.arrow.down") {
+                Menu {
                     Picker(tr("Sort"), selection: Binding(get: { list.sort }, set: { v in
                         withAnimation { model.edit { $0.edit(.lists, list.id, ["sort_by": .init(v?.rawValue)]) } }
                     })) {
                         Text(tr("Custom order")).tag(Optional<TaskSort>.none)
                         ForEach(TaskSort.allCases, id: \.self) { Text($0.label).tag(Optional($0)) }
                     }
-                }
-                Menu(tr("List options"), systemImage: "ellipsis") {
+                } label: { BarIcon(tr("Sort"), "arrow.up.arrow.down", theme) }
+                Menu {
                     Button(tr("Theme"), systemImage: "paintpalette") { showsThemes = true }
                     Button(list.showCompleted ? tr("Hide completed") : tr("Show completed"), systemImage: list.showCompleted ? "eye.slash" : "eye") {
                         withAnimation { model.edit { $0.edit(.lists, list.id, ["show_completed": .bool(!list.showCompleted)]) } }
@@ -173,11 +173,11 @@ struct TaskListScreen: View {
                         Divider()
                         Button(tr("Delete list"), systemImage: "trash", role: .destructive) { deleting = true }
                     }
-                }
+                } label: { BarIcon(tr("List options"), "ellipsis", theme) }
             } else {
-                Menu(tr("List options"), systemImage: "ellipsis") {
+                Menu {
                     Button(tr("Theme"), systemImage: "paintpalette") { showsThemes = true }
-                }
+                } label: { BarIcon(tr("List options"), "ellipsis", theme) }
             }
         }
     }
@@ -211,6 +211,18 @@ private struct ListDialogs: ViewModifier {
                 }
             } message: { Text(tr("“{0}” and all its tasks will be deleted permanently.", list?.title ?? "")) }
     }
+}
+
+/// A white icon above a picture. The tint of a whole menu would also color the items in it.
+struct BarIcon: View {
+    let title: String
+    let icon: String
+    let theme: ListTheme
+    @Environment(\.colorScheme) private var scheme
+
+    init(_ title: String, _ icon: String, _ theme: ListTheme) { (self.title, self.icon, self.theme) = (title, icon, theme) }
+
+    var body: some View { Label(title, systemImage: icon).foregroundStyle(theme.foreground(scheme)) }
 }
 
 struct SectionTitle: View {

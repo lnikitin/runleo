@@ -182,7 +182,7 @@ private struct ListView: View {
         if let list = entry.list == nil ? db.lists.first : db.list(entry.list!) {
             let view = ViewRef.list(list.id), theme = db.listTheme(view), open = db.open(in: view, today: entry.today)
             Group {
-                if family == .systemSmall { cover(list, open.count) } else { rows(list, theme, open) }
+                if family == .systemSmall { cover(list, theme, open.count) } else { rows(list, theme, open) }
             }
             .privacySensitive()
             .containerBackground(for: .widget) {
@@ -196,17 +196,18 @@ private struct ListView: View {
         }
     }
 
-    private func cover(_ list: TaskList, _ count: Int) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+    private func cover(_ list: TaskList, _ theme: ListTheme, _ count: Int) -> some View {
+        let picture = theme.kind == .picture && mode == .fullColor
+        return VStack(alignment: .leading, spacing: 4) {
             Text(list.title).font(.subheadline.weight(.semibold)).lineLimit(2)
             Text(count == 0 ? tr("No tasks") : taskCount(count)).font(.footnote)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(theme.kind == .light ? Color(hex: theme.tint) : .white)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, margins.leading)
         .padding(.top, 10)
         .padding(.bottom, margins.bottom)
-        .background(mode == .fullColor ? Color(hex: 0x06182C).opacity(0.86) : .clear)
+        .background(picture ? Color(hex: 0x06182C).opacity(0.86) : .clear)
         .frame(maxHeight: .infinity, alignment: .bottom)
     }
 
@@ -256,7 +257,7 @@ private struct PlansView: View {
                             .foregroundStyle(isToday ? .white : .primary)
                             .frame(width: 27, height: 27)
                             .background { if isToday { Circle().fill(Color(hex: 0x0F766E)).widgetAccentable() } }
-                        Circle().fill(.tint).frame(width: 4, height: 4).opacity(busy.contains(day) ? 1 : 0)
+                        Circle().fill(Color.brand).frame(width: 4, height: 4).opacity(busy.contains(day) ? 1 : 0)
                     }
                     .frame(maxWidth: .infinity)
                 }
