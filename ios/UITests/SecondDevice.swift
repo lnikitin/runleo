@@ -48,18 +48,18 @@ final class SecondDevice {
             db.addTask("Обменять деньги", list: trip, due: today + 3)
             db.addTask("Купить билеты в Ташкент", list: trip, myDay: true)
             db.addTask("Регистрация на рейс", list: trip, important: true, due: today + 4, reminder: (today + 4).date(9, 30))
-            for title in ["Продлить паспорт", "Выбрать даты"] { db.setDone(db.addTask(title, list: trip), true) }
+            for title in ["Продлить паспорт", "Выбрать даты"] { db.setDone(db.addTask(title, list: trip)!, true) }
             db.addTask("Забронировать билеты в музей", list: islands, due: today + 6)
             db.addTask("Крем от солнца", list: islands)
-            let rent = db.addTask("Оплатить аренду", list: home, myDay: true, due: today - 1, recurrence: .init(.monthly))
+            let rent = db.addTask("Оплатить аренду", list: home, myDay: true, due: today - 1, recurrence: .init(.monthly))!
             db.edit(.tasks, rent, ["note": "Квитанция приходит на почту"])
             db.addTask("Генеральная уборка", list: home, due: today + 1, recurrence: .init(.weekly, every: 2))
             db.addTask("Собрать сумку на тренировку", list: sport)
             db.addTask("Продлить абонемент", list: sport, important: true, due: today + 6)
             db.addTask("Выбрать подарки", list: shopping, due: today + 1)
             db.addTask("Забрать посылку", due: today)
-            db.setDone(db.addTask("Записаться к врачу", myDay: true), true)
-            let talk = db.addTask("Подготовить презентацию", list: work, important: true, myDay: true, due: today, recurrence: nil)
+            db.setDone(db.addTask("Записаться к врачу", myDay: true)!, true)
+            let talk = db.addTask("Подготовить презентацию", list: work, important: true, myDay: true, due: today)!
             db.edit(.tasks, talk, ["note": "Начать с выводов, таблицы убрать в приложение. Уложиться в 10 слайдов."])
             db.edit(.steps, db.addStep("Собрать цифры за квартал", to: talk), ["is_completed": true])
             db.addStep("Сделать слайды", to: talk)

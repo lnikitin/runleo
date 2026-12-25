@@ -110,7 +110,7 @@ public struct API: Sendable {
 
     struct Reply { var revision: Int64, reset: Bool, changes: Row }
 
-    func sync(since: Int64, changes: [Table: [Row]], token: String) async throws -> Reply {
+    func sync(since: Int64, changes: [DataTable: [Row]], token: String) async throws -> Reply {
         let sent = changes.reduce(into: Row()) { $0[$1.key.rawValue] = .array($1.value.map { .object($0) }) }
         let r = try await call("sync", body: ["since": .int(since), "changes": .object(sent)], token: token)
         guard let revision = r["rev"]?.int, let changes = r["changes"]?.object else { throw APIError.notRunLeo }

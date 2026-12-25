@@ -119,7 +119,7 @@ struct TaskScreen: View {
                     Button {
                         withAnimation {
                             model.edit {
-                                $0.addTask(s.title, list: t.listID)
+                                _ = $0.addTask(s.title, list: t.listID)
                                 $0.delete(.steps, s.id)
                             }
                         }
@@ -140,7 +140,7 @@ struct TaskScreen: View {
                         let text = newStep.trimmingCharacters(in: .whitespaces).prefix(1000)
                         newStep = ""
                         guard !text.isEmpty else { return }
-                        withAnimation { model.edit { $0.addStep(String(text), to: id) } }
+                        withAnimation { model.edit { _ = $0.addStep(String(text), to: id) } }
                         addingStep = true
                     }
                     .accessibilityIdentifier("new-step")

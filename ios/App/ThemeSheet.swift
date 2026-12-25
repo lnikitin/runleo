@@ -13,7 +13,7 @@ struct ThemeSheet: View {
 
     var body: some View {
         let key = model.db.theme(of: view).flatMap { ListTheme.byID[$0]?.id } ?? ""
-        let hasPhoto = model.db.listTheme(view).photo != nil
+        let current = model.db.listTheme(view), hasPhoto = current.photo != nil
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
@@ -23,7 +23,7 @@ struct ThemeSheet: View {
                         }
                         PhotosPicker(selection: $photo, matching: .images) {
                             tile(tr("Your photo"), selected: hasPhoto) {
-                                if hasPhoto { ThemeSample(theme: model.db.listTheme(view)) } else { symbol("photo") }
+                                if hasPhoto { ThemeSample(theme: current) } else { symbol("photo") }
                             }
                         }
                         Button { set(nil) } label: { tile(tr("No picture"), selected: !hasPhoto && key.isEmpty) { symbol("circle.slash") } }

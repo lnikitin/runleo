@@ -16,10 +16,33 @@ struct TaskListScreen: View {
     @State private var deleting = false
     @State private var name = ""
 
+    private var theme: ListTheme { model.db.listTheme(view) }
+    private var list: TaskList? { view.listID.flatMap(model.db.list) }
+
     var body: some View {
-        let db = model.db, theme = db.listTheme(view), list = view.listID.flatMap(db.list)
+        tasks
+            .listSectionSpacing(10)
+            .contentMargins(.top, 0, for: .scrollContent)
+            .contentMargins(.bottom, 24, for: .scrollContent)
+            .scrollContentBackground(.hidden)
+            .background { Backdrop(theme: theme) }
+            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 40 } action: { _, hidden in
+                withAnimation(.easeOut(duration: 0.15)) { titleHidden = hidden }
+            }
+            .refreshable { await model.sync() }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarColorScheme(theme.bars(scheme), for: .navigationBar)
+            .toolbar { toolbar(theme, list) }
+            .sheet(isPresented: $showsThemes) { ThemeSheet(view: view) }
+            .sheet(isPresented: $showsSuggestions) { SuggestionsSheet() }
+            .modifier(ListDialogs(list: list, renaming: $renaming, deleting: $deleting, name: $name))
+            .onChange(of: view.listID != nil && list == nil) { _, gone in if gone { dismiss() } }  // deleted on another device
+    }
+
+    private var tasks: some View {
+        let db = model.db, theme = theme, list = list
         let open = db.open(in: view, today: model.today), done = db.done(in: view, today: model.today)
-        List {
+        return List {
             header(theme, open: open.count, done: done.count, list: list)
             if open.isEmpty, done.isEmpty { empty(theme) }
             switch view {
@@ -33,32 +56,6 @@ struct TaskListScreen: View {
             }
             if view != .completed, !done.isEmpty, list?.showCompleted != false { finished(done, theme) }
         }
-        .listSectionSpacing(10)
-        .contentMargins(.top, 0, for: .scrollContent)
-        .contentMargins(.bottom, 24, for: .scrollContent)
-        .scrollContentBackground(.hidden)
-        .background { Backdrop(theme: theme) }
-        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 40 } action: { _, hidden in
-            withAnimation(.easeOut(duration: 0.15)) { titleHidden = hidden }
-        }
-        .refreshable { await model.sync() }
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarColorScheme(theme.bars(scheme), for: .navigationBar)
-        .toolbar { toolbar(theme, list) }
-        .sheet(isPresented: $showsThemes) { ThemeSheet(view: view) }
-        .sheet(isPresented: $showsSuggestions) { SuggestionsSheet() }
-        .alert(tr("List name"), isPresented: $renaming) {
-            TextField(tr("List name"), text: $name)
-            Button(tr("Cancel"), role: .cancel) {}
-            Button(tr("Save")) { model.rename(.lists, view.listID, name) }
-        }
-        .confirmationDialog(tr("Delete list?"), isPresented: $deleting, titleVisibility: .visible) {
-            Button(tr("Delete"), role: .destructive) {
-                dismiss()
-                if let id = view.listID { model.edit { $0.deleteList(id) } }
-            }
-        } message: { Text(tr("“{0}” and all its tasks will be deleted permanently.", list?.title ?? "")) }
-        .onChange(of: view.listID != nil && list == nil) { _, gone in if gone { dismiss() } }  // deleted on another device
     }
 
     private func header(_ theme: ListTheme, open: Int, done: Int, list: TaskList?) -> some View {
@@ -75,7 +72,7 @@ struct TaskListScreen: View {
                 .font(.subheadline.weight(.medium))
                 if let list, let sort = list.sort {
                     Button { model.edit { $0.edit(.lists, list.id, ["sort_by": nil]) } } label: {
-                        Label(tr("Sorted: {0}", sort.title.inPhrase), systemImage: "xmark.circle.fill")
+                        Label(tr("Sorted: {0}", sort.label.inPhrase), systemImage: "xmark.circle.fill")
                             .font(.subheadline).labelStyle(.titleAndIcon)
                     }
                     .buttonStyle(.plain)
@@ -159,8 +156,8 @@ struct TaskListScreen: View {
                     Picker(tr("Sort"), selection: Binding(get: { list.sort }, set: { v in
                         withAnimation { model.edit { $0.edit(.lists, list.id, ["sort_by": .init(v?.rawValue)]) } }
                     })) {
-                        Text(tr("Custom order")).tag(SortOrder?.none)
-                        ForEach(SortOrder.allCases, id: \.self) { Text($0.title).tag(SortOrder?.some($0)) }
+                        Text(tr("Custom order")).tag(Optional<TaskSort>.none)
+                        ForEach(TaskSort.allCases, id: \.self) { Text($0.label).tag(Optional($0)) }
                     }
                 }
                 Menu(tr("List options"), systemImage: "ellipsis") {
@@ -191,6 +188,31 @@ struct TaskListScreen: View {
     }
 }
 
+/// Renaming and deleting a list.
+private struct ListDialogs: ViewModifier {
+    let list: TaskList?
+    @Binding var renaming: Bool
+    @Binding var deleting: Bool
+    @Binding var name: String
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+
+    func body(content: Content) -> some View {
+        content
+            .alert(tr("List name"), isPresented: $renaming) {
+                TextField(tr("List name"), text: $name)
+                Button(tr("Cancel"), role: .cancel) {}
+                Button(tr("Save")) { model.rename(.lists, list?.id, name) }
+            }
+            .confirmationDialog(tr("Delete list?"), isPresented: $deleting, titleVisibility: .visible) {
+                Button(tr("Delete"), role: .destructive) {
+                    dismiss()
+                    if let list { model.edit { $0.deleteList(list.id) } }
+                }
+            } message: { Text(tr("“{0}” and all its tasks will be deleted permanently.", list?.title ?? "")) }
+    }
+}
+
 struct SectionTitle: View {
     let text: String
     let theme: ListTheme
@@ -208,8 +230,8 @@ struct SectionTitle: View {
     }
 }
 
-extension SortOrder {
-    var title: String {
+extension TaskSort {
+    var label: String {
         switch self {
         case .important: tr("By importance")
         case .due: tr("By due date")
@@ -221,7 +243,7 @@ extension SortOrder {
 }
 
 extension AppModel {
-    func rename(_ table: Table, _ id: String?, _ name: String) {
+    func rename(_ table: DataTable, _ id: String?, _ name: String) {
         let name = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200))
         if let id, !name.isEmpty { edit { $0.edit(table, id, ["name": .string(name)]) } }
     }

@@ -20,7 +20,7 @@ public struct ListGroup: Entity {
     public var name: String { text("name") }
 }
 
-public enum SortOrder: String, CaseIterable, Sendable { case important, due, my_day, title, created }
+public enum TaskSort: String, CaseIterable, Sendable { case important, due, my_day, title, created }
 
 public struct TaskList: Entity {
     public let row: Row
@@ -29,7 +29,7 @@ public struct TaskList: Entity {
     public var name: String { text("name") }
     public var groupID: String? { row["group_id"]?.string }
     public var color: String? { row["color"]?.string }
-    public var sort: SortOrder? { row["sort_by"]?.string.flatMap(SortOrder.init(rawValue:)) }
+    public var sort: TaskSort? { row["sort_by"]?.string.flatMap(TaskSort.init(rawValue:)) }
     public var showCompleted: Bool { row["show_completed"]?.bool != false }
     public var isDefault: Bool { flag("is_default") }
 }

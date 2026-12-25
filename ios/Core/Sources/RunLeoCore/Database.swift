@@ -1,12 +1,12 @@
 import Foundation
 
-public enum Table: String, CaseIterable, Sendable { case groups, lists, tasks, steps, views }
+public enum DataTable: String, CaseIterable, Sendable { case groups, lists, tasks, steps, views }
 
 /// Local copy of the data with the rules for editing and merging. The apps always work with it; the server is only
 /// needed for syncing. The rules are the same as in client/lib/store.dart: change both together.
 public struct Database: Sendable {
-    public private(set) var rows: [Table: [String: Row]] = [:]
-    public private(set) var dirty: [Table: Set<String>] = [:]
+    public private(set) var rows: [DataTable: [String: Row]] = [:]
+    public private(set) var dirty: [DataTable: Set<String>] = [:]
     public private(set) var revision: Int64 = 0
     public private(set) var server = ""
     public private(set) var username = ""
@@ -28,7 +28,7 @@ public struct Database: Sendable {
         guard let o = try JSONValue.parse(data).object, let tables = o["rows"]?.object, let marks = o["dirty"]?.object else {
             throw CocoaError(.fileReadCorruptFile)
         }
-        for t in Table.allCases {
+        for t in DataTable.allCases {
             for case .object(let r) in tables[t.rawValue]?.array ?? [] {
                 if let id = r["id"]?.string { rows[t, default: [:]][id] = r }
             }
@@ -43,7 +43,7 @@ public struct Database: Sendable {
 
     public func data() throws -> Data {
         var tables: Row = [:], marks: Row = [:]
-        for t in Table.allCases {
+        for t in DataTable.allCases {
             tables[t.rawValue] = .array((rows[t] ?? [:]).values.map { .object($0) })
             marks[t.rawValue] = .array((dirty[t] ?? []).map { .string($0) })
         }
@@ -81,14 +81,14 @@ public struct Database: Sendable {
 
     // MARK: Sync
 
-    public func outgoing() -> [Table: [Row]] {
+    public func outgoing() -> [DataTable: [Row]] {
         dirty.reduce(into: [:]) { out, e in out[e.key] = e.value.compactMap { rows[e.key]?[$0] } }
     }
 
     /// Takes in the server's answer to [sent].
-    public mutating func merge(_ changes: Row, revision: Int64, reset: Bool, sent: [Table: [Row]]) {
+    public mutating func merge(_ changes: Row, revision: Int64, reset: Bool, sent: [DataTable: [Row]]) {
         touched = true
-        for t in Table.allCases {
+        for t in DataTable.allCases {
             for s in sent[t] ?? [] {
                 guard let id = s["id"]?.string else { continue }
                 // Edited again while the request was on its way: it stays marked.
@@ -104,13 +104,13 @@ public struct Database: Sendable {
         }
         self.revision = revision
         // The server was restored from an old backup: send it everything this device has.
-        if reset { for t in Table.allCases { dirty[t, default: []].formUnion((rows[t] ?? [:]).keys) } }
+        if reset { for t in DataTable.allCases { dirty[t, default: []].formUnion((rows[t] ?? [:]).keys) } }
     }
 
     // MARK: Reading
 
-    private func live(_ t: Table, _ id: String) -> Row? { rows[t]?[id].flatMap { $0["deleted"]?.bool == true ? nil : $0 } }
-    private func all<E: Entity>(_ t: Table) -> [E] {
+    private func live(_ t: DataTable, _ id: String) -> Row? { rows[t]?[id].flatMap { $0["deleted"]?.bool == true ? nil : $0 } }
+    private func all<E: Entity>(_ t: DataTable) -> [E] {
         (rows[t] ?? [:]).values.filter { $0["deleted"]?.bool != true }.map(E.init(row:)).sorted(by: E.byPosition)
     }
 
@@ -135,7 +135,7 @@ public struct Database: Sendable {
 
     // MARK: Editing
 
-    private mutating func write(_ t: Table, _ id: String, _ fields: Row, now: Date = Date()) {
+    private mutating func write(_ t: DataTable, _ id: String, _ fields: Row, now: Date = Date()) {
         var row = rows[t]?[id] ?? [:]
         let before = row["updated_at"]?.int ?? 0
         row.merge(fields) { $1 }
@@ -147,13 +147,13 @@ public struct Database: Sendable {
         touched = true
     }
 
-    private mutating func add(_ t: Table, _ fields: Row) -> String {
+    private mutating func add(_ t: DataTable, _ fields: Row) -> String {
         let id = Identifiers.random()
         write(t, id, ["created_at": .int(Date().milliseconds), "deleted": false].merging(fields) { $1 })
         return id
     }
 
-    public mutating func edit(_ t: Table, _ id: String, _ fields: Row) {
+    public mutating func edit(_ t: DataTable, _ id: String, _ fields: Row) {
         guard let old = live(t, id), fields.contains(where: { old[$0.key] != $0.value }) else { return }
         write(t, id, fields)
     }
@@ -237,7 +237,7 @@ public struct Database: Sendable {
         }
     }
 
-    public mutating func delete(_ t: Table, _ id: String) { edit(t, id, ["deleted": true]) }
+    public mutating func delete(_ t: DataTable, _ id: String) { edit(t, id, ["deleted": true]) }
 
     public mutating func restore(_ task: TaskItem) { write(.tasks, task.id, task.row.merging(["deleted": false]) { $1 }) }
 
@@ -253,7 +253,7 @@ public struct Database: Sendable {
     }
 
     /// Moves an item to position [to] in the displayed order, counted without the item itself.
-    public mutating func reorder<E: Entity>(_ t: Table, _ shown: [E], from: Int, to: Int) {
+    public mutating func reorder<E: Entity>(_ t: DataTable, _ shown: [E], from: Int, to: Int) {
         var order = shown
         let item = order.remove(at: from)
         order.insert(item, at: to)

@@ -185,13 +185,17 @@ struct ListsScreen: View {
     private func save(_ what: Naming) {
         let text = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
-        withAnimation {
-            switch what {
-            case .newList(let group): router.lists.append(.list(model.edit { $0.addList(text, group: group) }))
-            case .newGroup: model.edit { $0.addGroup(text) }
-            case .list(let id): model.rename(.lists, id, text)
-            case .group(let id): model.rename(.groups, id, text)
-            }
+        withAnimation { apply(what, text) }
+    }
+
+    private func apply(_ what: Naming, _ text: String) {
+        switch what {
+        case .newList(let group):
+            let id = model.edit { $0.addList(text, group: group) }
+            router.lists.append(.list(id))
+        case .newGroup: model.edit { _ = $0.addGroup(text) }
+        case .list(let id): model.rename(.lists, id, text)
+        case .group(let id): model.rename(.groups, id, text)
         }
     }
 }

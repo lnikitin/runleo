@@ -42,7 +42,7 @@ extension Database {
         }.map(\.element)
     }
 
-    static func sorted(_ tasks: [TaskItem], by order: SortOrder?) -> [TaskItem] {
+    static func sorted(_ tasks: [TaskItem], by order: TaskSort?) -> [TaskItem] {
         func last<T: Comparable>(_ a: T?, _ b: T?) -> Int {
             switch (a, b) {
             case (nil, nil): 0
