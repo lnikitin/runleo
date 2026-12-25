@@ -117,6 +117,27 @@ final class RunLeoUITests: XCTestCase {
     }
 
     func test2SignInWithPassword() throws {
+        for (n, language) in [("1", "ru"), ("2", "ru"), ("3", "ru"), ("0", "en")] {
+            app.launchArguments = ["-AppleLanguages", "(\(language))"]
+            app.launchEnvironment = ["RUNLEO_VARIANT": n]
+            app.launch()
+            let other = app.buttons.matching(NSPredicate(format: "label IN {'Другой сервер', 'Another server'}")).firstMatch
+            if other.waitForExistence(timeout: 10) { other.tap() }
+            fill(app.textFields["server"], server)
+            app.buttons.matching(NSPredicate(format: "label IN {'Продолжить', 'Continue'}")).firstMatch.tap()
+            fill(app.textFields["username"], "test")
+            let field = app.secureTextFields["password"]
+            field.tap()
+            sleep(2)
+            for letter in ["a", "b", "c"] {
+                field.typeText(letter)
+                sleep(1)
+            }
+            field.typeText("defgh")
+            sleep(1)
+            shot("letters-\(n)")
+            try? app.debugDescription.write(to: shots.appendingPathComponent("letters-tree-\(n).txt"), atomically: true, encoding: .utf8)
+        }
         launch("ru", signedIn: false)
         signIn()
         find("Планы на сегодня")
@@ -203,6 +224,8 @@ final class RunLeoUITests: XCTestCase {
         sleep(1)
         shot("21-month")
         app.swipeDown(velocity: .fast)
+        app.swipeDown()  // the tab bar is small after scrolling
+        sleep(1)
         tab("Списки")
         find("Отпуск на островах")
         sleep(1)
@@ -228,6 +251,7 @@ final class RunLeoUITests: XCTestCase {
         sleep(1)
         shot("34-all-scrolled")
         app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.swipeDown()
 
         // Search
         tab("Поиск")
