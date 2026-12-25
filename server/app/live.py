@@ -1,14 +1,14 @@
 """Tells the open apps at once that there is something to fetch.
 
-An app keeps one request to /api/wait open. It is answered when another device has sent a change, or after WAIT seconds,
-and the app asks again. The server runs as one process, so the list of waiting devices is kept in memory.
+An app keeps a WebSocket to /api/live open, and the server sends the revision of the last change over it: right away and
+after every change. The changes themselves are fetched with /api/sync. The server runs as one process, so the list of open
+connections is kept in memory.
 """
 
 from __future__ import annotations
 
 import asyncio
 
-WAIT = 25  # shorter than the time after which phone networks and proxies drop a silent connection
 MAX_WAITING = 100  # per user
 
 

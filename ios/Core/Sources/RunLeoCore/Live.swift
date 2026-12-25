@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// Whoever waits for the bell wakes up when it rings. A ring while nobody waits is not lost.
 actor Bell {
@@ -111,28 +114,73 @@ public final class Live: Sendable {
         }
     }
 
+    /// Keeps a connection open over which the server tells about changes of other devices.
     private func listen() async {
         var failures = 0
         while !Task.isCancelled {
             await connected.wait()
-            var quiet = true
-            while quiet, !Task.isCancelled {
-                let db = syncer.storage.read()
-                guard db.hasAccount, let token = syncer.tokens.token(), let keys = syncer.keys else { break }  // until the round after the next sign-in
-                do {
-                    let latest = try await API(server: db.server, session: syncer.session).waitForChange(after: db.revision, keys: keys, token: token)
-                    failures = 0
-                    quiet = latest <= syncer.storage.read().revision  // our own change or half a minute of silence
-                } catch {
-                    // If only this request does not work, a sync at growing intervals takes its place.
-                    if failures > 0 { try? await Task.sleep(for: .milliseconds(min(30_000, 125 << min(failures, 8)))) }
-                    failures += 1
-                    quiet = false
+            let db = syncer.storage.read()
+            // Without an account until the round after the next sign-in.
+            if db.hasAccount, let token = syncer.tokens.token(), let keys = syncer.keys, let line = Line(server: db.server, keys: keys, token: token, session: syncer.session) {
+                let heard = await line.listen { latest in
+                    if latest > self.syncer.storage.read().revision { await self.work.ring() }
                 }
+                // If only this connection does not work, a sync at growing intervals takes its place.
+                if heard { failures = 0 }
+                if failures > 0 { try? await Task.sleep(for: .milliseconds(min(30_000, 125 << min(failures, 8)))) }
+                failures += 1
             }
-            if quiet { continue }
             await connected.reset()
             await work.ring()
         }
+    }
+}
+
+/// An open connection to the server, a WebSocket. The server sends the revision of the last change over it, right away and
+/// after every change.
+private struct Line: Sendable {
+    /// Counts the messages of the server.
+    private actor Pulse {
+        private(set) var beats = 0
+        func beat() { beats += 1 }
+    }
+
+    private let task: URLSessionWebSocketTask
+    private let pulse = Pulse()
+
+    init?(server: String, keys: Keys, token: String, session: URLSession) {
+        guard server.hasPrefix("http"), let url = URL(string: "ws\(server.dropFirst(4))/api/live?key=\(keys.check)") else { return nil }
+        var request = URLRequest(url: url)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        task = session.webSocketTask(with: request)
+    }
+
+    /// Returns when the connection has ended, and whether the server has said anything.
+    func listen(_ report: @escaping @Sendable (Int64) async -> Void) async -> Bool {
+        task.resume()
+        await withTaskCancellationHandler {
+            await withTaskGroup(of: Void.self) { group in
+                group.addTask {
+                    while let message = try? await task.receive() {
+                        await pulse.beat()
+                        if case .string(let text) = message, let rev = try? JSONValue.parse(Data(text.utf8)).object?["rev"]?.int { await report(rev) }
+                    }
+                }
+                group.addTask {
+                    // The first message comes right away. Later the server answers a ping from time to time: phone networks forget
+                    // a silent connection, some of them after half a minute.
+                    var before = 0
+                    while (try? await Task.sleep(for: .seconds(12))) != nil, await pulse.beats > before {
+                        guard (try? await Task.sleep(for: .seconds(13))) != nil else { return }
+                        before = await pulse.beats
+                        guard (try? await task.send(.string("ping"))) != nil else { return }
+                    }
+                }
+                await group.next()
+                task.cancel(with: .goingAway, reason: nil)
+                group.cancelAll()
+            }
+        } onCancel: { task.cancel(with: .goingAway, reason: nil) }
+        return await pulse.beats > 0
     }
 }

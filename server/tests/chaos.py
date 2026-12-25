@@ -99,8 +99,39 @@ async def forward(request: bytes) -> bytes:
 OOPS = b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 15\r\nConnection: close\r\n\r\n<h1>Oops</h1>\r\n"
 
 
+async def tunnel(request: bytes, reader: asyncio.StreamReader, writer: asyncio.StreamWriter,
+                 inner_reader: asyncio.StreamReader, inner_writer: asyncio.StreamWriter) -> None:
+    """A WebSocket. In times of trouble it does not live long, and sometimes it falls silent without being closed."""
+    inner_writer.write(request)
+    silent = False
+
+    async def pipe(source: asyncio.StreamReader, target: asyncio.StreamWriter) -> None:
+        while data := await source.read(65536):
+            if not silent:
+                target.write(data)
+                await target.drain()
+
+    async def trouble() -> None:
+        nonlocal silent
+        while True:
+            await asyncio.sleep(random.random() * 3)
+            if random.random() < rate:
+                silent = True
+                await asyncio.sleep(random.random() * 3)
+                return
+
+    tasks = [asyncio.create_task(x) for x in (pipe(reader, inner_writer), pipe(inner_reader, writer), trouble())]
+    try:
+        await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+    finally:
+        for t in tasks:
+            t.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        inner_writer.close()
+
+
 async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
-    answer = b""
+    answer, tunneled = b"", False
     try:
         head = await reader.readuntil(b"\r\n\r\n")
         lines = head.split(b"\r\n")
@@ -110,6 +141,10 @@ async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> 
             answer = b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}"
             return
         headers = {k.lower(): v.strip() for k, _, v in (x.partition(b":") for x in lines[1:] if x)}
+        if headers.get(b"upgrade", b"").lower() == b"websocket":
+            inner = await asyncio.open_connection("127.0.0.1", INNER)
+            tunneled = True
+            return await tunnel(head, reader, writer, *inner)
         body = await reader.readexactly(int(headers.get(b"content-length", b"0")))
         kept = [x for x in lines[1:] if x and not x.lower().startswith((b"connection", b"expect"))]
         request = b"\r\n".join([lines[0], *kept, b"Connection: close", b"", body])
@@ -134,7 +169,7 @@ async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> 
         pass  # the server is being restarted, or the app has hung up
     finally:
         try:
-            writer.write(OOPS if polite and b"\r\n\r\n" not in answer else answer)
+            writer.write(OOPS if polite and b"\r\n\r\n" not in answer and not tunneled else answer)
             await writer.drain()
             writer.close()
         except OSError:

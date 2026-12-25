@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 import pytest
+from starlette.testclient import WebSocketDenialResponse
 from test_server import SECRET, add, client, device, login, status, titles  # noqa: F401
 
 import runleo
@@ -132,7 +133,6 @@ def test_wrong_key_and_starting_over(client):  # noqa: F811
     assert post("key", check=lost.check).json() == {"check": KEY.check}  # there is a key already
     assert runleo.connect(lambda: 0, lambda p, b: post(p, **b).json(), bytes(16)) is None
     assert post("sync", protocol=3, key=lost.check).status_code == 409
-    assert client.get(f"/api/wait?key={lost.check}", headers=h).status_code == 409
     assert post("key", check=lost.check, replaces="0" * 32).json() == {"check": KEY.check}
     # The user has lost the code and starts over. The old data is gone, and the other devices ask for the new code.
     assert post("key", check=lost.check, replaces=KEY.check).json() == {"check": lost.check}
@@ -258,23 +258,29 @@ def test_digest(client):  # noqa: F811
     assert titles(app) == ["Task"]
 
 
-def test_waiting_devices_hear_of_a_change_at_once(client):  # noqa: F811
+def test_open_devices_hear_of_a_change_at_once(client):  # noqa: F811
     a, b = start(client), login(client)
-    rev = sync(client, a)["cursor"].split(".")[0]
-    heard = {}
-
-    def wait():
-        r = client.get(f"/api/wait?key={KEY.check}&rev={rev}", headers=b)
-        heard.update(r.json(), at=time.monotonic())
-
-    t = threading.Thread(target=wait)
-    t.start()
-    time.sleep(0.5)
-    assert not heard
-    sent = time.monotonic()
-    new = sync(client, a, items=[(1, 0, "a")])["cursor"].split(".")[0]
-    t.join(5)
-    assert heard["rev"] == int(new) and heard["at"] - sent < 0.5
-    assert client.get(f"/api/wait?key={KEY.check}&rev={rev}", headers=b).json()["rev"] == int(new)
-    assert client.get("/api/wait").status_code == 401
+    rev = int(sync(client, a)["cursor"].split(".")[0])
+    address = f"/api/live?key={KEY.check}"
+    with client.websocket_connect(address, headers=b) as ws:
+        assert ws.receive_json() == {"rev": rev}
+        ws.send_text("ping")
+        assert ws.receive_text() == "pong"
+        sent = time.monotonic()
+        new = int(sync(client, a, items=[(1, 0, "a")])["cursor"].split(".")[0])
+        assert ws.receive_json() == {"rev": new} and time.monotonic() - sent < 0.5
+        client.post("/api/logout/all", headers=a)
+        assert ws.receive()["type"] == "websocket.close"
+    for _ in range(100):
+        if not main.hub._waiting:
+            break
+        time.sleep(0.02)
     assert main.hub._waiting == {}
+    # A browser sends the token in another way.
+    token = login(client)["Authorization"].split()[1]
+    with client.websocket_connect(address, subprotocols=["runleo", token]) as ws:
+        assert ws.accepted_subprotocol == "runleo" and ws.receive_json() == {"rev": new}
+    for wrong, status in ((dict(url=address), 401), (dict(url=f"/api/live?key={'0' * 32}", headers=login(client)), 409)):
+        with pytest.raises(WebSocketDenialResponse) as e, client.websocket_connect(**wrong):
+            pass
+        assert e.value.status_code == status

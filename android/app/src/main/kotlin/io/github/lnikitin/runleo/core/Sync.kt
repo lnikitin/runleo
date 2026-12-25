@@ -168,6 +168,7 @@ class Live(private val storage: Storage, private val syncer: Syncer, private val
         }
     }
 
+    /** Keeps a connection open over which the server tells about changes of other devices. */
     private suspend fun listen() {
         var failures = 0
         while (true) {
@@ -178,17 +179,20 @@ class Live(private val storage: Storage, private val syncer: Syncer, private val
                 connected.value = false // until the round after the next sign-in
                 continue
             }
-            val api = Api(db.server)
-            val latest = try {
-                inBackground(api::abort) { api.waitForChange(db.revision, keys, db.token) }
-            } catch (_: ApiException) { null }
-            if (latest != null) {
-                failures = 0
-                if (latest <= storage.db.revision) continue // our own change or half a minute of silence
-            } else {
-                // If only this request does not work, a sync at growing intervals takes its place.
+            val line = Line(db.server, keys, db.token)
+            try {
+                inBackground(line::close) { line.open() }
+                while (true) {
+                    val latest = inBackground(line::close) { line.next() }
+                    failures = 0
+                    if (latest > storage.db.revision) nudge()
+                }
+            } catch (_: ApiException) {
+                // If only this connection does not work, a sync at growing intervals takes its place.
                 if (failures > 0) delay(min(30_000L, 125L shl min(failures, 8)))
                 failures++
+            } finally {
+                line.close()
             }
             connected.value = false
             nudge()

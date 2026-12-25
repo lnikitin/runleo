@@ -142,10 +142,6 @@ class Api(address: String) {
         )
     }
 
-    /** Returns when something has changed after [revision] or after half a minute, with the revision of the last change. */
-    fun waitForChange(revision: Long, keys: Keys, token: String): Long =
-        call("wait?rev=$revision&key=${keys.check}", token = token, timeout = 40)["rev"].long ?: throw ApiException.NotRunLeo()
-
     companion object {
         fun normalize(address: String): String {
             val s = address.trim().trimEnd('/')

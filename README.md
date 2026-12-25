@@ -106,7 +106,7 @@ The files are not signed with a publisher certificate, so Windows SmartScreen an
 
 **iPhone.** The app needs iOS 26 or later. Apple allows installing apps only through the App Store or TestFlight; how to put it there is in [store/ios.md](store/ios.md).
 
-**Sync.** An app that is open sends every change at once, and the other open devices show it within a second. Without a connection everything keeps working, and the changes are sent as soon as the connection is back. If two devices change different fields of the same task, both changes stay; notes are joined line by line. The devices do this themselves, because the server cannot read the tasks.
+**Sync.** An app that is open sends every change at once, and the other open devices show it almost at once. Without a connection everything keeps working, and the changes are sent as soon as the connection is back. If two devices change different fields of the same task, both changes stay; notes are joined line by line. The devices do this themselves, because the server cannot read the tasks.
 
 **Reminders.** On Android the system shows them even when the app is closed. A reminder created on another device reaches the phone through background sync, roughly every 15 minutes, or less often when battery saving is on. Some phones require you to turn off battery optimization for RunLeo. On Windows the app itself shows reminders, so it has to be running: the close button minimizes it to the notification area. On iPhone the system shows them even when the app is closed, but iOS itself decides how often the app may sync in the background, so a reminder set on another device can arrive late if you have not opened RunLeo for a while.
 

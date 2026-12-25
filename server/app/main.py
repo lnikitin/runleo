@@ -9,17 +9,17 @@ import json
 import logging
 import os
 import sqlite3
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from typing import Annotated, Any, Iterator
 from urllib.parse import parse_qsl
 
-from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 
 from . import __version__, auth, db, maintenance, pages, sso, sync as sync_mod
-from .live import WAIT, hub
+from .live import hub
 
 log = logging.getLogger("uvicorn.error")
 # Failures are counted per user, so that one person cannot lock out a whole office behind the same address.
@@ -340,13 +340,18 @@ def do_sync(body: SyncIn, conn: Conn, user: User) -> dict[str, Any]:
     return reply
 
 
-@app.get("/api/wait")
-async def wait(token: Token, key: str = "", rev: Annotated[int, Query(ge=0)] = 0) -> dict[str, int]:
-    """Answers when the data has changed after revision [rev], the first number of a cursor, or when the time is up."""
-    def look(user_id: int | None = None) -> tuple[int, int]:
+@app.websocket("/api/live")
+async def live(ws: WebSocket, key: str = "", authorization: Annotated[str, Header()] = "", sec_websocket_protocol: Annotated[str, Header()] = "") -> None:
+    """Sends {"rev": N}, the revision of the last change, at once and after every change. Answers "ping" with "pong".
+
+    A browser cannot set headers here, so it sends the token as the second subprotocol: "runleo, TOKEN".
+    """
+    protocol, _, token = (x.strip() for x in sec_websocket_protocol.partition(","))
+
+    def look() -> tuple[int, int]:
         conn = db.connect()
         try:
-            user = user_id or current_user(conn, token)["id"]
+            user = current_user(conn, token or bearer(authorization))["id"]
             sync_mod.check_key(conn, user, key)
             return user, sync_mod.latest(conn, user)
         except sync_mod.WrongKey:
@@ -354,18 +359,33 @@ async def wait(token: Token, key: str = "", rev: Annotated[int, Query(ge=0)] = 0
         finally:
             conn.close()
 
-    user_id, _ = await run_in_threadpool(look)
-    event = hub.join(user_id)
-    if event is None:
-        raise HTTPException(429, "Too many devices are waiting", {"Retry-After": "60"})
     try:
-        _, latest = await run_in_threadpool(look, user_id)
-        if latest <= rev:
-            try:
-                await asyncio.wait_for(event.wait(), WAIT)
-            except TimeoutError:
-                pass
-            _, latest = await run_in_threadpool(look, user_id)
-        return {"rev": latest}
+        user_id, _ = await run_in_threadpool(look)
+        event = hub.join(user_id)
+        if event is None:
+            raise HTTPException(429, "Too many open connections")
+    except HTTPException as e:
+        return await ws.send_denial_response(JSONResponse({"detail": e.detail}, e.status_code))
+
+    async def listen() -> None:
+        while True:
+            if await ws.receive_text() == "ping":
+                await ws.send_text("pong")
+
+    async def tell() -> None:
+        while True:
+            event.clear()
+            await ws.send_json({"rev": (await run_in_threadpool(look))[1]})
+            await event.wait()
+
+    await ws.accept("runleo" if protocol == "runleo" else None)
+    tasks = [asyncio.create_task(listen()), asyncio.create_task(tell())]
+    try:
+        await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
     finally:
         hub.leave(user_id, event)
+        for t in tasks:
+            t.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        with suppress(RuntimeError, WebSocketDisconnect):  # signed out, or the device has gone
+            await ws.close(4401)

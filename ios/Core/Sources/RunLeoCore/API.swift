@@ -157,12 +157,6 @@ public struct API: Sendable {
         }
         return reply
     }
-
-    /// Returns when something has changed after [revision] or after half a minute, with the revision of the last change.
-    func waitForChange(after revision: Int64, keys: Keys, token: String) async throws -> Int64 {
-        guard let r = try await call("wait?rev=\(revision)&key=\(keys.check)", token: token, timeout: 40)["rev"]?.int else { throw APIError.notRunLeo }
-        return r
-    }
 }
 
 /// Where the device token and the secret of the account are kept: the keychain on a phone, memory in tests.
