@@ -1,0 +1,428 @@
+package io.github.lnikitin.runleo.uitest
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.SystemClock
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.Until
+import io.github.lnikitin.runleo.core.Table
+import io.github.lnikitin.runleo.core.ViewRef
+import io.github.lnikitin.runleo.core.done
+import io.github.lnikitin.runleo.core.open
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.FixMethodOrder
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
+import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+
+private const val APP = "io.github.lnikitin.runleo"
+
+/** Walks through the app on an emulator against a real server and takes pictures of the screens. */
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class AppTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val device = UiDevice.getInstance(instrumentation)
+    private val context: Context = instrumentation.targetContext
+    private val server = InstrumentationRegistry.getArguments().getString("server") ?: "http://10.0.2.2:18080"
+    private val today get() = LocalDate.now()
+
+    @get:Rule
+    val onFailure = object : TestWatcher() {
+        override fun failed(e: Throwable, description: Description) {
+            shot("failure-${description.methodName}")
+            shell("uiautomator dump /sdcard/shots/failure-${description.methodName}.xml")
+        }
+    }
+
+    private fun shell(command: String): String = device.executeShellCommand(command)
+    private fun shot(name: String) { shell("screencap -p /sdcard/shots/$name.png") }
+    private fun pause(ms: Long = 900) = SystemClock.sleep(ms)
+
+    private fun find(what: BySelector, seconds: Int = 15): UiObject2 = device.wait(Until.findObject(what), seconds * 1000L) ?: throw AssertionError("$what is not on the screen")
+    private fun text(s: String, seconds: Int = 15) = find(By.textContains(s), seconds)
+    private fun id(s: String, seconds: Int = 15) = find(By.res(s), seconds)
+    private fun gone(what: BySelector, seconds: Int = 10) = assertTrue("$what is still there", device.wait(Until.gone(what), seconds * 1000L))
+
+    private fun type(field: UiObject2, s: String) {
+        field.click()
+        pause(500)
+        field.text = s
+        pause(300)
+    }
+
+    private fun launch(link: String? = null) {
+        val intent = if (link == null) context.packageManager.getLaunchIntentForPackage(APP)!!
+        else Intent(Intent.ACTION_VIEW, Uri.parse("runleo://$link")).setClassName(APP, "$APP.MainActivity")
+        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        find(By.pkg(APP).depth(0))
+    }
+
+    private fun language(code: String) {
+        assumeTrue(Build.VERSION.SDK_INT >= 33)
+        shell("cmd locale set-app-locales $APP --user current --locales $code")
+    }
+
+    private fun signIn() {
+        launch()
+        if (device.wait(Until.hasObject(By.res("server")), 4000) != true) return
+        type(id("server"), server)
+        id("connect").click()
+        type(id("username"), "test")
+        type(id("password"), "test-password")
+        id("sign-in").click()
+        id("tab-my_day", 30)
+    }
+
+    @Before
+    fun prepare() {
+        shell("mkdir -p /sdcard/shots")
+        device.setOrientationNatural()
+        if (Build.VERSION.SDK_INT >= 37) for (p in listOf(APP, context.packageName)) shell("pm grant $p android.permission.ACCESS_LOCAL_NETWORK")
+    }
+
+    @Test
+    fun test1SignIn() {
+        if (Build.VERSION.SDK_INT >= 33) language("ru")
+        launch()
+        id("server")
+        pause()
+        shot("01-server")
+        type(id("server"), "$server/nowhere")
+        id("connect").click()
+        id("error")
+        shot("02-wrong-address")
+        type(id("server"), server)
+        id("connect").click()
+        type(id("username"), "test")
+        type(id("password"), "wrong-password")
+        id("sign-in").click()
+        id("error")
+        shot("03-wrong-password")
+        type(id("password"), "test-password")
+        id("sign-in").click()
+        id("tab-my_day", 30)
+        pause()
+        shot("04-first-start")
+    }
+
+    @Test
+    fun test2Tour() {
+        val tablet = SecondDevice(context.cacheDir, server)
+        tablet.fill()
+        if (Build.VERSION.SDK_INT >= 33) language("ru")
+        signIn()
+        text("Подготовить презентацию")
+        pause(1500)
+        shot("10-my-day")
+
+        // A task
+        text("Подготовить презентацию").click()
+        id("task-title")
+        pause()
+        shot("11-task")
+        type(id("new-step"), "Отрепетировать")
+        device.pressEnter()
+        text("Отрепетировать")
+        device.pressBack()
+        pause()
+        id("reminder").click()
+        pause()
+        shot("12-reminder-menu")
+        device.findObjects(By.textContains("9:00")).first().click()
+        // Android 13 and later ask whether the app may show notifications.
+        if (Build.VERSION.SDK_INT >= 33) {
+            find(By.res("com.android.permissioncontroller:id/permission_allow_button")).click()
+        }
+        pause()
+        id("repeat").click()
+        pause()
+        device.findObjects(By.clazz("android.widget.TextView")).last { it.text == "Настроить" || it.text == "Custom" }.click()
+        pause()
+        shot("13-custom-repeat")
+        device.pressBack()
+        pause()
+        id("due").click()
+        pause()
+        text(if (Build.VERSION.SDK_INT >= 33) "Выбрать дату" else "Pick a date").click()
+        pause()
+        shot("14-calendar")
+        device.pressBack()
+        pause()
+        id("task-close").click()
+
+        // A new task
+        id("add-task").click()
+        val entry = id("new-task")
+        pause()
+        entry.text = "Заказать торт"
+        pause()
+        shot("15-new-task")
+        id("new-task-add").click()
+        text("Заказать торт")
+        pause(500)
+        device.pressBack()
+        pause()
+        device.pressBack()
+        gone(By.res("new-task"))
+        val cake = tablet.db.tasks.first { it.title == "Заказать торт" }
+        assertEquals(today, cake.myDay)
+        val talk = tablet.db.tasks.first { it.title == "Подготовить презентацию" }
+        assertEquals(3, tablet.db.steps(talk.id).size)
+        assertNotNull(talk.reminder)
+
+        // Swiping
+        text("Заказать торт").swipe(Direction.RIGHT, .5f)
+        pause()
+        shot("16-swipe")
+        text("Заказать торт").swipe(Direction.LEFT, .5f)
+        pause()
+        val row = text("Купить билеты в Ташкент").visibleBounds
+        val cakeAt = text("Заказать торт").visibleBounds.centerY()
+        device.swipe(device.displayWidth * 9 / 10, cakeAt, device.displayWidth / 20, cakeAt, 12)
+        gone(By.text("Заказать торт"))
+        shot("17-undo")
+        find(By.text(if (Build.VERSION.SDK_INT >= 33) "Отменить" else "Undo")).click()
+        text("Заказать торт")
+        assertTrue(row.height() > 0)
+
+        // Plans
+        id("tab-plans").click()
+        text("Генеральная уборка")
+        pause()
+        shot("20-plans")
+        text(if (Build.VERSION.SDK_INT >= 33) "Месяц" else "Month").click()
+        pause()
+        shot("21-month")
+
+        // Lists
+        id("tab-lists").click()
+        text("Отпуск на островах")
+        pause(1500)
+        shot("30-lists")
+        id("add-task").click()
+        pause()
+        shot("31-add-menu")
+        id("add-1").click()
+        pause()
+        shot("32-name")
+        device.pressBack()
+        pause()
+        device.pressBack()
+        pause()
+        launch("list/${tablet.db.lists.first { it.name == "Поездка в Ташкент" }.id}")
+        text("Обменять деньги")
+        pause(1500)
+        shot("33-list")
+        launch("list/${tablet.db.lists.first { it.name == "Тренировки" }.id}")
+        text("Собрать сумку")
+        find(By.desc(if (Build.VERSION.SDK_INT >= 33) "Параметры списка" else "List options")).click()
+        text(if (Build.VERSION.SDK_INT >= 33) "Тема" else "Theme").click()
+        pause(1500)
+        shot("34-themes")
+        id("theme-ocean").click()
+        pause()
+        shot("35-ocean")
+        device.pressBack()
+        pause()
+        device.pressBack()
+        assertEquals("ocean", tablet.db.run { theme(ViewRef.Of(lists.first { it.name == "Тренировки" }.id)) })
+        id("tile-all").click()
+        text("Забронировать билеты")
+        pause()
+        shot("36-all")
+        device.pressBack()
+        id("tile-completed").click()
+        text("Записаться к врачу")
+        pause()
+        shot("37-completed")
+        device.pressBack()
+
+        // Search
+        id("search").click()
+        type(id("query"), "билет")
+        text("Забронировать")
+        pause()
+        shot("40-search")
+        device.pressBack()
+        device.pressBack()
+        pause()
+        id("settings").click()
+        pause()
+        shot("41-settings")
+        device.pressBack()
+    }
+
+    /** Both devices are open: a change must be on the other one almost at once. */
+    @Test
+    fun test3Live() {
+        signIn()
+        id("tab-my_day").click()
+        val tablet = SecondDevice(context.cacheDir, server)
+        pause(2500)
+        val there = ArrayList<Long>()
+        val back = ArrayList<Long>()
+        for (n in 1..5) {
+            val start = SystemClock.uptimeMillis()
+            tablet.edit { addTask("С планшета $n", myDay = true) }
+            find(By.text("С планшета $n"))
+            there += SystemClock.uptimeMillis() - start
+            pause(400)
+        }
+        for (n in 1..5) {
+            val task = tablet.db.tasks.first { it.title == "С планшета $n" }
+            val row = find(By.text("С планшета $n")).visibleBounds
+            val start = SystemClock.uptimeMillis()
+            device.click(device.displayWidth / 10, row.centerY())
+            while (!tablet.db.task(task.id)!!.isDone) assertTrue(SystemClock.uptimeMillis() - start < 15_000)
+            back += SystemClock.uptimeMillis() - start
+        }
+        instrumentation.sendStatus(0, android.os.Bundle().apply { putString("sync", "to the phone after $there ms, from the phone after $back ms") })
+        println("SYNC to the phone after $there ms, from the phone after $back ms")
+        android.util.Log.i("uitest", "SYNC to the phone after $there ms, from the phone after $back ms")
+        assertTrue("$there $back", there.sorted()[2] < 1500 && back.sorted()[2] < 1500)
+        shot("50-live")
+
+        // Without a connection everything works, and it is sent when the network is back.
+        shell("cmd connectivity airplane-mode enable")
+        pause(2000)
+        id("add-task").click()
+        id("new-task").text = "Без интернета"
+        id("new-task-add").click()
+        pause(500)
+        device.pressBack()
+        pause()
+        if (device.hasObject(By.res("new-task"))) device.pressBack()
+        text("Без интернета")
+        pause(4500)
+        shot("51-offline")
+        shell("cmd connectivity airplane-mode disable")
+        val start = SystemClock.uptimeMillis()
+        while (tablet.runCatching { db }.getOrNull()?.tasks?.any { it.title == "Без интернета" } != true) {
+            assertTrue("not sent", SystemClock.uptimeMillis() - start < 60_000)
+            pause(300)
+        }
+        android.util.Log.i("uitest", "SYNC sent ${SystemClock.uptimeMillis() - start} ms after the network was switched on")
+    }
+
+    @Test
+    fun test4Reminder() {
+        signIn()
+        shell("pm grant $APP android.permission.POST_NOTIFICATIONS")
+        shell("appops set $APP SCHEDULE_EXACT_ALARM allow")
+        val tablet = SecondDevice(context.cacheDir, server)
+        val at = System.currentTimeMillis() + 25_000
+        val task = tablet.edit { addTask("Позвонить родителям", myDay = true, due = today, reminder = at) }!!
+        text("Позвонить родителям")
+        pause(1000)
+        device.pressHome()
+        pause(1000)
+        shell("am kill $APP")
+        device.openNotification()
+        text("Позвонить родителям", 60)
+        android.util.Log.i("uitest", "SYNC reminder ${System.currentTimeMillis() - at} ms after its time")
+        pause()
+        shot("60-reminder")
+        val label = if (Build.VERSION.SDK_INT >= 33) "Завершить" else "Mark as completed"
+        if (!device.hasObject(By.textContains(label))) text("Позвонить родителям").swipe(Direction.DOWN, .8f)
+        find(By.text(java.util.regex.Pattern.compile(label, java.util.regex.Pattern.CASE_INSENSITIVE))).click()
+        val start = SystemClock.uptimeMillis()
+        while (!tablet.db.task(task)!!.isDone) { assertTrue(SystemClock.uptimeMillis() - start < 30_000); pause(300) }
+        device.pressHome()
+    }
+
+    @Test
+    fun test5Widgets() {
+        val tablet = SecondDevice(context.cacheDir, server)
+        tablet.fill()
+        signIn()
+        text("Подготовить презентацию")
+        pause(1000)
+        shell("appwidget grantbind --package ${context.packageName} --user 0")
+        context.startActivity(Intent(context, HostActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        find(By.text("Оплатить аренду").pkg(context.packageName))
+        pause(1500)
+        shot("70-widgets")
+        val rent = find(By.text("Оплатить аренду")).visibleBounds
+        val check = device.findObjects(By.descContains("Оплатить аренду")).minBy { kotlin.math.abs(it.visibleBounds.centerY() - rent.centerY()) }
+        check.click()
+        val start = SystemClock.uptimeMillis()
+        while (tablet.db.done(ViewRef.MyDay).none { it.title == "Оплатить аренду" }) { assertTrue(SystemClock.uptimeMillis() - start < 30_000); pause(300) }
+        pause(1500)
+        shot("71-widgets-after-a-check")
+        find(By.text("Подготовить презентацию")).click()
+        id("task-title")
+        device.pressHome()
+    }
+
+    @Test
+    fun test6Looks() {
+        SecondDevice(context.cacheDir, server).run { fill(); edit { for (t in open(ViewRef.MyDay).takeLast(1)) edit(Table.TASKS, t.id, "is_important" to true) } }
+        if (Build.VERSION.SDK_INT >= 33) language("ru")
+        signIn()
+        shell("cmd uimode night yes")
+        pause(1500)
+        launch("myday")
+        text("Подготовить презентацию")
+        pause(1500)
+        shot("80-dark-my-day")
+        id("tab-plans").click()
+        pause()
+        shot("81-dark-plans")
+        id("tab-lists").click()
+        pause(1500)
+        shot("82-dark-lists")
+        shell("cmd uimode night no")
+        pause(1500)
+        if (Build.VERSION.SDK_INT >= 33) for (code in listOf("uz", "en")) {
+            language(code)
+            pause(1500)
+            launch("myday")
+            id("tab-my_day").click()
+            pause()
+            shot("83-$code-my-day")
+            id("tab-lists").click()
+            pause()
+            shot("84-$code-lists")
+        }
+        if (Build.VERSION.SDK_INT >= 33) language("ru")
+        // A tablet, a large font and a phone on its side
+        shell("settings put system font_scale 1.6")
+        pause(1500)
+        launch("myday")
+        pause()
+        shot("85-large-font")
+        shell("settings put system font_scale 1.0")
+        shell("wm size 1600x2560")
+        shell("wm density 280")
+        device.setOrientationLandscape()
+        pause(3000)
+        launch("myday")
+        text("Подготовить презентацию").click()
+        pause(1500)
+        shot("86-tablet")
+        id("tab-lists").click()
+        pause()
+        shot("87-tablet-lists")
+        shell("wm size reset")
+        shell("wm density reset")
+        device.setOrientationNatural()
+        pause(2000)
+    }
+}

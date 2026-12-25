@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK"/>
+    <queries><package android:name="io.github.lnikitin.runleo"/></queries>
+    <application android:label="RunLeo UI test" android:usesCleartextTraffic="true" tools:ignore="MissingApplicationIcon">
+        <activity android:name=".HostActivity" android:exported="true" android:theme="@android:style/Theme.DeviceDefault.Wallpaper.NoTitleBar"/>
+    </application>
+    <instrumentation android:name="androidx.test.runner.AndroidJUnitRunner" android:targetPackage="io.github.lnikitin.runleo.uitest"/>
+</manifest>

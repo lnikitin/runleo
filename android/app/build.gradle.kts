@@ -20,7 +20,6 @@ android {
         targetSdk = 37
         versionCode = (findProperty("build") as String?)?.toInt() ?: 1
         versionName = "2.0.0"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Address of the public service. Empty in builds for self-hosting: the app then asks for the address.
         buildConfigField("String", "SERVER", "\"${findProperty("server") ?: ""}\"")
     }
@@ -46,7 +45,6 @@ android {
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
-    // The screens are tested in the same build that people get.
     testBuildType = "release"
 
     compileOptions {
@@ -94,8 +92,4 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
 
     testImplementation("junit:junit:4.13.2")
-
-    androidTestImplementation("androidx.test:runner:1.7.0")
-    androidTestImplementation("androidx.test.ext:junit:1.3.0")
-    androidTestImplementation("androidx.test.uiautomator:uiautomator:2.4.1")
 }

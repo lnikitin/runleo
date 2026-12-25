@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "RunLeo"
-include(":app")
+include(":app", ":uitest")
