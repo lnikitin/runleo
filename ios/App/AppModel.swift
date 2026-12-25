@@ -138,6 +138,16 @@ final class AppModel {
 
     // MARK: Account
 
+    #if DEBUG
+    /// Automated tests start with an account: RUNLEO_TEST_ACCOUNT="server username password".
+    func signInForTests() async {
+        guard let account = ProcessInfo.processInfo.environment["RUNLEO_TEST_ACCOUNT"]?.split(separator: " ").map(String.init), account.count == 3,
+              !signedIn || db.server != account[0] || db.username != account[1] else { return }
+        forget()
+        if let s = try? await API(server: account[0]).login(username: account[1], password: account[2], device: "Test") { await signIn(s) }
+    }
+    #endif
+
     func signIn(_ s: SignIn) async {
         Shared.syncer.signIn(s)
         reload()

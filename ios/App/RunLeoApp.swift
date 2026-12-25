@@ -15,6 +15,9 @@ struct RunLeoApp: App {
                 .environment(delegate.model)
                 .environment(delegate.router)
                 .onOpenURL { delegate.router.open($0) }
+                #if DEBUG
+                .task { await delegate.model.signInForTests() }
+                #endif
         }
         .onChange(of: phase) { _, phase in
             switch phase {

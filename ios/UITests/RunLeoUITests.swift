@@ -31,7 +31,8 @@ final class RunLeoUITests: XCTestCase {
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: shots.appendingPathComponent("\(name).png"))
     }
 
-    private func launch(_ language: String) {
+    private func launch(_ language: String, signedIn: Bool = true) {
+        app.launchEnvironment = signedIn ? ["RUNLEO_TEST_ACCOUNT": "\(server) test test-password"] : [:]
         app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", ["ru": "ru_RU", "uz": "uz_UZ"][language] ?? "en_US"]
         app.launch()
     }
@@ -59,8 +60,12 @@ final class RunLeoUITests: XCTestCase {
     /// Types into a field and checks that no letter was lost while the keyboard was appearing.
     private func fill(_ field: XCUIElement, _ text: String, line: UInt = #line) {
         XCTAssert(field.waitForExistence(timeout: 20), line: line)
-        field.tap()
-        _ = app.keyboards.firstMatch.waitForExistence(timeout: 10)
+        // The panel may still be moving when it is tapped for the first time.
+        for _ in 0..<4 where field.value(forKey: "hasKeyboardFocus") as? Bool != true {
+            sleep(1)
+            field.tap()
+            _ = app.keyboards.firstMatch.waitForExistence(timeout: 5)
+        }
         if let old = field.value as? String, old != field.placeholderValue, !old.isEmpty {
             field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
         }
@@ -92,7 +97,7 @@ final class RunLeoUITests: XCTestCase {
     }
 
     func test1SignInWithGoogle() throws {
-        launch("ru")
+        launch("ru", signedIn: false)
         let address = app.textFields["server"]
         fill(address, ssoServer)
         press("Продолжить")
@@ -119,7 +124,13 @@ final class RunLeoUITests: XCTestCase {
         find("Google", in: .button)
     }
 
-    func test2Tour() throws {
+    func test2SignInWithPassword() throws {
+        launch("ru", signedIn: false)
+        signIn()
+        find("Планы на сегодня")
+    }
+
+    func test3Tour() throws {
         let tablet = SecondDevice()
         run { [server] in
             try await tablet.signIn(server: server, username: "test", password: "test-password")
@@ -127,7 +138,6 @@ final class RunLeoUITests: XCTestCase {
         }
 
         launch("ru")
-        signIn()
         find("Подготовить презентацию")
         sleep(1)
         shot("10-my-day")
@@ -266,7 +276,7 @@ final class RunLeoUITests: XCTestCase {
         XCTAssertEqual(db.tasks.first { $0.title == "Позвонить родителям" }?.isDone, true)
     }
 
-    func test3OtherLanguages() throws {
+    func test4OtherLanguages() throws {
         launch("uz")
         find("Подготовить презентацию")
         sleep(1)
@@ -285,7 +295,7 @@ final class RunLeoUITests: XCTestCase {
     }
 
     /// Adds a widget to the Home Screen the way a person does it.
-    func test4Widgets() throws {
+    func test5Widgets() throws {
         launch("ru")
         find("Подготовить презентацию")
         XCUIDevice.shared.press(.home)
