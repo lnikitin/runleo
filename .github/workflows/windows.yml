@@ -22,7 +22,7 @@ jobs:
         with: {path: "~/.cargo/registry\nrust/target", key: "rust-walk-${{ hashFiles('rust/Cargo.lock') }}"}
       - run: |
           python3 rust/windows/tools/strings.py --check
-          sudo apt-get -qq update && sudo apt-get -qq install -y fonts-inter > /dev/null
+          sudo apt-get -qq update && sudo apt-get -qq install -y libfontconfig1-dev fonts-inter > /dev/null
           pip install -q -r server/requirements.txt
           (cd server && nohup python3 tests/chaos.py 18080 > /tmp/chaos.txt 2>&1 &)
           for i in $(seq 60); do grep -q ready /tmp/chaos.txt && break; sleep 1; done

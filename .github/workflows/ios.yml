@@ -2,7 +2,7 @@ name: ios
 on:
   push:
     branches: [main, "claude/**"]
-    paths: ["ios/**", "server/**", "tests/**", "client/lib/i18n.dart", ".github/workflows/ios.yml"]
+    paths: ["ios/**", "server/**", "tests/**", "rust/core/src/tools.json", "client/lib/i18n.dart", ".github/workflows/ios.yml"]
   workflow_dispatch:
     inputs:
       testflight: {type: boolean, description: Send to TestFlight, default: false}
