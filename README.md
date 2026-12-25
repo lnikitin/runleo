@@ -1,8 +1,10 @@
 # RunLeo
 
-A to-do list in the spirit of Microsoft To Do that keeps its data on your own server. It consists of a server (Docker) and apps for Windows, Android and iPhone. The apps work offline and sync their changes once a connection is available. The interface is available in Russian, English and Uzbek: it follows the system language by default, and you can change it in the settings.
+A to-do list in the spirit of Microsoft To Do with end-to-end encryption. It consists of a server (Docker), your own or a public one, and apps for Windows, Android and iPhone. The apps work offline and sync their changes once a connection is available. The interface is available in Russian, English and Uzbek: it follows the system language by default, and you can change it in the settings.
 
 It has My Day with suggestions, Important, Planned, All and Completed views, lists and groups, steps, notes, due dates, reminders, recurring tasks, sorting, search, a dark theme, and a theme for every list and view: colors, light shades and pictures (drawn by `design/themes/draw.py`). There are no shared lists, attachments or Outlook integration.
+
+**Encryption.** The apps encrypt everything you write before they send it, and the server has no key: whoever gets into the server or finds a copy of its database cannot read a single task, not even its date or whether it is done. The first device of an account makes the key and shows a recovery code. Another device gets the key by scanning the QR code or by typing that code. **Keep the code in a safe place: if you lose all your devices and the code, nobody can bring your tasks back.** The server still knows the names and addresses of the users, the names of their devices, and how many entries they have, how large they are and when they change. The details are in [server/tools/runleo.py](server/tools/runleo.py).
 
 ## 1. Server
 
@@ -16,9 +18,11 @@ docker compose up -d --build
 
 The server listens on port 8080. To check it, open `http://ADDRESS:8080/api/health`.
 
-**Access away from home.** The simplest and safest option is to install [Tailscale](https://tailscale.com) on the server, the computer and the phone, and to use the server's Tailscale address in the apps. If you need access from the open internet, point a domain at the server, set it as `RUNLEO_DOMAIN`, set `RUNLEO_PORT=127.0.0.1:8080` and run `docker compose --profile https up -d --build`: Caddy obtains the certificate by itself. Without the `127.0.0.1:` part, port 8080 is open to the internet and your password and tasks can travel in plain text; `ufw` does not close it, because Docker bypasses that firewall.
+**Access away from home.** The simplest and safest option is to install [Tailscale](https://tailscale.com) on the server, the computer and the phone, and to use the server's Tailscale address in the apps. If you need access from the open internet, point a domain at the server, set it as `RUNLEO_DOMAIN`, set `RUNLEO_PORT=127.0.0.1:8080` and run `docker compose --profile https up -d --build`: Caddy obtains the certificate by itself. Without the `127.0.0.1:` part, port 8080 is open to the internet and your password can travel in plain text; `ufw` does not close it, because Docker bypasses that firewall.
 
 **Backup.** The server makes a copy of the database every day and keeps the last 7 in `data/backups`. They are on the same disk, so also copy that folder somewhere else, or turn on backups at your hosting provider. To restore, stop the server, replace `data/runleo.db` with a copy, delete `data/runleo.db-wal` and `data/runleo.db-shm`, and start the server again. The apps notice it and bring back by themselves what is newer than the copy.
+
+**Updating from a version before 1.3.** Those versions stored the tasks without encryption. Update the server and the apps: each device sends its tasks again, encrypted. When every user has opened the new version, delete the old tables with `docker compose exec runleo python -m app.manage drop-plain`, and also the old copies in `data/backups`.
 
 **Users.** The password in `.env` is used only when the user is first created. After that:
 
@@ -84,7 +88,7 @@ The server then shows a home page, a privacy policy (`/privacy`) and terms of se
 3. **Apps.** In the GitHub repository, open Settings → Secrets and variables → Actions → **Variables** and add `RUNLEO_SERVER` with the value `https://YOUR_DOMAIN`. The next build opens with the Google and Microsoft buttons and does not ask for a server address.
 4. **Signing key.** Create it before you give out the APK (see [Development](#development)).
 
-Each user may have up to 20,000 lists, tasks and steps (`RUNLEO_MAX_ITEMS`). Users can delete their account in the app settings. Accounts that use the same address through Google and Microsoft are joined only when the provider runs that mailbox; otherwise they stay separate, for safety.
+Each user may have up to 100,000 entries (`RUNLEO_MAX_ITEMS`; lists, tasks, steps and marks of deleted ones) and 100 MB (`RUNLEO_MAX_MB`). Users can delete their account in the app settings. Accounts that use the same address through Google and Microsoft are joined only when the provider runs that mailbox; otherwise they stay separate, for safety.
 
 ```bash
 docker compose exec runleo python -m app.manage stats
@@ -100,20 +104,21 @@ The files are not signed with a publisher certificate, so Windows SmartScreen an
 
 **iPhone.** The app needs iOS 26 or later. Apple allows installing apps only through the App Store or TestFlight; how to put it there is in [store/ios.md](store/ios.md).
 
-**Sync.** An app that is open sends every change at once, and the other open devices show it within a second. Without a connection everything keeps working, and the changes are sent as soon as the connection is back. If two devices change different fields of the same task, both changes stay; notes are joined line by line.
+**Sync.** An app that is open sends every change at once, and the other open devices show it within a second. Without a connection everything keeps working, and the changes are sent as soon as the connection is back. If two devices change different fields of the same task, both changes stay; notes are joined line by line. The devices do this themselves, because the server cannot read the tasks.
 
 **Reminders.** On Android the system shows them even when the app is closed. A reminder created on another device reaches the phone through background sync, roughly every 15 minutes, or less often when battery saving is on. Some phones require you to turn off battery optimization for RunLeo. On Windows the app itself shows reminders, so it has to be running: the close button minimizes it to the notification area. On iPhone the system shows them even when the app is closed, but iOS itself decides how often the app may sync in the background, so a reminder set on another device can arrive late if you have not opened RunLeo for a while.
 
 ## 3. Moving from Microsoft To Do
 
-The `server/tools/import_ms_todo.py` script runs on any computer with Python 3.10+ and changes nothing in To Do.
+The `server/tools/import_ms_todo.py` script runs on any computer with Python 3.10+ and changes nothing in To Do. Run it on your own computer and not on the server: it asks for your recovery code and encrypts the tasks before it sends them.
 
 1. Open [Graph Explorer](https://developer.microsoft.com/graph/graph-explorer) and sign in to your Microsoft account.
 2. Run the query `GET https://graph.microsoft.com/v1.0/me/todo/lists`. If permissions are missing, grant `Tasks.Read` on the **Modify permissions** tab.
 3. Copy the token from the **Access token** tab. It is valid for about an hour; do not show it to anyone.
-4. Run the script and paste the token:
+4. Run the script and paste the token (the file `runleo.py` from the same folder has to be next to it):
 
 ```bash
+pip install cryptography
 python import_ms_todo.py --token --server http://192.168.1.10:8080 --user lev
 ```
 
@@ -125,7 +130,7 @@ A full copy of the data is saved to `ms-todo-backup.json`. Running the script ag
 
 Interface texts are in `client/lib/i18n.dart`: the English string is the key, followed by its Russian and Uzbek translations. A test checks that no text is missing. The app in `client` is made with Flutter and is built for Windows.
 
-**Sync** is described at the top of `server/app/sync.py`. The server and the apps have the same rules for joining changes. `server/tests/test_model.py` tries them out on random histories in which requests get lost, clocks are wrong and the server is restored from a copy; for thousands of them, run `RUNLEO_TEST_RUNS=10000 python -m pytest tests/test_model.py`. `tests/rules.json` and `tests/histories.json` check that the apps follow the same rules. After changing a rule, change it everywhere and run `python server/tests/make_histories.py`. `server/tests/chaos.py` is a server behind a bad connection for the tests of the apps.
+**Sync and encryption.** `server/app/sync.py` describes the requests: the server keeps encrypted rows and only makes sure that nobody overwrites a version they have not seen. `server/tools/runleo.py` has everything that a device does: the keys, the encryption and the rules for joining changes. The apps have the same rules in their own languages. `server/tests/test_model.py` tries them out on random histories in which requests get lost, clocks are wrong, apps crash and the server is restored from a copy; for thousands of them, run `RUNLEO_TEST_RUNS=10000 python -m pytest tests/test_model.py`. `tests/rules.json` and `tests/histories.json` check that the apps follow the same rules, down to the encrypted bytes. After changing a rule, change it everywhere and run `python server/tests/make_rules.py` and `python server/tests/make_histories.py`. `server/tests/chaos.py` is a server behind a bad connection for the tests of the apps.
 
 The Android app in `android` is written in Kotlin with Jetpack Compose and Material 3. Open the folder in Android Studio, or run `gradle assembleRelease` there. Its texts come from `client/lib/i18n.dart` too: after changing one, run `android/tools/strings.py`. The `android` workflow builds the app and walks through it on emulators with Android 10, 16 and 17; `android/uitest` holds that test. The font is Google Sans (SIL Open Font License, see `android/app/src/main/assets/GoogleSans-OFL.txt`).
 

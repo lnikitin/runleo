@@ -4,9 +4,11 @@ import RunLeoCore
 /// The user's other device: fills the account with tasks and later changes them.
 final class SecondDevice: @unchecked Sendable {
     private final class Memory: TokenStore, @unchecked Sendable {
-        private var value: String?
+        private var value: String?, key: Data?
         func token() -> String? { value }
         func setToken(_ token: String?) { value = token }
+        func secret(of account: String) -> Data? { key }
+        func setSecret(_ secret: Data?, of account: String) { key = secret }
     }
 
     let storage = Storage(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
@@ -15,8 +17,12 @@ final class SecondDevice: @unchecked Sendable {
 
     func signIn(server: String, username: String, password: String) async throws {
         syncer.signIn(try await API(server: server).login(username: username, password: password, device: "Tablet"))
+        guard let keys = Keys(code: Self.code), try await syncer.unlock(keys) else { throw APIError.needsKey }
         try await syncer.sync()
     }
+
+    /// What the user has written down: the tests of the core have made the key of this account.
+    static var code: String { (try? String(contentsOfFile: "/tmp/runleo-code", encoding: .utf8)) ?? "" }
 
     func edit(_ change: (inout Database) -> Void) async throws {
         storage.edit(change)

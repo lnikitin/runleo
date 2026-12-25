@@ -5,14 +5,17 @@ import FoundationNetworking
 @testable import RunLeoCore
 
 final class MemoryTokens: TokenStore, @unchecked Sendable {
-    private var value: String?, key: Data?
+    private var value: String?, secrets: [String: Data] = [:]
     func token() -> String? { value }
     func setToken(_ token: String?) { value = token }
-    func secret() -> Data? { key }
-    func setSecret(_ secret: Data?) { key = secret }
+    func secret(of account: String) -> Data? { secrets[account] }
+    func setSecret(_ secret: Data?, of account: String) { secrets[account] = secret }
 
-    /// What the user has written down on the first device.
-    static nonisolated(unsafe) var code = ""
+    /// What the user has written down on the first device. The tests of the app itself need it, too.
+    static var code: String {
+        get { (try? String(contentsOfFile: "/tmp/runleo-code", encoding: .utf8)) ?? "" }
+        set { try? newValue.write(toFile: "/tmp/runleo-code", atomically: true, encoding: .utf8) }
+    }
 }
 
 private extension Syncer {
@@ -22,7 +25,7 @@ private extension Syncer {
             try await sync()
             MemoryTokens.code = keys!.recoveryCode  // the first device has made the key
         } catch APIError.needsKey {
-            guard try await unlock(Keys(code: MemoryTokens.code)!) else { return XCTFail("wrong code") }
+            guard let keys = Keys(code: MemoryTokens.code), try await unlock(keys) else { return XCTFail("wrong code") }
             try await sync()
         }
     }

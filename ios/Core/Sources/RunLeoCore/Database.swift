@@ -50,6 +50,8 @@ public struct Database: Sendable {
     public init() {}
 
     public var hasAccount: Bool { !username.isEmpty }
+    /// The secrets of different accounts are kept under these names.
+    var account: String { "\(username) \(server)" }
     public var pending: Int { dirty.values.reduce(0) { $0 + $1.count } }
 
     // MARK: File

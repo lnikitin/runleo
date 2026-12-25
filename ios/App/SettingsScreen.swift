@@ -14,6 +14,7 @@ struct SettingsScreen: View {
     @State private var working = false
     @State private var error: String?
     @State private var remindersOff = false
+    @State private var showingCode = false
 
     var body: some View {
         NavigationStack {
@@ -24,6 +25,13 @@ struct SettingsScreen: View {
                         Text(URL(string: model.db.server)?.host() ?? model.db.server)
                     }
                     SyncNotice()
+                }
+                if let keys = model.keys {
+                    Section {
+                        row(tr("Recovery code"), "key") { Task { if await isOwner() { showingCode = true } } }
+                            .accessibilityIdentifier("recovery-code")
+                            .sheet(isPresented: $showingCode) { CodeScreen(keys: keys) }
+                    } footer: { Text(tr("Needed to connect a new device")) }
                 }
                 Section {
                     row(tr("Language"), "globe", value: Locale.current.localizedString(forLanguageCode: appLanguage)?.capitalizedFirst) { openSystemSettings() }

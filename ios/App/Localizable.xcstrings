@@ -717,6 +717,29 @@
         }
       }
     },
+    "Confirm that it is you": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm that it is you"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подтвердите, что это вы"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu siz ekaningizni tasdiqlang"
+          }
+        }
+      }
+    },
     "Connecting…": {
       "extractionState": "manual",
       "localizations": {
@@ -805,6 +828,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Microsoft orqali kirish"
+          }
+        }
+      }
+    },
+    "Copied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопировано"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nusxalandi"
+          }
+        }
+      }
+    },
+    "Copy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопировать"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nusxalash"
           }
         }
       }
@@ -1016,6 +1085,29 @@
         }
       }
     },
+    "Delete and start over": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete and start over"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить и начать заново"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O‘chirish va qaytadan boshlash"
+          }
+        }
+      }
+    },
     "Delete list": {
       "extractionState": "manual",
       "localizations": {
@@ -1154,6 +1246,29 @@
         }
       }
     },
+    "Do not show this code to anyone: it opens all your tasks.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do not show this code to anyone: it opens all your tasks."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Никому не показывайте этот код: он открывает все ваши задачи."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu kodni hech kimga ko‘rsatmang: u barcha vazifalaringizni ochadi."
+          }
+        }
+      }
+    },
     "Due date": {
       "extractionState": "manual",
       "localizations": {
@@ -1242,6 +1357,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Muddat: ertaga"
+          }
+        }
+      }
+    },
+    "Enter the recovery code": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the recovery code"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Введите код восстановления"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiklash kodini kiriting"
           }
         }
       }
@@ -1476,6 +1614,29 @@
         }
       }
     },
+    "I do not have the code": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I do not have the code"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У меня нет кода"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menda kod yo‘q"
+          }
+        }
+      }
+    },
     "I have my own server": {
       "extractionState": "manual",
       "localizations": {
@@ -1495,6 +1656,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "O‘z serverim bor"
+          }
+        }
+      }
+    },
+    "I have saved the code": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I have saved the code"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Код сохранён"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kodni saqladim"
+          }
+        }
+      }
+    },
+    "If you lose all your devices, only this code brings your tasks back. Keep it in a password manager or on paper.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you lose all your devices, only this code brings your tasks back. Keep it in a password manager or on paper."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если вы потеряете все устройства, вернуть задачи можно только этим кодом. Храните его в менеджере паролей или на бумаге."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barcha qurilmalaringizni yo‘qotsangiz, vazifalarni faqat shu kod qaytaradi. Uni parollar menejerida yoki qog‘ozda saqlang."
           }
         }
       }
@@ -1587,6 +1794,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Til"
+          }
+        }
+      }
+    },
+    "Later": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Позже"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keyinroq"
           }
         }
       }
@@ -2093,6 +2323,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mening kunim"
+          }
+        }
+      }
+    },
+    "Needed to connect a new device": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needed to connect a new device"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нужен, чтобы подключить новое устройство"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yangi qurilmani ulash uchun kerak"
           }
         }
       }
@@ -2718,6 +2971,29 @@
         }
       }
     },
+    "Point the camera at the QR code on your other device": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Point the camera at the QR code on your other device"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Наведите камеру на QR-код на другом устройстве"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamerani boshqa qurilmangizdagi QR kodga qarating"
+          }
+        }
+      }
+    },
     "Privacy policy": {
       "extractionState": "manual",
       "localizations": {
@@ -2783,6 +3059,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yaqinda qo‘shilgan"
+          }
+        }
+      }
+    },
+    "Recovery code": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovery code"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Код восстановления"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiklash kodi"
           }
         }
       }
@@ -3128,6 +3427,98 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saqlash"
+          }
+        }
+      }
+    },
+    "Save the recovery code: without it you may lose your tasks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the recovery code: without it you may lose your tasks"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните код восстановления: без него задачи можно потерять"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiklash kodini saqlang: usiz vazifalarni yo‘qotishingiz mumkin"
+          }
+        }
+      }
+    },
+    "Save to…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save to…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить в…"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saqlash…"
+          }
+        }
+      }
+    },
+    "Save your recovery code": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save your recovery code"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните код восстановления"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiklash kodini saqlang"
+          }
+        }
+      }
+    },
+    "Scan the QR code": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan the QR code"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сканировать QR-код"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR kodni skanerlash"
           }
         }
       }
@@ -3615,6 +4006,29 @@
         }
       }
     },
+    "Start over?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start over?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начать заново?"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qaytadan boshlaysizmi?"
+          }
+        }
+      }
+    },
     "Suggestions": {
       "extractionState": "manual",
       "localizations": {
@@ -3776,6 +4190,29 @@
         }
       }
     },
+    "The data is encrypted with a new key. Enter the recovery code.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The data is encrypted with a new key. Enter the recovery code."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Данные зашифрованы новым ключом. Введите код восстановления."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ma’lumotlar yangi kalit bilan shifrlangan. Tiklash kodini kiriting."
+          }
+        }
+      }
+    },
     "The list is empty": {
       "extractionState": "manual",
       "localizations": {
@@ -3891,6 +4328,29 @@
         }
       }
     },
+    "There is a mistake in the code. Check the characters.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is a mistake in the code. Check the characters."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В коде ошибка. Проверьте символы."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kodda xato bor. Belgilarni tekshiring."
+          }
+        }
+      }
+    },
     "There is no RunLeo server at this address": {
       "extractionState": "manual",
       "localizations": {
@@ -3933,6 +4393,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu hisobga ruxsat berilmagan. Server administratoridan uni qo‘shishni so‘rang."
+          }
+        }
+      }
+    },
+    "This is the code of another account": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is the code of another account"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это код другой учётной записи"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu boshqa hisobning kodi"
+          }
+        }
+      }
+    },
+    "To connect a new device, sign in on it and scan this QR code or type the code.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To connect a new device, sign in on it and scan this QR code or type the code."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чтобы подключить новое устройство, войдите на нём и отсканируйте этот QR-код или введите код."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yangi qurilmani ulash uchun unda tizimga kiring va shu QR kodni skanerlang yoki kodni kiriting."
           }
         }
       }
@@ -4121,6 +4627,29 @@
         }
       }
     },
+    "Update the app to keep syncing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update the app to keep syncing"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновите приложение, чтобы синхронизация продолжилась"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sinxronlash davom etishi uchun ilovani yangilang"
+          }
+        }
+      }
+    },
     "Username": {
       "extractionState": "manual",
       "localizations": {
@@ -4278,6 +4807,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Izohli"
+          }
+        }
+      }
+    },
+    "Without the code nobody can read the tasks on the server. They will be deleted, and you will get a new code. Tasks that are still on your other devices will come back when you enter the new code there.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without the code nobody can read the tasks on the server. They will be deleted, and you will get a new code. Tasks that are still on your other devices will come back when you enter the new code there."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без кода задачи на сервере не прочитает никто. Они будут удалены, а вы получите новый код. Задачи, которые остались на других ваших устройствах, вернутся, когда вы введёте там новый код."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kodsiz serverdagi vazifalarni hech kim o‘qiy olmaydi. Ular o‘chiriladi va siz yangi kod olasiz. Boshqa qurilmalaringizda qolgan vazifalar u yerda yangi kod kiritilganda qaytadi."
           }
         }
       }
@@ -4466,6 +5018,29 @@
         }
       }
     },
+    "Your other Apple devices get the key through iCloud Keychain.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your other Apple devices get the key through iCloud Keychain."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Другие ваши устройства Apple получают ключ через Связку ключей iCloud."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boshqa Apple qurilmalaringiz kalitni iCloud Keychain orqali oladi."
+          }
+        }
+      }
+    },
     "Your photo": {
       "extractionState": "manual",
       "localizations": {
@@ -4485,6 +5060,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "O‘z rasmim"
+          }
+        }
+      }
+    },
+    "Your tasks are encrypted on this device before they are sent. Nobody else can read them, not even the server.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your tasks are encrypted on this device before they are sent. Nobody else can read them, not even the server."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Задачи шифруются на этом устройстве до отправки. Прочитать их не может никто другой, даже сервер."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vazifalar yuborilishidan oldin shu qurilmada shifrlanadi. Ularni boshqa hech kim, hatto server ham o‘qiy olmaydi."
+          }
+        }
+      }
+    },
+    "Your tasks are encrypted, and only your devices have the key. On a device where you are already signed in, open Settings → Recovery code.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your tasks are encrypted, and only your devices have the key. On a device where you are already signed in, open Settings → Recovery code."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Задачи зашифрованы, ключ есть только на ваших устройствах. На устройстве, где вы уже вошли, откройте «Настройки» → «Код восстановления»."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vazifalaringiz shifrlangan, kalit faqat sizning qurilmalaringizda bor. Avval kirgan qurilmangizda «Sozlamalar» → «Tiklash kodi» bo‘limini oching."
           }
         }
       }

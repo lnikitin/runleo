@@ -9,6 +9,10 @@ struct RootView: View {
         if !model.db.hasAccount {
             // The next user starts with My Day.
             SignInScreen().onAppear { (router.tab, router.lists, router.task) = (.myDay, [], nil) }
+        } else if let keys = model.keys, model.db.settings[Syncer.codeSaved] == false, model.db.settings[codeLater] != true {
+            CodeScreen(keys: keys, first: true)
+        } else if model.db.defaultList == nil, model.syncError == .needsKey {
+            EnterCodeScreen()
         } else if model.db.defaultList == nil {
             FirstSync()
         } else {
@@ -108,27 +112,46 @@ private struct FirstSync: View {
     }
 }
 
-/// Appears when changes cannot be sent.
+/// Appears when changes cannot be sent or the recovery code has not been saved.
 struct SyncNotice: View {
+    private enum Sheet: Identifiable {
+        case signIn, enterCode, code
+        var id: Self { self }
+    }
+
     @Environment(AppModel.self) private var model
-    @State private var signingIn = false
+    @State private var open: Sheet?
+
+    private var text: String? {
+        if !model.signedIn { return tr("Sign in again to sync") }
+        if let error = model.syncError { return error.text }
+        return model.db.settings[Syncer.codeSaved] == false ? tr("Save the recovery code: without it you may lose your tasks") : nil
+    }
 
     var body: some View {
-        if !model.signedIn || model.syncError != nil {
+        if let text {
             Button {
-                if model.signedIn { Task { await model.sync() } } else { signingIn = true }
+                if !model.signedIn { open = .signIn } else if model.syncError == .needsKey { open = .enterCode } else if model.syncError == nil {
+                    Task { if await isOwner() { open = .code } }
+                } else { Task { await model.sync() } }
             } label: {
                 Label {
                     VStack(alignment: .leading) {
-                        Text(model.signedIn ? model.syncError?.text ?? "" : tr("Sign in again to sync"))
+                        Text(text)
                         if model.db.pending > 0 {
                             Text(tr("Waiting to be sent: {0}", model.db.pending)).font(.footnote).foregroundStyle(.secondary)
                         }
                     }
-                } icon: { Image(systemName: "icloud.slash") }
+                } icon: { Image(systemName: model.signedIn && model.syncError == nil ? "key" : "icloud.slash") }
             }
-            .sheet(isPresented: $signingIn) { SignInScreen() }
-            .onChange(of: model.signedIn) { if model.signedIn { signingIn = false } }
+            .sheet(item: $open) { what in
+                switch what {
+                case .signIn: SignInScreen()
+                case .enterCode: EnterCodeScreen()
+                case .code: if let keys = model.keys { CodeScreen(keys: keys) }
+                }
+            }
+            .onChange(of: model.signedIn) { if model.signedIn { open = nil } }
         }
     }
 }

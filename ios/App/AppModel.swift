@@ -15,6 +15,8 @@ final class AppModel {
     private(set) var today = Day.today
     private(set) var signedIn: Bool
     private(set) var syncError: APIError?
+    /// Nil until the first sync has made the key or the user has entered the recovery code.
+    private(set) var keys: Keys?
     /// The last deleted task, while it can be brought back.
     var deleted: TaskItem?
 
@@ -35,6 +37,7 @@ final class AppModel {
             signedIn = false
         }
         steps = db.stepsByTask
+        keys = Shared.syncer.keys
         live = Live(syncer: Shared.syncer) { [weak self] error in await self?.synced(error) }
         NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.reload() }
@@ -81,7 +84,10 @@ final class AppModel {
 
     private func synced(_ error: APIError?) async {
         let before = db.cursor
-        withAnimation { reload() }
+        withAnimation {
+            reload()
+            keys = Shared.syncer.keys
+        }
         failing?.cancel()
         if error == nil || error != .offline || syncError != nil {
             syncError = error
@@ -169,7 +175,10 @@ final class AppModel {
         guard let account = ProcessInfo.processInfo.environment["RUNLEO_TEST_ACCOUNT"]?.split(separator: " ").map(String.init), account.count == 3,
               !signedIn || db.server != account[0] || db.username != account[1] else { return }
         forget()
-        if let s = try? await API(server: account[0]).login(username: account[1], password: account[2], device: "Test") { await signIn(s) }
+        if let s = try? await API(server: account[0]).login(username: account[1], password: account[2], device: "Test") {
+            Shared.syncer.signIn(s)
+            if let code = ProcessInfo.processInfo.environment["RUNLEO_TEST_CODE"], let keys = Keys(code: code) { _ = try? await unlock(keys) } else { await signIn(s) }
+        }
     }
     #endif
 
@@ -179,9 +188,24 @@ final class AppModel {
         await sync()
     }
 
-    private func forget() {
-        Shared.tokens.setToken(nil)
-        edit { $0.signOut() }
+    /// Returns false if it is the code of another account.
+    func unlock(_ keys: Keys) async throws -> Bool {
+        guard try await Shared.syncer.unlock(keys) else { return false }
+        reload()
+        await sync()
+        return true
+    }
+
+    /// The recovery code is lost: a new key and an empty account.
+    func replaceKey() async throws {
+        try await Shared.syncer.replaceKey()
+        await sync()
+    }
+
+    private func forget(key: Bool = false) {
+        Shared.syncer.signOut(forgetKey: key)
+        edit { _ in }
+        keys = nil
         syncError = nil
     }
 
@@ -200,7 +224,7 @@ final class AppModel {
     func deleteAccount() async throws {
         guard let token = Shared.tokens.token() else { return }
         try await API(server: db.server).deleteAccount(token: token)
-        forget()
+        forget(key: true)
     }
 }
 
@@ -210,6 +234,8 @@ extension APIError {
         case .offline: tr("Cannot reach the server")
         case .notRunLeo: tr("There is no RunLeo server at this address")
         case .oldServer: tr("The server needs an update to sync with this version of the app")
+        case .oldApp: tr("Update the app to keep syncing")
+        case .needsKey: tr("The data is encrypted with a new key. Enter the recovery code.")
         case .wrongPassword: tr("Wrong username or password")
         case .unauthorized: tr("Sign-in required")
         case .signInFailed: tr("Sign-in failed. Please try again.")

@@ -93,6 +93,8 @@ OWN = {
     "Save the recovery code: without it you may lose your tasks": (
         "Сохраните код восстановления: без него задачи можно потерять", "Tiklash kodini saqlang: usiz vazifalarni yo‘qotishingiz mumkin"),
     "Update the app to keep syncing": ("Обновите приложение, чтобы синхронизация продолжилась", "Sinxronlash davom etishi uchun ilovani yangilang"),
+    "Your other Apple devices get the key through iCloud Keychain.": (
+        "Другие ваши устройства Apple получают ключ через Связку ключей iCloud.", "Boshqa Apple qurilmalaringiz kalitni iCloud Keychain orqali oladi."),
     "Confirm that it is you": ("Подтвердите, что это вы", "Bu siz ekaningizni tasdiqlang"),
 }
 
@@ -103,6 +105,14 @@ PLURALS = {
 }
 
 INFO = {
+    "NSCameraUsageDescription": (
+        "RunLeo uses the camera to scan the QR code of your other device.",
+        "RunLeo использует камеру, чтобы отсканировать QR-код с другого вашего устройства.",
+        "RunLeo boshqa qurilmangizdagi QR kodni skanerlash uchun kameradan foydalanadi."),
+    "NSFaceIDUsageDescription": (
+        "RunLeo checks that it is you before it shows the recovery code.",
+        "RunLeo проверяет, что это вы, перед показом кода восстановления.",
+        "RunLeo tiklash kodini ko‘rsatishdan oldin bu siz ekaningizni tekshiradi."),
     "NSLocalNetworkUsageDescription": (
         "RunLeo connects to your own server if it is on your local network.",
         "RunLeo подключается к вашему серверу, если он находится в локальной сети.",

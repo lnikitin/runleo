@@ -19,6 +19,6 @@ SIGN IN WITH ONE TAP
 Use your Google or Microsoft account. RunLeo receives only your account ID and email address. It has no access to your mail, files or calendar.
 
 YOUR DATA STAYS YOURS
-No ads and no tracking. You can delete your account with all your tasks in the settings at any time.
+Your tasks are end-to-end encrypted: they are locked on your phone before they are sent, and only your devices have the key. Nobody else can read them, not even we. No ads and no tracking. You can delete your account with all your tasks in the settings at any time.
 
 RunLeo is free and open source. The app is available in English, Russian and Uzbek. The Windows version is on our website.

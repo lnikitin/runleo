@@ -166,8 +166,9 @@ public struct API: Sendable {
 public protocol TokenStore: Sendable {
     func token() -> String?
     func setToken(_ token: String?)
-    func secret() -> Data?
-    func setSecret(_ secret: Data?)
+    /// It outlives a sign-out: the user does not have to enter the code again on the same device.
+    func secret(of account: String) -> Data?
+    func setSecret(_ secret: Data?, of account: String)
 }
 
 public struct Syncer: Sendable {
@@ -184,18 +185,18 @@ public struct Syncer: Sendable {
     /// False until the user has written down the recovery code that this device has made.
     public static let codeSaved = "code_saved"
 
-    public var keys: Keys? { tokens.secret().map(Keys.init(secret:)) }
+    public var keys: Keys? { keys(of: storage.read()) }
+    private func keys(of db: Database) -> Keys? { db.hasAccount ? tokens.secret(of: db.account).map(Keys.init(secret:)) : nil }
 
     public func signIn(_ s: SignIn) {
-        let old = storage.read()
-        if old.hasAccount, old.server != s.server || old.username != s.username { tokens.setSecret(nil) }
         tokens.setToken(s.token)
         storage.edit { $0.signedIn(server: s.server, username: s.username) }
     }
 
-    public func signOut() {
+    /// - Parameter forgetKey: the account is deleted
+    public func signOut(forgetKey: Bool = false) {
         tokens.setToken(nil)
-        tokens.setSecret(nil)
+        if forgetKey { tokens.setSecret(nil, of: storage.read().account) }
         storage.edit { $0.signOut() }
     }
 
@@ -211,7 +212,7 @@ public struct Syncer: Sendable {
             guard start.hasAccount else { return }
             let api = API(server: start.server, session: session)
             let keys: Keys
-            if let known = self.keys { keys = known } else { keys = try await makeKey(api, token) }
+            if let known = self.keys(of: start) { keys = known } else { keys = try await makeKey(api, token, start.account) }
             if start.cursor.isEmpty { reading = true }
             let sent = reading ? [:] : start.outgoing()
             let reply: Reply
@@ -225,11 +226,11 @@ public struct Syncer: Sendable {
                 if known == keys.check { continue }
                 // The server was restored from a copy that is older than the key: the key stays.
                 if known == nil, try await api.key(token: token, check: keys.check) == keys.check { continue }
-                if tokens.secret() == keys.secret { tokens.setSecret(nil) }
+                if tokens.secret(of: start.account) == keys.secret { tokens.setSecret(nil, of: start.account) }
                 throw APIError.needsKey
             }
             let done = storage.edit { db -> Bool in
-                guard db.session == start.session, tokens.secret() == keys.secret else { return true }  // signed out in the meantime
+                guard db.session == start.session, tokens.secret(of: start.account) == keys.secret else { return true }  // signed out in the meantime
                 // A widget has synced while this request was on its way. Its answer is newer, so ask again.
                 guard db.cursor == start.cursor else { return false }
                 db.merge(reply, sent: sent, keys: keys)
@@ -251,24 +252,25 @@ public struct Syncer: Sendable {
     }
 
     /// The first device of an account makes the key, any other one needs the recovery code.
-    private func makeKey(_ api: API, _ token: String) async throws -> Keys {
+    private func makeKey(_ api: API, _ token: String, _ account: String) async throws -> Keys {
         guard makesKeys, try await api.key(token: token) == nil else { throw APIError.needsKey }
         let keys = Keys.new()
-        tokens.setSecret(keys.secret)  // before the request: its answer may get lost
+        tokens.setSecret(keys.secret, of: account)  // before the request: its answer may get lost
         storage.edit { $0.set(Self.codeSaved, false) }
         if try await api.key(token: token, check: keys.check) == keys.check { return keys }
-        tokens.setSecret(nil)
+        tokens.setSecret(nil, of: account)
+        storage.edit { $0.set(Self.codeSaved, nil) }
         throw APIError.needsKey
     }
 
     /// The user has entered the recovery code or scanned it. Returns false if it is the code of another account.
     public func unlock(_ keys: Keys) async throws -> Bool {
         guard let token = tokens.token() else { throw APIError.unauthorized }
-        let api = API(server: storage.read().server, session: session)
+        let db = storage.read(), api = API(server: db.server, session: session)
         var known = try await api.key(token: token)
         if known == nil { known = try await api.key(token: token, check: keys.check) }
         guard known == keys.check else { return false }
-        tokens.setSecret(keys.secret)
+        tokens.setSecret(keys.secret, of: db.account)
         storage.edit {
             $0.startOver()
             $0.set(Self.codeSaved, true)
@@ -279,9 +281,9 @@ public struct Syncer: Sendable {
     /// The code is lost and with it everything on the server. What is on this device stays.
     public func replaceKey() async throws {
         guard let token = tokens.token() else { throw APIError.unauthorized }
-        let api = API(server: storage.read().server, session: session)
+        let db = storage.read(), api = API(server: db.server, session: session)
         let old = try await api.key(token: token), keys = Keys.new()
-        tokens.setSecret(keys.secret)
+        tokens.setSecret(keys.secret, of: db.account)
         storage.edit {
             $0.startOver()
             $0.set(Self.codeSaved, false)

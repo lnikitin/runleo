@@ -15,7 +15,7 @@ from fastapi.responses import HTMLResponse
 from . import maintenance
 
 router = APIRouter()
-UPDATED = "25 December 2026"
+UPDATED = "26 December 2026"
 SOURCE = "https://github.com/lnikitin/runleo"
 
 STYLE = """body{font:17px/1.6 system-ui,sans-serif;color:#17211f;background:#f5fbf9;margin:0}
@@ -60,7 +60,8 @@ The app is available in English, Russian and Uzbek.</p>
 <p>You sign in with a Google, Microsoft or Apple account. RunLeo uses it only to recognize you: it receives your account ID
 and email address, and has no access to your mail, files, calendar or contacts.</p>
 <h2>Your data</h2>
-<p>There are no ads and no tracking. You can delete your account and all your tasks at any time in the app settings.
+<p>Your tasks are encrypted on your device, and only your devices have the key: nobody else can read them, not even we.
+There are no ads and no tracking. You can delete your account and all your tasks at any time in the app settings.
 Details are in the <a href="/privacy">privacy policy</a>.</p>""")
 
 
@@ -76,7 +77,8 @@ def privacy() -> HTMLResponse:
 <li><b>Your account:</b> the email address and account ID that Google, Microsoft or Apple give us when you sign in.
 With Apple you can hide your address: then we receive one that Apple creates for RunLeo.
 We never receive your password.</li>
-<li><b>Your content:</b> the lists, tasks, steps, notes, dates and reminders that you create.</li>
+<li><b>Your content:</b> the lists, tasks, steps, notes, dates and reminders that you create, encrypted. The server has no
+key to them. It can only see how many entries you have, how large they are and when they change.</li>
 <li><b>Your devices:</b> the name of each device you sign in on and when it last connected.</li>
 <li><b>Technical logs:</b> IP addresses, times and types of requests, and email addresses of refused sign-ins.
 Logs are limited in size, and old entries are overwritten.</li></ul>
@@ -85,12 +87,13 @@ Logs are limited in size, and old entries are overwritten.</li></ul>
 your data, show ads, build profiles or use analytics. Information received from Google, Microsoft and Apple is used only for
 signing you in.</p>
 <h2>Who can see it</h2>
-<p>Your tasks are not shown to other users. They are encrypted on the way between the app and the server, but not inside
-the database, so the operator has technical access to them. We look at them only if you ask for help, or if the law
-or an attack on the service requires it. The data is stored on servers of our hosting provider. We give it to
-nobody else unless the law requires it.</p>
+<p>Only you. The app encrypts your tasks on your device before it sends them, and the key never leaves your devices. We
+cannot read your tasks, and neither can our hosting provider, somebody who breaks into the server, or an authority that asks
+us for the data. The data is stored on servers of our hosting provider. We give the encrypted data and what we know about
+your account to nobody unless the law requires it.</p>
+<p>This also means that we cannot restore your tasks if you lose all your devices and the recovery code.</p>
 <h2>How long we keep it</h2>
-<p>As long as you have an account. The text of a task you delete is erased from the server at the next sync. To delete
+<p>As long as you have an account. A task you delete is erased from the server at the next sync. To delete
 the account with everything in it, open Settings in the app and choose Delete account: this takes effect
 immediately.{copies} If you cannot use the app, write to <a href="mailto:{contact}">{contact}</a> from the address of
 your account.</p>
@@ -124,9 +127,10 @@ def terms() -> HTMLResponse:
 <h1>Terms of service</h1><p>Last updated: {UPDATED}. By using RunLeo you agree to these terms with {operator}.</p>
 <h2>The service</h2><p>RunLeo stores your to-do lists and syncs them between your devices. An account may have limits on
 the number of tasks and requests, so that the service works for everyone.</p>
-<h2>Your account</h2><p>You are responsible for the Google, Microsoft or Apple account you sign in with. If you lose a device,
-use Sign out on all devices in the app settings.</p>
-<h2>Your content</h2><p>Your tasks belong to you. You allow us to store and process them only to provide the
+<h2>Your account</h2><p>You are responsible for the Google, Microsoft or Apple account you sign in with and for your recovery
+code. Your tasks are encrypted with a key that we do not have: if you lose all your devices and the code, nobody can bring the
+tasks back. If you lose a device, use Sign out on all devices in the app settings.</p>
+<h2>Your content</h2><p>Your tasks belong to you. You allow us to store them, encrypted, only to provide the
 service.</p>
 <h2>What is not allowed</h2><p>Do not use RunLeo to break the law, attack or overload the service, or get at other
 people's data. We may block accounts that do.</p>

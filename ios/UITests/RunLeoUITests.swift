@@ -31,7 +31,7 @@ final class RunLeoUITests: XCTestCase {
     }
 
     private func launch(_ language: String, signedIn: Bool = true) {
-        app.launchEnvironment = signedIn ? ["RUNLEO_TEST_ACCOUNT": "\(server) test test-password"] : [:]
+        app.launchEnvironment = signedIn ? ["RUNLEO_TEST_ACCOUNT": "\(server) test test-password", "RUNLEO_TEST_CODE": SecondDevice.code] : [:]
         app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", ["ru": "ru_RU", "uz": "uz_UZ"][language] ?? "en_US"]
         app.launch()
     }
@@ -99,7 +99,15 @@ final class RunLeoUITests: XCTestCase {
         // iOS asks whether the app may open the sign-in page.
         let allow = springboard.alerts.buttons.element(boundBy: 1)
         if allow.waitForExistence(timeout: 10) { allow.tap() }
-        XCTAssert(app.tabBars.firstMatch.waitForExistence(timeout: 90))
+        // The first device of the account shows the recovery code.
+        let saved = app.buttons["code-saved"]
+        XCTAssert(saved.waitForExistence(timeout: 90))
+        sleep(1)
+        shot("01-recovery-code")
+        let code = app.staticTexts["code"].label
+        XCTAssertNotNil(Keys(code: code), code)
+        saved.tap()
+        XCTAssert(app.tabBars.firstMatch.waitForExistence(timeout: 20))
         find("Планы на сегодня")
         shot("02-first-start")
 
@@ -118,6 +126,15 @@ final class RunLeoUITests: XCTestCase {
     func test2SignInWithPassword() throws {
         launch("ru", signedIn: false)
         signIn()
+        // The account has a key already.
+        let code = SecondDevice.code, field = app.textViews["code-entry"].exists ? app.textViews["code-entry"] : app.textFields["code-entry"]
+        XCTAssert(app.descendants(matching: .any)["code-entry"].waitForExistence(timeout: 30))
+        fill(field, String(code.dropLast()) + (code.last == "7" ? "8" : "7"))
+        shot("04-enter-the-code")
+        app.buttons["code-continue"].tap()
+        find("В коде ошибка")
+        fill(field, code)
+        app.buttons["code-continue"].tap()
         find("Планы на сегодня")
     }
 
