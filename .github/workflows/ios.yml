@@ -81,6 +81,7 @@ jobs:
           app=/tmp/dr/Build/Products/Release-iphoneos/RunLeo.app
           { du -sh $app; ls -d $app/*.lproj $app/PlugIns/*.appex/*.lproj; plutil -p $app/Info.plist; } | tee /tmp/app.txt
           [ "$(plutil -extract RunLeoServer raw $app/Info.plist)" = https://example.com ]
+          for p in $app $app/PlugIns/*.appex; do [ "$(plutil -extract UIDeviceFamily json -o - $p/Info.plist)" = "[1]" ]; done
       - name: Report for the development branch
         if: always() && startsWith(github.ref, 'refs/heads/claude/')
         run: |
