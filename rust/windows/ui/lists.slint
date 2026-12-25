@@ -1,0 +1,210 @@
+import { Look, T, Label, Icon, Touch, IconButton, Entry } from "look.slint";
+import { App, Side } from "data.slint";
+import { ScrollView } from "std-widgets.slint";
+
+component SideRow inherits Rectangle {
+    in property <Side> side;
+    in property <bool> dragged;
+    property <bool> chosen: App.view == side.id && App.search == "";
+    callback drag(length);
+    callback drop;
+    height: 38px;
+    accessible-role: list-item;
+    accessible-label: root.side.title;
+    accessible-item-selected: root.chosen;
+    accessible-description: root.side.count > 0 ? root.side.count : "";
+    accessible-action-default => { root.act(); }
+    function act() {
+        if (root.side.kind == 2) { App.toggle-group(root.side.id); } else { App.show(root.side.id); }
+    }
+    menu := ContextMenuArea {
+        enabled: side.kind != 0;
+        Menu {
+            MenuItem { title: T.t("Rename"); activated => { App.name-wanted(side.id, side.title); } }
+            if side.kind == 2: MenuItem { title: T.t("New list in group"); activated => { App.name-wanted("list-in:" + side.id, ""); } }
+            if side.kind == 2: MenuItem { title: T.t("Ungroup"); activated => { App.delete-side(side.id); } }
+            if side.kind == 1 && App.groups.length > 0: Menu {
+                title: T.t("Move to group");
+                for g in App.groups: MenuItem { title: g.title; activated => { App.set-group(side.id, g.id); } }
+                if side.group: MenuItem { title: T.t("Remove from group"); activated => { App.set-group(side.id, ""); } }
+            }
+            if side.kind == 1: MenuSeparator { }
+            if side.kind == 1: MenuItem { title: T.t("Delete list"); activated => { App.delete-side(side.id); } }
+        }
+        Rectangle {
+            x: 4px;
+            y: 1px;
+            width: parent.width - 8px;
+            height: parent.height - 2px;
+            border-radius: 5px;
+            opacity: root.dragged ? 0.5 : 1;
+            background: root.chosen ? Look.chosen : area.has-hover ? Look.hover : transparent;
+            if root.chosen: Rectangle {
+                x: 0;
+                width: 3px;
+                height: 16px;
+                border-radius: 1.5px;
+                background: Look.brand;
+            }
+            HorizontalLayout {
+                padding-left: side.group ? 26px : 12px;
+                padding-right: 12px;
+                spacing: 12px;
+                if side.kind == 0: VerticalLayout {
+                    alignment: center;
+                    Icon {
+                        source: side.icon == 0 ? @image-url("icons/my-day.svg") : side.icon == 1 ? @image-url("icons/star.svg") : side.icon == 2 ? @image-url("icons/calendar.svg")
+                            : side.icon == 3 ? @image-url("icons/all.svg") : side.icon == 4 ? @image-url("icons/completed.svg") : @image-url("icons/home.svg");
+                        colorize: side.tint;
+                    }
+                }
+                if side.kind == 1: VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 20px;
+                        height: 20px;
+                        border-radius: 5px;
+                        clip: true;
+                        background: side.tint;
+                        if side.picture.width > 0: Image { width: 100%; height: 100%; source: side.picture; image-fit: cover; }
+                    }
+                }
+                if side.kind == 2: VerticalLayout {
+                    alignment: center;
+                    Icon { source: @image-url("icons/chevron.svg"); width: 16px; height: 16px; colorize: Look.weak; transform-rotation: side.open ? 0deg : -90deg; }
+                }
+                Label { text: side.title; horizontal-stretch: 1; font-weight: side.kind == 2 ? 600 : 400; accessible-role: none; }
+                if side.count > 0: Label { text: side.count; color: Look.weak; font-size: 12px; horizontal-stretch: 0; accessible-role: none; }
+            }
+        }
+        area := TouchArea {
+            property <bool> moving;
+            clicked => { if (!self.moving) { root.act(); } }
+            moved => {
+                if (side.kind == 1 && abs((self.mouse-y - self.pressed-y) / 1px) > 8) { self.moving = true; }
+                if (self.moving) { root.drag(self.mouse-y); }
+            }
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down) { self.moving = false; }
+                if (e.kind == PointerEventKind.up && self.moving) { root.drop(); }
+            }
+        }
+    }
+}
+
+export component Sidebar inherits Rectangle {
+    // A task that is being dragged over the lists
+    in property <bool> takes-task;
+    in property <length> task-y;
+    out property <string> under-task: takes-task && over >= 0 && over < App.sides.length && App.sides[over].kind == 1 ? App.sides[over].id : "";
+    property <int> over: floor((task-y - scroll.y - scroll.content-y) / 38px);
+    property <int> dragged: -1;
+    property <int> target: -1;
+    public function focus-search() { search.begin(); }
+    background: Look.window;
+    VerticalLayout {
+        padding-top: 12px;
+        Rectangle {
+            height: 34px;
+            search := Entry {
+                x: 12px;
+                width: parent.width - 24px;
+                prompt: T.t("Search");
+                icon: @image-url("icons/search.svg");
+                text <=> App.search;
+                edited => { App.searched(); }
+                cancelled => {
+                    App.search = "";
+                    App.searched();
+                }
+            }
+            if App.search != "": IconButton {
+                x: parent.width - 44px;
+                y: 1px;
+                width: 30px;
+                height: 32px;
+                size: 14px;
+                icon: @image-url("icons/close.svg");
+                name: T.t("Clear");
+                clicked => {
+                    App.search = "";
+                    App.searched();
+                }
+            }
+        }
+        Rectangle { height: 8px; }
+        scroll := ScrollView {
+            vertical-stretch: 1;
+            content-width: self.visible-width;
+            content-height: App.sides.length * 38px;
+            for side[i] in App.sides: SideRow {
+                y: i * 38px;
+                width: scroll.visible-width;
+                side: side;
+                dragged: root.dragged == i;
+                drag(y) => {
+                    root.dragged = i;
+                    root.target = max(0, min(App.sides.length - 1, floor((i * 38px + y) / 38px)));
+                }
+                drop => {
+                    if (App.sides[root.target].kind == 1) { App.move-side(side.id, i, root.target); }
+                    root.dragged = -1;
+                    root.target = -1;
+                }
+            }
+            if root.dragged >= 0 && App.sides[root.target].kind == 1: Rectangle {
+                x: 10px;
+                y: (root.target > root.dragged ? root.target + 1 : root.target) * 38px - 1px;
+                width: parent.width - 20px;
+                height: 2px;
+                background: Look.brand;
+            }
+            if root.under-task != "": Rectangle {
+                x: 4px;
+                y: root.over * 38px + 1px;
+                width: scroll.visible-width - 8px;
+                height: 36px;
+                border-radius: 5px;
+                border-width: 2px;
+                border-color: Look.brand;
+            }
+        }
+        if App.notice != "": Touch {
+            height: notice.min-height;
+            border-radius: 0px;
+            name: App.notice;
+            clicked => { App.notice-clicked(); }
+            notice := HorizontalLayout {
+                padding: 10px;
+                padding-left: 16px;
+                spacing: 12px;
+                VerticalLayout {
+                    alignment: center;
+                    Icon { source: App.notice-is-key ? @image-url("icons/key.svg") : @image-url("icons/offline.svg"); colorize: Look.weak; }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Text { text: App.notice; color: Look.text; font-size: 12px; wrap: word-wrap; accessible-role: none; }
+                    if App.notice-details != "": Text { text: App.notice-details; color: Look.weak; font-size: 12px; wrap: word-wrap; accessible-role: none; }
+                }
+            }
+        }
+        Rectangle { height: 1px; background: Look.line; }
+        HorizontalLayout {
+            height: 48px;
+            padding: 6px;
+            Touch {
+                name: T.t("New list");
+                clicked => { App.name-wanted("list", ""); }
+                HorizontalLayout {
+                    padding-left: 8px;
+                    spacing: 12px;
+                    VerticalLayout { alignment: center; Icon { source: @image-url("icons/add.svg"); colorize: Look.brand; } }
+                    Label { text: T.t("New list"); color: Look.brand; accessible-role: none; }
+                }
+            }
+            IconButton { icon: @image-url("icons/folder-add.svg"); name: T.t("Create group"); clicked => { App.name-wanted("group", ""); } }
+            IconButton { icon: @image-url("icons/settings.svg"); name: T.t("Settings"); clicked => { App.panel = "settings"; } }
+        }
+    }
+}

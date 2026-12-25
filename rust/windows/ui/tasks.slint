@@ -1,0 +1,347 @@
+import { Look, T, Label, Icon, Touch, IconButton, Button, Done, Star } from "look.slint";
+import { App, Line, Choice } from "data.slint";
+import { ListView } from "std-widgets.slint";
+
+component TaskRow inherits Rectangle {
+    in property <Line> line;
+    in property <bool> dragged;
+    callback drag(length, length);
+    callback drop;
+    property <bool> chosen: App.task == line.id;
+    accessible-role: list-item;
+    accessible-label: root.line.title;
+    accessible-description: line.before + line.due + line.after;
+    accessible-item-selected: root.chosen;
+    accessible-action-default => { App.open-task(line.id); }
+    ContextMenuArea {
+        Menu {
+            MenuItem { title: line.my-day ? T.t("Remove from My Day") : T.t("Add to My Day"); activated => { App.set-my-day(line.id, !line.my-day); } }
+            MenuItem { title: line.important ? T.t("Remove importance") : T.t("Mark as important"); activated => { App.set-important(line.id, !line.important); } }
+            MenuItem { title: line.done ? T.t("Mark as not completed") : T.t("Mark as completed"); activated => { App.set-done(line.id, !line.done); } }
+            MenuSeparator { }
+            MenuItem { title: T.t("Due today"); activated => { App.set-due(line.id, 0); } }
+            MenuItem { title: T.t("Due tomorrow"); activated => { App.set-due(line.id, 1); } }
+            if line.has-due: MenuItem { title: T.t("Remove due date"); activated => { App.set-due(line.id, -1); } }
+            MenuSeparator { }
+            Menu {
+                title: T.t("Move to…");
+                for l in App.lists: MenuItem { title: l.title; enabled: l.id != line.list; activated => { App.set-list(line.id, l.id); } }
+            }
+            MenuItem { title: T.t("Delete task"); activated => { App.delete-task(line.id); } }
+        }
+        Rectangle {
+            y: 1px;
+            height: parent.height - 3px;
+            border-radius: 7px;
+            background: Look.card;
+            border-width: root.chosen ? 2px : 0px;
+            border-color: Look.tint;
+            opacity: root.dragged ? 0.4 : 1;
+            Rectangle { border-radius: 7px; background: area.has-hover ? Look.hover : transparent; }
+            area := TouchArea {
+                property <bool> moving;
+                clicked => { if (!self.moving) { App.open-task(line.id); } }
+                moved => {
+                    if (!line.done && (abs((self.mouse-y - self.pressed-y) / 1px) > 8 || abs((self.mouse-x - self.pressed-x) / 1px) > 12)) { self.moving = true; }
+                    if (self.moving) { root.drag(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
+                }
+                pointer-event(e) => {
+                    if (e.kind == PointerEventKind.down) { self.moving = false; }
+                    if (e.kind == PointerEventKind.up && self.moving) { root.drop(); }
+                }
+            }
+            HorizontalLayout {
+                padding-left: 8px;
+                padding-right: 6px;
+                spacing: 8px;
+                VerticalLayout {
+                    alignment: center;
+                    Done { done: line.done; title: line.done ? T.t("Mark as not completed") : T.t("Mark as completed"); clicked => { App.set-done(line.id, !line.done); } }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    spacing: 1px;
+                    Rectangle {
+                        height: title.preferred-height;
+                        title := Label {
+                            x: 0;
+                            width: parent.width;
+                            text: line.title;
+                            color: line.done ? Look.weak : Look.text;
+                            accessible-role: none;
+                        }
+                        if line.done: Rectangle { x: 0; y: parent.height / 2 + 1px; width: min(parent.width, title.preferred-width); height: 1px; background: Look.weak; }
+                    }
+                    if line.before != "" || line.due != "" || line.after != "" || line.note: HorizontalLayout {
+                        alignment: start;
+                        if line.before != "": Label { text: line.before; color: Look.weak; font-size: 12px; accessible-role: none; }
+                        if line.due != "": Label { text: line.due; color: line.late ? Look.red : Look.weak; font-size: 12px; accessible-role: none; }
+                        if line.after != "": Label { text: line.after; color: Look.weak; font-size: 12px; accessible-role: none; horizontal-stretch: 1; }
+                        if line.note: Icon { source: @image-url("icons/note.svg"); width: 24px; height: 14px; image-fit: contain; colorize: Look.weak; }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Star { on: line.important; ink: Look.tint; name: line.important ? T.t("Remove importance") : T.t("Mark as important"); clicked => { App.set-important(line.id, !line.important); } }
+                }
+            }
+        }
+    }
+}
+
+// A white icon above a picture
+component HeadButton inherits IconButton {
+    ink: Look.on-back;
+}
+
+component ChoiceButton inherits Touch {
+    in property <image> icon;
+    in property <string> kind;
+    in property <string> value;
+    in property <[Choice]> choices;
+    height: 32px;
+    width: row.preferred-width;
+    clicked => {
+        App.prepare-choices();
+        menu.show({ x: 0px, y: 0px });
+    }
+    row := HorizontalLayout {
+        padding-left: 7px;
+        padding-right: 7px;
+        spacing: 6px;
+        VerticalLayout { alignment: center; Icon { source: root.icon; width: 18px; height: 18px; colorize: root.value != "" ? Look.brand : Look.weak; } }
+        if root.value != "": Label { text: root.value; font-size: 13px; color: Look.brand; accessible-role: none; }
+    }
+    menu := ContextMenuArea {
+        Menu { for c in root.choices: MenuItem { title: c.title; activated => { App.choose(root.kind, "", c.id); } } }
+    }
+}
+
+export component TaskPane inherits Rectangle {
+    in property <bool> narrow;                   // the lists are hidden
+    callback menu-clicked;
+    out property <bool> dragging: dragged >= 0;
+    out property <length> drag-x;
+    out property <length> drag-y;
+    in property <string> over-list;              // where a dragged task would go
+    property <int> dragged: -1;
+    property <int> target: -1;
+    public function focus-new() { input.focus(); }
+    background: Look.back;
+    clip: true;
+    changed width => { App.resized(self.width, self.height); }
+    changed height => { App.resized(self.width, self.height); }
+    init => { App.resized(self.width, self.height); }
+    if App.backdrop.width > 0: Image { width: 100%; height: 100%; source: App.backdrop; image-fit: fill; }
+    VerticalLayout {
+        padding-top: 14px;
+        HorizontalLayout {
+            padding-left: 20px;
+            padding-right: 16px;
+            padding-bottom: 12px;
+            spacing: 4px;
+            if root.narrow: VerticalLayout {
+                alignment: start;
+                HeadButton { icon: @image-url("icons/menu.svg"); name: T.t("Lists"); clicked => { root.menu-clicked(); } }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: start;
+                Label { text: App.title; font-size: 26px; font-weight: 700; color: Look.on-back; min-height: 38px; accessible-role: text; }
+                if App.subtitle != "": Label { text: App.subtitle; color: Look.on-back; }
+                if App.sorted-by != "": HorizontalLayout {
+                    alignment: start;
+                    Touch {
+                        height: 28px;
+                        name: T.t("Clear sorting");
+                        clicked => { App.set-sort(""); }
+                        HorizontalLayout {
+                            padding-right: 8px;
+                            spacing: 6px;
+                            Label { text: App.sorted-by; color: Look.on-back; font-size: 13px; accessible-role: none; }
+                            VerticalLayout { alignment: center; Icon { source: @image-url("icons/close.svg"); width: 12px; height: 12px; colorize: Look.on-back; } }
+                        }
+                    }
+                }
+            }
+            VerticalLayout {
+                alignment: start;
+                HorizontalLayout {
+                    if App.view == "myday" && App.search == "": HeadButton { icon: @image-url("icons/suggestions.svg"); name: T.t("Suggestions"); clicked => { App.panel = "suggestions"; } }
+                    if App.can-sort: HeadButton {
+                        icon: @image-url("icons/sort.svg");
+                        name: T.t("Sort");
+                        clicked => { sorts.show({ x: 0px, y: 36px }); }
+                        sorts := ContextMenuArea {
+                            Menu {
+                                MenuItem { title: T.t("Custom order"); checkable: true; checked: App.sort == ""; activated => { App.set-sort(""); } }
+                                MenuItem { title: T.t("By importance"); checkable: true; checked: App.sort == "important"; activated => { App.set-sort("important"); } }
+                                MenuItem { title: T.t("By due date"); checkable: true; checked: App.sort == "due"; activated => { App.set-sort("due"); } }
+                                MenuItem { title: T.t("Added to My Day"); checkable: true; checked: App.sort == "my_day"; activated => { App.set-sort("my_day"); } }
+                                MenuItem { title: T.t("Alphabetically"); checkable: true; checked: App.sort == "title"; activated => { App.set-sort("title"); } }
+                                MenuItem { title: T.t("By creation date"); checkable: true; checked: App.sort == "created"; activated => { App.set-sort("created"); } }
+                            }
+                        }
+                    }
+                    if App.search == "": HeadButton { icon: @image-url("icons/theme.svg"); name: T.t("Theme"); clicked => { App.panel = "themes"; } }
+                    if App.can-sort: HeadButton {
+                        icon: @image-url("icons/more.svg");
+                        name: T.t("List options");
+                        clicked => { options.show({ x: 0px, y: 36px }); }
+                        options := ContextMenuArea {
+                            Menu {
+                                MenuItem { title: App.shows-completed ? T.t("Hide completed") : T.t("Show completed"); activated => { App.set-shows-completed(!App.shows-completed); } }
+                                if !App.is-default: MenuItem { title: T.t("Rename"); activated => { App.name-wanted(App.view, App.title); } }
+                                if !App.is-default: MenuSeparator { }
+                                if !App.is-default: MenuItem { title: T.t("Delete list"); activated => { App.delete-side(App.view); } }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            clip: true;
+            list := ListView {
+                x: 16px;
+                width: parent.width - 20px;
+                for line[i] in App.lines: Rectangle {
+                    height: line.kind == 0 ? 51px : 40px;
+                    width: parent.width - 12px;
+                    if line.kind == 0: TaskRow {
+                        width: 100%;
+                        height: 100%;
+                        line: line;
+                        dragged: root.dragged == i;
+                        drag(x, y) => {
+                            root.dragged = i;
+                            root.drag-x = x;
+                            root.drag-y = y;
+                            // All rows between open tasks have the same height.
+                            root.target = App.movable ? max(0, min(App.lines.length - 1, i + round((y - self.absolute-position.y - 25px) / 51px))) : -1;
+                        }
+                        drop => {
+                            if (root.over-list != "") {
+                                App.set-list(line.id, root.over-list);
+                            } else if (root.target >= 0 && App.lines[root.target].kind == 0 && !App.lines[root.target].done) {
+                                App.reorder(i, root.target);
+                            }
+                            root.dragged = -1;
+                            root.target = -1;
+                        }
+                    }
+                    if line.kind != 0: HorizontalLayout {
+                        alignment: start;
+                        padding-top: 8px;
+                        padding-bottom: 4px;
+                        Rectangle {
+                            border-radius: 5px;
+                            background: Look.on-back == white ? #00000059 : Look.tint.with-alpha(0.12);
+                            HorizontalLayout {
+                                padding-left: 10px;
+                                padding-right: 10px;
+                                spacing: 6px;
+                                if line.kind == 2: VerticalLayout {
+                                    alignment: center;
+                                    Icon { source: @image-url("icons/chevron.svg"); width: 14px; height: 14px; colorize: Look.on-back; transform-rotation: line.open ? 0deg : -90deg; }
+                                }
+                                Label { text: line.title; font-size: 13px; font-weight: 600; color: Look.on-back; accessible-role: none; }
+                            }
+                            accessible-role: button;
+                            accessible-label: line.title;
+                            accessible-action-default => { App.toggle-completed(); }
+                            if line.kind == 2: TouchArea { clicked => { App.toggle-completed(); } }
+                        }
+                    }
+                    if root.dragged >= 0 && root.target == i && root.target != root.dragged && root.over-list == "" && line.kind == 0 && !line.done: Rectangle {
+                        y: root.target > root.dragged ? parent.height - 2px : -1px;
+                        height: 3px;
+                        border-radius: 1.5px;
+                        background: Look.on-back;
+                    }
+                }
+            }
+            if App.lines.length == 0 && App.empty-title != "": Rectangle {
+                width: min(380px, parent.width - 32px);
+                height: hint.min-height;
+                border-radius: 8px;
+                background: Look.card;
+                hint := VerticalLayout {
+                    padding: 24px;
+                    spacing: 8px;
+                    alignment: center;
+                    Text { text: App.empty-title; font-size: 17px; font-weight: 600; color: Look.text; horizontal-alignment: center; wrap: word-wrap; }
+                    Text { text: App.empty-text; font-size: 14px; color: Look.weak; horizontal-alignment: center; wrap: word-wrap; }
+                    if App.offers-import: HorizontalLayout {
+                        alignment: center;
+                        padding-top: 8px;
+                        Button { text: T.t("Import from Microsoft To Do"); clicked => { App.open-import(); } }
+                    }
+                }
+            }
+        }
+        Rectangle {
+            visible: App.can-add && App.search == "";
+            height: self.visible ? 68px : 0px;
+            Rectangle {
+                x: 16px;
+                y: 8px;
+                width: parent.width - 32px;
+                height: 46px;
+                border-radius: 7px;
+                background: Look.card;
+                HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 8px;
+                    spacing: 6px;
+                    VerticalLayout { alignment: center; Icon { source: @image-url("icons/add.svg"); colorize: Look.tint; } }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        clip: true;
+                        Label { x: 6px; width: parent.width; height: parent.height; text: T.t("Add a task"); color: Look.tint; visible: input.text == "" && input.preedit-text == "" && !input.has-focus; accessible-role: none; }
+                        Label { x: 6px; width: parent.width; height: parent.height; text: T.t("Add a task"); color: Look.faint; visible: input.text == "" && input.preedit-text == "" && input.has-focus; accessible-role: none; }
+                    }
+                    if input.text != "": VerticalLayout {
+                        alignment: center;
+                        HorizontalLayout {
+                            ChoiceButton { icon: @image-url("icons/calendar.svg"); kind: "due"; name: T.t("Due date"); value: App.new-due; choices: App.due-choices; }
+                            ChoiceButton { icon: @image-url("icons/reminder.svg"); kind: "reminder"; name: T.t("Reminder"); value: App.new-reminder; choices: App.reminder-choices; }
+                            ChoiceButton { icon: @image-url("icons/repeat.svg"); kind: "repeat"; name: T.t("Repeat"); value: App.new-repeat; choices: App.repeat-choices; }
+                        }
+                    }
+                    if input.text != "": VerticalLayout { alignment: center; Button { text: T.t("Add"); prominent: true; clicked => { input.add(); } } }
+                }
+                input := TextInput {
+                    x: 46px;
+                    width: parent.width - 46px - (self.text == "" ? 8px : 330px);
+                    height: parent.height;
+                    single-line: true;
+                    font-size: 14px;
+                    vertical-alignment: center;
+                    color: Look.text;
+                    selection-background-color: Look.brand;
+                    selection-foreground-color: Look.on-brand;
+                    accessible-role: text-input;
+                    accessible-label: T.t("Add a task");
+                    accessible-value <=> self.text;
+                    function add() {
+                        App.add-task(self.text);
+                        self.text = "";
+                        self.focus();
+                    }
+                    accepted => { self.add(); }
+                    key-pressed(event) => {
+                        if (event.text == Key.Escape) {
+                            self.text = "";
+                            self.clear-focus();
+                            return accept;
+                        }
+                        reject
+                    }
+                }
+            }
+        }
+    }
+}

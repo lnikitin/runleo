@@ -120,16 +120,15 @@ public final class Live: Sendable {
         while !Task.isCancelled {
             await connected.wait()
             let db = syncer.storage.read()
-            // Without an account until the round after the next sign-in.
-            if db.hasAccount, let token = syncer.tokens.token(), let keys = syncer.keys, let line = Line(server: db.server, keys: keys, token: token, session: syncer.session) {
-                let heard = await line.listen { latest in
-                    if latest > self.syncer.storage.read().revision { await self.work.ring() }
-                }
-                // If only this connection does not work, a sync at growing intervals takes its place.
-                if heard { failures = 0 }
-                if failures > 0 { try? await Task.sleep(for: .milliseconds(min(30_000, 125 << min(failures, 8)))) }
-                failures += 1
+            // Without an account it waits for the next sync, which comes after signing in.
+            guard db.hasAccount, let token = syncer.tokens.token(), let keys = syncer.keys, let line = Line(server: db.server, keys: keys, token: token, session: syncer.session) else { continue }
+            let heard = await line.listen { latest in
+                if latest > self.syncer.storage.read().revision { await self.work.ring() }
             }
+            // If only this connection does not work, a sync at growing intervals takes its place.
+            if heard { failures = 0 }
+            if failures > 0 { try? await Task.sleep(for: .milliseconds(min(30_000, 125 << min(failures, 8)))) }
+            failures += 1
             await connected.reset()
             await work.ring()
         }

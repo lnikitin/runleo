@@ -1,0 +1,121 @@
+import { Look, T, Label, Touch, IconButton, Button } from "look.slint";
+import { App } from "data.slint";
+import { Sidebar } from "lists.slint";
+import { TaskPane } from "tasks.slint";
+import { Details } from "details.slint";
+import { Panels, SignInPanel } from "panels.slint";
+import { Palette } from "std-widgets.slint";
+
+export { App, Look as Colors, T }
+
+export component MainWindow inherits Window {
+    in property <bool> system-is-dark: Palette.color-scheme == ColorScheme.dark;
+    title: "RunLeo";
+    icon: @image-url("icon.png");
+    background: Look.window;
+    min-width: 400px;
+    min-height: 460px;
+    preferred-width: 1100px;
+    preferred-height: 720px;
+    default-font-size: 14px;
+    property <bool> narrow: self.width < 760px;
+    property <bool> over: self.width < 1000px;   // the details lie above the list
+    property <bool> lists-shown;
+    callback move-in-list(int);
+    callback colors-changed;
+    changed system-is-dark => { root.colors-changed(); }
+
+    if App.panel == "sign-in": Rectangle {
+        background: Look.back;
+        if App.backdrop.width > 0: Image { width: 100%; height: 100%; source: App.backdrop; image-fit: cover; }
+        SignInPanel { width: 100%; height: 100%; }
+    }
+    if App.panel != "sign-in": Rectangle {
+        keys := FocusScope {
+            // Shortcuts work wherever the keyboard is.
+            capture-key-pressed(e) => {
+                if (App.panel != "") { return reject; }
+                if (e.modifiers.control && !e.modifiers.alt) {
+                    if (e.text == "n") { pane.focus-new(); return accept; }
+                    if (e.text == "l") { App.name-wanted("list", ""); return accept; }
+                    if (e.text == "f") { root.lists-shown = true; sidebar.focus-search(); return accept; }
+                    if (e.text == "r") { App.sync-now(); return accept; }
+                    if (e.text == ",") { App.panel = "settings"; return accept; }
+                    if (e.text == "t" && App.task != "") { App.set-my-day(App.task, !App.open.my-day); return accept; }
+                    if (e.text == "i" && App.task != "") { App.set-important(App.task, !App.open.important); return accept; }
+                    if (e.text == Key.Return && App.task != "") { App.set-done(App.task, !App.open.done); return accept; }
+                    if (e.text >= "1" && e.text <= "6") { App.show(App.sides[e.text.to-float() - 1].id); return accept; }
+                }
+                reject
+            }
+            key-pressed(e) => {
+                if (App.panel != "") { return reject; }
+                if (e.text == Key.UpArrow) { root.move-in-list(-1); return accept; }
+                if (e.text == Key.DownArrow) { root.move-in-list(1); return accept; }
+                if (e.text == Key.Delete && App.task != "") { App.delete-task(App.task); return accept; }
+                if (e.text == Key.Return && App.task != "") { details-focus(); return accept; }
+                if (e.text == Key.Escape && App.task != "") { App.open-task(""); return accept; }
+                reject
+            }
+            init => { self.focus(); }
+        }
+        function details-focus() { }
+        pane := TaskPane {
+            x: root.narrow ? 0px : 260px;
+            width: parent.width - self.x - (App.task != "" && !root.over ? 350px : 0px);
+            height: parent.height;
+            narrow: root.narrow;
+            over-list: sidebar.under-task;
+            menu-clicked => { root.lists-shown = !root.lists-shown; }
+        }
+        if root.narrow && root.lists-shown: TouchArea { clicked => { root.lists-shown = false; } Rectangle { background: #00000052; } }
+        sidebar := Sidebar {
+            x: root.narrow && !root.lists-shown ? -270px : 0px;
+            width: 260px;
+            height: parent.height;
+            takes-task: pane.dragging && pane.drag-x < self.x + self.width;
+            task-y: pane.drag-y;
+            animate x { duration: 150ms; easing: ease-out; }
+        }
+        if App.task != "": Rectangle {
+            x: parent.width - self.width;
+            width: min(350px, parent.width);
+            height: parent.height;
+            background: Look.window;
+            drop-shadow-blur: root.over ? 16px : 0px;
+            drop-shadow-color: #00000040;
+            Details { width: 100%; height: 100%; }
+            Rectangle { x: 0; width: 1px; background: Look.line; }
+        }
+        // What is being dragged
+        if pane.dragging: Rectangle {
+            x: pane.drag-x + 12px;
+            y: pane.drag-y + 6px;
+            width: 24px;
+            height: 24px;
+            border-radius: 12px;
+            background: Look.brand;
+            Label { width: 100%; height: 100%; text: "1"; color: Look.on-brand; horizontal-alignment: center; }
+        }
+        if App.undo != "": Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: parent.height - 126px;
+            width: 320px;
+            height: 48px;
+            border-radius: 7px;
+            background: Look.panel;
+            border-width: 1px;
+            border-color: Look.line;
+            drop-shadow-blur: 16px;
+            drop-shadow-color: #00000040;
+            HorizontalLayout {
+                padding: 8px;
+                padding-left: 16px;
+                Label { text: App.undo; horizontal-stretch: 1; accessible-role: text; }
+                Button { text: T.t("Undo"); clicked => { App.undo-clicked(); } }
+            }
+        }
+    }
+    Panels { width: 100%; height: 100%; }
+    changed narrow => { root.lists-shown = false; }
+}

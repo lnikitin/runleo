@@ -1,0 +1,1053 @@
+//! Connects the interface with the data.
+
+use crate::system::{self, Notice};
+use crate::themes::{self, Look, PICTURES, THEMES};
+use crate::words::{self, Language, tr, trf};
+use crate::*;
+use runleo_core::*;
+use serde_json::Value;
+use slint::{ComponentHandle, Global, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+use std::sync::Arc;
+use std::thread;
+use std::time::Duration;
+
+thread_local! {
+    /// The program of this thread, which is the thread of the interface
+    static PROGRAM: RefCell<Option<Rc<Program>>> = const { RefCell::new(None) };
+}
+
+/// Runs in the thread of the interface.
+pub(crate) fn on_screen(body: impl FnOnce(&Rc<Program>) + Send + 'static) {
+    let _ = slint::invoke_from_event_loop(move || {
+        if let Some(program) = PROGRAM.with(|p| p.borrow().clone()) {
+            body(&program);
+        }
+    });
+}
+
+/// The user has put off writing down the recovery code; a notice reminds of it.
+pub(crate) const CODE_LATER: &str = "code_later";
+
+/// What the user is asked about
+#[derive(Clone, PartialEq)]
+pub(crate) enum Ask {
+    DeleteList(String),
+    SignOut,
+    SignOutEverywhere,
+    DeleteAccount,
+    StartOver,
+}
+
+/// Choices for a task that is being typed
+#[derive(Default, Clone)]
+struct Draft {
+    due: Option<Day>,
+    reminder: Option<Moment>,
+    rule: Option<Recurrence>,
+}
+
+/// The day or the rule that is being chosen
+#[derive(Default, Clone)]
+struct Pick {
+    kind: String,
+    /// Empty for a task that is being typed
+    task: String,
+    month: Day,
+    day: Day,
+    days: Vec<bool>,
+}
+
+#[derive(Default)]
+struct Models {
+    sides: Rc<VecModel<Side>>,
+    lists: Rc<VecModel<Choice>>,
+    groups: Rc<VecModel<Choice>>,
+    lines: Rc<VecModel<Line>>,
+    steps: Rc<VecModel<StepLine>>,
+    suggestions: Rc<VecModel<Line>>,
+    due: Rc<VecModel<Choice>>,
+    reminder: Rc<VecModel<Choice>>,
+    repeat: Rc<VecModel<Choice>>,
+    cells: Rc<VecModel<DayCell>>,
+}
+
+pub struct Program {
+    pub ui: slint::Weak<MainWindow>,
+    pub syncer: Arc<Syncer>,
+    pub(crate) live: RefCell<Option<Live>>,
+    pub(crate) error: RefCell<Option<ApiError>>,
+    pub(crate) account: account::State,
+    view: RefCell<View>,
+    pub(crate) ask: RefCell<Option<Ask>>,
+    draft: RefCell<Draft>,
+    pick: RefCell<Pick>,
+    naming: RefCell<String>,
+    deleted: RefCell<Option<TaskItem>>,
+    undo: Timer,
+    today: Cell<Day>,
+    clock: Timer,
+    size: Cell<(f32, f32)>,
+    drawing: Timer,
+    look: RefCell<Option<(Look, bool)>>,
+    models: Models,
+    small: RefCell<Vec<(String, slint::Image)>>,
+    notices: RefCell<Vec<Notice>>,
+}
+
+fn update<T: PartialEq + Clone + 'static>(model: &VecModel<T>, new: Vec<T>) {
+    // Only what has changed: the texts that are being typed stay as they are.
+    let count = new.len();
+    for (i, x) in new.into_iter().enumerate() {
+        match model.row_data(i) {
+            Some(old) if old == x => {}
+            Some(_) => model.set_row_data(i, x),
+            None => model.push(x),
+        }
+    }
+    while model.row_count() > count {
+        model.remove(count);
+    }
+}
+
+fn s(text: impl AsRef<str>) -> SharedString {
+    text.as_ref().into()
+}
+
+fn choice(id: impl AsRef<str>, title: impl AsRef<str>) -> Choice {
+    Choice { id: s(id), title: s(title) }
+}
+
+fn trimmed(text: &str, limit: usize) -> String {
+    text.trim().chars().take(limit).collect()
+}
+
+/// "myday" or "list:ID"
+fn view_name(view: &View) -> String {
+    view.list().map_or(view.kind().into(), |id| format!("list:{id}"))
+}
+
+fn parse_view(name: &str) -> Option<View> {
+    if let Some(id) = name.strip_prefix("list:") {
+        return Some(View::List(id.into()));
+    }
+    [View::MyDay, View::Important, View::Planned, View::All, View::Completed].into_iter().find(|v| v.kind() == name)
+}
+
+impl Program {
+    /// Prepares the window. It belongs to the caller; the program ends with the thread.
+    pub fn start(ui: &MainWindow, syncer: Arc<Syncer>) -> Rc<Program> {
+        let program = Rc::new(Program {
+            ui: ui.as_weak(),
+            syncer,
+            live: RefCell::default(),
+            error: RefCell::default(),
+            account: account::State::default(),
+            view: RefCell::new(View::MyDay),
+            ask: RefCell::default(),
+            draft: RefCell::default(),
+            pick: RefCell::default(),
+            naming: RefCell::default(),
+            deleted: RefCell::default(),
+            undo: Timer::default(),
+            today: Cell::new(Day::today()),
+            clock: Timer::default(),
+            size: Cell::default(),
+            drawing: Timer::default(),
+            look: RefCell::default(),
+            models: Models::default(),
+            small: RefCell::default(),
+            notices: RefCell::default(),
+        });
+        PROGRAM.with(|p| *p.borrow_mut() = Some(program.clone()));
+        program.apply_settings();
+        program.connect_models(ui);
+        program.connect_callbacks(ui);
+        program.connect_account(ui);
+        program.refresh();
+        // My Day starts fresh at midnight. A timer of a sleeping computer stands still, so it looks often.
+        program.clock.start(TimerMode::Repeated, Duration::from_secs(20), || {
+            on_screen(|p| {
+                if p.today.get() != Day::today() {
+                    p.today.set(Day::today());
+                    p.refresh();
+                }
+            });
+        });
+        program.go_live();
+        program
+    }
+
+    /// Ends the threads. Without this the last edits would still be sent, but nobody would wait for them.
+    pub fn stop() {
+        if let Some(p) = PROGRAM.with(|p| p.borrow_mut().take()) {
+            p.live.borrow_mut().take();
+        }
+    }
+
+    pub(crate) fn go_live(self: &Rc<Self>) {
+        *self.live.borrow_mut() = Some(Live::start(self.syncer.clone(), |error| on_screen(move |p| p.synced(error))));
+    }
+
+    fn synced(self: &Rc<Self>, error: Option<ApiError>) {
+        // A connection that comes back within seconds is not worth a message.
+        if error == Some(ApiError::Offline) && self.error.borrow().is_none() && self.db().default_list().is_some() {
+            let program = self.clone();
+            Timer::single_shot(Duration::from_secs(4), move || {
+                if program.account.offline_since.get() {
+                    *program.error.borrow_mut() = Some(ApiError::Offline);
+                    program.refresh();
+                }
+            });
+            self.account.offline_since.set(true);
+        } else {
+            self.account.offline_since.set(error == Some(ApiError::Offline));
+            *self.error.borrow_mut() = error;
+        }
+        self.refresh();
+    }
+
+    pub fn db(&self) -> Arc<Database> {
+        self.syncer.storage.read()
+    }
+
+    pub fn edit<T>(self: &Rc<Self>, body: impl FnOnce(&mut Database) -> T) -> T {
+        let result = self.syncer.storage.edit(body);
+        self.refresh();
+        if let Some(live) = &*self.live.borrow() {
+            live.nudge();
+        }
+        result
+    }
+
+    /// Another process has changed the data: the connector for Claude.
+    pub fn changed_outside(self: &Rc<Self>) {
+        self.refresh();
+        if let Some(live) = &*self.live.borrow() {
+            live.nudge();
+        }
+    }
+
+    pub fn reconnect(&self) {
+        if let Some(live) = &*self.live.borrow() {
+            live.reconnect();
+        }
+    }
+
+    pub(crate) fn app<T>(&self, body: impl FnOnce(App) -> T) -> Option<T> {
+        self.ui.upgrade().map(|ui| body(App::get(&ui)))
+    }
+
+    /// Language and colors
+    pub(crate) fn apply_settings(&self) {
+        let (db, Some(ui)) = (self.db(), self.ui.upgrade()) else { return };
+        let chosen = db.settings.get("lang").and_then(Value::as_str).and_then(Language::parse);
+        chosen.or_else(|| Language::parse(&system::language())).unwrap_or(Language::English).set();
+        let mode = db.settings.get("mode").and_then(Value::as_i64).unwrap_or(0) as i32;
+        let texts = T::get(&ui);
+        texts.on_get(|text, _| tr(&text).into());
+        texts.set_version(Language::current() as i32 + 1);
+        Colors::get(&ui).set_dark(if mode == 0 { ui.get_system_is_dark() } else { mode == 2 });
+        let app = App::get(&ui);
+        app.set_language(chosen.and_then(|l| Language::ALL.iter().position(|(x, _)| *x == l)).map_or(0, |i| i as i32 + 1));
+        app.set_mode(mode);
+        app.set_autostart(system::autostart());
+        app.set_version(env!("CARGO_PKG_VERSION").into());
+        app.set_weekdays(ModelRc::new(VecModel::from(words::weekdays().map(SharedString::from).to_vec())));
+        let theme = |t: &themes::Theme| Theme {
+            id: s(t.id),
+            name: s(tr(t.name)),
+            color: themes::hex(t.light.unwrap_or(t.tint)),
+            dot: themes::hex(if t.light.is_some() { t.tint } else { 0xffffff }),
+            picture: self.picture(t.id),
+        };
+        app.set_pictures(ModelRc::new(VecModel::from(THEMES[..PICTURES].iter().map(theme).collect::<Vec<_>>())));
+        app.set_colors(ModelRc::new(VecModel::from(THEMES[PICTURES..].iter().map(theme).collect::<Vec<_>>())));
+        *self.look.borrow_mut() = None;
+    }
+
+    pub fn system_colors_changed(self: &Rc<Self>) {
+        self.apply_settings();
+        self.refresh();
+    }
+
+    /// A small picture of a theme. It is made once.
+    fn picture(&self, id: &str) -> slint::Image {
+        let known = self.small.borrow().iter().find(|(name, _)| name == id).map(|(_, p)| p.clone());
+        known.unwrap_or_else(|| {
+            let made = THEMES.iter().find(|t| t.id == id).map_or_else(|| themes::small_photo(id.as_ref()), themes::small);
+            self.small.borrow_mut().push((id.into(), made.clone()));
+            made
+        })
+    }
+
+    fn is_dark(&self) -> bool {
+        self.ui.upgrade().is_some_and(|ui| Colors::get(&ui).get_dark())
+    }
+
+    fn connect_models(&self, ui: &MainWindow) {
+        let (app, m) = (App::get(ui), &self.models);
+        app.set_sides(m.sides.clone().into());
+        app.set_lists(m.lists.clone().into());
+        app.set_groups(m.groups.clone().into());
+        app.set_lines(m.lines.clone().into());
+        app.set_steps(m.steps.clone().into());
+        app.set_suggestions(m.suggestions.clone().into());
+        app.set_due_choices(m.due.clone().into());
+        app.set_reminder_choices(m.reminder.clone().into());
+        app.set_repeat_choices(m.repeat.clone().into());
+        app.set_cells(m.cells.clone().into());
+    }
+
+    // What is on the screen
+
+    /// Shows the latest data.
+    pub fn refresh(self: &Rc<Self>) {
+        let (db, Some(ui)) = (self.db(), self.ui.upgrade()) else { return };
+        let app = App::get(&ui);
+        // The list may have been deleted on another device.
+        if self.view.borrow().list().is_some_and(|id| db.list(id).is_none()) {
+            *self.view.borrow_mut() = View::MyDay;
+        }
+        if !app.get_task().is_empty() && db.task(&app.get_task()).is_none() {
+            app.set_task("".into());
+        }
+        self.show_stage(&app, &db);
+        self.show_sides(&app, &db);
+        self.show_lines(&app, &db);
+        self.show_task(&app, &db);
+        self.show_suggestions(&db);
+        self.show_look(&ui, &db);
+        self.schedule(&db);
+    }
+
+    /// A row on the left. Built-in views have an icon, the lists of the user a small picture of their theme.
+    fn side(&self, view: &View, icon: Option<i32>, group: bool, db: &Database) -> Side {
+        let look = Look::of(view, db, self.syncer.storage.folder());
+        let picture = match (&look.photo, look.picture) {
+            (Some(photo), _) if icon.is_none() => self.picture(&photo.to_string_lossy()),
+            (None, Some(id)) if icon.is_none() => self.picture(id),
+            _ => slint::Image::default(),
+        };
+        Side {
+            id: s(view_name(view)),
+            title: s(words::view(view, db)),
+            count: if *view == View::Completed { 0 } else { db.open(view, self.today.get()).len() as i32 },
+            kind: icon.is_none().into(),
+            icon: icon.unwrap_or(-1),
+            tint: if icon.is_none() { themes::hex(look.light.unwrap_or(look.tint)) } else { look.accent(self.is_dark()) },
+            picture,
+            group,
+            open: false,
+        }
+    }
+
+    fn show_sides(&self, app: &App, db: &Database) {
+        let (lists, groups) = (db.lists(), db.groups());
+        let home = db.default_list().map(|l| View::List(l.id().into()));
+        let built_in = [View::MyDay, View::Important, View::Planned, View::All, View::Completed].into_iter().chain(home);
+        let mut sides: Vec<Side> = built_in.enumerate().map(|(i, view)| self.side(&view, Some(i as i32), false, db)).collect();
+        // A group that has been deleted elsewhere leaves its lists behind.
+        let group_of = |l: &TaskList| l.group().filter(|g| groups.iter().any(|x| x.id() == *g)).map(String::from);
+        let of = |group: Option<&str>| -> Vec<Side> {
+            let mine = lists.iter().filter(|l| !l.is_default() && group_of(l).as_deref() == group);
+            mine.map(|l| self.side(&View::List(l.id().into()), None, group.is_some(), db)).collect()
+        };
+        sides.extend(of(None));
+        for g in &groups {
+            let open = db.settings.get(&format!("group_{}", g.id())) != Some(&Value::Bool(false));
+            sides.push(Side { id: s(format!("group:{}", g.id())), title: s(g.name()), kind: 2, open, ..Side::default() });
+            if open {
+                sides.extend(of(Some(g.id())));
+            }
+        }
+        update(&self.models.sides, sides);
+        update(&self.models.lists, lists.iter().map(|l| choice(l.id(), words::list(l))).collect());
+        update(&self.models.groups, groups.iter().map(|g| choice(g.id(), g.name())).collect());
+        app.set_view(s(view_name(&self.view.borrow())));
+    }
+
+    fn line(&self, t: &TaskItem, view: Option<&View>, db: &Database, steps: &[Step]) -> Line {
+        let today = self.today.get();
+        let (due, reminder) = (t.due(), t.reminder().filter(|_| !t.is_done()));
+        let late = !t.is_done() && due.is_some_and(|d| d < today);
+        let mut before: Vec<String> = Vec::new();
+        if !matches!(view, Some(View::MyDay | View::Planned)) && t.my_day() == Some(today) {
+            before.push(tr("My Day").into());
+        }
+        // Planned tasks already have the day in the title of their section.
+        let shown = due.filter(|_| view != Some(&View::Planned) || late).map(|d| words::day(d, today));
+        let mut after: Vec<String> = Vec::new();
+        if let Some(at) = reminder {
+            after.push(words::reminder(at, if view == Some(&View::Planned) { due.unwrap_or(today) } else { today }));
+        }
+        if let Some(rule) = t.recurrence() {
+            after.push(words::recurrence(&rule));
+        }
+        let mine: Vec<&Step> = steps.iter().filter(|s| s.task() == t.id()).collect();
+        if !mine.is_empty() {
+            after.push(trf("{0} of {1}", &[&mine.iter().filter(|s| s.is_done()).count(), &mine.len()]));
+        }
+        if !matches!(view, Some(View::List(_) | View::All)) {
+            after.extend(db.list(t.list()).as_ref().map(words::list));
+        }
+        let (before, mut after) = (before.join(" · "), after.join(" · "));
+        if !after.is_empty() && (shown.is_some() || !before.is_empty()) {
+            after = format!(" · {after}");
+        }
+        Line {
+            kind: 0,
+            id: s(t.id()),
+            title: s(t.title()),
+            before: s(if before.is_empty() || shown.is_none() { before } else { format!("{before} · ") }),
+            due: s(shown.unwrap_or_default()),
+            after: s(after),
+            late,
+            note: !t.note().is_empty(),
+            done: t.is_done(),
+            important: t.is_important(),
+            my_day: t.my_day() == Some(today),
+            has_due: due.is_some(),
+            list: s(t.list()),
+            open: false,
+        }
+    }
+
+    fn show_lines(&self, app: &App, db: &Database) {
+        let (view, today, steps) = (self.view.borrow().clone(), self.today.get(), db.steps());
+        let query = trimmed(&app.get_search(), 200);
+        let section = |title: String| Line { kind: 1, title: s(title), ..Line::default() };
+        if !query.is_empty() {
+            let found = db.search(&query);
+            let mut lines = Vec::new();
+            for (title, tasks) in [(tr("Tasks"), found.tasks.into_iter().map(|t| (t, None)).collect::<Vec<_>>()), (tr("In steps and notes"), found.inside.into_iter().map(|(t, x)| (t, Some(x))).collect())] {
+                if !tasks.is_empty() {
+                    lines.push(section(title.into()));
+                }
+                for (t, inside) in tasks {
+                    let mut line = self.line(&t, None, db, &steps);
+                    if let Some(text) = inside {
+                        (line.before, line.due, line.after) = ("".into(), "".into(), s(text));
+                    }
+                    lines.push(line);
+                }
+            }
+            app.set_title(s(tr("Search")));
+            app.set_subtitle("".into());
+            app.set_sorted_by("".into());
+            app.set_can_sort(false);
+            app.set_movable(false);
+            app.set_empty_title(s(tr("Nothing found")));
+            app.set_empty_text("".into());
+            app.set_offers_import(false);
+            return update(&self.models.lines, lines);
+        }
+        let (open, done) = (db.open(&view, today), db.done(&view, today));
+        let list = view.list().and_then(|id| db.list(id));
+        let counts = match &view {
+            View::MyDay => words::full_date(today),
+            View::List(_) if done.is_empty() => words::task_count(open.len()),
+            View::List(_) => format!("{} · {}", words::task_count(open.len()), words::done_count(done.len())),
+            _ => String::new(),
+        };
+        let (title, text) = match view {
+            View::MyDay => (tr("Plan your day"), tr("Add the tasks you want to work on today. Tomorrow the list starts fresh.")),
+            View::Important => (tr("No important tasks"), tr("Star a task and it will appear here.")),
+            View::Planned => (tr("Nothing planned"), tr("Tasks with a due date appear here.")),
+            View::Completed => (tr("Nothing completed yet"), tr("Completed tasks appear here.")),
+            _ => (tr("The list is empty"), tr("Add your first task below.")),
+        };
+        let title_of = |t: &TaskItem| match view {
+            View::Planned if t.due() < Some(today) => tr("Overdue").into(),
+            View::Planned => words::day(t.due().unwrap_or(today), today),
+            View::All => db.list(t.list()).as_ref().map(words::list).unwrap_or_default(),
+            _ => words::day(Day::at(t.completed()), today),
+        };
+        let mut lines = Vec::new();
+        let has_sections = matches!(view, View::Planned | View::All | View::Completed);
+        let mut last = String::new();
+        for t in if view == View::Completed { &done } else { &open } {
+            if has_sections && title_of(t) != last {
+                last = title_of(t);
+                lines.push(section(last.clone()));
+            }
+            lines.push(self.line(t, Some(&view), db, &steps));
+        }
+        if view != View::Completed && !done.is_empty() && list.as_ref().is_none_or(TaskList::shows_completed) {
+            let shown = db.settings.get("done_open") != Some(&Value::Bool(false));
+            lines.push(Line { kind: 2, title: s(format!("{} {}", tr("Completed"), done.len())), open: shown, ..Line::default() });
+            if shown {
+                lines.extend(done.iter().map(|t| self.line(t, Some(&view), db, &steps)));
+            }
+        }
+        update(&self.models.lines, lines);
+        app.set_title(s(words::view(&view, db)));
+        app.set_subtitle(s(counts));
+        app.set_empty_title(s(title));
+        app.set_empty_text(s(text));
+        app.set_offers_import(db.tasks().is_empty());
+        let sort = list.as_ref().and_then(TaskList::sort);
+        app.set_can_sort(list.is_some());
+        app.set_is_default(list.as_ref().is_some_and(TaskList::is_default));
+        app.set_sort(s(sort.and_then(|x| Sort::ALL.iter().find(|(y, _)| *y == x)).map_or("", |(_, n)| n)));
+        app.set_sorted_by(s(sort.map(words::sorted_by).unwrap_or_default()));
+        app.set_shows_completed(list.as_ref().is_none_or(TaskList::shows_completed));
+        app.set_can_add(view != View::Completed);
+        app.set_movable(sort.is_none() && !has_sections);
+    }
+
+    fn show_task(&self, app: &App, db: &Database) {
+        let draft = self.draft.borrow();
+        let today = self.today.get();
+        app.set_new_due(s(draft.due.map(|d| words::day(d, today)).unwrap_or_default()));
+        app.set_new_reminder(s(draft.reminder.map(|r| words::reminder(r, today)).unwrap_or_default()));
+        app.set_new_repeat(s(draft.rule.as_ref().map(words::recurrence).unwrap_or_default()));
+        let Some(t) = db.task(&app.get_task()) else { return };
+        let late = !t.is_done() && t.due().is_some_and(|d| d < today);
+        let at = |r: Moment| if Day::at(r) == today { format!("{}, {}", tr("Today"), words::time(r)) } else { words::reminder(r, today) };
+        app.set_open(Open {
+            id: s(t.id()),
+            list: s(t.list()),
+            list_name: s(db.list(t.list()).as_ref().map(words::list).unwrap_or_default()),
+            done: t.is_done(),
+            important: t.is_important(),
+            my_day: t.my_day() == Some(today),
+            reminder: s(t.reminder().map(at).unwrap_or_default()),
+            due: s(t.due().map(|d| trf("Due: {0}", &[&words::day(d, today)])).unwrap_or_default()),
+            repeat: s(t.recurrence().as_ref().map(words::recurrence).unwrap_or_default()),
+            late,
+            footer: s(words::created(t.created(), t.is_done().then(|| t.completed()), today)),
+        });
+        app.set_title_source(Source { key: s(t.id()), text: s(t.title()) });
+        app.set_note_source(Source { key: s(t.id()), text: s(t.note()) });
+        update(&self.models.steps, db.steps_of(t.id()).iter().map(|x| StepLine { id: s(x.id()), title: s(x.title()), done: x.is_done() }).collect());
+    }
+
+    fn show_suggestions(&self, db: &Database) {
+        let today = self.today.get();
+        let found = db.suggestions(today);
+        let mut lines = Vec::new();
+        for (title, tasks) in [(tr("Due today or earlier"), found.due), (tr("Not finished on previous days"), found.earlier), (tr("Recently added"), found.recent)] {
+            if !tasks.is_empty() {
+                lines.push(Line { kind: 1, title: s(title), ..Line::default() });
+            }
+            lines.extend(tasks.iter().map(|t| {
+                let about: Vec<String> = db.list(t.list()).as_ref().map(words::list).into_iter().chain(t.due().map(|d| words::day(d, today))).collect();
+                Line { id: s(t.id()), title: s(t.title()), after: s(about.join(" · ")), ..Line::default() }
+            }));
+        }
+        update(&self.models.suggestions, lines);
+    }
+
+    fn show_look(self: &Rc<Self>, ui: &MainWindow, db: &Database) {
+        let (app, dark) = (App::get(ui), self.is_dark());
+        let signing_in = !db.has_account();
+        let mut look = Look::of(&self.view.borrow(), db, self.syncer.storage.folder());
+        app.set_theme(s(if look.photo.is_some() { "photo" } else { &look.id }));
+        if signing_in {
+            look = Look { id: "philippines".into(), tint: THEMES[0].tint, light: None, picture: Some(THEMES[0].id), photo: None };
+        } else if !app.get_search().trim().is_empty() {
+            look = Look { id: String::new(), tint: 0x0F766E, light: None, picture: None, photo: None };
+        }
+        let new = Some((look.clone(), dark));
+        if *self.look.borrow() == new {
+            return;
+        }
+        let colors = Colors::get(ui);
+        colors.set_back(look.background(dark).into());
+        colors.set_on_back(look.foreground(dark));
+        colors.set_tint(look.accent(dark));
+        colors.set_card(look.card(dark));
+        app.set_backdrop(slint::Image::default());
+        *self.look.borrow_mut() = new;
+        self.draw_backdrop();
+    }
+
+    /// The window has another size: the picture is made anew when it stays the same for a moment.
+    fn resized(self: &Rc<Self>, width: f32, height: f32) {
+        self.size.set((width, height));
+        self.drawing.start(TimerMode::SingleShot, Duration::from_millis(120), || on_screen(Self::draw_backdrop));
+    }
+
+    fn draw_backdrop(self: &Rc<Self>) {
+        let (Some((look, dark)), Some(ui)) = (self.look.borrow().clone(), self.ui.upgrade()) else { return };
+        let ((mut width, mut height), scale) = (self.size.get(), ui.window().scale_factor());
+        if !self.db().has_account() {
+            let size = ui.window().size();
+            (width, height) = (size.width as f32 / scale, size.height as f32 / scale);
+        }
+        if !look.has_picture() || width <= 0.0 {
+            return;
+        }
+        thread::spawn(move || {
+            let picture = look.backdrop(dark, (width * scale) as u32, (height * scale) as u32);
+            on_screen(move |p| {
+                if *p.look.borrow() == Some((look, dark)) {
+                    let _ = p.app(|app| app.set_backdrop(picture.map_or_else(slint::Image::default, slint::Image::from_rgb8)));
+                }
+            });
+        });
+    }
+
+    fn schedule(&self, db: &Database) {
+        let notices: Vec<Notice> = db.reminders(now(), 200).into_iter().map(|r| Notice { list: db.list(&r.list).as_ref().map(words::list).unwrap_or_default(), reminder: r }).collect();
+        if *self.notices.borrow() != notices {
+            self.notices.borrow_mut().clone_from(&notices);
+            thread::spawn(move || system::schedule(&notices));
+        }
+    }
+
+    // What the user does
+
+    pub fn show(self: &Rc<Self>, name: &str) {
+        let Some(view) = parse_view(name) else { return };
+        let changed = *self.view.borrow() != view;
+        *self.view.borrow_mut() = view;
+        self.app(|app| {
+            if changed {
+                app.set_task("".into());
+            }
+            app.set_search("".into());
+        });
+        *self.draft.borrow_mut() = Draft::default();
+        self.refresh();
+    }
+
+    pub fn open_task(self: &Rc<Self>, id: &str) {
+        self.app(|app| app.set_task(id.into()));
+        self.refresh();
+    }
+
+    pub fn open_panel(self: &Rc<Self>, name: &str) {
+        self.app(|app| app.set_panel(name.into()));
+    }
+
+    pub(crate) fn close_panel(self: &Rc<Self>) {
+        self.open_panel("");
+        self.refresh();
+    }
+
+    fn delete_task(self: &Rc<Self>, id: &str) {
+        let Some(task) = self.db().task(id) else { return };
+        self.app(|app| {
+            if app.get_task() == id {
+                app.set_task("".into());
+            }
+            app.set_undo(tr("Task deleted").into());
+        });
+        *self.deleted.borrow_mut() = Some(task);
+        self.edit(|db| db.delete(Table::Tasks, id));
+        self.undo.start(TimerMode::SingleShot, Duration::from_secs(6), || {
+            on_screen(|p| {
+                p.deleted.take();
+                p.app(|app| app.set_undo("".into()));
+            });
+        });
+    }
+
+    /// Moves something in the list of open tasks. The indices count all lines.
+    fn reorder(self: &Rc<Self>, from: usize, to: usize) {
+        let tasks = self.db().open(&self.view.borrow(), self.today.get());
+        if from != to && from < tasks.len() && to < tasks.len() {
+            self.edit(|db| db.reorder(Table::Tasks, tasks, from, to));
+        }
+    }
+
+    fn move_side(self: &Rc<Self>, id: &str, to: usize) {
+        let (Some(View::List(id)), Some(target)) = (parse_view(id), self.models.sides.row_data(to)) else { return };
+        let Some(View::List(target)) = parse_view(&target.id) else { return };
+        let db = self.db();
+        let group = db.list(&target).and_then(|l| l.group().map(String::from));
+        let group = group.filter(|g| db.groups().iter().any(|x| x.id() == g));
+        let shown: Vec<TaskList> = db.lists().into_iter().filter(|l| !l.is_default() && (l.id() == id || l.group().filter(|g| db.groups().iter().any(|x| x.id() == *g)) == group.as_deref())).collect();
+        let place = |id: &str| shown.iter().position(|l| l.id() == id);
+        let (Some(from), Some(to)) = (place(&id), place(&target)) else { return };
+        if from == to {
+            return;
+        }
+        self.edit(|db| {
+            db.change(Table::Lists, &id, [("group_id", group.map_or(Value::Null, Value::from))]);
+            db.reorder(Table::Lists, shown, from, to);
+        });
+    }
+
+    fn name_given(self: &Rc<Self>) {
+        let (what, name) = (self.naming.take(), self.app(|a| trimmed(&a.get_name(), 200)).unwrap_or_default());
+        if name.is_empty() {
+            return;
+        }
+        self.open_panel("");
+        let rename = |t: Table, id: &str| self.edit(|db| db.change(t, id, [("name", name.as_str().into())]));
+        match what.split_once(':') {
+            Some(("list", id)) => rename(Table::Lists, id),
+            Some(("group", id)) => rename(Table::Groups, id),
+            Some((_, group)) => {
+                let id = self.edit(|db| db.add_list(&name, Some(group)));
+                self.show(&format!("list:{id}"));
+            }
+            None if what == "group" => drop(self.edit(|db| db.add_group(&name))),
+            None => {
+                let id = self.edit(|db| db.add_list(&name, None));
+                self.show(&format!("list:{id}"));
+            }
+        }
+    }
+
+    pub(crate) fn ask(self: &Rc<Self>, what: Ask, title: &str, text: String, yes: &str) {
+        *self.ask.borrow_mut() = Some(what);
+        self.app(|app| {
+            app.set_ask_title(tr(title).into());
+            app.set_ask_text(text.into());
+            app.set_ask_yes(tr(yes).into());
+        });
+        self.open_panel("ask");
+    }
+
+    fn set_theme(self: &Rc<Self>, id: Option<&str>) {
+        let (view, folder) = (self.view.borrow().clone(), self.syncer.storage.folder());
+        self.edit(|db| {
+            remove_photo(db, &view, folder);
+            if db.theme(&view).as_deref() != id {
+                db.set_theme(&view, id);
+            }
+        });
+    }
+
+    pub fn use_photo(self: &Rc<Self>, photo: std::path::PathBuf) {
+        let (folder, view) = (self.syncer.storage.folder().to_path_buf(), self.view.borrow().clone());
+        thread::spawn(move || {
+            let name = format!("photo-{}.jpg", random_id());
+            if themes::shrink(&photo, &folder.join(&name)).is_some() {
+                on_screen(move |p| {
+                    p.edit(|db| {
+                        remove_photo(db, &view, &folder);
+                        db.set(&themes::photo_key(&view), name);
+                    })
+                });
+            }
+        });
+    }
+
+    // Dates
+
+    fn prepare_choices(&self) {
+        let today = self.today.get();
+        let has = |kind: &str| {
+            self.app(|app| match kind {
+                "due" => !app.get_open().due.is_empty() && !app.get_task().is_empty(),
+                "reminder" => !app.get_open().reminder.is_empty() && !app.get_task().is_empty(),
+                _ => !app.get_open().repeat.is_empty() && !app.get_task().is_empty(),
+            })
+            .unwrap_or(false)
+        };
+        let next = today.next_monday();
+        let mut due = vec![
+            choice("today", tr("Today")),
+            choice("tomorrow", tr("Tomorrow")),
+            choice("week", format!("{}, {}", tr("Next week"), words::weekday(next))),
+            choice("pick", tr("Pick a date")),
+        ];
+        let hour = (now() - today.time(0, 0)) / 3_600_000 + 3;
+        let mut reminder = Vec::new();
+        if hour < 24 {
+            reminder.push(choice(format!("at:{}", today.time(hour as u32, 0)), format!("{}, {hour:02}:00", tr("Later today"))));
+        }
+        reminder.push(choice(format!("at:{}", (today + 1).time(9, 0)), format!("{}, 09:00", tr("Tomorrow"))));
+        reminder.push(choice(format!("at:{}", next.time(9, 0)), format!("{}, {} 09:00", tr("Next week"), words::weekday(next))));
+        reminder.push(choice("pick", tr("Pick a date and time")));
+        let mut repeat = vec![
+            choice("daily", tr("Daily")),
+            choice("weekdays", tr("Weekdays")),
+            choice("weekly", tr("Weekly")),
+            choice("monthly", tr("Monthly")),
+            choice("yearly", tr("Yearly")),
+            choice("pick", tr("Custom")),
+        ];
+        for (kind, choices, text) in [("due", &mut due, "Remove due date"), ("reminder", &mut reminder, "Remove reminder"), ("repeat", &mut repeat, "Do not repeat")] {
+            if has(kind) {
+                choices.push(choice("none", tr(text)));
+            }
+        }
+        update(&self.models.due, due);
+        update(&self.models.reminder, reminder);
+        update(&self.models.repeat, repeat);
+    }
+
+    fn choose(self: &Rc<Self>, kind: &str, task: &str, what: &str) {
+        let today = self.today.get();
+        if what == "pick" {
+            return self.begin_picking(kind, task);
+        }
+        match kind {
+            "due" => self.set_due(task, match what {
+                "today" => Some(today),
+                "tomorrow" => Some(today + 1),
+                "week" => Some(today.next_monday()),
+                _ => None,
+            }),
+            "reminder" => self.set_reminder(task, what.strip_prefix("at:").and_then(|x| x.parse().ok())),
+            "repeat" => self.set_rule(task, match what {
+                "daily" => Some(Recurrence::every(Frequency::Daily)),
+                "weekdays" => Some(Recurrence::weekdays()),
+                "weekly" => Some(Recurrence::every(Frequency::Weekly)),
+                "monthly" => Some(Recurrence::every(Frequency::Monthly)),
+                "yearly" => Some(Recurrence::every(Frequency::Yearly)),
+                _ => None,
+            }),
+            _ => self.edit(|db| db.change(Table::Tasks, task, [("list_id", what.into())])),
+        }
+    }
+
+    fn set_due(self: &Rc<Self>, task: &str, due: Option<Day>) {
+        if task.is_empty() {
+            self.draft.borrow_mut().due = due;
+            return self.refresh();
+        }
+        self.edit(|db| db.set_due(task, due));
+    }
+
+    fn set_reminder(self: &Rc<Self>, task: &str, at: Option<Moment>) {
+        if task.is_empty() {
+            self.draft.borrow_mut().reminder = at;
+            return self.refresh();
+        }
+        self.edit(|db| db.set_reminder(task, at));
+    }
+
+    fn set_rule(self: &Rc<Self>, task: &str, rule: Option<Recurrence>) {
+        if task.is_empty() {
+            self.draft.borrow_mut().rule = rule;
+            return self.refresh();
+        }
+        self.edit(|db| db.set_recurrence(task, rule));
+    }
+
+    fn begin_picking(self: &Rc<Self>, kind: &str, task: &str) {
+        let (known, draft, today) = (self.db().task(task), self.draft.borrow().clone(), self.today.get());
+        let reminder = known.as_ref().map_or(draft.reminder, TaskItem::reminder);
+        let due = known.as_ref().map_or(draft.due, TaskItem::due);
+        let rule = known.as_ref().map_or(draft.rule, TaskItem::recurrence).unwrap_or(Recurrence::every(Frequency::Weekly));
+        let next_hour = (now() / 3_600_000 + 1) * 3_600_000;
+        let day = if kind == "reminder" { Day::at(reminder.unwrap_or(next_hour)) } else { due.unwrap_or(today) };
+        *self.pick.borrow_mut() = Pick { kind: kind.into(), task: task.into(), month: day, day, days: (1..=7).map(|d| rule.days.contains(&d)).collect() };
+        self.app(|app| {
+            let time = words::time(reminder.unwrap_or(next_hour));
+            app.set_hour(time[..2].into());
+            app.set_minute(time[3..].into());
+            app.set_every(rule.interval);
+            app.set_unit(rule.frequency as i32);
+        });
+        self.show_pick();
+        self.open_panel(match kind {
+            "due" => "calendar",
+            "reminder" => "calendar-time",
+            _ => "repeat",
+        });
+    }
+
+    fn show_pick(&self) {
+        let (pick, today) = (self.pick.borrow(), self.today.get());
+        let first = pick.month - (pick.month.day() - 1);
+        let cells = (0..42).map(|i| {
+            let d = first.monday() + i;
+            DayCell { number: d.day(), day: d.0, inside: d.month() == first.month(), today: d == today, chosen: d == pick.day }
+        });
+        update(&self.models.cells, cells.collect());
+        self.app(|app| {
+            app.set_month(words::month(first).into());
+            app.set_on_days(ModelRc::new(VecModel::from(pick.days.clone())));
+        });
+    }
+
+    fn save_picked(self: &Rc<Self>) {
+        let pick = self.pick.borrow().clone();
+        let Some((hour, minute, every, unit)) = self.app(|a| (a.get_hour().parse::<u32>(), a.get_minute().parse::<u32>(), a.get_every(), a.get_unit())) else { return };
+        self.open_panel("");
+        match pick.kind.as_str() {
+            "due" => self.set_due(&pick.task, Some(pick.day)),
+            "reminder" => self.set_reminder(&pick.task, Some(pick.day.time(hour.unwrap_or(9).min(23), minute.unwrap_or(0).min(59)))),
+            _ => {
+                let frequency = [Frequency::Daily, Frequency::Weekly, Frequency::Monthly, Frequency::Yearly][unit.clamp(0, 3) as usize];
+                let days = (1..=7).filter(|d| frequency == Frequency::Weekly && pick.days[*d as usize - 1]);
+                self.set_rule(&pick.task, Some(Recurrence::new(frequency, every, days)));
+            }
+        }
+    }
+
+    fn move_in_list(self: &Rc<Self>, step: i32) {
+        let ids: Vec<SharedString> = self.models.lines.iter().filter(|l| l.kind == 0).map(|l| l.id).collect();
+        let current = self.app(|a| a.get_task()).unwrap_or_default();
+        let next = match ids.iter().position(|id| *id == current) {
+            Some(i) => (i as i32 + step).clamp(0, ids.len() as i32 - 1) as usize,
+            None => 0,
+        };
+        if let Some(id) = ids.get(next) {
+            self.open_task(id);
+        }
+    }
+
+    fn connect_callbacks(self: &Rc<Self>, ui: &MainWindow) {
+        let app = App::get(ui);
+        /// on!(p, callback, |arguments| action): the program lives as long as the window.
+        macro_rules! on {
+            ($target:expr, $name:ident, |$p:ident $(, $a:ident)*| $body:expr) => {{
+                let program = Rc::downgrade(self);
+                $target.$name(move |$($a),*| { if let Some($p) = program.upgrade() { let _ = $body; } });
+            }};
+        }
+        on!(ui, on_move_in_list, |p, step| p.move_in_list(step));
+        on!(ui, on_colors_changed, |p| p.system_colors_changed());
+        on!(app, on_show, |p, name| p.show(&name));
+        on!(app, on_searched, |p| {
+            p.app(|a| a.set_task("".into()));
+            p.refresh()
+        });
+        on!(app, on_toggle_group, |p, id| {
+            let key = format!("group_{}", id.trim_start_matches("group:"));
+            p.edit(|db| {
+                let open = db.settings.get(&key) != Some(&Value::Bool(false));
+                db.set(&key, !open);
+            })
+        });
+        on!(app, on_name_wanted, |p, what, old| {
+            let title = match what.as_str() {
+                "list" => "New list",
+                "group" => "New group",
+                x if x.starts_with("list-in:") => "New list",
+                x if x.starts_with("group:") => "Group name",
+                _ => "List name",
+            };
+            p.naming.replace(what.into());
+            p.app(|a| {
+                a.set_name(old);
+                a.set_name_title(tr(title).into());
+            });
+            p.open_panel("name")
+        });
+        on!(app, on_name_given, |p| p.name_given());
+        on!(app, on_delete_side, |p, id| match id.split_once(':') {
+            Some(("group", id)) => p.edit(|db| db.delete_group(id)),
+            Some((_, id)) => {
+                let name = p.db().list(id).as_ref().map(words::list).unwrap_or_default();
+                p.ask(Ask::DeleteList(id.into()), "Delete list?", trf("“{0}” and all its tasks will be deleted permanently.", &[&name]), "Delete")
+            }
+            None => {}
+        });
+        on!(app, on_move_side, |p, id, _from, to| p.move_side(&id, to as usize));
+        on!(app, on_set_group, |p, list, group| {
+            let group = if group.is_empty() { Value::Null } else { group.as_str().into() };
+            p.edit(|db| db.change(Table::Lists, list.trim_start_matches("list:"), [("group_id", group)]))
+        });
+        on!(app, on_set_done, |p, id, done| p.edit(|db| db.set_done(&id, done)));
+        on!(app, on_set_important, |p, id, on| p.edit(|db| db.change(Table::Tasks, &id, [("is_important", on.into())])));
+        on!(app, on_set_my_day, |p, id, on| p.edit(|db| db.set_my_day(&id, on)));
+        on!(app, on_set_due, |p, id, days| p.set_due(&id, (days >= 0).then(|| p.today.get() + days)));
+        on!(app, on_set_list, |p, id, list| p.edit(|db| db.change(Table::Tasks, &id, [("list_id", list.trim_start_matches("list:").into())])));
+        on!(app, on_delete_task, |p, id| p.delete_task(&id));
+        on!(app, on_undo_clicked, |p| {
+            p.app(|a| a.set_undo("".into()));
+            if let Some(task) = p.deleted.take() {
+                p.edit(|db| db.restore(&task));
+            }
+        });
+        on!(app, on_reorder, |p, from, to| p.reorder(from as usize, to as usize));
+        on!(app, on_set_sort, |p, key| {
+            let list = p.view.borrow().list().map(String::from);
+            let key = if key.is_empty() { Value::Null } else { key.as_str().into() };
+            if let Some(list) = list { p.edit(|db| db.change(Table::Lists, &list, [("sort_by", key)])) }
+        });
+        on!(app, on_set_shows_completed, |p, on| {
+            let list = p.view.borrow().list().map(String::from);
+            if let Some(list) = list { p.edit(|db| db.change(Table::Lists, &list, [("show_completed", on.into())])) }
+        });
+        on!(app, on_toggle_completed, |p| p.edit(|db| {
+            let open = db.settings.get("done_open") != Some(&Value::Bool(false));
+            db.set("done_open", !open);
+        }));
+        on!(app, on_resized, |p, width, height| p.resized(width, height));
+        on!(app, on_add_task, |p, title| {
+            let (title, view, draft) = (trimmed(&title, 1000), p.view.borrow().clone(), p.draft.take());
+            if title.is_empty() {
+                return;
+            }
+            p.edit(|db| {
+                db.add_task(NewTask {
+                    title: &title,
+                    list: view.list(),
+                    important: view == View::Important,
+                    my_day: view == View::MyDay,
+                    due: draft.due.or((view == View::Planned).then(Day::today)),
+                    reminder: draft.reminder,
+                    recurrence: draft.rule,
+                })
+            })
+        });
+        on!(app, on_open_task, |p, id| p.open_task(&id));
+        on!(app, on_save_title, |p, id, text| p.edit(|db| db.change(Table::Tasks, &id, [("title", trimmed(&text.replace('\n', " "), 1000).into())])));
+        on!(app, on_save_note, |p, id, text, from| p.edit(|db| db.set_note(&id, &text, &from)));
+        on!(app, on_add_step, |p, text| {
+            let (text, id) = (trimmed(&text, 1000), p.app(|a| a.get_task()).unwrap_or_default());
+            if !text.is_empty() { p.edit(|db| db.add_step(&text, &id)); }
+        });
+        on!(app, on_save_step, |p, id, text| p.edit(|db| db.change(Table::Steps, &id, [("title", trimmed(&text.replace('\n', " "), 1000).into())])));
+        on!(app, on_set_step, |p, id, done| p.edit(|db| db.change(Table::Steps, &id, [("is_completed", done.into())])));
+        on!(app, on_delete_step, |p, id| p.edit(|db| db.delete(Table::Steps, &id)));
+        on!(app, on_step_to_task, |p, id| {
+            let task = p.app(|a| a.get_task()).unwrap_or_default();
+            p.edit(|db| {
+                let (Some(step), Some(task)) = (db.steps_of(&task).into_iter().find(|x| x.id() == id.as_str()), db.task(&task)) else { return };
+                db.add_task(NewTask { title: step.title(), list: Some(task.list()), ..NewTask::default() });
+                db.delete(Table::Steps, &id);
+            })
+        });
+        on!(app, on_move_step, |p, from, to| {
+            let steps = p.db().steps_of(&p.app(|a| a.get_task()).unwrap_or_default());
+            if (from as usize) < steps.len() && (to as usize) < steps.len() { p.edit(|db| db.reorder(Table::Steps, steps, from as usize, to as usize)) }
+        });
+        on!(app, on_prepare_choices, |p| p.prepare_choices());
+        on!(app, on_choose, |p, kind, task, what| p.choose(&kind, &task, &what));
+        on!(app, on_turn_month, |p, step| {
+            let month = p.pick.borrow().month;
+            p.pick.borrow_mut().month = Day::new(month.year(), month.month() + step, 1);
+            p.show_pick()
+        });
+        on!(app, on_pick_day, |p, day| {
+            let day = Day(day);
+            {
+                let mut pick = p.pick.borrow_mut();
+                (pick.day, pick.month) = (day, day);
+            }
+            p.show_pick()
+        });
+        on!(app, on_toggle_day, |p, i| {
+            p.pick.borrow_mut().days[i as usize] ^= true;
+            p.show_pick()
+        });
+        on!(app, on_save_picked, |p| p.save_picked());
+        on!(app, on_panel_closed, |p| p.close_panel());
+        on!(app, on_set_theme, |p, id| p.set_theme((!id.is_empty()).then_some(id.as_str())));
+        on!(app, on_choose_photo, |p| if let Some(photo) = system::choose_photo(tr("Your photo")) { p.use_photo(photo) });
+        on!(app, on_set_language, |p, i| {
+            p.edit(|db| db.set("lang", (i > 0).then(|| Language::ALL[i as usize - 1].1).map_or(Value::Null, Value::from)));
+            p.system_colors_changed()
+        });
+        on!(app, on_set_mode, |p, i| {
+            p.edit(|db| db.set("mode", if i == 0 { Value::Null } else { i.into() }));
+            p.system_colors_changed()
+        });
+        on!(app, on_set_autostart, |p, on| {
+            system::set_autostart(on);
+            p.apply_settings();
+            p.refresh()
+        });
+    }
+}
+
+fn remove_photo(db: &mut Database, view: &View, folder: &std::path::Path) {
+    let key = themes::photo_key(view);
+    if let Some(old) = db.settings.get(&key).and_then(Value::as_str) {
+        let _ = std::fs::remove_file(folder.join(old));
+        db.set(&key, Value::Null);
+    }
+}

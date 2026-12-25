@@ -1,0 +1,192 @@
+use crate::rows::{RowExt, number};
+use crate::{Keys, Reply, Row, Table, TodoAccess};
+use serde_json::{Value, json};
+use std::collections::HashMap;
+use std::time::Duration;
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum ApiError {
+    Offline,
+    NotRunLeo,
+    /// The server has to be updated: it does not know this way of syncing yet. `OldApp` is the other way round.
+    OldServer,
+    OldApp,
+    /// The data of this account is encrypted with a key that is not on this device: it needs the recovery code.
+    NeedsKey,
+    WrongPassword,
+    Unauthorized,
+    SignInFailed,
+    LimitReached,
+    TooManyAttempts,
+    TooManyRequests,
+    /// The server let the user sign in with the provider but not into RunLeo: not_allowed, no_email, disabled, failed.
+    Refused(String),
+    Server(u16),
+}
+
+type Result<T> = std::result::Result<T, ApiError>;
+
+#[derive(Clone, PartialEq, Debug)]
+pub struct SignIn {
+    pub server: String,
+    pub username: String,
+    pub token: String,
+}
+
+#[derive(Clone, Default, PartialEq, Debug)]
+pub struct AuthOptions {
+    pub providers: Vec<String>,
+    pub terms: bool,
+    /// None if the server is not set up for the import from Microsoft To Do.
+    pub todo: Option<TodoAccess>,
+}
+
+#[derive(Clone)]
+pub struct Api {
+    pub server: String,
+    agent: ureq::Agent,
+}
+
+pub(crate) fn agent() -> ureq::Agent {
+    let tls = ureq::tls::TlsConfig::builder().provider(ureq::tls::TlsProvider::NativeTls).root_certs(ureq::tls::RootCerts::PlatformVerifier).build();
+    ureq::Agent::config_builder()
+        .tls_config(tls)
+        .http_status_as_error(false)
+        .timeout_connect(Some(Duration::from_secs(10)))
+        .timeout_global(Some(Duration::from_secs(30)))
+        // A server closes a silent connection after some time.
+        .max_idle_age(Duration::from_secs(20))
+        .build()
+        .into()
+}
+
+/// Reads the whole answer; None if there was none.
+pub(crate) fn fetch(agent: &ureq::Agent, address: &str, headers: &[(&str, &str)], body: Option<(&str, &str)>) -> Option<(u16, Option<String>, Vec<u8>)> {
+    let result = match body {
+        Some((kind, text)) => headers.iter().fold(agent.post(address), |r, (k, v)| r.header(*k, *v)).header("Content-Type", kind).send(text),
+        None => headers.iter().fold(agent.get(address), |r, (k, v)| r.header(*k, *v)).call(),
+    };
+    let mut response = result.ok()?;
+    let wait = response.headers().get("Retry-After").and_then(|h| h.to_str().ok()).map(Into::into);
+    let data = response.body_mut().with_config().limit(64 << 20).read_to_vec().ok()?;
+    Some((response.status().as_u16(), wait, data))
+}
+
+impl Api {
+    pub fn new(server: &str, agent: &ureq::Agent) -> Api {
+        Api { server: Self::normalize(server), agent: agent.clone() }
+    }
+
+    pub fn normalize(address: &str) -> String {
+        let s = address.trim().trim_end_matches('/');
+        if s.is_empty() || s.contains("://") { s.into() } else { format!("https://{s}") }
+    }
+
+    fn call(&self, path: &str, body: Option<Value>, token: Option<&str>) -> Result<Row> {
+        if !self.server.starts_with("http") {
+            return Err(ApiError::NotRunLeo);
+        }
+        let bearer = token.map(|t| format!("Bearer {t}"));
+        let headers: Vec<(&str, &str)> = bearer.iter().map(|b| ("Authorization", b.as_str())).collect();
+        let text = body.map(|b| b.to_string());
+        let (status, _, data) = fetch(&self.agent, &format!("{}/api/{path}", self.server), &headers, text.as_deref().map(|t| ("application/json", t))).ok_or(ApiError::Offline)?;
+        let Ok(Value::Object(reply)) = serde_json::from_slice(&data) else {
+            // A proxy answers instead of a server that is being restarted.
+            return Err(if (502..=504).contains(&status) { ApiError::Offline } else { ApiError::NotRunLeo });
+        };
+        Err(match status {
+            200 => return Ok(reply),
+            401 if path == "login" => ApiError::WrongPassword,
+            401 if path == "oauth/token" => ApiError::SignInFailed,
+            401 => ApiError::Unauthorized,
+            409 => ApiError::NeedsKey,
+            426 => ApiError::OldApp,
+            413 => ApiError::LimitReached,
+            429 if path == "login" => ApiError::TooManyAttempts,
+            429 => ApiError::TooManyRequests,
+            _ => ApiError::Server(status),
+        })
+    }
+
+    pub fn auth_options(&self) -> Result<AuthOptions> {
+        let r = match self.call("auth", None, None) {
+            Err(ApiError::Server(404)) => return Ok(AuthOptions::default()), // servers before version 1.1 accept only passwords
+            r => r?,
+        };
+        let providers = r.get("providers").and_then(Value::as_array).ok_or(ApiError::NotRunLeo)?;
+        let todo = r.get("todo").and_then(Value::as_object).map(|t| TodoAccess { client: t.text("client").into(), tenant: t.text("tenant").into() });
+        Ok(AuthOptions { providers: providers.iter().filter_map(|p| p.as_str().map(Into::into)).collect(), terms: r.flag("terms"), todo })
+    }
+
+    fn sign_in(&self, path: &str, body: Value) -> Result<SignIn> {
+        let r = self.call(path, Some(body), None)?;
+        let (token, username) = (r.text("token"), r.text("username"));
+        if token.is_empty() || username.is_empty() {
+            return Err(ApiError::NotRunLeo);
+        }
+        Ok(SignIn { server: self.server.clone(), username: username.into(), token: token.into() })
+    }
+
+    pub fn login(&self, username: &str, password: &str, device: &str) -> Result<SignIn> {
+        self.sign_in("login", json!({"username": username, "password": password, "device_name": device}))
+    }
+
+    /// Finishes a sign-in in the browser with the one-time code.
+    pub fn exchange(&self, code: &str, verifier: &str, device: &str) -> Result<SignIn> {
+        self.sign_in("oauth/token", json!({"code": code, "verifier": verifier, "device_name": device}))
+    }
+
+    pub fn sign_out(&self, token: &str, everywhere: bool) -> Result<()> {
+        self.call(if everywhere { "logout/all" } else { "logout" }, Some(json!({})), Some(token)).map(drop)
+    }
+
+    pub fn delete_account(&self, token: &str) -> Result<()> {
+        self.call("account/delete", Some(json!({})), Some(token)).map(drop)
+    }
+
+    /// Address that opens the sign-in page of `provider`. All values are safe in an address.
+    pub fn start_url(&self, provider: &str, state: &str, challenge: &str, language: &str) -> String {
+        format!("{}/api/oauth/start/{provider}?redirect=runleo%3A%2F%2Fauth&state={state}&challenge={challenge}&lang={language}", self.server)
+    }
+
+    /// Tells the server which key this device has made, if it is the first one of the account, and returns the mark of the
+    /// key in use. With `replaces` the user starts over because that key is lost: the server deletes all rows.
+    pub(crate) fn key(&self, token: &str, check: Option<&str>, replaces: Option<&str>) -> Result<Option<String>> {
+        match self.call("key", Some(json!({"check": check, "replaces": replaces})), Some(token)) {
+            Err(ApiError::Server(404)) => Err(ApiError::OldServer),
+            r => Ok(r?.get("check").and_then(Value::as_str).map(Into::into)),
+        }
+    }
+
+    pub(crate) fn sync(&self, keys: &Keys, cursor: &str, changes: &[(Table, Row)], token: &str, check: bool) -> Result<Reply> {
+        let (mut names, mut items) = (HashMap::new(), Vec::new());
+        for (t, row) in changes {
+            let name = keys.name(*t, row.id());
+            items.push(json!({"id": name, "rev": row.rev().max(0), "data": keys.seal(*t, row)}));
+            names.insert(name, (*t, row.id().to_string()));
+        }
+        let r = self.call("sync", Some(json!({"protocol": 3, "key": keys.check, "cursor": cursor, "items": items, "check": check})), Some(token))?;
+        let part = |name: &str| r.get(name).and_then(Value::as_object).into_iter().flatten().filter_map(|(k, v)| Some((names.get(k)?.clone(), v)));
+        let mut reply = Reply {
+            cursor: r.get("cursor").and_then(Value::as_str).ok_or(ApiError::NotRunLeo)?.into(),
+            more: r.flag("more"),
+            reset: r.flag("reset"),
+            now: r.int("now").unwrap_or(0),
+            copy: r.int("copy").unwrap_or(0),
+            accepted: part("accepted").filter_map(|(row, rev)| Some((row, number(rev)?))).collect(),
+            rejected: part("rejected").map(|(row, _)| row).collect(),
+            digest: r.get("digest").and_then(Value::as_str).map(Into::into),
+            ..Reply::default()
+        };
+        for x in r.get("items").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_object) {
+            let rev = x.int("rev").unwrap_or(0);
+            if let Some((t, mut row)) = keys.open(x.text("id"), x.text("data")) {
+                row.insert("rev".into(), rev.into());
+                reply.items.push((t, row));
+            } else {
+                reply.damaged.insert(x.text("id").into(), rev);
+            }
+        }
+        Ok(reply)
+    }
+}

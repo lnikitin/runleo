@@ -1,0 +1,35 @@
+//! Data, encryption, sync and rules of RunLeo without any interface, for the program for Windows and the web version.
+//! server/tools/runleo.py has the same rules and explains them; tests/rules.json and tests/histories.json check that all
+//! cores agree.
+
+mod api;
+mod connector;
+mod database;
+mod day;
+mod entities;
+mod import;
+mod keys;
+mod live;
+mod notes;
+mod queries;
+mod recurrence;
+mod rows;
+mod storage;
+mod sync;
+#[cfg(test)]
+mod tests;
+
+pub use api::{Api, ApiError, AuthOptions, SignIn};
+pub use connector::{Access, answer, serve};
+pub use database::{Database, NewTask, Reply, RowId, Table};
+pub use day::{Day, Moment, now};
+pub use entities::{Entity, ListGroup, Sort, Step, TaskItem, TaskList, View};
+pub use import::{Brought, ImportError, MicrosoftToDo, TodoAccess, TodoData, convert};
+pub use keys::{Keys, random_id, secret_text, sha256, url_safe};
+pub use live::Live;
+pub use notes::{join_text, merge_text};
+pub use queries::{Found, Reminder, Suggestions};
+pub use recurrence::{Frequency, Recurrence};
+pub use rows::{Row, merge, same, same_rows};
+pub use storage::Storage;
+pub use sync::{CODE_SAVED, Syncer, TokenStore};

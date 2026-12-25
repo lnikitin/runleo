@@ -25,6 +25,7 @@ struct RunLeoMac: App {
     }
 }
 
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     let model = AppModel()
     let router = Router()

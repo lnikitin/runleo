@@ -1,0 +1,423 @@
+// Colors and small parts in the style of Windows 11.
+
+export global Look {
+    in property <bool> dark;
+    // Set from the list that is open
+    in property <brush> back: #0f766e;
+    in property <color> on-back: white;
+    in property <color> tint: #0f766e;
+    in property <color> card: white;
+
+    out property <color> window: dark ? #202020 : #f3f3f3;
+    out property <color> layer: dark ? #2b2b2b : #fbfbfb;
+    out property <color> panel: dark ? #2c2c2c : #ffffff;
+    out property <color> text: dark ? #ffffff : #1b1b1b;
+    out property <color> weak: dark ? #c5c5c5 : #5f5f5f;
+    out property <color> faint: dark ? #8a8a8a : #8a8a8a;
+    out property <color> line: dark ? #3d3d3d : #e2e2e2;
+    out property <color> hover: dark ? #ffffff12 : #0000000b;
+    out property <color> press: dark ? #ffffff0a : #00000006;
+    out property <color> chosen: dark ? #ffffff1a : #00000012;
+    out property <color> field: dark ? #1e1e1e : #ffffff;
+    out property <color> brand: dark ? #4cc2b4 : #0f766e;
+    out property <color> on-brand: dark ? #00201c : #ffffff;
+    out property <color> red: dark ? #ff9a92 : #c42b1c;
+}
+
+// Texts come from the program: English is the key.
+export global T {
+    pure callback get(string, int) -> string;
+    // Changes with the language, so that every text is asked for anew
+    in property <int> version;
+    public pure function t(text: string) -> string { return root.get(text, root.version); }
+}
+
+export component Label inherits Text {
+    color: Look.text;
+    font-size: 14px;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+export component Icon inherits Image {
+    width: 20px;
+    height: 20px;
+    colorize: Look.text;
+    accessible-role: none;
+}
+
+export component Touch inherits Rectangle {
+    in property <bool> enabled: true;
+    in property <string> name;
+    in property <color> usual: transparent;
+    out property <bool> has-hover: area.has-hover;
+    callback clicked;
+    border-radius: 5px;
+    background: !enabled ? usual : area.pressed ? Look.press : area.has-hover ? Look.hover : usual;
+    accessible-role: button;
+    accessible-label: root.name;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.clicked(); }
+    area := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+    @children
+}
+
+export component IconButton inherits Touch {
+    in property <image> icon;
+    in property <color> ink: Look.text;
+    in property <length> size: 20px;
+    in property <angle> rotation;
+    width: 36px;
+    height: 36px;
+    Icon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: root.size;
+        height: root.size;
+        source: root.icon;
+        colorize: root.ink;
+        opacity: root.enabled ? 1 : 0.4;
+        transform-rotation: root.rotation;
+    }
+    if root.has-hover && root.name != "": Rectangle {
+        // A hint under the button
+        x: (parent.width - self.width) / 2;
+        y: parent.height + 6px;
+        z: 100;
+        width: hint.preferred-width + 16px;
+        height: 28px;
+        border-radius: 4px;
+        border-width: 1px;
+        border-color: Look.line;
+        background: Look.panel;
+        visible: shown;
+        property <bool> shown: false;
+        Timer {
+            interval: 700ms;
+            running: !shown;
+            triggered => { shown = true; }
+        }
+        hint := Label {
+            x: 8px;
+            text: root.name;
+            font-size: 12px;
+            accessible-role: none;
+        }
+    }
+}
+
+export component Button inherits Rectangle {
+    in property <string> text;
+    in property <bool> prominent;
+    in property <bool> dangerous;
+    in property <bool> enabled: true;
+    in property <image> icon;
+    callback clicked;
+    height: 32px;
+    min-width: 88px;
+    horizontal-stretch: 0;
+    border-radius: 5px;
+    border-width: prominent ? 0px : 1px;
+    border-color: Look.line;
+    background: prominent ? Look.brand : area.pressed ? Look.press : area.has-hover ? Look.hover : Look.layer;
+    opacity: enabled ? (prominent && area.has-hover ? 0.9 : 1) : 0.45;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.clicked(); }
+    forward-focus: scope;
+    scope := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    area := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 8px;
+        alignment: center;
+        if root.icon.width > 0: VerticalLayout {
+            alignment: center;
+            Icon { source: root.icon; colorize: prominent ? Look.on-brand : Look.text; }
+        }
+        Label {
+            text: root.text;
+            color: prominent ? Look.on-brand : dangerous ? Look.red : Look.text;
+            horizontal-alignment: center;
+            accessible-role: none;
+        }
+    }
+    if scope.has-focus: Rectangle {
+        x: -2px;
+        y: -2px;
+        width: parent.width + 4px;
+        height: parent.height + 4px;
+        border-radius: 7px;
+        border-width: 2px;
+        border-color: Look.text;
+    }
+}
+
+// A round check mark
+export component Done inherits Rectangle {
+    in property <bool> done;
+    in property <color> ink: Look.tint;
+    in property <string> title;
+    callback clicked;
+    width: 32px;
+    height: 32px;
+    accessible-role: checkbox;
+    accessible-label: root.title;
+    accessible-checkable: true;
+    accessible-checked: root.done;
+    accessible-action-default => { root.clicked(); }
+    Rectangle {
+        width: 18px;
+        height: 18px;
+        border-radius: 9px;
+        border-width: 1.5px;
+        border-color: root.ink;
+        background: root.done ? root.ink : area.has-hover ? root.ink.with-alpha(0.12) : transparent;
+        if root.done || area.has-hover: Icon {
+            x: 3px;
+            y: 3px;
+            width: 12px;
+            height: 12px;
+            source: @image-url("icons/done.svg");
+            colorize: root.done ? (Look.dark ? #1b1b1b : white) : root.ink;
+        }
+    }
+    area := TouchArea { clicked => { root.clicked(); } }
+}
+
+export component Star inherits IconButton {
+    in property <bool> on;
+    size: 18px;
+    icon: on ? @image-url("icons/star-on.svg") : @image-url("icons/star.svg");
+}
+
+// A line for typing: the text belongs to the caller
+export component Entry inherits Rectangle {
+    in property <string> prompt;
+    in property <string> name: prompt;
+    in property <image> icon;
+    in property <bool> secret;
+    in property <bool> enabled: true;
+    in property <length> font-size: 14px;
+    in-out property <string> text <=> input.text;
+    out property <bool> has-focus: input.has-focus;
+    callback accepted;
+    callback edited;
+    callback cancelled;
+    public function begin() {
+        input.focus();
+        input.select-all();
+    }
+    forward-focus: input;
+    height: 34px;
+    border-radius: 5px;
+    border-width: 1px;
+    border-color: Look.line;
+    background: Look.field;
+    clip: true;
+    HorizontalLayout {
+        padding-left: 11px;
+        padding-right: 11px;
+        spacing: 8px;
+        if root.icon.width > 0: VerticalLayout {
+            alignment: center;
+            Icon { source: root.icon; width: 16px; height: 16px; colorize: Look.weak; }
+        }
+        Rectangle {
+            clip: true;
+            min-width: 40px;
+            input := TextInput {
+                x: min(0px, max(parent.width - self.width - 2px, parent.width / 2 - self.cursor-x));
+                width: max(parent.width, self.preferred-width);
+                height: parent.height;
+                property <length> cursor-x;
+                cursor-position-changed(p) => { self.cursor-x = p.x; }
+                enabled: root.enabled;
+                single-line: true;
+                font-size: root.font-size;
+                vertical-alignment: center;
+                color: Look.text;
+                selection-background-color: Look.brand;
+                selection-foreground-color: Look.on-brand;
+                input-type: root.secret ? InputType.password : InputType.text;
+                accessible-role: text-input;
+                accessible-label: root.name;
+                accessible-placeholder-text: root.prompt;
+                accessible-value <=> self.text;
+                accepted => { root.accepted(); }
+                edited => { root.edited(); }
+                key-pressed(event) => {
+                    if (event.text == Key.Escape) {
+                        root.cancelled();
+                        return accept;
+                    }
+                    reject
+                }
+            }
+            if input.text == "" && input.preedit-text == "": Label {
+                x: 0;
+                width: parent.width;
+                height: parent.height;
+                text: root.prompt;
+                font-size: root.font-size;
+                color: Look.faint;
+                accessible-role: none;
+            }
+        }
+    }
+    if input.has-focus: Rectangle {
+        y: parent.height - 2px;
+        height: 2px;
+        background: Look.brand;
+    }
+}
+
+// Text that may change on another device while it is open. An edit is saved after a short pause, together with the text
+// that the user started from.
+export struct Source { key: string, text: string }
+
+export component SyncedText inherits Rectangle {
+    in property <Source> source;
+    in property <string> prompt;
+    in property <string> name;
+    in property <bool> single-line;
+    in property <bool> required;
+    in property <bool> struck;
+    in property <length> font-size: 14px;
+    in property <int> weight: 400;
+    in property <color> ink: Look.text;
+    in property <length> least: 0px;
+    callback commit(string, string, string);
+    callback entered;
+    property <string> key;
+    property <string> start;
+    property <bool> dirty;
+    height: max(root.least, input.preferred-height);
+    function show() {
+        root.key = root.source.key;
+        root.start = root.source.text;
+        input.text = root.source.text;
+        root.dirty = false;
+    }
+    function save() {
+        if (root.dirty) {
+            root.dirty = false;
+            if (input.text != root.start && !(root.required && input.text == "")) {
+                root.commit(root.key, input.text, root.start);
+                root.start = input.text;
+            }
+        }
+    }
+    public function begin() { input.focus(); }
+    init => { root.show(); }
+    changed source => {
+        if (root.source.key != root.key) {
+            root.save();
+            root.show();
+        } else if (!input.has-focus || input.text == root.start) {
+            root.show();
+        }
+    }
+    Timer {
+        interval: 400ms;
+        running: root.dirty;
+        triggered => { root.save(); }
+    }
+    input := TextInput {
+        width: parent.width;
+        height: parent.height;
+        single-line: false;
+        wrap: word-wrap;
+        font-size: root.font-size;
+        font-weight: root.weight;
+        color: root.struck ? Look.weak : root.ink;
+        selection-background-color: Look.brand;
+        selection-foreground-color: Look.on-brand;
+        accessible-role: text-input;
+        accessible-label: root.name;
+        accessible-placeholder-text: root.prompt;
+        accessible-value: self.text;
+        edited => {
+            root.dirty = true;
+        }
+        key-pressed(event) => {
+            if (root.single-line && event.text == Key.Return) {
+                root.save();
+                root.entered();
+                self.clear-focus();
+                return accept;
+            }
+            if (event.text == Key.Escape) {
+                self.clear-focus();
+                return accept;
+            }
+            reject
+        }
+        changed has-focus => {
+            if (!self.has-focus) {
+                root.save();
+                root.show-latest();
+            }
+        }
+    }
+    function show-latest() {
+        if (input.text != root.source.text && (input.text == "" || input.text == root.start)) {
+            root.start = root.source.text;
+            input.text = root.source.text;
+        }
+    }
+    if input.text == "" && input.preedit-text == "": Label {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        text: root.prompt;
+        font-size: root.font-size;
+        color: Look.faint;
+        vertical-alignment: top;
+        accessible-role: none;
+    }
+}
+
+// A switch
+export component Switch inherits Rectangle {
+    in property <bool> on;
+    in property <string> name;
+    callback toggled;
+    width: 40px;
+    height: 20px;
+    border-radius: 10px;
+    border-width: on ? 0px : 1px;
+    border-color: Look.faint;
+    background: on ? Look.brand : area.has-hover ? Look.hover : transparent;
+    accessible-role: switch;
+    accessible-label: root.name;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-action-default => { root.toggled(); }
+    Rectangle {
+        x: root.on ? 23px : 4px;
+        width: 13px;
+        height: 13px;
+        border-radius: 6.5px;
+        background: root.on ? Look.on-brand : Look.weak;
+        animate x { duration: 120ms; }
+    }
+    area := TouchArea { clicked => { root.toggled(); } }
+}

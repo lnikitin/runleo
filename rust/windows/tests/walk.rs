@@ -1,0 +1,357 @@
+//! Walks through the program without a screen, against server/tests/chaos.py, and draws its windows into RUNLEO_SHOTS.
+
+use i_slint_backend_testing::ElementHandle;
+use runleo_app::{App, MainWindow, program::Program, system};
+use runleo_core::*;
+use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
+use slint::platform::{EventLoopProxy, Key, Platform, PointerEventButton, WindowAdapter, WindowEvent};
+use slint::{ComponentHandle, Global, LogicalPosition, Model, PhysicalSize, Rgb8Pixel, SharedPixelBuffer, SharedString};
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+type Job = Box<dyn FnOnce() + Send>;
+static JOBS: Mutex<Vec<Job>> = Mutex::new(Vec::new());
+
+struct Proxy;
+impl EventLoopProxy for Proxy {
+    fn quit_event_loop(&self) -> Result<(), slint::EventLoopError> {
+        Ok(())
+    }
+    fn invoke_from_event_loop(&self, job: Job) -> Result<(), slint::EventLoopError> {
+        JOBS.lock().unwrap().push(job);
+        Ok(())
+    }
+}
+
+struct Headless(Rc<MinimalSoftwareWindow>, Instant);
+impl Platform for Headless {
+    fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
+        Ok(self.0.clone())
+    }
+    fn duration_since_start(&self) -> Duration {
+        self.1.elapsed()
+    }
+    fn new_event_loop_proxy(&self) -> Option<Box<dyn EventLoopProxy>> {
+        Some(Box::new(Proxy))
+    }
+}
+
+struct Walk {
+    window: Rc<MinimalSoftwareWindow>,
+    ui: MainWindow,
+    shots: Option<PathBuf>,
+}
+
+impl Walk {
+    fn step(&self) {
+        slint::platform::update_timers_and_animations();
+        let jobs = std::mem::take(&mut *JOBS.lock().unwrap());
+        jobs.into_iter().for_each(|j| j());
+        std::thread::sleep(Duration::from_millis(5));
+    }
+
+    fn rest(&self, ms: u64) {
+        let end = Instant::now() + Duration::from_millis(ms);
+        while Instant::now() < end {
+            self.step();
+        }
+    }
+
+    fn until(&self, what: &str, mut done: impl FnMut() -> bool) {
+        let end = Instant::now() + Duration::from_secs(20);
+        while !done() {
+            if Instant::now() > end {
+                self.shot("failure");
+                panic!("{what}");
+            }
+            self.step();
+        }
+    }
+
+    fn size(&self, width: u32, height: u32, scale: f32) {
+        self.window.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: scale });
+        self.window.set_size(PhysicalSize::new((width as f32 * scale) as u32, (height as f32 * scale) as u32));
+        self.rest(600);
+    }
+
+    fn shot(&self, name: &str) {
+        let Some(folder) = &self.shots else { return };
+        self.rest(60);
+        let size = self.window.window().size();
+        let mut picture = SharedPixelBuffer::<Rgb8Pixel>::new(size.width, size.height);
+        self.window.request_redraw();
+        self.window.draw_if_needed(|r| drop(r.render(picture.make_mut_slice(), size.width as usize)));
+        image::save_buffer(folder.join(format!("{name}.png")), picture.as_bytes(), size.width, size.height, image::ColorType::Rgb8).unwrap();
+    }
+
+    fn find(&self, label: &str) -> ElementHandle {
+        let mut found = None;
+        self.until(&format!("There is no “{label}”"), || {
+            found = ElementHandle::find_by_accessible_label(&self.ui, label).last();
+            found.is_some()
+        });
+        found.unwrap()
+    }
+
+    fn click(&self, label: &str) {
+        self.rest(30);
+        self.press(&self.find(label), PointerEventButton::Left);
+    }
+
+    fn press(&self, e: &ElementHandle, button: PointerEventButton) {
+        let (at, size) = (e.absolute_position(), e.size());
+        let position = LogicalPosition::new(at.x + size.width / 2.0, at.y + size.height / 2.0);
+        self.window.dispatch_event(WindowEvent::PointerMoved { position });
+        self.window.dispatch_event(WindowEvent::PointerPressed { position, button });
+        self.window.dispatch_event(WindowEvent::PointerReleased { position, button });
+        self.rest(30);
+    }
+
+    fn key(&self, text: impl Into<SharedString>) {
+        let text = text.into();
+        self.window.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+        self.window.dispatch_event(WindowEvent::KeyReleased { text });
+        self.step();
+    }
+
+    fn shortcut(&self, text: &str) {
+        self.window.dispatch_event(WindowEvent::KeyPressed { text: Key::Control.into() });
+        self.key(text);
+        self.window.dispatch_event(WindowEvent::KeyReleased { text: Key::Control.into() });
+        self.rest(30);
+    }
+
+    fn write(&self, text: &str) {
+        text.chars().for_each(|c| self.key(c));
+    }
+
+    fn app(&self) -> App<'_> {
+        App::get(&self.ui)
+    }
+}
+
+/// The user's other device
+fn second(server: &str, name: &str, keys: &Keys) -> Arc<Syncer> {
+    let syncer = Syncer::new(Storage::new(std::env::temp_dir().join(format!("runleo-{}", random_id()))), system::tokens(), true);
+    syncer.sign_in(&syncer.api(server).login(name, "test-password", "phone").unwrap());
+    assert!(syncer.unlock(keys).unwrap());
+    syncer.sync(false).unwrap();
+    Arc::new(syncer)
+}
+
+/// The account from the design drafts
+fn fill(db: &mut Database) {
+    let today = Day::today();
+    let [trip, islands, work] = ["Поездка в Ташкент", "Отпуск на островах", "Работа"].map(|n| db.add_list(n, None));
+    let own = db.add_group("Личное");
+    let [home, sport, shopping] = ["Дом", "Тренировки", "Покупки"].map(|n| db.add_list(n, Some(&own)));
+    for (list, theme) in [(&trip, "uzbekistan"), (&islands, "philippines"), (&work, "city"), (&home, "autumn"), (&sport, "forest"), (&shopping, "pink")] {
+        db.set_theme(&View::List(list.clone()), Some(theme));
+    }
+    db.set_theme(&View::MyDay, Some("mountains"));
+    let tasks = db.default_list().unwrap().id().to_string();
+    db.set_theme(&View::List(tasks), Some("ocean"));
+    let new = |title| NewTask { title, ..NewTask::default() };
+    // New tasks go to the top of a list, so the last ones here come first.
+    db.add_task(NewTask { list: Some(&trip), ..new("Собрать чемодан 🧳") });
+    db.add_task(NewTask { list: Some(&trip), due: Some(today + 3), ..new("Обменять деньги") });
+    db.add_task(NewTask { list: Some(&trip), my_day: true, ..new("Купить билеты в Ташкент") });
+    db.add_task(NewTask { list: Some(&trip), important: true, due: Some(today + 4), reminder: Some((today + 4).time(9, 30)), ..new("Регистрация на рейс") });
+    for title in ["Продлить паспорт", "Выбрать даты"] {
+        let id = db.add_task(NewTask { list: Some(&trip), ..new(title) }).unwrap();
+        db.set_done(&id, true);
+    }
+    db.add_task(NewTask { list: Some(&islands), due: Some(today + 6), ..new("Забронировать билеты в музей") });
+    let rent = db.add_task(NewTask { list: Some(&home), my_day: true, due: Some(today - 1), recurrence: Some(Recurrence::every(Frequency::Monthly)), ..new("Оплатить аренду") }).unwrap();
+    db.set_note(&rent, "Квитанция приходит на почту", "");
+    db.add_task(NewTask { list: Some(&home), due: Some(today + 1), recurrence: Some(Recurrence::new(Frequency::Weekly, 2, [])), ..new("Генеральная уборка") });
+    db.add_task(NewTask { list: Some(&sport), ..new("Собрать сумку на тренировку") });
+    db.add_task(NewTask { list: Some(&shopping), due: Some(today + 1), ..new("Выбрать подарки") });
+    db.add_task(NewTask { due: Some(today), ..new("Забрать посылку") });
+    let doctor = db.add_task(NewTask { my_day: true, ..new("Записаться к врачу") }).unwrap();
+    db.set_done(&doctor, true);
+    let talk = db.add_task(NewTask { list: Some(&work), important: true, my_day: true, due: Some(today), ..new("Подготовить презентацию") }).unwrap();
+    db.set_note(&talk, "Начать с выводов, таблицы убрать в приложение. Уложиться в 10 слайдов.", "");
+    let numbers = db.add_step("Собрать цифры за квартал", &talk);
+    db.change(Table::Steps, &numbers, [("is_completed", true.into())]);
+    db.add_step("Сделать слайды", &talk);
+}
+
+#[test]
+fn walk() {
+    let Ok(server) = std::env::var("RUNLEO_TEST_SERVER") else { return };
+    let name = format!("w{}", now() % 1_000_000_000);
+    ureq_get(&format!("{server}/chaos?rate=0&user={name}"));
+    let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+    slint::platform::set_platform(Box::new(Headless(window.clone(), Instant::now()))).unwrap();
+    let folder = std::env::temp_dir().join(format!("runleo-{}", random_id()));
+    let storage = Storage::new(&folder);
+    storage.edit(|db| {
+        db.set("lang", "ru");
+        db.set("mode", 1);
+    });
+    let syncer = Arc::new(Syncer::new(storage, system::tokens(), true));
+    let ui = MainWindow::new().unwrap();
+    let program = Program::start(&ui, syncer.clone());
+    ui.show().unwrap();
+    let w = Walk { window, ui, shots: std::env::var_os("RUNLEO_SHOTS").map(Into::into) };
+    w.size(1100, 720, 1.25);
+
+    // Signing in and the recovery code
+    w.shot("01-sign-in");
+    w.click("Адрес сервера");
+    w.write(&server);
+    w.click("Продолжить");
+    w.click("Имя пользователя");
+    w.write(&name);
+    w.click("Пароль");
+    w.write("test-password");
+    w.shot("02-password");
+    w.key(Key::Return);
+    w.until("The recovery code does not appear", || w.app().get_panel() == "code");
+    w.shot("03-code");
+    let keys = syncer.keys().unwrap();
+    assert_eq!(w.app().get_code().as_str(), keys.recovery_code());
+    w.click("Код сохранён");
+    w.until("The first sync does not end", || w.app().get_panel() == "");
+    w.shot("04-empty");
+
+    // Everything that the other device does appears at once.
+    let phone = second(&server, &name, &keys);
+    phone.storage.edit(fill);
+    let start = Instant::now();
+    phone.sync(false).unwrap();
+    w.until("The tasks of the other device do not appear", || w.app().get_lines().iter().any(|l| l.title == "Подготовить презентацию"));
+    println!("the tasks of the other device are here after {} ms", start.elapsed().as_millis());
+    w.rest(400);
+    w.shot("05-my-day");
+
+    // A new task with the keyboard
+    w.shortcut("n");
+    w.write("Позвонить маме");
+    w.shot("06-new-task");
+    w.key(Key::Return);
+    let db = || syncer.storage.read();
+    let find = |title: &str| db().tasks().into_iter().find(|t| t.title() == title);
+    let call = find("Позвонить маме").expect("the task was not added");
+    assert_eq!(call.my_day(), Some(Day::today()));
+    let has = |title: &str| phone.storage.read().tasks().iter().any(|t| t.title() == title);
+    w.until("The task does not reach the other device", || {
+        phone.sync(false).unwrap();
+        has("Позвонить маме")
+    });
+
+    // The details: title, step, note, due date
+    w.click("Подготовить презентацию");
+    w.rest(100);
+    w.shot("07-task");
+    w.click("Добавить шаг");
+    w.write("Показать Ане");
+    w.key(Key::Return);
+    let talk = find("Подготовить презентацию").unwrap();
+    assert_eq!(db().steps_of(talk.id()).last().unwrap().title(), "Показать Ане");
+    w.click("Заметка");
+    w.write(" И примеры.");
+    // The other device changes the same note at the same moment.
+    phone.storage.edit(|db| {
+        let old = db.task(talk.id()).unwrap().note().to_string();
+        db.set_note(talk.id(), &format!("Срок — пятница\n{old}"), &old);
+    });
+    phone.sync(false).unwrap();
+    w.until("The two notes are not joined", || {
+        let note = find("Подготовить презентацию").unwrap().note().to_string();
+        note.contains("Срок — пятница") && note.contains("И примеры.")
+    });
+    w.click("Срок");
+    w.rest(100);
+    w.shot("08-menu");
+    w.key(Key::Escape);
+    program.open_panel("");
+
+    // Moving a task with the mouse
+    w.click("Закрыть");
+    let titles = || w.app().get_lines().iter().filter(|l| l.kind == 0 && !l.done).map(|l| l.title.to_string()).collect::<Vec<_>>();
+    let before = titles();
+    let (from, to) = (w.find(&before[0]), w.find(&before[2]));
+    let middle = |e: &ElementHandle| LogicalPosition::new(e.absolute_position().x + 200.0, e.absolute_position().y + e.size().height / 2.0);
+    w.window.dispatch_event(WindowEvent::PointerPressed { position: middle(&from), button: PointerEventButton::Left });
+    for part in 1..=10 {
+        let (a, b) = (middle(&from), middle(&to));
+        w.window.dispatch_event(WindowEvent::PointerMoved { position: LogicalPosition::new(a.x, a.y + (b.y - a.y) * part as f32 / 10.0) });
+        w.step();
+    }
+    w.shot("09-dragging");
+    w.window.dispatch_event(WindowEvent::PointerReleased { position: middle(&to), button: PointerEventButton::Left });
+    w.rest(50);
+    assert_eq!(titles(), [&before[1..3], &before[..1], &before[3..]].concat());
+
+    // Other views, search, panels
+    w.shortcut("3");
+    w.rest(300);
+    w.shot("10-planned");
+    w.click("Поездка в Ташкент");
+    w.rest(500);
+    w.shot("11-list");
+    w.shortcut("f");
+    w.write("би");
+    w.rest(100);
+    w.shot("12-search");
+    w.key(Key::Escape);
+    for (panel, name) in [("themes", "13-themes"), ("suggestions", "14-suggestions"), ("settings", "15-settings")] {
+        program.open_panel(panel);
+        w.rest(50);
+        w.shot(name);
+        w.key(Key::Escape);
+        assert_eq!(w.app().get_panel(), "", "{panel}");
+    }
+    let id = find("Обменять деньги").unwrap().id().to_string();
+    program.open_task(&id);
+    w.app().invoke_choose("reminder".into(), id.as_str().into(), "pick".into());
+    w.shot("16-calendar");
+    w.click("Сохранить");
+    assert!(find("Обменять деньги").unwrap().reminder().is_some());
+    w.app().invoke_choose("repeat".into(), id.as_str().into(), "pick".into());
+    w.shot("17-repeat");
+    w.key(Key::Escape);
+
+    // Deleting and undoing
+    w.app().invoke_delete_task(id.as_str().into());
+    assert!(find("Обменять деньги").is_none());
+    w.shot("18-undo");
+    w.click("Отменить");
+    assert!(find("Обменять деньги").is_some());
+
+    // Links from reminders
+    program.open_link(&format!("runleo://done/{id}"));
+    assert!(find("Обменять деньги").unwrap().is_done());
+
+    // Dark, English, narrow
+    w.app().invoke_set_mode(2);
+    w.app().invoke_set_language(2);
+    program.show("myday");
+    program.open_task(talk.id());
+    w.rest(500);
+    w.shot("20-dark");
+    w.app().invoke_open_task("".into());
+    w.size(420, 700, 1.5);
+    w.shot("21-narrow");
+    w.click("Lists");
+    w.rest(300);
+    w.shot("22-narrow-lists");
+
+    // Signing out
+    w.app().invoke_leave("out".into());
+    w.rest(50);
+    w.shot("23-sign-out");
+    w.click("Sign out");
+    w.until("The program does not sign out", || w.app().get_panel() == "sign-in");
+    assert!(!db().has_account() && db().tasks().is_empty());
+    Program::stop();
+    let _ = std::fs::remove_dir_all(folder);
+}
+
+fn ureq_get(address: &str) {
+    assert!(std::process::Command::new("curl").args(["-sf", address]).status().unwrap().success());
+}

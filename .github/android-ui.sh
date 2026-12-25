@@ -35,6 +35,7 @@ adb reverse tcp:18081 tcp:18081  # adb forgets it when it becomes root
 put_data() {
   adb shell am force-stop $P; adb shell am wait-for-broadcast-idle > /dev/null
   adb push "$1" $D/runleo.json > /dev/null
+  adb shell am force-stop $P  # a widget may have started it again with the old data
   adb shell "rm -f $D/runleo.json.bak; chown \$(stat -c %u:%g $D) $D/runleo.json && chmod 600 $D/runleo.json && restorecon $D/runleo.json"
 }
 fail() { echo "::error title=API $SDK::$1"; adb exec-out screencap -p > $R/shots/failure-script.png; FAILED=1; }

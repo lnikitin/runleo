@@ -1,0 +1,237 @@
+// What the program shows. The program fills all of this in and gets the wishes of the user back.
+
+// A built-in view, a list or a group on the left
+export struct Side {
+    id: string,       // "myday", "list:ID", "group:ID"
+    title: string,
+    count: int,
+    kind: int,        // 0 built-in, 1 list, 2 group
+    icon: int,
+    tint: color,
+    picture: image,
+    group: bool,      // belongs to a group
+    open: bool,       // of a group
+}
+
+export struct Choice { id: string, title: string }
+
+export struct Line {
+    kind: int,        // 0 task, 1 title of a section, 2 the completed ones
+    id: string,
+    title: string,
+    before: string,   // details in front of the due date
+    due: string,
+    after: string,
+    late: bool,
+    note: bool,
+    done: bool,
+    important: bool,
+    my-day: bool,
+    has-due: bool,
+    list: string,
+    open: bool,
+}
+
+export struct StepLine { id: string, title: string, done: bool }
+
+export struct Open {
+    id: string,
+    list: string,
+    list-name: string,
+    done: bool,
+    important: bool,
+    my-day: bool,
+    reminder: string,
+    due: string,
+    repeat: string,
+    late: bool,
+    footer: string,
+}
+
+export struct Theme { id: string, name: string, color: color, dot: color, picture: image }
+
+export struct DayCell { number: int, day: int, inside: bool, today: bool, chosen: bool }
+
+export global App {
+    // Lists
+    in property <[Side]> sides;
+    in property <[Choice]> lists;
+    in property <[Choice]> groups;
+    in property <string> view: "myday";
+    callback show(string);
+    callback toggle-group(string);
+    callback name-wanted(string, string);        // what ("list", "group", "list:ID", "group:ID", "list-in:ID"), old name
+    callback delete-side(string);
+    callback move-side(string, int, int);
+    callback set-group(string, string);          // list, group or ""
+
+    // Tasks
+    in property <string> title;
+    in property <string> subtitle;
+    in property <image> backdrop;
+    in property <[Line]> lines;
+    in property <bool> can-sort;                 // it is a list
+    in property <bool> is-default;
+    in property <string> sort;                   // key, "" for the own order
+    in property <string> sorted-by;
+    in property <bool> shows-completed;
+    in property <bool> can-add: true;
+    in property <bool> movable;
+    in property <string> empty-title;
+    in property <string> empty-text;
+    in property <bool> offers-import;
+    in-out property <string> search;
+    callback searched;
+    callback set-done(string, bool);
+    callback set-important(string, bool);
+    callback set-my-day(string, bool);
+    callback set-due(string, int);               // days from today, -1 for none
+    callback set-list(string, string);
+    callback delete-task(string);
+    callback reorder(int, int);                  // from and to among the open tasks
+    callback set-sort(string);
+    callback set-shows-completed(bool);
+    callback toggle-completed;
+    callback resized(length, length);
+    callback add-task(string);
+    in property <string> new-due;
+    in property <string> new-reminder;
+    in property <string> new-repeat;
+
+    // One task
+    in-out property <string> task;               // "" if none is open
+    in property <Open> open;
+    in property <Source> title-source;
+    in property <Source> note-source;
+    in property <[StepLine]> steps;
+    callback open-task(string);
+    callback save-title(string, string);
+    callback save-note(string, string, string);
+    callback add-step(string);
+    callback save-step(string, string);
+    callback set-step(string, bool);
+    callback delete-step(string);
+    callback step-to-task(string);
+    callback move-step(int, int);
+
+    // Choices for the open task or, with an empty id, for a new one
+    in property <[Choice]> due-choices;
+    in property <[Choice]> reminder-choices;
+    in property <[Choice]> repeat-choices;
+    callback choose(string, string, string);     // "due", "reminder" or "repeat", task, choice
+    callback prepare-choices;
+
+    // Calendar
+    in property <string> month;
+    in property <[DayCell]> cells;
+    in property <[string]> weekdays;
+    in-out property <string> hour: "09";
+    in-out property <string> minute: "00";
+    callback turn-month(int);
+    callback pick-day(int);
+    in-out property <int> every: 1;
+    in-out property <int> unit: 1;
+    in property <[bool]> on-days;
+    callback toggle-day(int);
+    callback save-picked;
+
+    // Panels above everything: "", "sign-in", "first-sync", "code", "enter-code", "name", "calendar", "repeat", "import",
+    // "settings", "themes", "suggestions", "ask"
+    in-out property <string> panel;
+    in property <bool> panel-stays;              // it cannot be closed
+    callback panel-closed;
+
+    // Asking
+    in-out property <string> name;
+    in property <string> name-title;
+    callback name-given;
+    in property <string> ask-title;
+    in property <string> ask-text;
+    in property <string> ask-yes;
+    callback answered;
+
+    in property <[Theme]> pictures;
+    in property <[Theme]> colors;
+    in property <string> theme;
+    callback set-theme(string);
+    callback choose-photo;
+
+    in property <[Line]> suggestions;
+
+    // Account
+    in property <bool> busy;
+    in property <string> error;
+    in-out property <string> server;
+    in-out property <string> username;
+    in-out property <string> password;
+    in property <int> sign-in-stage;             // 0 address, 1 providers, 2 password
+    in property <bool> with-google;
+    in property <bool> with-microsoft;
+    in property <bool> has-providers;
+    in property <bool> has-public-server;
+    in property <bool> has-terms;
+    callback connect;
+    callback sign-in;
+    callback sign-in-with(string);
+    callback use-password(bool);
+    callback other-server;
+    callback page(string);
+    in property <string> account;
+    in property <string> host;
+    in property <string> version;
+    in property <string> notice;
+    in property <string> notice-details;
+    in property <bool> notice-is-key;
+    callback notice-clicked;
+    callback leave(string);                      // "out", "everywhere", "delete"
+
+    in property <string> code;
+    in property <image> qr;
+    in property <bool> code-is-new;
+    in-out property <string> typed-code;
+    callback copy-code;
+    in property <bool> code-copied;
+    callback code-saved;
+    callback code-later;
+    callback enter-code;
+    callback start-over;
+    callback show-code;
+
+    // Import
+    in property <int> import-stage;              // 0 start, 1 reading, 2 finished
+    in property <bool> import-ready;
+    in property <bool> import-missing;
+    in property <float> import-progress;
+    in property <string> import-lists;
+    in property <string> import-tasks;
+    in property <[string]> import-results;
+    in property <bool> import-deleted;
+    in property <[Choice]> import-repeat;
+    in property <[Choice]> import-files;
+    callback open-import;
+    callback start-import;
+    callback stop-import;
+    callback bring-back;
+
+    // Settings
+    in property <int> language;                  // 0 as in Windows, then Russian, English, Uzbek
+    in property <int> mode;                      // 0 as in Windows, 1 light, 2 dark
+    in property <bool> autostart;
+    in property <bool> connector;
+    in property <string> connector-text;
+    in property <[Choice]> connector-lists;
+    in property <[bool]> connector-chosen;
+    callback set-language(int);
+    callback set-mode(int);
+    callback set-autostart(bool);
+    callback set-connector(bool);
+    callback toggle-connector-list(string);
+    callback add-to-claude;
+    callback copy-command;
+
+    in property <string> undo;                   // text of the bar with "Undo"
+    callback undo-clicked;
+    callback sync-now;
+}
+
+import { Source } from "look.slint";

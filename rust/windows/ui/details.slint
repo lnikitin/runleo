@@ -1,0 +1,228 @@
+import { Look, T, Label, Icon, Touch, IconButton, Done, Star, SyncedText, Switch } from "look.slint";
+import { App, Choice, StepLine } from "data.slint";
+import { ScrollView } from "std-widgets.slint";
+
+component Block inherits Rectangle {
+    border-radius: 7px;
+    border-width: 1px;
+    border-color: Look.line;
+    background: Look.panel;
+}
+
+component Option inherits Touch {
+    in property <image> icon;
+    in property <string> kind;
+    in property <string> value;
+    in property <bool> late;
+    in property <[Choice]> choices;
+    height: 44px;
+    accessible-value: root.value;
+    clicked => {
+        App.prepare-choices();
+        menu.show({ x: 40px, y: 40px });
+    }
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 6px;
+        spacing: 14px;
+        VerticalLayout { alignment: center; Icon { source: root.icon; colorize: root.value == "" ? Look.weak : root.late ? Look.red : Look.brand; } }
+        Label { text: root.value == "" ? root.name : root.value; color: root.value == "" ? Look.weak : root.late ? Look.red : Look.brand; horizontal-stretch: 1; accessible-role: none; }
+        if root.value != "" && root.kind != "list": VerticalLayout {
+            alignment: center;
+            IconButton { size: 14px; icon: @image-url("icons/close.svg"); ink: Look.weak; name: T.t("Remove"); clicked => { App.choose(root.kind, App.open.id, "none"); } }
+        }
+    }
+    menu := ContextMenuArea {
+        Menu { for c in root.choices: MenuItem { title: c.title; activated => { App.choose(root.kind, App.open.id, c.id); } } }
+    }
+}
+
+export component Details inherits Rectangle {
+    background: Look.window;
+    public function focus-title() { title.begin(); }
+    VerticalLayout {
+        HorizontalLayout {
+            padding: 8px;
+            padding-bottom: 0px;
+            alignment: end;
+            IconButton { icon: @image-url("icons/close.svg"); size: 16px; name: T.t("Close"); clicked => { App.open-task(""); } }
+        }
+        scroll := ScrollView {
+            vertical-stretch: 1;
+            content-width: self.visible-width;
+            content-height: content.preferred-height;
+            content := VerticalLayout {
+                width: scroll.visible-width;
+                padding: 14px;
+                padding-top: 4px;
+                spacing: 10px;
+                alignment: start;
+                Block {
+                    VerticalLayout {
+                        padding-top: 6px;
+                        padding-bottom: 6px;
+                        HorizontalLayout {
+                            padding-left: 8px;
+                            padding-right: 6px;
+                            spacing: 6px;
+                            VerticalLayout {
+                                alignment: start;
+                                padding-top: 5px;
+                                Done { done: App.open.done; ink: Look.brand; title: App.open.done ? T.t("Mark as not completed") : T.t("Mark as completed"); clicked => { App.set-done(App.open.id, !App.open.done); } }
+                            }
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                padding-top: 9px;
+                                padding-bottom: 9px;
+                                title := SyncedText {
+                                    source: App.title-source;
+                                    name: T.t("Task");
+                                    single-line: true;
+                                    required: true;
+                                    struck: App.open.done;
+                                    font-size: 17px;
+                                    weight: 600;
+                                    commit(key, text, start) => { App.save-title(key, text); }
+                                }
+                            }
+                            VerticalLayout {
+                                alignment: start;
+                                padding-top: 3px;
+                                Star { on: App.open.important; ink: Look.brand; name: App.open.important ? T.t("Remove importance") : T.t("Mark as important"); clicked => { App.set-important(App.open.id, !App.open.important); } }
+                            }
+                        }
+                        for step[i] in App.steps: Rectangle {
+                            height: row.min-height;
+                            step-menu := ContextMenuArea {
+                                Menu {
+                                    MenuItem { title: T.t("Move up"); enabled: i > 0; activated => { App.move-step(i, i - 1); } }
+                                    MenuItem { title: T.t("Move down"); enabled: i < App.steps.length - 1; activated => { App.move-step(i, i + 1); } }
+                                    MenuItem { title: T.t("Turn into a task"); activated => { App.step-to-task(step.id); } }
+                                    MenuSeparator { }
+                                    MenuItem { title: T.t("Delete step"); activated => { App.delete-step(step.id); } }
+                                }
+                                row := HorizontalLayout {
+                                    padding-left: 8px;
+                                    padding-right: 6px;
+                                    spacing: 6px;
+                                    VerticalLayout {
+                                        alignment: start;
+                                        padding-top: 2px;
+                                        Done { done: step.done; ink: Look.brand; title: step.title; clicked => { App.set-step(step.id, !step.done); } }
+                                    }
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        padding-top: 8px;
+                                        padding-bottom: 8px;
+                                        SyncedText {
+                                            source: { key: step.id, text: step.title };
+                                            name: T.t("Step");
+                                            single-line: true;
+                                            required: true;
+                                            struck: step.done;
+                                            commit(key, text, start) => { App.save-step(key, text); }
+                                        }
+                                    }
+                                    VerticalLayout {
+                                        alignment: start;
+                                        more := IconButton { icon: @image-url("icons/more.svg"); size: 16px; ink: Look.weak; name: T.t("Step"); clicked => { step-menu.show({ x: more.x + 20px, y: 30px }); } }
+                                    }
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            height: 38px;
+                            padding-left: 14px;
+                            padding-right: 14px;
+                            spacing: 12px;
+                            VerticalLayout { alignment: center; Icon { source: @image-url("icons/add.svg"); colorize: Look.brand; } }
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                new-step := TextInput {
+                                    width: parent.width;
+                                    height: parent.height;
+                                    single-line: true;
+                                    font-size: 14px;
+                                    vertical-alignment: center;
+                                    color: Look.text;
+                                    selection-background-color: Look.brand;
+                                    accessible-role: text-input;
+                                    accessible-label: T.t("Add step");
+                                    accessible-value <=> self.text;
+                                    accepted => {
+                                        App.add-step(self.text);
+                                        self.text = "";
+                                    }
+                                    key-pressed(event) => {
+                                        if (event.text == Key.Escape) {
+                                            self.text = "";
+                                            self.clear-focus();
+                                            return accept;
+                                        }
+                                        reject
+                                    }
+                                }
+                                if new-step.text == "" && new-step.preedit-text == "": Label {
+                                    x: 0;
+                                    width: parent.width;
+                                    height: parent.height;
+                                    text: App.steps.length == 0 ? T.t("Add step") : T.t("Next step");
+                                    color: Look.brand;
+                                    accessible-role: none;
+                                }
+                            }
+                        }
+                    }
+                }
+                Block {
+                    height: 44px;
+                    my-day := Touch {
+                        width: 100%;
+                        height: 100%;
+                        name: App.open.my-day ? T.t("Remove from My Day") : T.t("Add to My Day");
+                        clicked => { App.set-my-day(App.open.id, !App.open.my-day); }
+                        HorizontalLayout {
+                            padding-left: 14px;
+                            padding-right: 14px;
+                            spacing: 14px;
+                            VerticalLayout { alignment: center; Icon { source: @image-url("icons/my-day.svg"); colorize: App.open.my-day ? Look.brand : Look.weak; } }
+                            Label { text: App.open.my-day ? T.t("Added to My Day") : T.t("Add to My Day"); color: App.open.my-day ? Look.brand : Look.weak; horizontal-stretch: 1; accessible-role: none; }
+                            if App.open.my-day: VerticalLayout { alignment: center; Icon { source: @image-url("icons/close.svg"); width: 14px; height: 14px; colorize: Look.weak; } }
+                        }
+                    }
+                }
+                Block {
+                    VerticalLayout {
+                        Option { icon: @image-url("icons/reminder.svg"); kind: "reminder"; name: T.t("Reminder"); value: App.open.reminder; choices: App.reminder-choices; }
+                        Rectangle { height: 1px; background: Look.line; }
+                        Option { icon: @image-url("icons/calendar.svg"); kind: "due"; name: T.t("Due date"); value: App.open.due; late: App.open.late; choices: App.due-choices; }
+                        Rectangle { height: 1px; background: Look.line; }
+                        Option { icon: @image-url("icons/repeat.svg"); kind: "repeat"; name: T.t("Repeat"); value: App.open.repeat; choices: App.repeat-choices; }
+                        Rectangle { height: 1px; background: Look.line; }
+                        Option { icon: @image-url("icons/list.svg"); kind: "list"; name: T.t("List"); value: App.open.list-name; choices: App.lists; }
+                    }
+                }
+                Block {
+                    VerticalLayout {
+                        padding: 14px;
+                        SyncedText {
+                            source: App.note-source;
+                            name: T.t("Note");
+                            prompt: T.t("Add note");
+                            least: 110px;
+                            commit(key, text, start) => { App.save-note(key, text, start); }
+                        }
+                    }
+                }
+            }
+        }
+        Rectangle { height: 1px; background: Look.line; }
+        HorizontalLayout {
+            height: 48px;
+            padding: 6px;
+            padding-left: 18px;
+            Label { text: App.open.footer; font-size: 12px; color: Look.weak; horizontal-stretch: 1; }
+            IconButton { icon: @image-url("icons/delete.svg"); ink: Look.weak; name: T.t("Delete task"); clicked => { App.delete-task(App.open.id); } }
+        }
+    }
+}

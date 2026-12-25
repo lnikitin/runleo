@@ -261,6 +261,7 @@ final class AppModel {
         Shared.syncer.signIn(s)
         reload()
         await sync()
+        live.nudge()  // from now on it listens to the server
     }
 
     /// Returns false if it is the code of another account.
@@ -268,6 +269,7 @@ final class AppModel {
         guard try await Shared.syncer.unlock(keys) else { return false }
         reload()
         await sync()
+        live.nudge()
         return true
     }
 
@@ -275,6 +277,7 @@ final class AppModel {
     func replaceKey() async throws {
         try await Shared.syncer.replaceKey()
         await sync()
+        live.nudge()
     }
 
     private func forget(key: Bool = false) {

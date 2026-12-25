@@ -1,0 +1,600 @@
+import { Look, T, Label, Icon, Touch, IconButton, Button, Entry, Switch, Done } from "look.slint";
+import { App, Theme, Choice } from "data.slint";
+import { ScrollView } from "std-widgets.slint";
+
+component Words inherits Text {
+    color: Look.text;
+    font-size: 14px;
+    wrap: word-wrap;
+}
+
+component Problem inherits Words {
+    color: Look.red;
+    accessible-role: text;
+}
+
+// A card above everything
+component Panel inherits Rectangle {
+    in property <string> title;
+    in property <length> wide: 440px;
+    in property <bool> stays: App.panel-stays;
+    in property <length> inner: 0px;             // height of the content
+    pure public function high() -> length { return min(root.height - 32px, root.inner + 24px + 48px); }
+    background: #00000052;
+    TouchArea { clicked => { if (!root.stays) { App.panel-closed(); } } }
+    keys := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Escape && !root.stays) {
+                App.panel-closed();
+                return accept;
+            }
+            reject
+        }
+    }
+    init => { keys.focus(); }
+    card := Rectangle {
+        width: min(root.wide, parent.width - 32px);
+        height: root.high();
+        border-radius: 9px;
+        border-width: 1px;
+        border-color: Look.line;
+        background: Look.layer;
+        drop-shadow-blur: 24px;
+        drop-shadow-color: #00000040;
+        drop-shadow-offset-y: 8px;
+        accessible-role: groupbox;
+        accessible-label: root.title;
+        TouchArea { }
+        VerticalLayout {
+            HorizontalLayout {
+                height: 56px;
+                padding-left: 24px;
+                padding-right: 10px;
+                padding-top: 12px;
+                Label { text: root.title; font-size: 18px; font-weight: 600; horizontal-stretch: 1; }
+                if !root.stays: IconButton { icon: @image-url("icons/close.svg"); size: 16px; name: T.t("Close"); clicked => { App.panel-closed(); } }
+            }
+            ScrollView {
+                content-width: self.visible-width;
+                content-height: root.inner;
+                @children
+            }
+        }
+    }
+}
+
+component Column inherits VerticalLayout {
+    padding: 24px;
+    padding-top: 4px;
+    spacing: 12px;
+    alignment: start;
+}
+
+component Buttons inherits HorizontalLayout {
+    alignment: end;
+    spacing: 8px;
+    padding-top: 6px;
+}
+
+component NamePanel inherits Panel {
+    title: App.name-title;
+    wide: 380px;
+    inner: column.preferred-height;
+    column := Column {
+        width: min(root.wide, root.width - 32px);
+        entry := Entry {
+            name: App.name-title;
+            text <=> App.name;
+            accepted => { App.name-given(); }
+            cancelled => { App.panel-closed(); }
+            init => { self.begin(); }
+        }
+        Buttons {
+            Button { text: T.t("Cancel"); clicked => { App.panel-closed(); } }
+            Button { text: T.t("Save"); prominent: true; enabled: App.name != ""; clicked => { App.name-given(); } }
+        }
+    }
+}
+
+component AskPanel inherits Panel {
+    title: App.ask-title;
+    wide: 420px;
+    inner: column.preferred-height;
+    column := Column {
+        width: min(root.wide, root.width - 32px);
+        Words { text: App.ask-text; }
+        Buttons {
+            Button { text: T.t("Cancel"); clicked => { App.panel-closed(); } }
+            Button { text: App.ask-yes; dangerous: true; clicked => { App.answered(); } }
+        }
+    }
+}
+
+component CalendarPanel inherits Panel {
+    title: App.panel == "calendar-time" ? T.t("Reminder") : T.t("Due date");
+    wide: 340px;
+    inner: column.preferred-height;
+    column := Column {
+        width: min(root.wide, root.width - 32px);
+        HorizontalLayout {
+            Label { text: App.month; font-weight: 600; horizontal-stretch: 1; }
+            IconButton { icon: @image-url("icons/chevron.svg"); name: T.t("Previous month"); clicked => { App.turn-month(-1); } rotation: 90deg; }
+            IconButton { icon: @image-url("icons/chevron.svg"); name: T.t("Next month"); clicked => { App.turn-month(1); } rotation: -90deg; }
+        }
+        Rectangle {
+            height: 7 * 38px;
+            property <length> cell: self.width / 7;
+            for name[i] in App.weekdays: Label { x: i * parent.cell; width: parent.cell; height: 38px; text: name; font-size: 12px; color: Look.weak; horizontal-alignment: center; }
+            for c[i] in App.cells: Touch {
+                x: mod(i, 7) * parent.cell + (parent.cell - 34px) / 2;
+                y: 38px + floor(i / 7) * 38px;
+                width: 34px;
+                height: 34px;
+                border-radius: 17px;
+                usual: c.chosen ? Look.brand : transparent;
+                border-width: c.today && !c.chosen ? 1.5px : 0px;
+                border-color: Look.brand;
+                name: c.number;
+                clicked => { App.pick-day(c.day); }
+                Label { width: 100%; height: 100%; text: c.number; horizontal-alignment: center; color: c.chosen ? Look.on-brand : c.inside ? Look.text : Look.faint; accessible-role: none; }
+            }
+        }
+        if App.panel == "calendar-time": HorizontalLayout {
+            spacing: 8px;
+            alignment: center;
+            Entry { width: 56px; name: T.t("Hours"); text <=> App.hour; accepted => { App.save-picked(); } }
+            Label { text: ":"; }
+            Entry { width: 56px; name: T.t("Minutes"); text <=> App.minute; accepted => { App.save-picked(); } }
+        }
+        Buttons {
+            Button { text: T.t("Cancel"); clicked => { App.panel-closed(); } }
+            Button { text: T.t("Save"); prominent: true; clicked => { App.save-picked(); } }
+        }
+    }
+}
+
+component RepeatPanel inherits Panel {
+    title: T.t("Repeat every");
+    wide: 420px;
+    inner: column.preferred-height;
+    column := Column {
+        width: min(root.wide, root.width - 32px);
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            Button { text: "–"; min-width: 40px; enabled: App.every > 1; clicked => { App.every -= 1; } }
+            Label { text: App.every; width: 32px; horizontal-alignment: center; font-weight: 600; }
+            Button { text: "+"; min-width: 40px; enabled: App.every < 99; clicked => { App.every += 1; } }
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            for name[i] in [T.t("days"), T.t("weeks"), T.t("months"), T.t("years")]: Button { text: name; prominent: App.unit == i; horizontal-stretch: 1; min-width: 60px; clicked => { App.unit = i; } }
+        }
+        if App.unit == 1: HorizontalLayout {
+            spacing: 6px;
+            for on[i] in App.on-days: Touch {
+                height: 36px;
+                horizontal-stretch: 1;
+                border-radius: 18px;
+                usual: on ? Look.brand : Look.hover;
+                name: App.weekdays[i];
+                accessible-role: checkbox;
+                accessible-checkable: true;
+                accessible-checked: on;
+                clicked => { App.toggle-day(i); }
+                Label { width: 100%; height: 100%; text: App.weekdays[i]; font-size: 12px; font-weight: 600; horizontal-alignment: center; color: on ? Look.on-brand : Look.text; accessible-role: none; }
+            }
+        }
+        Buttons {
+            Button { text: T.t("Cancel"); clicked => { App.panel-closed(); } }
+            Button { text: T.t("Save"); prominent: true; clicked => { App.save-picked(); } }
+        }
+    }
+}
+
+component ThemesPanel inherits Panel {
+    title: T.t("Theme");
+    wide: 520px;
+    inner: column.preferred-height;
+    column := Column {
+        width: min(root.wide, root.width - 32px);
+        for row in 3: HorizontalLayout {
+            spacing: 10px;
+            for col in 4: Rectangle {
+                property <int> n: row * 4 + col;
+                property <bool> chosen: n < App.pictures.length ? App.theme == App.pictures[n].id : n == App.pictures.length ? App.theme == "photo" : App.theme == "";
+                height: 82px;
+                horizontal-stretch: 1;
+                accessible-role: button;
+                accessible-label: name.text;
+                accessible-action-default => { self.choose(); }
+                function choose() {
+                    if (n < App.pictures.length) { App.set-theme(App.pictures[n].id); } else if (n == App.pictures.length) { App.choose-photo(); } else { App.set-theme(""); }
+                }
+                Rectangle {
+                    y: 0;
+                    height: 58px;
+                    border-radius: 7px;
+                    clip: true;
+                    background: Look.hover;
+                    if n < App.pictures.length: Image { width: 100%; height: 100%; source: App.pictures[n].picture; image-fit: cover; }
+                    if n >= App.pictures.length: Icon { source: n == App.pictures.length ? @image-url("icons/image.svg") : @image-url("icons/close.svg"); colorize: Look.weak; }
+                }
+                if chosen: Rectangle { x: -3px; y: -3px; width: parent.width + 6px; height: 64px; border-radius: 10px; border-width: 2px; border-color: Look.brand; }
+                name := Label {
+                    y: 60px;
+                    height: 20px;
+                    width: 100%;
+                    font-size: 12px;
+                    horizontal-alignment: center;
+                    text: n < App.pictures.length ? App.pictures[n].name : n == App.pictures.length ? T.t("Your photo") : T.t("No picture");
+                    accessible-role: none;
+                }
+                TouchArea { clicked => { parent.choose(); } }
+            }
+        }
+        for row in 2: HorizontalLayout {
+            spacing: 8px;
+            for col in 8: Touch {
+                property <Theme> theme: App.colors[row * 8 + col];
+                height: 40px;
+                horizontal-stretch: 1;
+                name: theme.name;
+                clicked => { App.set-theme(theme.id); }
+                Rectangle {
+                    width: 30px;
+                    height: 30px;
+                    border-radius: 15px;
+                    background: theme.color;
+                    border-width: 1px;
+                    border-color: #00000030;
+                    if App.theme == theme.id: Icon { source: @image-url("icons/check.svg"); colorize: theme.dot; }
+                }
+            }
+        }
+        if App.theme == "photo": Words { text: T.t("The photo stays on this device. Other devices show the theme chosen before it."); color: Look.weak; font-size: 12px; }
+    }
+}
+
+component SuggestionsPanel inherits Panel {
+    title: T.t("Suggestions");
+    wide: 440px;
+    inner: max(120px, column.preferred-height);
+    column := Column {
+        width: min(root.wide, root.width - 32px);
+        spacing: 4px;
+        if App.suggestions.length == 0: Words { text: T.t("No suggestions"); color: Look.weak; }
+        for s in App.suggestions: Rectangle {
+            height: s.kind == 0 ? 48px : 34px;
+            if s.kind != 0: Label { x: 0; width: 100%; height: 100%; text: s.title; font-size: 13px; font-weight: 600; color: Look.weak; }
+            if s.kind == 0: Touch {
+                width: 100%;
+                height: 44px;
+                usual: Look.panel;
+                name: s.title;
+                clicked => { App.set-my-day(s.id, true); }
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    spacing: 8px;
+                    VerticalLayout {
+                        alignment: center;
+                        horizontal-stretch: 1;
+                        Label { text: s.title; accessible-role: none; }
+                        Label { text: s.after; font-size: 12px; color: Look.weak; accessible-role: none; }
+                    }
+                    VerticalLayout { alignment: center; Icon { source: @image-url("icons/add.svg"); colorize: Look.brand; } }
+                }
+            }
+        }
+    }
+}
+
+export component SignInPanel inherits Rectangle {
+    HorizontalLayout {
+        alignment: center;
+        VerticalLayout {
+            alignment: center;
+            width: min(400px, root.width - 24px);
+            spacing: 20px;
+            VerticalLayout {
+                spacing: 4px;
+                Text { text: "RunLeo"; font-size: 40px; font-weight: 700; color: white; horizontal-alignment: center; }
+                Text { text: T.t("Tasks, lists and reminders on your phone and computer"); font-size: 16px; color: white; horizontal-alignment: center; wrap: word-wrap; }
+            }
+            Rectangle {
+                border-radius: 9px;
+                background: Look.layer;
+                VerticalLayout {
+                    padding: 20px;
+                    spacing: 10px;
+                    if App.error != "": Problem { text: App.error; }
+                    if App.sign-in-stage == 0: Entry { height: 40px; prompt: T.t("Server address"); text <=> App.server; enabled: !App.busy; accepted => { App.connect(); } init => { self.begin(); } }
+                    if App.sign-in-stage == 0: Button { height: 40px; prominent: true; text: App.busy ? T.t("Connecting…") : T.t("Continue"); enabled: !App.busy && App.server != ""; clicked => { App.connect(); } }
+                    if App.sign-in-stage == 1 && App.with-google: Button { height: 40px; text: T.t("Continue with Google"); enabled: !App.busy; clicked => { App.sign-in-with("google"); } }
+                    if App.sign-in-stage == 1 && App.with-microsoft: Button { height: 40px; text: T.t("Continue with Microsoft"); enabled: !App.busy; clicked => { App.sign-in-with("microsoft"); } }
+                    if App.sign-in-stage == 1 && App.busy: Words { text: T.t("Finish signing in in the browser"); color: Look.weak; horizontal-alignment: center; }
+                    if App.sign-in-stage == 2: Entry { height: 40px; prompt: T.t("Username"); text <=> App.username; enabled: !App.busy; accepted => { App.sign-in(); } init => { self.begin(); } }
+                    if App.sign-in-stage == 2: Entry { height: 40px; prompt: T.t("Password"); secret: true; text <=> App.password; enabled: !App.busy; accepted => { App.sign-in(); } }
+                    if App.sign-in-stage == 2: Button { height: 40px; prominent: true; text: App.busy ? T.t("Connecting…") : T.t("Sign in"); enabled: !App.busy; clicked => { App.sign-in(); } }
+                    HorizontalLayout {
+                        alignment: center;
+                        spacing: 4px;
+                        if App.sign-in-stage > 0 && App.has-providers: Touch {
+                            height: 32px;
+                            name: App.sign-in-stage == 1 ? T.t("Sign in with a password") : T.t("Back");
+                            clicked => { App.use-password(App.sign-in-stage == 1); }
+                            HorizontalLayout { padding-left: 10px; padding-right: 10px; Label { text: App.sign-in-stage == 1 ? T.t("Sign in with a password") : T.t("Back"); color: Look.brand; accessible-role: none; } }
+                        }
+                        if App.sign-in-stage > 0 || App.has-public-server: Touch {
+                            height: 32px;
+                            name: other.text;
+                            clicked => { App.other-server(); }
+                            HorizontalLayout { padding-left: 10px; padding-right: 10px; other := Label { text: App.sign-in-stage == 0 ? T.t("Back") : App.has-public-server ? T.t("I have my own server") : T.t("Another server"); color: Look.brand; accessible-role: none; } }
+                        }
+                    }
+                    if App.has-terms && App.sign-in-stage > 0: HorizontalLayout {
+                        alignment: center;
+                        Touch { height: 28px; name: T.t("Terms of service"); clicked => { App.page("terms"); } HorizontalLayout { padding-left: 8px; padding-right: 8px; Label { text: T.t("Terms of service"); font-size: 12px; color: Look.weak; accessible-role: none; } } }
+                        Touch { height: 28px; name: T.t("Privacy policy"); clicked => { App.page("privacy"); } HorizontalLayout { padding-left: 8px; padding-right: 8px; Label { text: T.t("Privacy policy"); font-size: 12px; color: Look.weak; accessible-role: none; } } }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component WaitPanel inherits Panel {
+    title: App.error == "" ? T.t("Loading your tasks…") : App.error;
+    wide: 380px;
+    stays: true;
+    inner: column.preferred-height;
+    column := Column {
+        width: min(root.wide, root.width - 32px);
+        if App.error != "": Buttons {
+            Button { text: T.t("Sign out"); clicked => { App.leave("out"); } }
+            Button { text: T.t("Try again"); prominent: true; clicked => { App.sync-now(); } }
+        }
+    }
+}
+
+component CodePanel inherits Panel {
+    title: App.code-is-new ? T.t("Save your recovery code") : T.t("Recovery code");
+    wide: 480px;
+    inner: column.preferred-height;
+    column := Column {
+        width: min(root.wide, root.width - 32px);
+        if App.code-is-new: Words { text: T.t("Your tasks are encrypted on this device before they are sent. Nobody else can read them, not even the server."); }
+        HorizontalLayout {
+            spacing: 20px;
+            Rectangle { width: 148px; height: 148px; background: white; border-radius: 7px; Image { x: 10px; y: 10px; width: 128px; height: 128px; source: App.qr; image-rendering: pixelated; } }
+            VerticalLayout {
+                alignment: center;
+                spacing: 12px;
+                Text { text: App.code; font-size: 17px; font-weight: 600; color: Look.text; wrap: word-wrap; accessible-role: text; accessible-label: App.code; }
+                HorizontalLayout { alignment: start; Button { icon: App.code-copied ? @image-url("icons/check.svg") : @image-url("icons/copy.svg"); text: App.code-copied ? T.t("Copied") : T.t("Copy"); clicked => { App.copy-code(); } } }
+            }
+        }
+        Words { text: T.t("If you lose all your devices, only this code brings your tasks back. Keep it in a password manager or on paper."); }
+        Words { text: T.t("To connect a new device, sign in on it and scan this QR code or type the code."); }
+        Words { text: T.t("Do not show this code to anyone: it opens all your tasks."); color: Look.weak; font-size: 12px; }
+        if App.code-is-new: Buttons {
+            Button { text: T.t("Later"); clicked => { App.code-later(); } }
+            Button { text: T.t("I have saved the code"); prominent: true; clicked => { App.code-saved(); } }
+        }
+    }
+}
+
+component EnterCodePanel inherits Panel {
+    title: T.t("Enter the recovery code");
+    wide: 460px;
+    inner: column.preferred-height;
+    column := Column {
+        width: min(root.wide, root.width - 32px);
+        Words { text: T.t("Your tasks are encrypted, and only your devices have the key. On a device where you are already signed in, open Settings → Recovery code."); }
+        Entry { height: 40px; prompt: "XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"; name: T.t("Recovery code"); text <=> App.typed-code; enabled: !App.busy; accepted => { App.enter-code(); } init => { self.begin(); } }
+        if App.error != "": Problem { text: App.error; }
+        Buttons {
+            Button { text: T.t("I do not have the code"); enabled: !App.busy; clicked => { App.start-over(); } }
+            if App.panel-stays: Button { text: T.t("Sign out"); enabled: !App.busy; clicked => { App.leave("out"); } }
+            Button { text: App.busy ? T.t("Connecting…") : T.t("Continue"); prominent: true; enabled: !App.busy && App.typed-code != ""; clicked => { App.enter-code(); } }
+        }
+    }
+}
+
+component Tasks inherits VerticalLayout {
+    in property <string> text;
+    in property <[Choice]> tasks;
+    spacing: 4px;
+    Words { text: root.text; font-weight: 600; }
+    for t in root.tasks: Touch {
+        height: 34px;
+        usual: Look.panel;
+        name: t.title;
+        clicked => {
+            App.panel-closed();
+            App.open-task(t.id);
+        }
+        HorizontalLayout { padding-left: 12px; padding-right: 12px; Label { text: t.title; accessible-role: none; } }
+    }
+}
+
+component ImportPanel inherits Panel {
+    title: App.import-stage == 2 ? T.t("Import finished") : T.t("Import from Microsoft To Do");
+    wide: 500px;
+    inner: column.preferred-height;
+    column := Column {
+        width: min(root.wide, root.width - 32px);
+        if App.import-stage == 0: Words { text: T.t("Lists, tasks, steps, notes, due dates, reminders and recurrences are copied. Nothing changes in Microsoft To Do."); }
+        if App.import-stage == 0: Words { text: T.t("This device gets the tasks directly from Microsoft and encrypts them. The RunLeo server sees neither the tasks nor the permission to read them."); }
+        if App.import-stage == 0: Words { text: T.t("You can repeat the import at any time: there will be no duplicates, and what you have changed in RunLeo stays."); }
+        if App.import-stage == 0: Words { text: T.t("Groups of lists, My Day, themes and attached files are not copied."); color: Look.weak; font-size: 12px; }
+        if App.import-stage == 0 && App.import-missing: Problem { text: T.t("This server is not set up for the import. Its administrator can turn it on."); }
+        if App.import-stage == 0 && App.error != "": Problem { text: App.error; }
+        if App.import-stage == 0: Buttons {
+            if App.import-missing: Button { text: T.t("Instructions"); clicked => { App.page("import"); } }
+            if !App.import-missing: Button { text: T.t("Continue with Microsoft"); prominent: true; enabled: App.import-ready; clicked => { App.start-import(); } }
+        }
+        if App.import-stage == 1: Words { text: T.t("Reading your tasks…"); font-weight: 600; }
+        if App.import-stage == 1: Rectangle {
+            height: 4px;
+            border-radius: 2px;
+            background: Look.line;
+            accessible-role: progress-indicator;
+            accessible-value: round(App.import-progress * 100);
+            Rectangle { x: 0; width: parent.width * App.import-progress; border-radius: 2px; background: Look.brand; animate width { duration: 200ms; } }
+        }
+        if App.import-stage == 1: Words { text: App.import-lists; color: Look.weak; }
+        if App.import-stage == 1: Words { text: App.import-tasks; color: Look.weak; }
+        if App.import-stage == 1: Buttons { Button { text: T.t("Cancel"); clicked => { App.stop-import(); } } }
+        if App.import-stage == 2: VerticalLayout {
+            spacing: 12px;
+            for r[i] in App.import-results: Words { text: r; font-weight: i == 0 ? 600 : 400; }
+            if App.import-deleted: HorizontalLayout { alignment: start; Button { text: T.t("Bring back"); clicked => { App.bring-back(); } } }
+            if App.import-repeat.length > 0: Tasks { text: T.t("Check the recurrence of these tasks: RunLeo repeats them in a simpler way."); tasks: App.import-repeat; }
+            if App.import-files.length > 0: Tasks { text: T.t("The files attached to these tasks stay in Microsoft To Do."); tasks: App.import-files; }
+            Buttons { Button { text: T.t("Done"); prominent: true; clicked => { App.panel-closed(); } } }
+        }
+    }
+}
+
+component Part inherits Rectangle {
+    border-radius: 7px;
+    border-width: 1px;
+    border-color: Look.line;
+    background: Look.panel;
+}
+
+component Setting inherits HorizontalLayout {
+    in property <string> title;
+    in property <string> about;
+    padding: 12px;
+    padding-left: 16px;
+    padding-right: 16px;
+    spacing: 16px;
+    min-height: 52px;
+    VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+        spacing: 2px;
+        Words { text: root.title; }
+        if root.about != "": Words { text: root.about; font-size: 12px; color: Look.weak; }
+    }
+    VerticalLayout { alignment: center; @children }
+}
+
+component Several inherits HorizontalLayout {
+    in property <[string]> names;
+    in property <int> chosen;
+    callback choose(int);
+    spacing: 4px;
+    for n[i] in root.names: Button { text: n; min-width: 48px; prominent: root.chosen == i; clicked => { root.choose(i); } }
+}
+
+component SettingsPanel inherits Panel {
+    title: T.t("Settings");
+    wide: 620px;
+    inner: column.preferred-height;
+    column := Column {
+        width: min(root.wide, root.width - 32px);
+        Part {
+            VerticalLayout {
+                Setting { title: App.account; about: App.host; Button { text: T.t("Sign out"); clicked => { App.leave("out"); } } }
+                Rectangle { height: 1px; background: Look.line; }
+                Setting { title: T.t("Recovery code"); about: T.t("Needed to connect a new device"); Button { text: T.t("Show"); clicked => { App.show-code(); } } }
+                Rectangle { height: 1px; background: Look.line; }
+                Setting { title: T.t("Import from Microsoft To Do"); Button { text: T.t("Import"); clicked => { App.open-import(); } } }
+            }
+        }
+        Part {
+            VerticalLayout {
+                Setting { title: T.t("Language"); Several { names: [T.t("System"), "Русский", "English", "O‘zbekcha"]; chosen: App.language; choose(i) => { App.set-language(i); } } }
+                Rectangle { height: 1px; background: Look.line; }
+                Setting { title: T.t("Appearance"); Several { names: [T.t("System"), T.t("Light"), T.t("Dark")]; chosen: App.mode; choose(i) => { App.set-mode(i); } } }
+                Rectangle { height: 1px; background: Look.line; }
+                Setting {
+                    title: T.t("Start with Windows");
+                    about: T.t("Reminders set on another device appear on this computer only while RunLeo is running.");
+                    Switch { on: App.autostart; name: T.t("Start with Windows"); toggled => { App.set-autostart(!App.autostart); } }
+                }
+            }
+        }
+        Part {
+            VerticalLayout {
+                Setting {
+                    title: T.t("Claude and ChatGPT on this computer");
+                    about: T.t("They can read, add and change tasks when you ask them. What they read goes to Anthropic or OpenAI.");
+                    Switch { on: App.connector; name: T.t("Claude and ChatGPT on this computer"); toggled => { App.set-connector(!App.connector); } }
+                }
+                if App.connector: Rectangle { height: 1px; background: Look.line; }
+                if App.connector: VerticalLayout {
+                    padding: 16px;
+                    padding-top: 10px;
+                    spacing: 8px;
+                    Words { text: T.t("Lists that they can see"); font-weight: 600; }
+                    for l[i] in App.connector-lists: Touch {
+                        height: 32px;
+                        name: l.title;
+                        accessible-role: checkbox;
+                        accessible-checkable: true;
+                        accessible-checked: App.connector-chosen[i];
+                        clicked => { App.toggle-connector-list(l.id); }
+                        HorizontalLayout {
+                            spacing: 10px;
+                            VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 20px;
+                                    height: 20px;
+                                    border-radius: 4px;
+                                    border-width: App.connector-chosen[i] ? 0px : 1px;
+                                    border-color: Look.faint;
+                                    background: App.connector-chosen[i] ? Look.brand : transparent;
+                                    if App.connector-chosen[i]: Icon { width: 14px; height: 14px; source: @image-url("icons/check.svg"); colorize: Look.on-brand; }
+                                }
+                            }
+                            Label { text: l.title; horizontal-stretch: 1; accessible-role: none; }
+                        }
+                    }
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 8px;
+                        padding-top: 4px;
+                        Button { text: T.t("Add to Claude"); prominent: true; clicked => { App.add-to-claude(); } }
+                        Button { text: T.t("Copy the command"); clicked => { App.copy-command(); } }
+                    }
+                    if App.connector-text != "": Words { text: App.connector-text; font-size: 12px; color: Look.weak; }
+                }
+            }
+        }
+        HorizontalLayout {
+            alignment: start;
+            spacing: 8px;
+            if App.has-terms: Button { text: T.t("Privacy policy"); clicked => { App.page("privacy"); } }
+            if App.has-terms: Button { text: T.t("Terms of service"); clicked => { App.page("terms"); } }
+            Button { text: T.t("Source code"); clicked => { App.page("source"); } }
+        }
+        HorizontalLayout {
+            alignment: start;
+            spacing: 8px;
+            Button { text: T.t("Sign out on all devices"); clicked => { App.leave("everywhere"); } }
+            Button { text: T.t("Delete account"); dangerous: true; clicked => { App.leave("delete"); } }
+        }
+        if App.error != "": Problem { text: App.error; }
+        Words { text: "RunLeo " + App.version; font-size: 12px; color: Look.weak; }
+    }
+}
+
+export component Panels inherits Rectangle {
+    if App.panel == "name": NamePanel { }
+    if App.panel == "ask": AskPanel { }
+    if App.panel == "calendar" || App.panel == "calendar-time": CalendarPanel { }
+    if App.panel == "repeat": RepeatPanel { }
+    if App.panel == "themes": ThemesPanel { }
+    if App.panel == "suggestions": SuggestionsPanel { }
+    if App.panel == "first-sync": WaitPanel { }
+    if App.panel == "code": CodePanel { }
+    if App.panel == "enter-code": EnterCodePanel { }
+    if App.panel == "import": ImportPanel { }
+    if App.panel == "settings": SettingsPanel { }
+}
