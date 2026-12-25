@@ -6,6 +6,15 @@ adb logcat -c
 adb shell am start -W -n $P/.MainActivity
 sleep 25
 adb exec-out screencap -p > /tmp/android.png
+# How heavy the app is next to one of Google's own
+start_time() { adb shell am force-stop "${1%%/*}"; sleep 3; adb shell am start -W -n "$1" | grep TotalTime | tr -dc 0-9; }
+memory() { adb shell dumpsys meminfo "$1" | grep -m1 -E "TOTAL PSS|TOTAL:" | grep -oE "[0-9]+" | head -1; }
+weigh() { for _ in 1 2 3; do t="$t $(start_time "$1")"; done; sleep 10; echo "::notice title=weight::$1 starts in$t ms, $(( $(memory "${1%%/*}") / 1024 )) MB of memory"; t=; }
+weigh $P/.MainActivity
+weigh com.android.settings/.Settings
+weigh com.google.android.deskclock/com.android.deskclock.DeskClock
+adb shell am start -W -n $P/.MainActivity; sleep 5
+echo "::notice title=size::$(du -h dist/RunLeo.apk | cut -f1) for all processors, $(unzip -v dist/RunLeo.apk | awk '/lib\/arm64/{s+=$3} !/lib\//&&/%/{o+=$3} END{printf "%d MB for one phone", (s+o)/1048576}')"
 adb shell dumpsys jobscheduler | grep -c $P
 adb logcat -d > /tmp/full.txt
 grep -E "flutter|AndroidRuntime|$P|WM-" /tmp/full.txt | tail -150 > /tmp/android-log.txt

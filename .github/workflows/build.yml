@@ -125,6 +125,12 @@ jobs:
           Start-Sleep 15
           if ($p.HasExited) { "::error::The app exited with code $($p.ExitCode)"; exit 1 }
           "::notice title=window::$((Get-Process -Id $p.Id).MainWindowTitle)"
+          function Show-Memory($when) {
+            $x = Get-Process -Id $p.Id
+            "::notice title=memory::$when" + ": {0:n0} MB in use, {1:n0} MB private, {2:n1} s of processor time" -f ($x.WorkingSet64 / 1MB), ($x.PrivateMemorySize64 / 1MB), $x.TotalProcessorTime.TotalSeconds
+          }
+          Show-Memory "open window"
+          "::notice title=size::{0:n0} MB installed" -f ((Get-ChildItem client/build/windows/x64/runner/Release -Recurse | Measure-Object Length -Sum).Sum / 1MB)
           $q = Start-Process client/build/windows/x64/runner/Release/runleo.exe -PassThru
           Start-Sleep 5
           if (-not $q.HasExited) { "::error::The second instance did not exit"; exit 1 }
@@ -139,6 +145,7 @@ jobs:
           $d = Get-Content "$dir\runleo.json" -Raw -Encoding utf8 | ConvertFrom-Json
           "::notice title=reminder::$($d.settings | ConvertTo-Json -Compress)"
           Get-Process -Id $p.Id | Out-Null
+          Show-Memory "in the notification area"
           if (-not ($d.settings.reminders_until -ge $at * 1000) -or $d.settings.reminder_error) { "::error::The reminder did not fire"; exit 1 }
           Stop-Process -Id $p.Id
       - name: Installer
