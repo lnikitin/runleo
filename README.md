@@ -18,7 +18,7 @@ The server listens on port 8080. To check it, open `http://ADDRESS:8080/api/heal
 
 **Access away from home.** The simplest and safest option is to install [Tailscale](https://tailscale.com) on the server, the computer and the phone, and to use the server's Tailscale address in the apps. If you need access from the open internet, point a domain at the server, set it as `RUNLEO_DOMAIN`, set `RUNLEO_PORT=127.0.0.1:8080` and run `docker compose --profile https up -d --build`: Caddy obtains the certificate by itself. Without the `127.0.0.1:` part, port 8080 is open to the internet and your password and tasks can travel in plain text; `ufw` does not close it, because Docker bypasses that firewall.
 
-**Backup.** The server makes a copy of the database every day and keeps the last 7 in `data/backups`. They are on the same disk, so also copy that folder somewhere else, or turn on backups at your hosting provider. To restore, stop the server, replace `data/runleo.db` with a copy, delete `data/runleo.db-wal` and `data/runleo.db-shm`, and start the server again.
+**Backup.** The server makes a copy of the database every day and keeps the last 7 in `data/backups`. They are on the same disk, so also copy that folder somewhere else, or turn on backups at your hosting provider. To restore, stop the server, replace `data/runleo.db` with a copy, delete `data/runleo.db-wal` and `data/runleo.db-shm`, and start the server again. The apps notice it and bring back by themselves what is newer than the copy.
 
 **Users.** The password in `.env` is used only when the user is first created. After that:
 
@@ -100,6 +100,8 @@ The files are not signed with a publisher certificate, so Windows SmartScreen an
 
 **iPhone.** The app needs iOS 26 or later. Apple allows installing apps only through the App Store or TestFlight; how to put it there is in [store/ios.md](store/ios.md).
 
+**Sync.** An app that is open sends every change at once, and the other open devices show it within a second. Without a connection everything keeps working, and the changes are sent as soon as the connection is back. If two devices change different fields of the same task, both changes stay; notes are joined line by line.
+
 **Reminders.** On Android the system shows them even when the app is closed. A reminder created on another device reaches the phone through background sync, roughly every 15 minutes, or less often when battery saving is on. Some phones require you to turn off battery optimization for RunLeo. On Windows the app itself shows reminders, so it has to be running: the close button minimizes it to the notification area. On iPhone the system shows them even when the app is closed, but iOS itself decides how often the app may sync in the background, so a reminder set on another device can arrive late if you have not opened RunLeo for a while.
 
 ## 3. Moving from Microsoft To Do
@@ -121,7 +123,11 @@ A full copy of the data is saved to `ms-todo-backup.json`. Running the script ag
 
 ## Development
 
-Interface texts are in `client/lib/i18n.dart`: the English string is the key, followed by its Russian and Uzbek translations. A test checks that no text is missing.
+Interface texts are in `client/lib/i18n.dart`: the English string is the key, followed by its Russian and Uzbek translations. A test checks that no text is missing. The app in `client` is made with Flutter and is built for Windows.
+
+**Sync** is described at the top of `server/app/sync.py`. The server and the apps have the same rules for joining changes. `server/tests/test_model.py` tries them out on random histories in which requests get lost, clocks are wrong and the server is restored from a copy; for thousands of them, run `RUNLEO_TEST_RUNS=10000 python -m pytest tests/test_model.py`. `tests/rules.json` and `tests/histories.json` check that the apps follow the same rules. After changing a rule, change it everywhere and run `python server/tests/make_histories.py`. `server/tests/chaos.py` is a server behind a bad connection for the tests of the apps.
+
+The Android app in `android` is written in Kotlin with Jetpack Compose and Material 3. Open the folder in Android Studio, or run `gradle assembleRelease` there. Its texts come from `client/lib/i18n.dart` too: after changing one, run `android/tools/strings.py`. The `android` workflow builds the app and walks through it on emulators with Android 10, 16 and 17; `android/uitest` holds that test. The font is Google Sans (SIL Open Font License, see `android/app/src/main/assets/GoogleSans-OFL.txt`).
 
 The iPhone app in `ios` is written in Swift and has its own interface; `ios/Core` holds the data, the sync and the rules and also builds on Linux. On a Mac with Xcode, run `brew install xcodegen && cd ios && xcodegen` and open `RunLeo.xcodeproj`. Its texts come from `client/lib/i18n.dart` too: after changing one, run `ios/tools/strings.py`. The `ios` workflow builds the app and walks through it in a simulator.
 

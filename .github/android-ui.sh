@@ -2,7 +2,7 @@
 # Walks through the finished Android app on an emulator, takes pictures and measures how heavy it is.
 P=io.github.lnikitin.runleo; T=$P.uitest; R=/tmp/ui; mkdir -p $R
 SDK=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
-adb install -r dist/RunLeo-Kotlin.apk && adb install -r dist/uitest.apk || exit 1
+adb install -r dist/RunLeo.apk && adb install -r dist/uitest.apk || exit 1
 adb shell settings put global window_animation_scale 1
 adb logcat -G 8M; adb logcat -c
 # As after an installation from Google Play: the parts needed at the start are compiled

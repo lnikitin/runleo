@@ -3,7 +3,7 @@ on:
   push:
     branches: [main, "claude/**"]
     tags: ["v*"]
-    paths-ignore: ["ios/**", "android/**", ".github/workflows/ios.yml", ".github/workflows/android.yml"]
+    paths-ignore: ["ios/**", ".github/workflows/ios.yml"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -57,56 +57,10 @@ jobs:
           cd /tmp/r && git init -q && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm report
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-report
   android:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
-        with: {distribution: temurin, java-version: 21}
-      - uses: subosito/flutter-action@v2
-        with: {flutter-version: "${{ env.FLUTTER_VERSION }}", channel: stable, cache: true}
-      - name: Signing key
-        env:
-          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        run: |
-          if [ -n "$KEYSTORE" ]; then
-            echo "$KEYSTORE" | base64 -d > client/android/release.jks
-            printf 'storeFile=../release.jks\nstorePassword=%s\nkeyAlias=runleo\nkeyPassword=%s\n' "$PASSWORD" "$PASSWORD" > client/android/key.properties
-          else
-            echo "::warning::No signing key: the old app version must be uninstalled before updating"
-          fi
-      - name: Build
-        working-directory: client
-        run: |
-          set -o pipefail
-          flutter build apk --release --dart-define=RUNLEO_SERVER=${{ vars.RUNLEO_SERVER }} --build-number=${{ github.run_number }} 2>&1 | tee /tmp/log.txt
-          flutter build appbundle --release --dart-define=RUNLEO_SERVER=${{ vars.RUNLEO_SERVER }} --build-number=${{ github.run_number }} 2>&1 | tee -a /tmp/log.txt
-      - run: mkdir dist && cp client/build/app/outputs/flutter-apk/app-release.apk dist/RunLeo.apk && cp client/build/app/outputs/bundle/release/app-release.aab dist/RunLeo-GooglePlay.aab
-      - name: Google Play requirements
-        run: python3 .github/check_play.py dist/RunLeo.apk
-      - uses: actions/upload-artifact@v4
-        with: {name: android, path: "dist/RunLeo*"}
-      - if: failure()
-        run: tail -c 3500 /tmp/log.txt | python3 -c "import sys;print('::error title=log::'+sys.stdin.read().replace('%','%25').replace('\n','%0A'))"
-      - name: Emulator access
-        run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - name: Server for the sign-in check
-        run: |
-          docker build -q -t runleo server
-          docker run -d --name sso -p 18081:8080 -e PUBLIC_PORT=18081 -v "$PWD/server/tests:/srv/tests" runleo python tests/fake_sso_server.py
-      - name: Run on an emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          script: bash .github/android-smoke.sh
-      - name: Screenshots for the development branch
-        if: always() && startsWith(github.ref, 'refs/heads/claude/')
-        run: |
-          mkdir -p /tmp/r && cp /tmp/android* /tmp/r/ || true
-          cd /tmp/r && git init -q && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm report
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-android
+    # On development branches the workflow starts by itself when something of the app has changed.
+    if: ${{ !startsWith(github.ref, 'refs/heads/claude/') }}
+    uses: ./.github/workflows/android.yml
+    secrets: inherit
   windows:
     runs-on: windows-latest
     steps:
@@ -173,6 +127,6 @@ jobs:
       - run: |
           gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 ||
             gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "RunLeo $GITHUB_REF_NAME" --generate-notes
-          rm -f dist/*.aab # only for the Play Console
+          rm -f dist/*.aab dist/uitest.apk # only for the Play Console and for the tests
           gh release upload "$GITHUB_REF_NAME" dist/* --clobber --repo "$GITHUB_REPOSITORY"
         env: {GH_TOKEN: "${{ github.token }}"}

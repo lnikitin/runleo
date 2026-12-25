@@ -435,8 +435,44 @@ class AppTest {
         pause(2000)
     }
 
+    /** Pictures for Google Play, see store/README.md. It wants them at most twice as high as wide. */
     @Test
-    fun test7Google() {
+    fun test8Store() {
+        assumeTrue(Build.VERSION.SDK_INT == 36)
+        shell("wm size 1080x1920")
+        pause(2000)
+        for (english in listOf(true, false)) {
+            fun name(russian: String, other: String) = text(if (english) other else russian)
+            val folder = if (english) "en-US" else "ru-RU"
+            fun picture(n: Int) { pause(1500); shot("store-$folder-$n") }
+            language(if (english) "en" else "ru")
+            val tablet = SecondDevice(context.cacheDir, server)
+            tablet.fill(english)
+            signIn()
+            launch("myday")
+            name("Подготовить презентацию", "Prepare the presentation")
+            picture(1)
+            id("tab-plans").click()
+            name("Генеральная уборка", "Deep cleaning")
+            picture(2)
+            id("tab-lists").click()
+            name("Отпуск на островах", "Island vacation")
+            picture(3)
+            val trip = tablet.db.lists.first { it.name == if (english) "Trip to Tashkent" else "Поездка в Ташкент" }
+            launch("list/${trip.id}")
+            name("Обменять деньги", "Exchange money")
+            picture(4)
+            launch("task/${tablet.db.tasks.first { it.title == if (english) "Prepare the presentation" else "Подготовить презентацию" }.id}")
+            name("Сделать слайды", "Make the slides")
+            picture(5)
+            id("task-close").click()
+        }
+        shell("wm size reset")
+        pause(2000)
+    }
+
+    @Test
+    fun test9Google() {
         if (Build.VERSION.SDK_INT >= 33) language("ru")
         signIn()
         id("tab-lists").click()
@@ -448,7 +484,6 @@ class AppTest {
         type(id("server"), "http://127.0.0.1:18081")
         id("connect").click()
         id("with-google")
-        device.pressBack()
         pause()
         shot("95-google")
         id("with-google").click()

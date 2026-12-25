@@ -29,18 +29,19 @@ class SecondDevice(folder: File, server: String) {
     fun <T> edit(change: Database.() -> T): T = storage.edit(change).also { syncer.sync() }
 
     /** The account from the design drafts. */
-    fun fill() = edit {
+    fun fill(english: Boolean = false) = edit {
+        fun say(russian: String, other: String) = if (english) other else russian
         for (t in tasks) delete(Table.TASKS, t.id)
         for (l in lists) if (!l.isDefault) deleteList(l.id)
         for (g in groups) deleteGroup(g.id)
         val today = LocalDate.now()
-        val trip = addList("Поездка в Ташкент")
-        val islands = addList("Отпуск на островах")
-        val work = addList("Работа")
-        val own = addGroup("Личное")
-        val home = addList("Дом", own)
-        val sport = addList("Тренировки", own)
-        val shopping = addList("Покупки", own)
+        val trip = addList(say("Поездка в Ташкент", "Trip to Tashkent"))
+        val islands = addList(say("Отпуск на островах", "Island vacation"))
+        val work = addList(say("Работа", "Work"))
+        val own = addGroup(say("Личное", "Personal"))
+        val home = addList(say("Дом", "Home"), own)
+        val sport = addList(say("Тренировки", "Workouts"), own)
+        val shopping = addList(say("Покупки", "Shopping"), own)
         for ((list, theme) in listOf(trip to "uzbekistan", islands to "philippines", work to "city", home to "autumn", sport to "forest", shopping to "pink")) {
             setTheme(ViewRef.Of(list), theme)
         }
@@ -48,23 +49,23 @@ class SecondDevice(folder: File, server: String) {
         setTheme(ViewRef.Of(defaultList!!.id), "ocean")
 
         // New tasks go to the top of a list, so the last ones here come first.
-        addTask("Собрать чемодан", trip)?.let { id -> repeat(8) { n -> addStep("Вещь ${n + 1}", id).let { s -> if (n < 3) edit(Table.STEPS, s, "is_completed" to true) } } }
-        addTask("Обменять деньги", trip, due = today.plusDays(3))
-        addTask("Купить билеты в Ташкент", trip, myDay = true)
-        addTask("Регистрация на рейс", trip, important = true, due = today.plusDays(4), reminder = today.plusDays(4).at(9, 30))?.let { setNote(it, "Номер билета в письме авиакомпании", "") }
-        for (title in listOf("Продлить паспорт", "Выбрать даты")) setDone(addTask(title, trip)!!, true)
-        addTask("Забронировать билеты в музей", islands, due = today.plusDays(6))
-        addTask("Крем от солнца", islands)
-        addTask("Оплатить аренду", home, myDay = true, due = today.minusDays(1), recurrence = Recurrence(Frequency.MONTHLY))
-        addTask("Генеральная уборка", home, due = today.plusDays(1), recurrence = Recurrence(Frequency.WEEKLY, 2))
-        addTask("Собрать сумку на тренировку", sport)
-        addTask("Продлить абонемент", sport, important = true, due = today.plusDays(6))
-        addTask("Выбрать подарки", shopping, due = today.plusDays(1))
-        addTask("Забрать посылку", due = today)
-        setDone(addTask("Записаться к врачу", myDay = true)!!, true)
-        val talk = addTask("Подготовить презентацию", work, important = true, myDay = true, due = today)!!
-        setNote(talk, "Начать с выводов, таблицы убрать в приложение.", "")
-        edit(Table.STEPS, addStep("Собрать цифры за квартал", talk), "is_completed" to true)
-        addStep("Сделать слайды", talk)
+        addTask(say("Собрать чемодан", "Pack the suitcase"), trip)?.let { id -> repeat(8) { n -> addStep(say("Вещь ${n + 1}", "Item ${n + 1}"), id).let { s -> if (n < 3) edit(Table.STEPS, s, "is_completed" to true) } } }
+        addTask(say("Обменять деньги", "Exchange money"), trip, due = today.plusDays(3))
+        addTask(say("Купить билеты в Ташкент", "Buy tickets to Tashkent"), trip, myDay = true)
+        addTask(say("Регистрация на рейс", "Check in for the flight"), trip, important = true, due = today.plusDays(4), reminder = today.plusDays(4).at(9, 30))?.let { setNote(it, say("Номер билета в письме авиакомпании", "The ticket number is in the airline's email"), "") }
+        for (title in listOf(say("Продлить паспорт", "Renew the passport"), say("Выбрать даты", "Choose the dates"))) setDone(addTask(title, trip)!!, true)
+        addTask(say("Забронировать билеты в музей", "Book museum tickets"), islands, due = today.plusDays(6))
+        addTask(say("Крем от солнца", "Sunscreen"), islands)
+        addTask(say("Оплатить аренду", "Pay the rent"), home, myDay = true, due = today.minusDays(1), recurrence = Recurrence(Frequency.MONTHLY))
+        addTask(say("Генеральная уборка", "Deep cleaning"), home, due = today.plusDays(1), recurrence = Recurrence(Frequency.WEEKLY, 2))
+        addTask(say("Собрать сумку на тренировку", "Pack the gym bag"), sport)
+        addTask(say("Продлить абонемент", "Renew the gym pass"), sport, important = true, due = today.plusDays(6))
+        addTask(say("Выбрать подарки", "Choose gifts"), shopping, due = today.plusDays(1))
+        addTask(say("Забрать посылку", "Pick up the parcel"), due = today)
+        setDone(addTask(say("Записаться к врачу", "Make a doctor's appointment"), myDay = true)!!, true)
+        val talk = addTask(say("Подготовить презентацию", "Prepare the presentation"), work, important = true, myDay = true, due = today)!!
+        setNote(talk, say("Начать с выводов, таблицы убрать в приложение.", "Start with the conclusions, move the tables to the appendix."), "")
+        edit(Table.STEPS, addStep(say("Собрать цифры за квартал", "Collect the figures for the quarter"), talk), "is_completed" to true)
+        addStep(say("Сделать слайды", "Make the slides"), talk)
     }
 }

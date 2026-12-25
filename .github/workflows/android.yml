@@ -1,9 +1,10 @@
 name: android
 on:
   push:
-    branches: [main, "claude/**"]
-    tags: ["v*"]
+    branches: ["claude/**"]
     paths: ["android/**", "server/**", "tests/**", "client/lib/i18n.dart", "client/assets/**", ".github/workflows/android.yml", ".github/android-*"]
+  # Called by build.yml for main and for releases
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: write
@@ -29,6 +30,8 @@ jobs:
           if [ -n "$KEYSTORE" ]; then
             echo "$KEYSTORE" | base64 -d > android/release.jks
             printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=runleo\nkeyPassword=%s\n' "$PASSWORD" "$PASSWORD" > android/key.properties
+          else
+            echo "::warning::No signing key: the old app version must be uninstalled before updating"
           fi
       - name: Build
         working-directory: android
@@ -56,12 +59,12 @@ jobs:
           cd /tmp/r && git init -q && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm report
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-kotlin
       - run: |
-          mkdir dist && cp android/app/build/outputs/apk/release/app-release.apk dist/RunLeo-Kotlin.apk && cp android/app/build/outputs/bundle/release/app-release.aab dist/RunLeo-Kotlin.aab
+          mkdir dist && cp android/app/build/outputs/apk/release/app-release.apk dist/RunLeo.apk && cp android/app/build/outputs/bundle/release/app-release.aab dist/RunLeo-GooglePlay.aab
           cp android/uitest/build/outputs/apk/debug/uitest-debug.apk dist/uitest.apk
-          python3 .github/check_play.py dist/RunLeo-Kotlin.apk
-          echo "::notice title=size::$(du -h dist/RunLeo-Kotlin.apk | cut -f1)"
+          python3 .github/check_play.py dist/RunLeo.apk
+          echo "::notice title=size::$(du -h dist/RunLeo.apk | cut -f1)"
       - uses: actions/upload-artifact@v4
-        with: {name: android-kotlin, path: dist/}
+        with: {name: android, path: dist/}
 
   emulator:
     needs: build
@@ -76,7 +79,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
-        with: {name: android-kotlin, path: dist}
+        with: {name: android, path: dist}
       - name: Server
         run: |
           docker build -q -t runleo server
