@@ -1,0 +1,176 @@
+package io.github.lnikitin.runleo
+
+import android.net.ConnectivityManager
+import android.net.Network
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import io.github.lnikitin.runleo.core.Api
+import io.github.lnikitin.runleo.core.ApiException
+import io.github.lnikitin.runleo.core.Database
+import io.github.lnikitin.runleo.core.Live
+import io.github.lnikitin.runleo.core.SignIn
+import io.github.lnikitin.runleo.core.Storage
+import io.github.lnikitin.runleo.core.Syncer
+import io.github.lnikitin.runleo.core.Table
+import io.github.lnikitin.runleo.core.TaskItem
+import io.github.lnikitin.runleo.core.at
+import java.time.LocalDate
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** The data on the screen. A change is visible at once, goes to the file right after that and to the server next. */
+class Model(private val app: App) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    val storage = Storage(app.filesDir)
+    val syncer = Syncer(storage)
+    private val live = Live(storage, syncer) {
+        error = it
+        refresh()
+    }
+
+    var db by mutableStateOf(storage.db); private set
+    var today: LocalDate by mutableStateOf(LocalDate.now()); private set
+    /** Why the last sync has not worked. */
+    var error by mutableStateOf<ApiException?>(null); private set
+    /** The last deleted task, while it can be brought back. */
+    var deleted by mutableStateOf<TaskItem?>(null)
+
+    private var running: Job? = null
+    private var outside: Job? = null
+    private var shown = storage.db // what reminders and widgets know
+    private var network: ConnectivityManager.NetworkCallback? = null
+
+    /** Shows what a sync or a widget has changed. */
+    fun refresh() {
+        db = storage.db
+        today = LocalDate.now()
+        updateOutside()
+    }
+
+    fun <T> edit(body: Database.() -> T): T {
+        val result = storage.edit(body)
+        db = storage.db
+        scope.launch(Dispatchers.IO) { storage.save() }
+        live.nudge()
+        updateOutside()
+        return result
+    }
+
+    /** Brings reminders and widgets up to date, once for several quick changes. */
+    private fun updateOutside() {
+        if (storage.db === shown) return
+        outside?.cancel()
+        outside = scope.launch {
+            delay(250)
+            shown = storage.db
+            withContext(Dispatchers.Default) { bringOutsideUpToDate() }
+        }
+    }
+
+    fun bringOutsideUpToDate() {
+        Reminders.refresh(app, storage)
+        Widgets.update(app, storage.db)
+    }
+
+    /** An edit from a widget or a notification, outside the main thread. The app may be closed right after it. */
+    fun editInBackground(body: Database.() -> Unit) {
+        storage.edit(body)
+        storage.save()
+        bringOutsideUpToDate()
+        scope.launch { refresh() }
+        SyncJob.now(app)
+        live.nudge()
+    }
+
+    fun delete(task: TaskItem) {
+        edit { delete(Table.TASKS, task.id) }
+        deleted = task
+    }
+
+    /** The app is on the screen. */
+    fun start() {
+        refresh()
+        running = scope.launch {
+            launch { live.run() }
+            launch {
+                while (true) { // My Day starts fresh at midnight
+                    delay(LocalDate.now().plusDays(1).at(0) - System.currentTimeMillis() + 500)
+                    refresh()
+                }
+            }
+        }
+        val manager = app.getSystemService(ConnectivityManager::class.java)
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            private var last: Network? = null
+            override fun onAvailable(network: Network) {
+                if (last != null && last != network) live.restart()
+                last = network
+                live.nudge()
+            }
+        }
+        manager.registerDefaultNetworkCallback(callback)
+        network = callback
+    }
+
+    /** A request that is on its way is finished in the background; the job sends the rest even if Android closes the app. */
+    fun stop() {
+        running?.cancel()
+        network?.let { app.getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) }
+        network = null
+        scope.launch(Dispatchers.IO) {
+            storage.save()
+            bringOutsideUpToDate()
+        }
+        if (db.signedIn && db.pending > 0) SyncJob.now(app)
+    }
+
+    /** Pulling down a list. */
+    suspend fun sync() = withContext(Dispatchers.IO) {
+        val result = runCatching { syncer.sync() }.exceptionOrNull() as? ApiException
+        withContext(Dispatchers.Main) {
+            error = result
+            refresh()
+        }
+    }
+
+    // Account
+
+    suspend fun signIn(s: SignIn) {
+        edit {
+            signedIn(s.server, s.username, s.token)
+            set("reminded", System.currentTimeMillis())
+        }
+        sync()
+    }
+
+    private fun forget() {
+        edit { signOut() }
+        error = null
+    }
+
+    suspend fun signOut() {
+        val (server, token) = db.server to db.token
+        forget()
+        if (token.isNotEmpty()) withContext(Dispatchers.IO) { runCatching { Api(server).signOut(token) } }
+    }
+
+    suspend fun signOutEverywhere() {
+        withContext(Dispatchers.IO) { Api(db.server).signOut(db.token, everywhere = true) }
+        forget()
+    }
+
+    suspend fun deleteAccount() {
+        withContext(Dispatchers.IO) { Api(db.server).deleteAccount(db.token) }
+        forget()
+    }
+
+    fun rename(table: Table, id: String, name: String) {
+        name.trim().take(200).takeIf { it.isNotEmpty() }?.let { edit { edit(table, id, "name" to it) } }
+    }
+}

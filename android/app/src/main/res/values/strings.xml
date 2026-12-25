@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by android/tools/strings.py. -->
+<resources>
+    <string name="widget_day">My Day</string>
+    <string name="widget_day_about">Tasks for today with check marks.</string>
+    <string name="widget_list">List</string>
+    <string name="widget_list_about">One of your lists with its theme.</string>
+    <string name="widget_plans">Plans</string>
+    <string name="widget_plans_about">This week and the nearest tasks with a due date.</string>
+    <string name="widget_add">Add a task</string>
+    <string name="widget_add_about">Opens the entry of a new task.</string>
+</resources>

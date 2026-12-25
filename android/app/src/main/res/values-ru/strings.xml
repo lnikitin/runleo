@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by android/tools/strings.py. -->
+<resources>
+    <string name="widget_day">Мой день</string>
+    <string name="widget_day_about">Задачи на сегодня с отметками.</string>
+    <string name="widget_list">Список</string>
+    <string name="widget_list_about">Один из ваших списков с его темой.</string>
+    <string name="widget_plans">Планы</string>
+    <string name="widget_plans_about">Неделя и ближайшие задачи со сроком.</string>
+    <string name="widget_add">Добавить задачу</string>
+    <string name="widget_add_about">Открывает ввод новой задачи.</string>
+</resources>

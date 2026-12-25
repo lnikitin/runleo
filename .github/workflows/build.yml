@@ -3,7 +3,7 @@ on:
   push:
     branches: [main, "claude/**"]
     tags: ["v*"]
-    paths-ignore: ["ios/**", ".github/workflows/ios.yml"]
+    paths-ignore: ["ios/**", "android/**", ".github/workflows/ios.yml", ".github/workflows/android.yml"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -23,7 +23,7 @@ jobs:
           docker run -d --name runleo -p 18080:8080 -e RUNLEO_USER=test -e RUNLEO_PASSWORD=test-password runleo
           for i in $(seq 20); do curl -sf localhost:18080/api/health && break; sleep 1; done
           curl -sf localhost:18080/api/login -H 'content-type: application/json' -d '{"username":"test","password":"test-password"}' | grep -q token
-          docker run --rm -v "$PWD/server/tests:/srv/tests" runleo sh -c 'pip install -q pytest httpx && python -m pytest -q tests'
+          docker run --rm -v "$PWD/server/tests:/srv/tests" -v "$PWD/tests:/tests" runleo sh -c 'pip install -q pytest httpx && python -m pytest -q tests'
       - if: failure()
         run: tail -c 2500 /tmp/log.txt | python3 -c "import sys;print('::error title=log::'+sys.stdin.read().replace('%','%25').replace('\n','%0A'))"
   test:

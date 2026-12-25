@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import html
 import ipaddress
 import json
@@ -12,18 +13,19 @@ from contextlib import asynccontextmanager
 from typing import Annotated, Any, Iterator
 from urllib.parse import parse_qsl
 
-from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Request
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 
 from . import __version__, auth, db, maintenance, pages, sso, sync as sync_mod
+from .live import WAIT, hub
 
 log = logging.getLogger("uvicorn.error")
 # Failures are counted per user, so that one person cannot lock out a whole office behind the same address.
 throttle = auth.LoginThrottle()
 address_throttle = auth.LoginThrottle(max_failures=100)
-sync_limit = auth.RateLimit(120, 60)  # per user; an open app needs 2-40 a minute
+sync_limit = auth.RateLimit(600, 60)  # per user; every edit is sent at once and fetched by the other devices
 start_limit = auth.RateLimit(100, 600)  # per address; mobile networks put many people behind one
 MAX_BODY = 25 * 1024 * 1024
 _DUMMY_HASH = auth.hash_password("dummy")
@@ -46,6 +48,7 @@ def bootstrap_user() -> None:
 async def lifespan(_: FastAPI):
     sso.check_config()
     bootstrap_user()
+    hub.start()
     stop = maintenance.start()
     yield
     stop()
@@ -124,8 +127,13 @@ class LoginIn(BaseModel):
 
 
 class SyncIn(BaseModel):
-    since: int = Field(ge=0)
+    protocol: int = 1
     changes: dict[str, list[Any]] = {}
+    # Protocol 2
+    cursor: str = Field("", max_length=100)
+    check: bool = False
+    # Protocol 1
+    since: int = Field(0, ge=0)
 
 
 @app.get("/api/health")
@@ -283,6 +291,7 @@ def logout(conn: Conn, token: Token) -> dict[str, bool]:
 @app.post("/api/logout/all")
 def logout_all(conn: Conn, user: User) -> dict[str, bool]:
     conn.execute("DELETE FROM tokens WHERE user_id = ?", (user["id"],))
+    hub.notify(user["id"])
     return {"ok": True}
 
 
@@ -291,16 +300,51 @@ def delete_account(conn: Conn, user: User, later: BackgroundTasks) -> dict[str, 
     access = sso.access_to_revoke(conn, user["id"])
     auth.delete_user(conn, user["id"])
     later.add_task(sso.revoke, access)
+    hub.notify(user["id"])
     return {"ok": True}
 
 
 @app.post("/api/sync")
 def do_sync(body: SyncIn, conn: Conn, user: User) -> dict[str, Any]:
     if not sync_limit.allow(user["id"]):
-        raise HTTPException(429, "Too many requests")
+        raise HTTPException(429, "Too many requests", {"Retry-After": "20"})
     try:
-        return sync_mod.sync(conn, user["id"], body.since, body.changes)
+        if body.protocol >= 2:
+            reply, news = sync_mod.sync(conn, user["id"], body.cursor, body.changes, body.check)
+        else:
+            reply, news = sync_mod.sync_whole_rows(conn, user["id"], body.since, body.changes)
     except sync_mod.BadChange as e:
         raise HTTPException(422, str(e)) from e
     except sync_mod.LimitReached:
         raise HTTPException(413, "The account has reached its limit") from None
+    if news:
+        hub.notify(user["id"])
+    return reply
+
+
+@app.get("/api/wait")
+async def wait(token: Token, rev: Annotated[int, Query(ge=0)] = 0) -> dict[str, int]:
+    """Answers when the data has changed after revision [rev], the first number of a cursor, or when the time is up."""
+    def look(user_id: int | None = None) -> tuple[int, int]:
+        conn = db.connect()
+        try:
+            user = user_id or current_user(conn, token)["id"]
+            return user, sync_mod.latest(conn, user)
+        finally:
+            conn.close()
+
+    user_id, _ = await run_in_threadpool(look)
+    event = hub.join(user_id)
+    if event is None:
+        raise HTTPException(429, "Too many devices are waiting", {"Retry-After": "60"})
+    try:
+        _, latest = await run_in_threadpool(look, user_id)
+        if latest <= rev:
+            try:
+                await asyncio.wait_for(event.wait(), WAIT)
+            except TimeoutError:
+                pass
+            _, latest = await run_in_threadpool(look, user_id)
+        return {"rev": latest}
+    finally:
+        hub.leave(user_id, event)

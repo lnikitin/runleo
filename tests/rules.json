@@ -1,0 +1,79 @@
+{
+  "about": "Rules that the server and all apps share. Every one of them checks itself against this file.",
+  "identifiers": {
+    "abc/2026-12-25": "d076ef4e-375b-5577-99c7-945e7fe00ab3",
+    "дом/myday": "a9b3dbe6-367c-5c70-b449-a4d975e56f02"
+  },
+  "recurrence": [
+    {"rule": {"freq": "daily", "interval": 3}, "due": "2026-12-30", "next": "2027-01-02"},
+    {"rule": {"freq": "weekly", "interval": 1, "days": [1, 2, 3, 4, 5]}, "due": "2026-12-25", "next": "2026-12-28"},
+    {"rule": {"freq": "weekly", "interval": 2, "days": [1, 3]}, "due": "2026-12-23", "next": "2027-01-04"},
+    {"rule": {"freq": "weekly", "interval": 2, "days": [1, 3]}, "due": "2026-12-21", "next": "2026-12-23"},
+    {"rule": {"freq": "weekly", "interval": 1}, "due": "2026-12-01", "today": "2026-12-25", "next": "2026-12-29"},
+    {"rule": {"freq": "weekly", "interval": 0, "days": [5, 1, 9]}, "due": "2026-12-25", "next": "2026-12-28"},
+    {"rule": {"freq": "monthly", "interval": 1, "day": 31}, "due": "2026-01-31", "next": "2026-02-28"},
+    {"rule": {"freq": "monthly", "interval": 1, "day": 31}, "due": "2026-02-28", "next": "2026-03-31"},
+    {"rule": {"freq": "monthly", "interval": 1}, "due": "2026-11-30", "next": "2026-12-30"},
+    {"rule": {"freq": "yearly", "interval": 1, "day": 29}, "due": "2028-02-29", "next": "2029-02-28"},
+    {"rule": {"freq": "yearly", "interval": 4, "day": 29}, "due": "2028-02-29", "next": "2032-02-29"},
+    {"rule": {"freq": "daily", "interval": 1}, "due": "2026-12-01", "today": "2026-12-25", "next": "2026-12-25"}
+  ],
+  "merge": [
+    {
+      "name": "different fields",
+      "a": {"id": "t", "updated_at": 20, "stamps": {"note": 5, "due_date": 5, "deleted": 5}, "title": "new", "note": "", "due_date": null, "deleted": false},
+      "b": {"id": "t", "updated_at": 30, "stamps": {"note": 5, "title": 5, "deleted": 5}, "title": "old", "note": "", "due_date": "2026-12-25", "deleted": false},
+      "result": {"id": "t", "updated_at": 30, "stamps": {"note": 5, "title": 20, "deleted": 5}, "title": "new", "note": "", "due_date": "2026-12-25", "deleted": false}
+    },
+    {
+      "name": "the later value of one field wins",
+      "a": {"id": "t", "updated_at": 20, "stamps": {"note": 5, "deleted": 5}, "title": "first", "note": "", "deleted": false},
+      "b": {"id": "t", "updated_at": 21, "stamps": {"note": 5, "deleted": 5}, "title": "second", "note": "", "deleted": false},
+      "result": {"id": "t", "updated_at": 21, "stamps": {"note": 5, "deleted": 5}, "title": "second", "note": "", "deleted": false}
+    },
+    {
+      "name": "a deletion after an edit",
+      "a": {"id": "t", "updated_at": 20, "stamps": {"note": 5, "deleted": 5}, "title": "x", "note": "", "deleted": false},
+      "b": {"id": "t", "updated_at": 30, "stamps": {"note": 5, "title": 5}, "title": "", "note": "", "deleted": true},
+      "result": {"id": "t", "updated_at": 30, "stamps": {"note": 5, "title": 20}, "title": "x", "note": "", "deleted": true}
+    },
+    {
+      "name": "an edit after a deletion brings the task back with its texts",
+      "a": {"id": "t", "updated_at": 40, "stamps": {"note": 5, "title": 5, "deleted": 5, "position": 5}, "title": "x", "note": "text", "is_important": true, "position": 1.5, "deleted": false},
+      "b": {"id": "t", "updated_at": 30, "stamps": {"note": 5, "title": 5, "is_important": 5, "position": 5}, "title": "", "note": "", "is_important": false, "position": 1.5, "deleted": true},
+      "result": {"id": "t", "updated_at": 40, "stamps": {"note": 5, "title": 5, "position": 5}, "title": "x", "note": "text", "is_important": true, "position": 1.5, "deleted": false}
+    },
+    {
+      "name": "moving a task does not bring it back",
+      "a": {"id": "t", "updated_at": 40, "stamps": {"title": 5, "deleted": 5}, "title": "x", "position": 2.5, "deleted": false},
+      "b": {"id": "t", "updated_at": 30, "stamps": {"title": 5, "position": 5}, "title": "x", "position": 1.5, "deleted": true},
+      "result": {"id": "t", "updated_at": 40, "stamps": {"title": 5, "deleted": 30}, "title": "x", "position": 2.5, "deleted": true}
+    },
+    {
+      "name": "the same version twice",
+      "a": {"id": "t", "updated_at": 40, "stamps": {"title": 5}, "title": "x", "deleted": false},
+      "b": {"id": "t", "updated_at": 40, "stamps": {"title": 5}, "title": "x", "deleted": false},
+      "result": {"id": "t", "updated_at": 40, "stamps": {"title": 5}, "title": "x", "deleted": false}
+    }
+  ],
+  "digest": {
+    "tasks": [
+      {"id": "t1", "updated_at": 1798131600000, "stamps": {"title": 1798131500000, "deleted": 1798131400000}, "deleted": false},
+      {"id": "t2", "updated_at": 1798131600001, "deleted": false},
+      {"id": "t3", "updated_at": 1798131600002, "deleted": true}
+    ],
+    "lists": [{"id": "l", "updated_at": 5, "deleted": false}],
+    "sum": "f1c8100743a91743"
+  },
+  "notes": [
+    {"base": "a\nb\nc", "ours": "a\nb\nc\nours", "theirs": "a\ntheirs\nc", "result": "a\ntheirs\nc\nours"},
+    {"base": "a\nb", "ours": "a\nb\nours", "theirs": "a\nb\ntheirs", "result": "a\nb\nours\ntheirs"},
+    {"base": "", "ours": "ours", "theirs": "theirs", "result": "ours\ntheirs"},
+    {"base": "", "ours": "ours\ntheirs", "theirs": "theirs", "result": "ours\ntheirs"},
+    {"base": "a\nb\nc", "ours": "a\nc", "theirs": "a\nb\nc\nd", "result": "a\nc\nd"},
+    {"base": "a\nb\nc", "ours": "a\nc", "theirs": "a\nB\nc", "result": "a\nB\nc"},
+    {"base": "a", "ours": "a\nx\ny", "theirs": "a\ny", "result": "a\nx\ny"},
+    {"base": "one", "ours": "two", "theirs": "two", "result": "two"},
+    {"base": "a\nb\nc\nd\ne", "ours": "A\nb\nc\nd\ne", "theirs": "a\nb\nc\nd\nE", "result": "A\nb\nc\nd\nE"}
+  ]
+}

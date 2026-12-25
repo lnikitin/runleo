@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by android/tools/strings.py. -->
+<resources>
+    <string name="widget_day">Mening kunim</string>
+    <string name="widget_day_about">Bugungi vazifalar va belgilar.</string>
+    <string name="widget_list">Ro‘yxat</string>
+    <string name="widget_list_about">Ro‘yxatlaringizdan biri o‘z mavzusi bilan.</string>
+    <string name="widget_plans">Rejalar</string>
+    <string name="widget_plans_about">Shu hafta va muddati yaqin vazifalar.</string>
+    <string name="widget_add">Vazifa qo‘shish</string>
+    <string name="widget_add_about">Yangi vazifa kiritishni ochadi.</string>
+</resources>

@@ -23,6 +23,8 @@ def run_once(today: date | None = None) -> None:
     conn = db.connect()
     try:
         conn.execute("DELETE FROM tokens WHERE last_used_at < ?", (auth.now_ms() - DEVICE_TTL_MS,))
+        # A device that comes back later than this reads everything from the beginning.
+        conn.execute("DELETE FROM history WHERE at < ? AND rev < (SELECT max(rev) FROM history)", (auth.now_ms() - DEVICE_TTL_MS,))
         # Rows deleted before version 1.2 still hold their text.
         conn.execute("UPDATE tasks SET title = '', note = '' WHERE deleted AND (title <> '' OR note <> '')")
         conn.execute("UPDATE steps SET title = '' WHERE deleted AND title <> ''")

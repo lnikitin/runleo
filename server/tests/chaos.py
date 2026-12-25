@@ -1,0 +1,134 @@
+"""A test server behind a bad connection.
+
+    python tests/chaos.py PORT          user "test", password "test-password"
+
+Requests to PORT reach the real server only some of the time: they are refused, cut off before or after the server has
+done its work, answered with an error of the proxy, delayed, or delivered twice. The tests of the apps control it with
+    /chaos?rate=0.3     how many requests go wrong; 0 switches the trouble off
+    /chaos?copy         makes a copy of the database
+    /chaos?restore      stops the server, puts the copy back and starts the server again
+"""
+
+from __future__ import annotations
+
+import asyncio
+import os
+import random
+import socket
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import urllib.request
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+FOLDER = Path(tempfile.mkdtemp())
+DB, COPY = FOLDER / "runleo.db", FOLDER / "copy.db"
+rate = 0.0
+process: subprocess.Popen | None = None
+
+
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+INNER = free_port()
+
+
+async def start() -> None:
+    global process
+    env = {**os.environ, "RUNLEO_DB": str(DB), "RUNLEO_USER": "test", "RUNLEO_PASSWORD": "test-password"}
+    process = subprocess.Popen(
+        [sys.executable, "-m", "uvicorn", "app.main:app", "--port", str(INNER), "--log-level", "warning"],
+        cwd=Path(__file__).parents[1], env=env)
+    for _ in range(100):
+        await asyncio.sleep(0.1)
+        try:
+            await asyncio.to_thread(urllib.request.urlopen, f"http://127.0.0.1:{INNER}/api/health")
+            return
+        except OSError:
+            pass
+    raise RuntimeError("the server has not started")
+
+
+async def control(query: str) -> None:
+    global rate
+    q = parse_qs(query, keep_blank_values=True)
+    if "rate" in q:
+        rate = float(q["rate"][0])
+    if "copy" in q:
+        source, target = sqlite3.connect(DB), sqlite3.connect(COPY)
+        source.backup(target)
+        source.close()
+        target.close()
+    if "restore" in q:
+        process.kill()
+        process.wait()
+        for f in FOLDER.glob("runleo.db*"):
+            f.unlink()
+        DB.write_bytes(COPY.read_bytes())
+        await start()
+
+
+async def forward(request: bytes) -> bytes:
+    reader, writer = await asyncio.open_connection("127.0.0.1", INNER)
+    try:
+        writer.write(request)
+        await writer.drain()
+        return await reader.read()
+    finally:
+        writer.close()
+
+
+async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    try:
+        head = await reader.readuntil(b"\r\n\r\n")
+        lines = head.split(b"\r\n")
+        path = urlsplit(lines[0].split(b" ")[1].decode())
+        if path.path == "/chaos":
+            await control(path.query)
+            writer.write(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}")
+            return
+        headers = {k.lower(): v.strip() for k, _, v in (x.partition(b":") for x in lines[1:] if x)}
+        body = await reader.readexactly(int(headers.get(b"content-length", b"0")))
+        kept = [x for x in lines[1:] if x and not x.lower().startswith((b"connection", b"expect"))]
+        request = b"\r\n".join([lines[0], *kept, b"Connection: close", b"", body])
+        trouble = random.choice(("refuse", "lose", "cut", "error", "slow", "twice")) if random.random() < rate else ""
+        if trouble == "refuse":
+            return
+        if trouble == "slow":
+            await asyncio.sleep(random.random())
+        if trouble == "twice" and path.path == "/api/sync":
+            await forward(request)
+        if trouble == "error":
+            writer.write(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 15\r\nConnection: close\r\n\r\n<h1>Oops</h1>\r\n")
+            return
+        answer = await forward(request)
+        if trouble == "lose":
+            return
+        writer.write(answer[:random.randrange(len(answer) + 1)] if trouble == "cut" else answer)
+    except (OSError, asyncio.IncompleteReadError):
+        pass  # the server is being restarted, or the app has hung up
+    finally:
+        try:
+            await writer.drain()
+            writer.close()
+        except OSError:
+            pass
+
+
+async def main() -> None:
+    await start()
+    try:
+        server = await asyncio.start_server(handle, "0.0.0.0", int(sys.argv[1]), limit=1 << 20)
+        print("ready", flush=True)
+        await server.serve_forever()
+    finally:
+        process.kill()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

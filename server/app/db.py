@@ -1,7 +1,8 @@
 """SQLite: connection and schema.
 
 Every synced table has these service fields:
-  updated_at — time of the last change on the client (ms, UTC); the last write wins;
+  updated_at — time of the last change (ms, UTC);
+  stamps     — JSON with the times of the fields that were last changed earlier than that, see merge.py;
   deleted    — deletion mark (the row stays so that the deletion reaches every device);
   rev        — server revision number that clients use to fetch changes.
 """
@@ -11,6 +12,7 @@ from __future__ import annotations
 import os
 import sqlite3
 import threading
+import time
 from pathlib import Path
 
 DB_PATH = Path(os.environ.get("RUNLEO_DB", "data/runleo.db"))
@@ -44,6 +46,13 @@ CREATE TABLE IF NOT EXISTS counter (
     rev INTEGER NOT NULL
 );
 INSERT OR IGNORE INTO counter (id, rev) VALUES (1, 0);
+
+-- A random mark for every revision. After a restore from a copy the same numbers get other marks.
+CREATE TABLE IF NOT EXISTS history (
+    rev INTEGER PRIMARY KEY,
+    tag TEXT NOT NULL,
+    at  INTEGER NOT NULL
+);
 
 CREATE TABLE IF NOT EXISTS groups (
     id         TEXT PRIMARY KEY,
@@ -128,7 +137,8 @@ CREATE INDEX IF NOT EXISTS ix_views_user_rev ON views(user_id, rev);
 # Columns added after the first release: table -> {column: definition}.
 ADDED_COLUMNS = {"users": {"email": "TEXT", "disabled": "INTEGER NOT NULL DEFAULT 0"},
                  # Lets the server withdraw its access to an Apple account when the user deletes theirs.
-                 "identities": {"refresh_token": "TEXT", "client_id": "TEXT"}}
+                 "identities": {"refresh_token": "TEXT", "client_id": "TEXT"},
+                 **{t: {"stamps": "TEXT NOT NULL DEFAULT '{}'"} for t in ("groups", "lists", "tasks", "steps", "views")}}
 
 
 def _migrate(conn: sqlite3.Connection) -> None:
@@ -139,6 +149,7 @@ def _migrate(conn: sqlite3.Connection) -> None:
             if name not in present:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_users_email ON users(email COLLATE NOCASE)")
+    _mark(conn)
 
 
 _init_lock = threading.Lock()
@@ -154,6 +165,7 @@ def connect() -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA busy_timeout = 30000")
+    conn.execute("PRAGMA synchronous = FULL")  # an accepted change survives a power failure
     conn.execute("PRAGMA secure_delete = ON")  # overwrite deleted text instead of leaving it in the file
     if _initialized_path != path:
         with _init_lock:
@@ -171,10 +183,16 @@ def set_db_path(path: str | Path) -> None:
     _initialized_path = None
 
 
+def _mark(conn: sqlite3.Connection) -> None:
+    conn.execute("INSERT OR IGNORE INTO history (rev, tag, at) SELECT rev, lower(hex(randomblob(4))), ? FROM counter",
+                 (int(time.time() * 1000),))
+
+
 def next_rev(conn: sqlite3.Connection) -> int:
     """Issue the next revision number. Call inside a transaction."""
     conn.execute("UPDATE counter SET rev = rev + 1 WHERE id = 1")
-    return conn.execute("SELECT rev FROM counter WHERE id = 1").fetchone()[0]
+    _mark(conn)
+    return current_rev(conn)
 
 
 def current_rev(conn: sqlite3.Connection) -> int:

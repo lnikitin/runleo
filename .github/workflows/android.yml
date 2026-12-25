@@ -1,0 +1,64 @@
+name: android
+on:
+  push:
+    branches: [main, "claude/**"]
+    tags: ["v*"]
+    paths: ["android/**", "server/**", "tests/**", "client/lib/i18n.dart", "client/assets/**", ".github/workflows/android.yml", ".github/android-*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+defaults:
+  run:
+    shell: bash
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: 21}
+      - uses: gradle/actions/setup-gradle@v5
+        with: {gradle-version: 9.5.0, cache-read-only: false}
+      - name: All texts are translated
+        run: python3 android/tools/strings.py --check
+      - name: Signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            echo "$KEYSTORE" | base64 -d > android/release.jks
+            printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=runleo\nkeyPassword=%s\n' "$PASSWORD" "$PASSWORD" > android/key.properties
+          fi
+      - name: Build
+        working-directory: android
+        run: |
+          set -o pipefail
+          gradle --console=plain -Pserver=${{ vars.RUNLEO_SERVER }} -Pbuild=$((1000 + ${{ github.run_number }})) assembleRelease assembleReleaseAndroidTest 2>&1 | tee /tmp/log.txt
+      - name: Rules and sync, with a good and a bad connection
+        working-directory: android
+        run: |
+          set -o pipefail
+          docker build -q -t runleo ../server
+          docker run -d --name chaos -p 18082:8080 -v "$PWD/../server/tests:/srv/tests" runleo python tests/chaos.py 8080
+          for i in $(seq 30); do curl -sf localhost:18082/api/health && break; sleep 1; done
+          RUNLEO_TEST_SERVER=http://127.0.0.1:18082 RUNLEO_TEST_SEED=${{ github.run_number }} gradle --console=plain testReleaseUnitTest 2>&1 | tee /tmp/log.txt
+          grep -rhoE "[0-9]+ actions, [0-9]+ tasks|(another device has|on a bad connection)[^<]*" app/build/test-results | sort -u | while read -r x; do echo "::notice title=sync::$x"; done
+      - name: Lint and the bundle for Google Play
+        working-directory: android
+        run: |
+          set -o pipefail
+          gradle --console=plain -Pserver=${{ vars.RUNLEO_SERVER }} -Pbuild=$((1000 + ${{ github.run_number }})) lintRelease bundleRelease 2>&1 | tee /tmp/log.txt
+      - if: failure()
+        run: |
+          mkdir -p /tmp/r && cp /tmp/log.txt /tmp/r/ && cp -r android/app/build/reports /tmp/r/ 2>/dev/null || true
+          grep -E "^e: |^w: .*deprec|error:|FAILED|Exception|What went wrong|> " /tmp/log.txt | head -c 3500 | python3 -c "import sys;print('::error title=log::'+sys.stdin.read().replace('%','%25').replace('\n','%0A'))"
+          cd /tmp/r && git init -q && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm report
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-kotlin
+      - run: |
+          mkdir dist && cp android/app/build/outputs/apk/release/app-release.apk dist/RunLeo-Kotlin.apk && cp android/app/build/outputs/bundle/release/app-release.aab dist/RunLeo-Kotlin.aab
+          cp android/app/build/outputs/apk/androidTest/release/*.apk dist/test.apk
+          python3 .github/check_play.py dist/RunLeo-Kotlin.apk
+          echo "::notice title=size::$(du -h dist/RunLeo-Kotlin.apk | cut -f1)"
+      - uses: actions/upload-artifact@v4
+        with: {name: android-kotlin, path: dist/}

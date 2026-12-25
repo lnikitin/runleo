@@ -111,9 +111,10 @@ def issue_token(conn: sqlite3.Connection, user_id: int, device_name: str | None)
 def user_by_token(conn: sqlite3.Connection, token: str) -> sqlite3.Row | None:
     th = _token_hash(token)
     row = conn.execute(
-        "SELECT u.* FROM tokens t JOIN users u ON u.id = t.user_id WHERE t.token_hash = ? AND NOT u.disabled", (th,)
+        "SELECT u.*, t.last_used_at FROM tokens t JOIN users u ON u.id = t.user_id WHERE t.token_hash = ? AND NOT u.disabled", (th,)
     ).fetchone()
-    if row is not None:
+    # Once an hour is enough to see that a device is in use.
+    if row is not None and row["last_used_at"] < now_ms() - 3600_000:
         conn.execute("UPDATE tokens SET last_used_at = ? WHERE token_hash = ?", (now_ms(), th))
     return row
 
