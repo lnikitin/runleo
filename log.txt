@@ -1,0 +1,121 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+Calculating task graph as no cached configuration is available for tasks: app:assembleRelease uitest:assembleDebug
+> Task :uitest:generateDebugAssets UP-TO-DATE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :uitest:preBuild UP-TO-DATE
+> Task :uitest:preDebugBuild UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:generateReleaseResources FROM-CACHE
+> Task :app:generateReleaseBuildConfig
+> Task :app:packageReleaseResources FROM-CACHE
+> Task :app:javaPreCompileRelease FROM-CACHE
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:processReleaseNavigationResources FROM-CACHE
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:mergeReleaseArtProfile
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:compileReleaseNavigationResources FROM-CACHE
+> Task :app:mergeReleaseResources FROM-CACHE
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease FROM-CACHE
+> Task :app:mergeReleaseNativeLibs
+> Task :app:checkReleaseAarMetadata
+> Task :app:extractProguardFiles
+> Task :app:mergeReleaseStartupProfile
+
+> Task :app:stripReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so. Run with --info option to learn more.
+
+> Task :app:extractReleaseNativeSymbolTables FROM-CACHE
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:mergeReleaseAssets
+> Task :app:compressReleaseAssets FROM-CACHE
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:collectReleaseDependencies
+> Task :app:processReleaseMainManifest
+> Task :app:parseReleaseLocalResources FROM-CACHE
+> Task :app:generateReleaseRFile FROM-CACHE
+> Task :app:processReleaseManifest
+> Task :app:processReleaseManifestForPackage
+> Task :app:sdkReleaseDependencyData
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :uitest:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :uitest:generateDebugResources FROM-CACHE
+> Task :uitest:packageDebugResources FROM-CACHE
+> Task :uitest:processDebugNavigationResources FROM-CACHE
+> Task :uitest:parseDebugLocalResources FROM-CACHE
+> Task :uitest:generateDebugRFile FROM-CACHE
+> Task :uitest:compileDebugKotlin FROM-CACHE
+> Task :uitest:javaPreCompileDebug FROM-CACHE
+> Task :uitest:compileDebugJavaWithJavac NO-SOURCE
+> Task :uitest:mergeDebugAssets
+> Task :uitest:compressDebugAssets FROM-CACHE
+> Task :uitest:generateDebugGlobalSynthetics FROM-CACHE
+> Task :uitest:processDebugJavaRes
+> Task :app:processReleaseResources
+> Task :uitest:checkDebugDuplicateClasses
+> Task :uitest:desugarDebugFileDependencies FROM-CACHE
+> Task :uitest:mergeExtDexDebug FROM-CACHE
+> Task :uitest:mergeLibDexDebug FROM-CACHE
+> Task :uitest:checkDebugAarMetadata
+> Task :uitest:mapDebugSourceSetPaths
+> Task :uitest:compileDebugNavigationResources FROM-CACHE
+> Task :uitest:mergeDebugResources FROM-CACHE
+> Task :uitest:createDebugCompatibleScreenManifests
+> Task :uitest:extractDeepLinksDebug FROM-CACHE
+> Task :uitest:processDebugMainManifest FROM-CACHE
+> Task :uitest:processDebugManifest FROM-CACHE
+> Task :uitest:processDebugManifestForPackage FROM-CACHE
+> Task :uitest:processDebugResources FROM-CACHE
+> Task :uitest:mergeDebugJavaResource
+> Task :uitest:mergeDebugJniLibFolders
+> Task :uitest:mergeDebugNativeLibs NO-SOURCE
+> Task :uitest:stripDebugDebugSymbols NO-SOURCE
+> Task :uitest:dexBuilderDebug FROM-CACHE
+> Task :uitest:mergeProjectDexDebug FROM-CACHE
+> Task :uitest:writeDebugAppMetadata
+> Task :uitest:writeDebugSigningConfigVersions
+> Task :uitest:validateSigningDebug
+> Task :app:validateSigningRelease
+> Task :uitest:packageDebug
+> Task :uitest:assembleDebug
+> Task :uitest:createDebugApkListingFileRedirect
+
+> Task :app:compileReleaseKotlin
+e: file:///home/runner/work/runleo/runleo/android/app/src/main/kotlin/io/github/lnikitin/runleo/MainActivity.kt:18:38 Unresolved reference 'Try'.
+e: file:///home/runner/work/runleo/runleo/android/app/src/main/kotlin/io/github/lnikitin/runleo/ui/Root.kt:143:71 Unresolved reference 'clipped' on receiver of type 'Modifier'.
+e: file:///home/runner/work/runleo/runleo/android/app/src/main/kotlin/io/github/lnikitin/runleo/ui/Root.kt:244:165 Unresolved reference 'Try'.
+e: file:///home/runner/work/runleo/runleo/android/app/src/main/kotlin/io/github/lnikitin/runleo/ui/Root.kt:256:69 Unresolved reference 'clipped' on receiver of type 'Modifier'.
+e: file:///home/runner/work/runleo/runleo/android/app/src/main/kotlin/io/github/lnikitin/runleo/ui/Root.kt:278:211 Unresolved reference 'Try'.
+e: file:///home/runner/work/runleo/runleo/android/app/src/main/kotlin/io/github/lnikitin/runleo/ui/Root.kt:329:39 Unresolved reference 'clipped' on receiver of type 'Modifier'.
+e: file:///home/runner/work/runleo/runleo/android/app/src/main/kotlin/io/github/lnikitin/runleo/ui/Root.kt:356:155 Unresolved reference 'Try'.
+e: file:///home/runner/work/runleo/runleo/android/app/src/main/kotlin/io/github/lnikitin/runleo/ui/TaskListScreen.kt:204:18 Unresolved reference 'clipped'.
+e: file:///home/runner/work/runleo/runleo/android/app/src/main/kotlin/io/github/lnikitin/runleo/ui/TaskListScreen.kt:220:79 Unresolved reference 'clipped' on receiver of type 'Modifier'.
+e: file:///home/runner/work/runleo/runleo/android/app/src/main/kotlin/io/github/lnikitin/runleo/ui/TaskListScreen.kt:228:13 Unresolved reference 'Try'.
+
+> Task :app:compileReleaseKotlin FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1798214495009.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/runleo/runleo/android/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileReleaseKotlin' (registered by plugin 'com.android.internal.application').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler: UNRESOLVED_REFERENCE
+       Kotlin compiler error
+         Unresolved reference 'Try'.
+         Location: /home/runner/work/runleo/runleo/android/app/src/main/kotlin/io/github/lnikitin/runleo/MainActivity.kt line 18
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 33s
+68 actionable tasks: 36 executed, 32 from cache
+Configuration cache entry stored.
