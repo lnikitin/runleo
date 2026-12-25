@@ -151,7 +151,7 @@ fun LazyItemScope.TaskRow(
         modifier.then(if (dragged) Modifier.zIndex(1f).graphicsLayer { translationY = reorder!!.offset }.shadow(8.dp, RoundedCornerShape(24.dp)) else Modifier.animateItem()),
     ) {
         Row(
-            Modifier.fillMaxWidth().clipped(if (dragged) RoundedCornerShape(24.dp) else shape)
+            Modifier.fillMaxWidth().clip(if (dragged) RoundedCornerShape(24.dp) else shape)
                 .background(if (selected) scheme.primaryContainer else if (t.isDone && query.isEmpty()) card.copy(alpha = .94f) else card)
                 .longPress(reorder, t.id) { menu = true }.heightIn(min = 60.dp).padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -172,7 +172,7 @@ fun LazyItemScope.TaskRow(
                 if (line.isNotEmpty()) Text(line, style = Type.Small, color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             val star = if (t.isImportant) tr("Remove importance") else tr("Mark as important")
-            Box(Modifier.size(48.dp).clipped(CircleShape).clickable(role = Role.Button) { model.edit { edit(Table.TASKS, t.id, "is_important" to !t.isImportant) } }
+            Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { model.edit { edit(Table.TASKS, t.id, "is_important" to !t.isImportant) } }
                 .semantics { contentDescription = star }, Alignment.Center) {
                 Icon(if (t.isImportant) Icons.StarFilled else Icons.Star, null, tint = scheme.primary)
             }
@@ -244,7 +244,7 @@ private fun SwipeRow(start: List<Swipe>, end: Swipe, modifier: Modifier, content
                 if (full && i > 0) break
                 Box(
                     Modifier.fillMaxHeight().width(if (full) each * shown.size else each)
-                        .padding(start = if (x > 0) 0.dp else 4.dp, end = if (x > 0) 4.dp else 0.dp).clipped(RoundedCornerShape(34.dp))
+                        .padding(start = if (x > 0) 0.dp else 4.dp, end = if (x > 0) 4.dp else 0.dp).clip(RoundedCornerShape(34.dp))
                         .background(s.container).clickable(onClickLabel = s.label) { settle(0f); s.action() }.semantics { contentDescription = s.label },
                     Alignment.Center,
                 ) { if (each > 44.dp || full) Icon(s.icon, null, tint = s.content) }

@@ -137,7 +137,6 @@ fun Backdrop(theme: ListTheme, modifier: Modifier = Modifier) {
                     drawContent()
                     // The title stays readable on any picture; the dark mode dims all of it.
                     val shade = Color(0xFF06121E)
-                    if (Try.on('G')) return@drawWithContent
                     if (dark) drawRect(shade.copy(alpha = .54f))
                     else drawRect(Brush.verticalGradient(listOf(shade.copy(alpha = if (theme.photo == null) .44f else .6f), shade.copy(alpha = if (theme.photo == null) 0f else .15f)), endY = 280.dp.toPx()))
                 }, contentScale = ContentScale.Crop, alignment = if (theme.photo == null) Alignment.BottomCenter else Alignment.Center)
@@ -181,7 +180,7 @@ fun RoundButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier:
     val scheme = MaterialTheme.colorScheme
     val vivid = LocalListTheme.current.isVivid
     Box(
-        modifier.size(if (narrow) 36.dp else 48.dp, 48.dp).clipped(CircleShape)
+        modifier.size(if (narrow) 36.dp else 48.dp, 48.dp).clip(CircleShape)
             .background(if (active) scheme.primaryContainer else if (vivid) Color(0x8F0C2234) else scheme.surfaceContainerHighest)
             .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label },
         Alignment.Center,
@@ -204,7 +203,7 @@ fun BigButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, 
 
 @Composable
 fun TextAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary) {
-    Box(modifier.clipped(CircleShape).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 16.dp), Alignment.Center) {
+    Box(modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 16.dp), Alignment.Center) {
         Text(text, style = Type.Label, color = color, textAlign = TextAlign.Center)
     }
 }
@@ -216,7 +215,7 @@ fun Chip(text: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Mo
     val corner by animateFloatAsState(if (on) 20f else 12f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "corner")
     val shape = RoundedCornerShape(corner.coerceAtLeast(0f).dp)
     Row(
-        modifier.height(40.dp).clipped(shape).then(if (on) Modifier.background(scheme.secondaryContainer) else Modifier.border(1.dp, scheme.outlineVariant, shape))
+        modifier.height(40.dp).clip(shape).then(if (on) Modifier.background(scheme.secondaryContainer) else Modifier.border(1.dp, scheme.outlineVariant, shape))
             .clickable(role = Role.Button, onClick = onClick).semantics { selected = on }.padding(start = if (icon == null) 16.dp else 12.dp, end = 16.dp),
         Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
     ) {
@@ -239,7 +238,7 @@ fun Connected(items: List<String>, chosen: Int, modifier: Modifier = Modifier, c
             val right = if (i == items.lastIndex) 24.dp else c
             val color by animateColorAsState(if (on) scheme.primary else scheme.surfaceContainerHighest, label = "color")
             Row(
-                Modifier.weight(1f).heightIn(min = 48.dp).clipped(RoundedCornerShape(left, right, right, left)).background(color)
+                Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(left, right, right, left)).background(color)
                     .clickable(role = Role.Tab) { choose(i) }.semantics { selected = on }.padding(horizontal = 8.dp),
                 Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
             ) {
@@ -257,7 +256,7 @@ fun DoneButton(title: String, done: Boolean, onClick: () -> Unit) {
     val color = MaterialTheme.colorScheme.primary
     val filled by animateFloatAsState(if (done) 1f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "done")
     val label = if (done) tr("Mark as not completed") else tr("Mark as completed")
-    Box(Modifier.size(52.dp).clipped(CircleShape).clickable(role = Role.Checkbox, onClick = onClick)
+    Box(Modifier.size(52.dp).clip(CircleShape).clickable(role = Role.Checkbox, onClick = onClick)
         .semantics { contentDescription = label; stateDescription = title }, Alignment.Center) {
         Box(Modifier.size(23.dp).border(2.dp, color, CircleShape))
         if (filled > 0f) Box(Modifier.size(28.dp).scale(filled).background(color, MaterialShapes.Cookie9Sided.toShape()), Alignment.Center) {
@@ -285,7 +284,7 @@ fun SectionHead(text: String, right: String, modifier: Modifier = Modifier, red:
 @Composable
 fun Empty(icon: ImageVector, title: String, text: String, modifier: Modifier = Modifier, action: @Composable () -> Unit = {}) {
     val scheme = MaterialTheme.colorScheme
-    Column(modifier.fillMaxWidth().clipped(RoundedCornerShape(28.dp)).background(card).padding(24.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(card).padding(24.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
         Box(Modifier.size(72.dp).background(scheme.secondaryContainer, MaterialShapes.Cookie9Sided.toShape()), Alignment.Center) {
             Icon(icon, null, Modifier.size(32.dp), scheme.onSecondaryContainer)
         }
@@ -316,7 +315,7 @@ fun SyncNotice(modifier: Modifier = Modifier) {
         else -> return
     }
     Row(
-        modifier.fillMaxWidth().clipped(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.tertiaryContainer)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.tertiaryContainer)
             .clickable { if (db.signedIn) scope.launch { model.sync() } else router.open(Screen.SignIn) }.padding(16.dp),
         Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
     ) {
@@ -399,6 +398,3 @@ fun SyncedField(
         },
     )
 }
-
-object Try { var what = ""; fun on(c: Char) = c in what }
-fun Modifier.clipped(shape: Shape) = if (Try.on('C')) this else clip(shape)
