@@ -2,7 +2,7 @@ import Foundation
 import RunLeoCore
 
 /// The user's other device: fills the account with tasks and later changes them.
-final class SecondDevice {
+final class SecondDevice: @unchecked Sendable {
     private final class Memory: TokenStore, @unchecked Sendable {
         private var value: String?
         func token() -> String? { value }
@@ -23,10 +23,7 @@ final class SecondDevice {
         try await syncer.sync()
     }
 
-    func read() async throws -> Database {
-        try await syncer.sync()
-        return storage.read()
-    }
+    func sync() async throws { try await syncer.sync() }
 
     /// The account from the design drafts.
     func fill() async throws {

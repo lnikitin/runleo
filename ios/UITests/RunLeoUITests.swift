@@ -11,7 +11,7 @@ final class RunLeoUITests: XCTestCase {
     private var failures = 0
     private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
-    override func setUp() async throws {
+    override func setUpWithError() throws {
         continueAfterFailure = false
         try FileManager.default.createDirectory(at: shots, withIntermediateDirectories: true)
         XCUIDevice.shared.appearance = .light
@@ -46,11 +46,24 @@ final class RunLeoUITests: XCTestCase {
 
     private func tab(_ name: String) { app.tabBars.buttons[name].firstMatch.tap() }
 
+    /// Runs the work of the other device. The tests themselves are not async: only so XCTest stops them at the first mistake.
+    private func run(_ work: @escaping @Sendable () async throws -> Void) {
+        let done = expectation(description: "The other device")
+        Task.detached {
+            do { try await work() } catch { XCTFail("\(error)") }
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 60)
+    }
+
     /// Types into a field and checks that no letter was lost while the keyboard was appearing.
     private func fill(_ field: XCUIElement, _ text: String, line: UInt = #line) {
         XCTAssert(field.waitForExistence(timeout: 20), line: line)
         field.tap()
         _ = app.keyboards.firstMatch.waitForExistence(timeout: 10)
+        if let old = field.value as? String, old != field.placeholderValue, !old.isEmpty {
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
+        }
         field.typeText(text)
         XCTAssertEqual((field.value as? String)?.count, text.count, "\(field.value ?? "")", line: line)
     }
@@ -67,7 +80,7 @@ final class RunLeoUITests: XCTestCase {
         press("Войти")
     }
 
-    func test1SignInWithGoogle() async throws {
+    func test1SignInWithGoogle() throws {
         launch("ru")
         let address = app.textFields["server"]
         fill(address, ssoServer)
@@ -95,10 +108,12 @@ final class RunLeoUITests: XCTestCase {
         find("Google", in: .button)
     }
 
-    func test2Tour() async throws {
+    func test2Tour() throws {
         let tablet = SecondDevice()
-        try await tablet.signIn(server: server, username: "test", password: "test-password")
-        try await tablet.fill()
+        run { [server] in
+            try await tablet.signIn(server: server, username: "test", password: "test-password")
+            try await tablet.fill()
+        }
 
         launch("ru")
         signIn()
@@ -142,8 +157,9 @@ final class RunLeoUITests: XCTestCase {
         XCTAssert(entry.waitForNonExistence(timeout: 10))
 
         // Everything arrives at the other device.
-        try await Task.sleep(for: .seconds(5))
-        var db = try await tablet.read()
+        sleep(5)
+        run { try await tablet.sync() }
+        var db = tablet.storage.read()
         let cake = try XCTUnwrap(db.tasks.first { $0.title == "Заказать торт" })
         XCTAssertEqual(cake.myDay, .today)
         let talk = try XCTUnwrap(db.tasks.first { $0.title == "Подготовить презентацию" })
@@ -217,8 +233,8 @@ final class RunLeoUITests: XCTestCase {
         XCUIDevice.shared.appearance = .light
 
         // Changes and reminders from another device
-        try await tablet.edit { db in
-            db.addTask("Позвонить родителям", myDay: true, due: .today, reminder: Date().addingTimeInterval(75))
+        run {
+            try await tablet.edit { _ = $0.addTask("Позвонить родителям", myDay: true, due: .today, reminder: Date().addingTimeInterval(75)) }
         }
         tab("Мой день")
         find("Позвонить родителям", timeout: 45)
@@ -233,12 +249,13 @@ final class RunLeoUITests: XCTestCase {
         sleep(1)
         shot("61-reminder-actions")
         done.tap()
-        try await Task.sleep(for: .seconds(8))
-        db = try await tablet.read()
+        sleep(8)
+        run { try await tablet.sync() }
+        db = tablet.storage.read()
         XCTAssertEqual(db.tasks.first { $0.title == "Позвонить родителям" }?.isDone, true)
     }
 
-    func test3OtherLanguages() async throws {
+    func test3OtherLanguages() throws {
         launch("uz")
         find("Подготовить презентацию")
         sleep(1)
@@ -257,7 +274,7 @@ final class RunLeoUITests: XCTestCase {
     }
 
     /// Adds a widget to the Home Screen the way a person does it.
-    func test4Widgets() async throws {
+    func test4Widgets() throws {
         launch("ru")
         find("Подготовить презентацию")
         XCUIDevice.shared.press(.home)
@@ -278,6 +295,8 @@ final class RunLeoUITests: XCTestCase {
     /// The gallery shows the sizes of all widgets one after another.
     private func addWidget(swipes: Int, _ name: String) {
         springboard.buttons["Edit"].firstMatch.tap()
+        sleep(2)
+        dump("79-edit-menu-\(name)")
         springboard.buttons["Add Widget"].firstMatch.tap()
         let search = springboard.searchFields.firstMatch
         XCTAssert(search.waitForExistence(timeout: 20))
