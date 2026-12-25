@@ -13,6 +13,11 @@ import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import com.google.zxing.BinaryBitmap
+import com.google.zxing.RGBLuminanceSource
+import com.google.zxing.common.HybridBinarizer
+import com.google.zxing.qrcode.QRCodeReader
+import io.github.lnikitin.runleo.core.Keys
 import io.github.lnikitin.runleo.core.Table
 import io.github.lnikitin.runleo.core.ViewRef
 import io.github.lnikitin.runleo.core.done
@@ -79,6 +84,12 @@ class AppTest {
         find(By.pkg(APP).depth(0))
     }
 
+    private fun qrCodeOnTheScreen(): String {
+        val picture = instrumentation.uiAutomation.takeScreenshot().copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+        val pixels = IntArray(picture.width * picture.height).also { picture.getPixels(it, 0, picture.width, 0, 0, picture.width, picture.height) }
+        return QRCodeReader().decode(BinaryBitmap(HybridBinarizer(RGBLuminanceSource(picture.width, picture.height, pixels)))).text
+    }
+
     private fun language(code: String) {
         assumeTrue(Build.VERSION.SDK_INT >= 33)
         shell("cmd locale set-app-locales $APP --user current --locales $code")
@@ -94,6 +105,9 @@ class AppTest {
         type(id("username"), "test")
         type(id("password"), "test-password")
         id("sign-in").click()
+        // The account has a key already: this device gets it from the recovery code.
+        type(id("code-entry", 30), SecondDevice.code(context.cacheDir).readText())
+        id("code-continue").click()
         id("tab-my_day", 30)
     }
 
@@ -127,9 +141,38 @@ class AppTest {
         shot("03-wrong-password")
         type(id("password"), "test-password")
         id("sign-in").click()
+        // The first device of the account makes the key and shows the recovery code.
+        val code = id("code", 30).contentDescription
+        pause()
+        shot("04-recovery-code")
+        assertEquals("the QR code says something else", code, Keys.read(qrCodeOnTheScreen())?.recoveryCode)
+        SecondDevice.code(context.cacheDir).writeText(code)
+        id("code-saved").click()
         id("tab-my_day", 30)
         pause()
-        shot("04-first-start")
+        shot("05-first-start")
+        // Another phone would have to enter it.
+        id("tab-lists").click()
+        id("settings").click()
+        find(By.res("sign-out")).click()
+        id("yes").click()
+        type(id("username"), "test")
+        type(id("password"), "test-password")
+        id("sign-in").click()
+        type(id("code-entry", 30), code.dropLast(1) + if (code.last() == '7') '8' else '7')
+        pause()
+        shot("06-enter-the-code")
+        id("code-continue").click()
+        id("error")
+        type(id("code-entry"), code.lowercase())
+        id("code-continue").click()
+        id("tab-my_day", 30)
+        id("tab-lists").click()
+        id("settings").click()
+        id("recovery-code").click()
+        assertEquals(code, id("code").contentDescription)
+        device.pressBack()
+        device.pressBack()
     }
 
     @Test
@@ -504,6 +547,7 @@ class AppTest {
         val end = SystemClock.uptimeMillis() + 60_000
         while (!device.hasObject(By.res("tab-my_day")) && SystemClock.uptimeMillis() < end) {
             pause(1000)
+            device.findObject(By.res("code-saved"))?.click()
             device.findObject(By.pkg("com.android.chrome").text(java.util.regex.Pattern.compile(".*(RunLeo|Открыть|Open|Continue|Продолжить|without an account).*")).clickable(true))?.click()
         }
         id("tab-my_day")

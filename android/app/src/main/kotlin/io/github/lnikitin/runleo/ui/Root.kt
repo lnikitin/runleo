@@ -86,8 +86,11 @@ import androidx.navigation3.ui.NavDisplay
 import io.github.lnikitin.runleo.Model
 import io.github.lnikitin.runleo.Router
 import io.github.lnikitin.runleo.Screen
+import io.github.lnikitin.runleo.core.ApiException
+import io.github.lnikitin.runleo.core.Syncer
 import io.github.lnikitin.runleo.core.Table
 import io.github.lnikitin.runleo.core.ViewRef
+import io.github.lnikitin.runleo.core.bool
 import io.github.lnikitin.runleo.text
 import io.github.lnikitin.runleo.tr
 import kotlinx.coroutines.delay
@@ -102,6 +105,8 @@ fun Root(model: Model, router: Router) = CompositionLocalProvider(LocalModel pro
                 LaunchedEffect(Unit) { router.go(Screen.Home.MY_DAY) }
                 SignInScreen()
             }
+            else if (model.keys != null && model.db.settings[Syncer.CODE_SAVED].bool == false && model.db.settings[CODE_LATER].bool != true) CodeScreen(first = true) {}
+            else if (model.db.defaultList == null && model.error is ApiException.NeedsKey) EnterCodeScreen()
             else if (model.db.defaultList == null) FirstSync()
             else Main()
         }
@@ -195,6 +200,8 @@ private fun Screens(stack: List<Screen>, rail: Boolean) {
                     Screen.Search -> SearchScreen()
                     Screen.Settings -> SettingsScreen()
                     Screen.SignIn -> SignInScreen { router.close(Screen.SignIn) }
+                    Screen.Code -> CodeScreen { router.close(Screen.Code) }
+                    Screen.EnterCode -> EnterCodeScreen { router.close(Screen.EnterCode) }
                 }
             }
         }

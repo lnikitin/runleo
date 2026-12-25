@@ -126,14 +126,23 @@ class LoginIn(BaseModel):
     device_name: str = ""
 
 
+class KeyIn(BaseModel):
+    check: str | None = Field(None, pattern="^[0-9a-f]{32}$")
+    replaces: str | None = None
+
+
+class Item(BaseModel):
+    id: str = Field(pattern="^[0-9a-f]{32}$")
+    rev: int = Field(ge=0)
+    data: str
+
+
 class SyncIn(BaseModel):
     protocol: int = 1
-    changes: dict[str, list[Any]] = {}
-    # Protocol 2
+    key: str = ""
     cursor: str = Field("", max_length=100)
+    items: list[Item] = Field([], max_length=1000)
     check: bool = False
-    # Protocol 1
-    since: int = Field(0, ge=0)
 
 
 @app.get("/api/health")
@@ -304,32 +313,44 @@ def delete_account(conn: Conn, user: User, later: BackgroundTasks) -> dict[str, 
     return {"ok": True}
 
 
+@app.post("/api/key")
+def do_key(body: KeyIn, conn: Conn, user: User) -> dict[str, str | None]:
+    """Which key the rows of the user are encrypted with. The first device sets it, see sync.key."""
+    check, news = sync_mod.key(conn, user["id"], body.check, body.replaces)
+    if news:
+        hub.notify(user["id"])
+    return {"check": check}
+
+
+WRONG_KEY = "The data is encrypted with another key"
+
+
 @app.post("/api/sync")
 def do_sync(body: SyncIn, conn: Conn, user: User) -> dict[str, Any]:
     if not sync_limit.allow(user["id"]):
         raise HTTPException(429, "Too many requests", {"Retry-After": "20"})
+    if body.protocol != 3:
+        raise HTTPException(426, "Update the app")  # older versions sent the data without encryption
     try:
-        if body.protocol >= 2:
-            reply, news = sync_mod.sync(conn, user["id"], body.cursor, body.changes, body.check)
-        else:
-            reply, news = sync_mod.sync_whole_rows(conn, user["id"], body.since, body.changes)
-    except sync_mod.BadChange as e:
-        raise HTTPException(422, str(e)) from e
-    except sync_mod.LimitReached:
-        raise HTTPException(413, "The account has reached its limit") from None
+        reply, news = sync_mod.sync(conn, user["id"], body.key, body.cursor, [(i.id, i.rev, i.data) for i in body.items], body.check)
+    except sync_mod.WrongKey:
+        raise HTTPException(409, WRONG_KEY) from None
     if news:
         hub.notify(user["id"])
     return reply
 
 
 @app.get("/api/wait")
-async def wait(token: Token, rev: Annotated[int, Query(ge=0)] = 0) -> dict[str, int]:
+async def wait(token: Token, key: str = "", rev: Annotated[int, Query(ge=0)] = 0) -> dict[str, int]:
     """Answers when the data has changed after revision [rev], the first number of a cursor, or when the time is up."""
     def look(user_id: int | None = None) -> tuple[int, int]:
         conn = db.connect()
         try:
             user = user_id or current_user(conn, token)["id"]
+            sync_mod.check_key(conn, user, key)
             return user, sync_mod.latest(conn, user)
+        except sync_mod.WrongKey:
+            raise HTTPException(409, WRONG_KEY) from None
         finally:
             conn.close()
 

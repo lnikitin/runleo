@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Moves lists and tasks from Microsoft To Do to RunLeo. Needs only Python 3.10+.
+"""Moves lists and tasks from Microsoft To Do to RunLeo. Needs Python 3.10+ and `pip install cryptography`.
+
+Run it on your own computer, not on the server: it asks for your recovery code and encrypts the tasks before sending them.
 
 Safe to run again: no duplicates are created and later edits in RunLeo are kept.
 The Microsoft API does not expose list groups, My Day or list themes; attachments are not moved.
@@ -18,6 +20,8 @@ import urllib.request
 import uuid
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
+
+from runleo import App, connect, merge_rows, read_code, recovery_code, wire
 
 GRAPH = "https://graph.microsoft.com/v1.0/me/todo/lists"
 LOGIN = "https://login.microsoftonline.com/common/oauth2/v2.0"
@@ -204,16 +208,37 @@ def main() -> None:
     token = http(f"{api}/login", body={
         "username": a.user or input("RunLeo username: "), "password": getpass.getpass("RunLeo password: "),
         "device_name": "Import from To Do"})["token"]
-    current = http(f"{api}/sync", token=token, body={"since": 0})["changes"]["lists"]
-    default_id = next(x["id"] for x in current if x["is_default"])
-    data, warnings = convert(lists, default_id, ZoneInfo(a.timezone) if a.timezone else None)
-    for table in ("lists", "tasks", "steps"):
-        for i in range(0, len(data[table]), 500):
-            http(f"{api}/sync", token=token, body={"since": 0, "changes": {table: data[table][i:i + 500]}})
-    http(f"{api}/logout", token=token, body={})
+    post = lambda path, body: http(f"{api}/{path}", token=token, body=body)
+    secret = None
+    if post("key", {})["check"]:
+        secret = read_code(input("Recovery code (RunLeo shows it in Settings): "))
+        if secret is None:
+            sys.exit("There is a mistake in the code")
+    app = connect(lambda: ms(datetime.now(timezone.utc)), post, secret)
+    if app is None:
+        sys.exit("This is the recovery code of another account")
+    if secret is None:
+        print(f"Your recovery code: {recovery_code(app.keys.secret)}\nWrite it down: without it nobody can read your tasks, not even you.")
+    app.sync()
+    data, warnings = convert(lists, app.home()["id"], ZoneInfo(a.timezone) if a.timezone else None)
+    save(app, data)
+    post("logout", {})
     print(f"Moved: {len(data['lists']) + 1} lists, {len(data['tasks'])} tasks, {len(data['steps'])} steps")
     for w in warnings:
         print(" -", w)
+
+
+def save(app: App, data: dict[str, list[dict]]) -> None:
+    """Adds the tasks to those in RunLeo. If a task is there already, the later value of each field stays."""
+    for table, rows in data.items():
+        for row in rows:
+            row = {"deleted": False} | row
+            old = app.rows[table].get(row["id"])
+            new = merge_rows(row, old, linear=False, copied=True) if old else row
+            if old is None or wire(new) != wire(old):
+                app.rows[table][row["id"]] = new
+                app.dirty[table].add(row["id"])
+    app.sync()
 
 
 if __name__ == "__main__":

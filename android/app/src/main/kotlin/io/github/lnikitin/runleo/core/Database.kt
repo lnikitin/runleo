@@ -7,17 +7,27 @@ import kotlinx.serialization.json.JsonElement
 
 typealias Changes = Map<Table, List<Row>>
 
+/** Names a row on this device. */
+data class RowId(val table: Table, val id: String)
+
 /** An answer of the server, see server/app/sync.py. */
 class Reply(
-    val cursor: String, val more: Boolean = false, val reset: Boolean = false, val changes: Row = emptyMap(),
-    /** Ids of the rows that the server has not accepted. */
-    val rejected: Set<String> = emptySet(),
-    val now: Long = 0, val digest: String? = null,
+    val cursor: String, val more: Boolean = false, val reset: Boolean = false, val now: Long = 0,
+    /** The last revision that the device may have seen before the server was restored from a copy. */
+    val copy: Long = 0,
+    /** Revisions of the rows that are stored now. */
+    val accepted: Map<RowId, Long> = emptyMap(),
+    /** Rows with their revision in `rev`. */
+    val items: List<Pair<Table, Row>> = emptyList(),
+    val rejected: Set<RowId> = emptySet(),
+    /** Names and revisions of rows that cannot be read. */
+    val damaged: Map<String, Long> = emptyMap(),
+    val digest: String? = null,
 )
 
 /**
  * Local copy of the data with the rules for editing and merging. The app always works with it; the server is only needed
- * for syncing. ios/Core has the same rules: change them together, tests/rules.json checks that they agree.
+ * for syncing. server/tools/runleo.py and ios/Core have the same rules: change them together, tests/rules.json checks that they agree.
  *
  * The screens read a database that no longer changes: every edit is made on a [copy].
  */
@@ -38,7 +48,9 @@ class Database private constructor(
     /** How far the clock of the server is ahead of this device, in milliseconds. */
     var clock = 0L; private set
     /** Rows that the server does not accept, with the time of their last edit. They are tried again after the next edit or start. */
-    private var refused: Map<String, Long> = emptyMap()
+    private var refused: Map<RowId, Long> = emptyMap()
+    /** Rows on the server that are not kept here, by their names there: forgotten deletions and what cannot be read. */
+    private var others: Map<String, Long> = emptyMap()
     var server = ""; private set
     var username = ""; private set
     /** The device token. Empty when the user has to sign in again; the data stays. */
@@ -63,6 +75,7 @@ class Database private constructor(
         db.cursor = cursor
         db.clock = clock
         db.refused = refused
+        db.others = others
         db.server = server
         db.username = username
         db.token = token
@@ -72,12 +85,12 @@ class Database private constructor(
         return db
     }
 
-    // File. The format is the same as in the first version of the app, which was made with Flutter.
+    // File. The first version of the app, which was made with Flutter, had the same one except for what the sync keeps.
 
     fun encode(): String = json(mapOf(
         "rows" to tables.entries.associate { (t, rows) -> t.key to rows.values.map { it.row } },
         "dirty" to marks.entries.associate { (t, ids) -> t.key to ids },
-        "cursor" to cursor, "clock" to clock, "server" to server, "username" to username, "token" to token, "settings" to settings,
+        "format" to FORMAT, "cursor" to cursor, "others" to others, "clock" to clock, "server" to server, "username" to username, "token" to token, "settings" to settings,
     )).toString()
 
     // Account
@@ -103,6 +116,7 @@ class Database private constructor(
         for (i in 0 until sorted.length()) sorted[i] = null
         cursor = ""
         refused = emptyMap()
+        others = emptyMap()
         username = ""
         token = ""
         touched = true
@@ -117,12 +131,16 @@ class Database private constructor(
 
     // Sync
 
-    /** Rows to send, at most [limit]. A list is deleted after its tasks: otherwise the server would think they are to be kept. */
+    private fun waiting() = marks.flatMap { (t, ids) -> ids.mapNotNull { id -> tables[t]!![id]?.takeIf { refused[RowId(t, id)] != it.updated }?.let { t to it } } }
+
+    /** Whether there is something to send. */
+    val isWaiting get() = marks.any { (t, ids) -> ids.any { id -> tables[t]!![id]?.let { refused[RowId(t, id)] != it.updated } == true } }
+
+    /** Rows to send, at most [limit]. A list goes after its tasks: otherwise the other devices would think that they are to be kept. */
     fun outgoing(limit: Int = 300, size: Int = 1_000_000): Changes {
-        val waiting = marks.flatMap { (t, ids) -> ids.mapNotNull { id -> tables[t]!![id]?.takeIf { refused[id] != it.updated }?.let { t to it } } }
-            .sortedBy { (t, e) -> if (t == Table.LISTS && e.deleted) Table.entries.size else t.ordinal }
         var room = size
-        return waiting.take(limit).takeWhile { (_, e) -> (room > 0).also { room -= 300 + ((e as? TaskItem)?.note?.length ?: 0) * if ("base" in e.row) 3 else 1 } }
+        return waiting().sortedBy { (t, e) -> if (t == Table.LISTS && e.deleted) Table.entries.size else t.ordinal }.take(limit)
+            .takeWhile { (_, e) -> (room > 0).also { room -= 300 + ((e as? TaskItem)?.note?.length ?: 0) * 2 } }
             .groupBy({ it.first }, { it.second.row })
     }
 
@@ -130,43 +148,55 @@ class Database private constructor(
     fun merge(reply: Reply, sent: Changes) {
         touched = true
         // The server was restored from a copy: every row is compared anew, and what it lacks is sent again.
-        if (reply.reset) {
-            for (t in Table.entries) marks[t]!!.addAll(tables[t]!!.keys)
-            for ((id, t) in tables[Table.TASKS]!!.toList()) put(Table.TASKS, id, TaskItem(t.row + row("base" to t.row["base"].obj.orEmpty() + row("lost" to true))))
-        }
+        if (reply.reset) startOver()
         val kept = refused.toMutableMap()
-        for (t in Table.entries) {
-            val rows = tables[t]!!
-            val dirty = marks[t]!!
-            val asked = sent[t].orEmpty().associateBy { it["id"].string }
-            val answered = HashSet<String>()
-            for (new in reply.changes[t.key].array.orEmpty().mapNotNull { it.obj }) {
-                val remote = t.make(new)
-                val id = remote.id
-                val local = rows[id]
-                val before = asked[id]
-                answered.add(id)
-                kept.remove(id)
-                if (local == null || id !in dirty || before != null && before["updated_at"].long == local.updated) {
-                    dirty.remove(id)
-                    put(t, id, remote)
+        for ((t, rows) in sent) for (before in rows) {
+            val id = before["id"].string!!
+            val rev = reply.accepted[RowId(t, id)]
+            val now = tables[t]!![id]?.row
+            if (RowId(t, id) in reply.rejected) kept[RowId(t, id)] = before["updated_at"].long ?: 0
+            if (rev == null || now == null) continue
+            kept -= RowId(t, id)
+            val known = now - "base" + row("rev" to rev)
+            put(t, id, t.make(when {
+                now["updated_at"] == before["updated_at"] -> known.wire() + row("rev" to rev).also { marks[t]!!.remove(id) }
+                // The note that has just been accepted is what the next edit started from.
+                "note" in now && now.version != before.version -> known + row("base" to before.noteBase())
+                else -> known
+            }))
+        }
+        for ((t, remote) in reply.items) {
+            val id = remote["id"].string!!
+            val local = tables[t]!![id]?.row
+            if (local != null && local.rev >= remote.rev) continue
+            kept -= RowId(t, id)
+            if (local != null && id in marks[t]!!) {
+                // Edited here and not sent yet, or not compared yet.
+                val merged = mergeRows(local, remote, linear = local.rev > 0, copied = local.rev < 0 && remote.rev <= reply.copy)
+                if (merged.wire() != remote.wire()) {
+                    put(t, id, t.make(merged))
                     continue
                 }
-                // Edited again while the request was on its way, or not sent yet.
-                var merged = mergeRows(local.row, new)
-                if (merged === new) dirty.remove(id)
-                else merged["base"].obj?.let { base ->
-                    val latest = row("server" to new["note"], "at" to new.stamp("note"))
-                    // The note that has just been accepted is what the next edit started from.
-                    if (before != null && "base" in before) merged = merged + row("base" to row("note" to before["note"]) + latest)
-                    else if ("note" in base && "lost" !in base) merged = merged + row("base" to base + latest)
-                }
-                put(t, id, if (merged === new) remote else t.make(merged))
             }
-            for ((id, r) in asked) if (id != null && (id in reply.rejected || id !in answered)) kept[id] = r["updated_at"].long ?: 0
+            marks[t]!!.remove(id)
+            put(t, id, t.make(remote))
         }
         refused = kept
         cursor = reply.cursor
+    }
+
+    /** Takes notice of the names in the answer that say nothing about the row. If a damaged row is here, it is sent again. */
+    fun merge(reply: Reply, sent: Changes, keys: Keys) {
+        merge(reply, sent)
+        if (others.isNotEmpty()) others = others - reply.items.map { (t, r) -> keys.name(t, r["id"].string!!) }.toSet()
+        if (reply.damaged.isEmpty()) return
+        val here = tables.flatMap { (t, rows) -> rows.keys.map { keys.name(t, it) to RowId(t, it) } }.toMap()
+        for ((name, rev) in reply.damaged) {
+            val (t, id) = here[name] ?: continue
+            put(t, id, t.make(tables[t]!![id]!!.row + row("rev" to rev)))
+            marks[t]!!.add(id)
+        }
+        others = others + reply.damaged.filterKeys { it !in here }
     }
 
     /** Sets the clock by the server. */
@@ -179,14 +209,47 @@ class Database private constructor(
         }
     }
 
-    /** Checksum of all rows, the same as on the server when both have the same data. */
-    fun digest(): String = Table.entries.sumOf { t -> tables[t]!!.values.sumOf { if (it.deleted) 0L else it.row.digest(t) } }.toULong().toString(16).padStart(16, '0')
+    /** After everything has been read. Gives the same result on every device that does it. */
+    fun settle() {
+        val home = defaultList?.id ?: Identifiers.named("default list").also {
+            write(Table.LISTS, it, row("name" to "Tasks", "is_default" to true, "deleted" to false, "position" to 0.0, "show_completed" to true, "created_at" to 0))
+        }
+        for (t in tasks) {
+            val old = tables[Table.LISTS]!![t.listId]
+            if (old != null && !old.deleted) continue
+            // The list was deleted on one device while another one added or edited a task in it.
+            put(Table.TASKS, t.id, TaskItem(t.row.with("list_id", home, maxOf(t.row.stamp("list_id"), old?.updated ?: 0) + 1)))
+            marks[Table.TASKS]!!.add(t.id)
+            touched = true
+        }
+    }
+
+    /** Checksum of the names and revisions, the same as on the server when both have the same data. */
+    fun digest(keys: Keys): String {
+        val all = others.entries.map { "${it.key}/${it.value}" } +
+            tables.flatMap { (t, rows) -> rows.values.filter { it.row.rev > 0 }.map { "${keys.name(t, it.id)}/${it.row.rev}" } }
+        return all.sumOf { line -> sha256(line.toByteArray()).take(8).fold(0L) { n, b -> n shl 8 or (b.toLong() and 255) } }.toULong().toString(16).padStart(16, '0')
+    }
 
     /** Compares every row with the server anew. */
     fun startOver() {
-        for (t in Table.entries) marks[t]!!.addAll(tables[t]!!.keys)
+        for ((t, rows) in tables) {
+            marks[t]!!.addAll(rows.keys)
+            for ((id, e) in rows.toList()) put(t, id, t.make(e.row + row("rev" to if (e.row.rev == 0L) 0 else -1)))
+        }
+        others = emptyMap()
         cursor = ""
         touched = true
+    }
+
+    /** Old deletions do not have to take up space on every device. */
+    fun forgetDeletions(keys: Keys) {
+        val oldest = time() - KEEP_DELETED
+        for ((t, rows) in tables) for (e in rows.values.filter { it.deleted && it.updated < oldest && it.id !in marks[t]!! }) {
+            others = others + (keys.name(t, e.id) to e.row.rev)
+            rows.remove(e.id)
+            touched = true
+        }
     }
 
     private fun put(t: Table, id: String, e: Entity) {
@@ -222,11 +285,10 @@ class Database private constructor(
 
     // Editing
 
-    /** @param more what is stored in the row beside its fields */
-    private fun write(t: Table, id: String, fields: Row, more: Row = emptyMap()) {
+    private fun write(t: Table, id: String, fields: Row) {
         val old = tables[t]!![id]
         // A new edit is always later than the previous one, even if the device clock is behind.
-        put(t, id, t.make(old?.row.orEmpty().edited(fields, maxOf(time() + clock, (old?.updated ?: 0) + 1)) + row("id" to id) + more))
+        put(t, id, t.make(old?.row.orEmpty().edited(id, fields, maxOf(time() + clock, (old?.updated ?: 0) + 1))))
         marks[t]!!.add(id)
         touched = true
     }
@@ -234,8 +296,7 @@ class Database private constructor(
     private fun add(t: Table, vararg fields: Pair<String, Any?>) = add(t, Identifiers.random(), row(*fields))
 
     internal fun add(t: Table, id: String, fields: Row): String {
-        // The first answer of the server may get lost, and then it has to be known that the task began without a note.
-        write(t, id, row("created_at" to time(), "deleted" to false) + fields, if (t == Table.TASKS) row("base" to row("note" to "")) else emptyMap())
+        write(t, id, row("created_at" to time(), "deleted" to false) + fields)
         return id
     }
 
@@ -276,12 +337,11 @@ class Database private constructor(
     fun addStep(title: String, task: String) =
         add(Table.STEPS, "task_id" to task, "title" to title, "is_completed" to false, "position" to bottom(steps(task)))
 
-    /** [from] is the text that the user started from. The server uses it to join edits made on two devices at once. */
+    /** [from] is the text that the user started from. Another one may have come since then. */
     fun setNote(id: String, text: String, from: String) {
-        val old = task(id) ?: return
-        if (old.note == text) return
-        val base = row("note" to from, "at" to old.row.stamp("note")) + if (old.note == from) emptyMap() else row("server" to old.note)
-        write(Table.TASKS, id, row("note" to text), if ("base" in old.row) emptyMap() else row("base" to base))
+        val old = task(id)?.note ?: return
+        val new = mergeText(from, old, text).take(MAX_NOTE)
+        if (new != old) write(Table.TASKS, id, row("note" to new))
     }
 
     fun setMyDay(id: String, on: Boolean, today: LocalDate = LocalDate.now()) =
@@ -317,7 +377,10 @@ class Database private constructor(
             "is_completed" to false, "completed_at" to null, "my_day" to null, "due_date" to "$next",
             "reminder_at" to t.reminder?.plusDays(next.toEpochDay() - due.toEpochDay()),
             "recurrence" to rule.anchored(due).encoded, "created_at" to now,
-        ), row("base" to row("own" to true)))
+        ))
+        // The note goes on from here: if another device has made the same task, the two notes have a common past.
+        val new = tables[Table.TASKS]!![nextId]!!.row
+        put(Table.TASKS, nextId, TaskItem(pack(nextId, new.fields, new.stamps + ("note" to t.row.stamp("note")), t.row["was"].array.orEmpty().mapNotNull { it.string })))
         for (s in steps(id)) write(Table.STEPS, Identifiers.named("$nextId/${s.id}"), s.row + row("task_id" to nextId, "is_completed" to false))
     }
 
@@ -357,20 +420,22 @@ class Database private constructor(
 
     companion object {
         private const val KEEP_DELETED = 60 * 24 * 3600_000L
+        private const val FORMAT = 3L
 
         /** Null if the file is damaged. */
         fun decode(text: String): Database? {
             val o = parseObject(text) ?: return null
             val rows = o["rows"].obj ?: return null
             val db = Database()
+            val current = o["format"].long == FORMAT
             for (t in Table.entries) {
-                val dirty = db.marks[t]!!
-                o["dirty"].obj?.get(t.key).array.orEmpty().mapNotNullTo(dirty, JsonElement::string)
-                val oldest = System.currentTimeMillis() - KEEP_DELETED
-                rows[t.key].array.orEmpty().mapNotNull { it.obj }.map(t.make)
-                    .filter { !it.deleted || it.id in dirty || it.updated > oldest }.forEach { db.tables[t]!![it.id] = it }
+                o["dirty"].obj?.get(t.key).array.orEmpty().mapNotNullTo(db.marks[t]!!, JsonElement::string)
+                rows[t.key].array.orEmpty().mapNotNull { it.obj }.map { t.make(if (current) it else it - "base") }.forEach { db.tables[t]!![it.id] = it }
             }
             db.cursor = o["cursor"].string.orEmpty()
+            db.others = o["others"].obj.orEmpty().mapValues { it.value.long ?: 0 }
+            // The versions before the encryption counted the changes in another way.
+            if (!current) db.startOver()
             db.clock = o["clock"].long ?: 0
             db.server = o["server"].string.orEmpty()
             db.username = o["username"].string.orEmpty()

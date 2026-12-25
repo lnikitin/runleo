@@ -87,6 +87,7 @@ public final class Live: Sendable {
                 await connected.ring()
                 await work.wait()
             case .tooManyRequests: pause = 20
+            case .needsKey, .oldApp: pause = 30  // only the user can help
             default: pause = min(30, max(0.3, pause * 2))
             }
             // Without a connection it is tried again and again. An edit does not have to wait for the next attempt.
@@ -101,9 +102,9 @@ public final class Live: Sendable {
             var quiet = true
             while quiet, !Task.isCancelled {
                 let db = syncer.storage.read()
-                guard db.hasAccount, let token = syncer.tokens.token() else { break }  // until the round after the next sign-in
+                guard db.hasAccount, let token = syncer.tokens.token(), let keys = syncer.keys else { break }  // until the round after the next sign-in
                 do {
-                    let latest = try await API(server: db.server, session: syncer.session).waitForChange(after: db.revision, token: token)
+                    let latest = try await API(server: db.server, session: syncer.session).waitForChange(after: db.revision, keys: keys, token: token)
                     failures = 0
                     quiet = latest <= syncer.storage.read().revision  // our own change or half a minute of silence
                 } catch {

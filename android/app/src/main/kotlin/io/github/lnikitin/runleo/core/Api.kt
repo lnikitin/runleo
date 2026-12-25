@@ -13,6 +13,10 @@ sealed class ApiException : Exception() {
     class NotRunLeo : ApiException()
     /** The server has to be updated: it does not know this way of syncing yet. */
     class OldServer : ApiException()
+    /** The server is newer: it does not know the way of syncing of this app any more. */
+    class OldApp : ApiException()
+    /** The data of this account is encrypted with a key that is not on this device: it needs the recovery code. */
+    class NeedsKey : ApiException()
     class WrongPassword : ApiException()
     class Unauthorized : ApiException()
     class SignInFailed : ApiException()
@@ -69,6 +73,8 @@ class Api(address: String) {
         throw when (status) {
             200 -> return reply
             401 -> if (path == "login") ApiException.WrongPassword() else if (path == "oauth/token") ApiException.SignInFailed() else ApiException.Unauthorized()
+            409 -> ApiException.NeedsKey()
+            426 -> ApiException.OldApp()
             413 -> ApiException.LimitReached()
             429 -> if (path == "login") ApiException.TooManyAttempts() else ApiException.TooManyRequests()
             else -> ApiException.Server(status)
@@ -104,18 +110,39 @@ class Api(address: String) {
         return "$server/api/oauth/start/$provider?" + query.entries.joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v, "UTF-8")}" }
     }
 
-    fun sync(cursor: String, changes: Changes, token: String, check: Boolean = false): Reply {
-        val r = call("sync", row("protocol" to 2, "cursor" to cursor, "changes" to changes.mapKeys { it.key.key }, "check" to check), token)
+    /**
+     * Tells the server which key this device has made, if it is the first one of the account, and returns the mark of the
+     * key in use. With [replaces] the user starts over because that key is lost: the server deletes all rows.
+     */
+    fun key(token: String, check: String? = null, replaces: String? = null): String? = try {
+        call("key", row("check" to check, "replaces" to replaces), token)["check"].string
+    } catch (e: ApiException.Server) {
+        throw if (e.status == 404) ApiException.OldServer() else e
+    }
+
+    fun sync(keys: Keys, cursor: String, changes: Changes, token: String, check: Boolean = false): Reply {
+        val names = changes.flatMap { (t, rows) -> rows.map { r -> r["id"].string!!.let { keys.name(t, it) to RowId(t, it) } } }.toMap()
+        val items = changes.flatMap { (t, rows) -> rows.map { r -> row("id" to keys.name(t, r["id"].string!!), "rev" to maxOf(r.rev, 0), "data" to keys.seal(t, r)) } }
+        val r = call("sync", row("protocol" to 3, "key" to keys.check, "cursor" to cursor, "items" to items, "check" to check), token)
+        val damaged = HashMap<String, Long>()
         return Reply(
-            r["cursor"].string ?: throw if ("rev" in r) ApiException.OldServer() else ApiException.NotRunLeo(),
-            r["more"].bool == true, r["reset"].bool == true, r["changes"].obj.orEmpty(),
-            r["rejected"].array.orEmpty().mapNotNullTo(HashSet()) { it.obj?.get("id").string }, r["now"].long ?: 0, r["digest"].string,
+            r["cursor"].string ?: throw ApiException.NotRunLeo(),
+            r["more"].bool == true, r["reset"].bool == true, r["now"].long ?: 0, r["copy"].long ?: 0,
+            r["accepted"].obj.orEmpty().entries.mapNotNull { (name, rev) -> names[name]?.let { it to (rev.long ?: 0) } }.toMap(),
+            r["items"].array.orEmpty().mapNotNull { x ->
+                val item = x.obj.orEmpty()
+                val name = item["id"].string.orEmpty()
+                val open = keys.open(name, item["data"].string.orEmpty())
+                if (open == null) damaged[name] = item["rev"].long ?: 0
+                open?.let { (t, row) -> t to row + row("rev" to item["rev"]) }
+            },
+            r["rejected"].obj.orEmpty().keys.mapNotNullTo(HashSet(), names::get), damaged, r["digest"].string,
         )
     }
 
     /** Returns when something has changed after [revision] or after half a minute, with the revision of the last change. */
-    fun waitForChange(revision: Long, token: String): Long =
-        call("wait?rev=$revision", token = token, timeout = 40)["rev"].long ?: throw ApiException.NotRunLeo()
+    fun waitForChange(revision: Long, keys: Keys, token: String): Long =
+        call("wait?rev=$revision&key=${keys.check}", token = token, timeout = 40)["rev"].long ?: throw ApiException.NotRunLeo()
 
     companion object {
         fun normalize(address: String): String {

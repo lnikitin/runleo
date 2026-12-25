@@ -9,12 +9,10 @@ import secrets
 import sqlite3
 import threading
 import time
-import uuid
 
 from . import db
 
 SCRYPT_N, SCRYPT_R, SCRYPT_P = 2**14, 8, 1
-DEFAULT_LIST_NAME = "Задачи"  # stored name only: the apps show it in the interface language
 
 # scrypt takes 16 MB per call: without a limit, many sign-ins at once would use up the server memory.
 _scrypt_slots = threading.BoundedSemaphore(2)
@@ -60,26 +58,10 @@ def user_count(conn: sqlite3.Connection) -> int:
 
 
 def create_user(conn: sqlite3.Connection, username: str, password: str | None, email: str | None = None) -> int:
-    """Create a user together with their default list. Without a password only Google, Microsoft or Apple sign-in works."""
-    ts = now_ms()
+    """Create a user. Without a password only Google, Microsoft or Apple sign-in works."""
     hashed = hash_password(password) if password else ""
-    conn.execute("BEGIN IMMEDIATE")
-    try:
-        cur = conn.execute(
-            "INSERT INTO users (username, password_hash, email, created_at) VALUES (?, ?, ?, ?)",
-            (username, hashed, email, ts),
-        )
-        user_id = cur.lastrowid
-        conn.execute(
-            """INSERT INTO lists (id, user_id, name, position, is_default, created_at, updated_at, rev)
-               VALUES (?, ?, ?, 0, 1, ?, ?, ?)""",
-            (str(uuid.uuid4()), user_id, DEFAULT_LIST_NAME, ts, ts, db.next_rev(conn)),
-        )
-        conn.execute("COMMIT")
-    except Exception:
-        conn.execute("ROLLBACK")
-        raise
-    return user_id
+    return conn.execute("INSERT INTO users (username, password_hash, email, created_at) VALUES (?, ?, ?, ?)",
+                        (username, hashed, email, now_ms())).lastrowid
 
 
 def set_password(conn: sqlite3.Connection, user_id: int, password: str, revoke_tokens: bool = True) -> None:

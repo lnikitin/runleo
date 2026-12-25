@@ -21,6 +21,8 @@ class Syncer(private val storage: Storage) {
     /** Breaks off a sync that is running, for example because the phone has moved to another network. */
     fun abort() { api?.abort() }
 
+    private fun api(server: String) = Api(server).also { api = it }
+
     /**
      * Returns when both sides have the same data. It may be broken off at any point and started again.
      * With [check] the checksums are compared as well, and if they differ, all rows are compared one by one.
@@ -28,37 +30,90 @@ class Syncer(private val storage: Storage) {
     @Synchronized
     fun sync(check: Boolean = false) {
         var reading = false // from the beginning: first find out what the server has, then send only what it lacks
-        var checked = false
+        var checked = !check
         while (true) {
             val start = storage.db
             if (!start.signedIn) return
+            val keys = storage.keys ?: makeKey(start)
             if (start.cursor.isEmpty()) reading = true
             val sent = if (reading) emptyMap() else start.outgoing()
-            val api = Api(start.server).also { api = it }
             val reply = try {
-                api.sync(start.cursor, sent, start.token, check && !checked && sent.isEmpty())
+                api(start.server).sync(keys, start.cursor, sent, start.token, !checked && sent.isEmpty())
             } catch (e: ApiException.Unauthorized) {
                 storage.edit { if (token == start.token) expire() }
                 throw e
+            } catch (e: ApiException.NeedsKey) {
+                val known = api(start.server).key(start.token)
+                if (known == keys.check) continue
+                // The server was restored from a copy that is older than the key: the key stays.
+                if (known == null && api(start.server).key(start.token, keys.check) == keys.check) continue
+                if (storage.keys === keys) storage.keep(null)
+                throw e
             }
-            val mine = storage.edit {
+            val done = storage.edit {
                 // Signed out in the meantime: the answer belongs to nobody.
-                if (token != start.token) return@edit false
-                merge(reply, sent)
+                if (token != start.token || storage.keys !== keys) return@edit true
+                merge(reply, sent, keys)
                 setClock(reply.now)
+                reading = reply.more && (reading || reply.reset)
                 // An edit in the meantime changes the sum, so only quiet moments count.
-                if (reply.digest != null && !reply.more && pending == 0) {
+                if (reply.more || cursor.isEmpty() || isWaiting) return@edit false
+                settle()
+                if (isWaiting) return@edit false
+                if (reply.digest != null) {
                     checked = true
-                    if (reply.digest != digest()) startOver()
+                    forgetDeletions(keys)
+                    if (reply.digest != digest(keys)) startOver()
                 }
-                true
+                checked && cursor.isNotEmpty()
             }
             storage.save()
-            if (!mine) return
-            reading = reply.more && (reading || reply.reset)
-            val now = storage.db
-            if (!reply.more && now.cursor.isNotEmpty() && now.outgoing(1).isEmpty()) return
+            if (done) return
         }
+    }
+
+    /** The first device of an account makes the key, any other one needs the recovery code. */
+    private fun makeKey(db: Database): Keys {
+        if (api(db.server).key(db.token) != null) throw ApiException.NeedsKey()
+        val keys = Keys.new()
+        storage.keep(keys) // before the request: its answer may get lost
+        storage.edit { set(CODE_SAVED, false) }
+        if (api(db.server).key(db.token, keys.check) == keys.check) return keys
+        storage.keep(null)
+        storage.edit { set(CODE_SAVED, null) }
+        throw ApiException.NeedsKey()
+    }
+
+    /** The user has entered the recovery code or scanned it. Returns false if it is the code of another account. */
+    @Synchronized
+    fun unlock(keys: Keys): Boolean {
+        val db = storage.db
+        if ((api(db.server).key(db.token) ?: api(db.server).key(db.token, keys.check)) != keys.check) return false
+        storage.keep(keys)
+        storage.edit {
+            startOver()
+            set(CODE_SAVED, true)
+        }
+        return true
+    }
+
+    /** The code is lost and with it everything on the server. What is on this device stays. */
+    @Synchronized
+    fun replaceKey() {
+        val db = storage.db
+        val old = api(db.server).key(db.token)
+        val keys = Keys.new()
+        storage.keep(keys)
+        storage.edit {
+            startOver()
+            set(CODE_SAVED, false)
+        }
+        if (api(db.server).key(db.token, keys.check, old) != keys.check) throw ApiException.NeedsKey()
+    }
+
+    companion object {
+        /** False until the user has written down the recovery code that this device has made. */
+        const val CODE_SAVED = "code_saved"
     }
 }
 
@@ -104,6 +159,7 @@ class Live(private val storage: Storage, private val syncer: Syncer, private val
             pause = when (error) {
                 null -> 0
                 is ApiException.TooManyRequests -> 20_000
+                is ApiException.NeedsKey, is ApiException.OldApp -> 30_000 // only the user can help
                 else -> min(30_000, maxOf(300, pause * 2))
             }
             // Without a connection it is tried again and again. An edit does not have to wait for the next attempt.
@@ -116,13 +172,14 @@ class Live(private val storage: Storage, private val syncer: Syncer, private val
         while (true) {
             connected.first { it }
             val db = storage.db
-            if (!db.signedIn) {
+            val keys = storage.keys
+            if (!db.signedIn || keys == null) {
                 connected.value = false // until the round after the next sign-in
                 continue
             }
             val api = Api(db.server)
             val latest = try {
-                inBackground(api::abort) { api.waitForChange(db.revision, db.token) }
+                inBackground(api::abort) { api.waitForChange(db.revision, keys, db.token) }
             } catch (_: ApiException) { null }
             if (latest != null) {
                 failures = 0

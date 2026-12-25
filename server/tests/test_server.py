@@ -16,9 +16,9 @@ from fastapi.testclient import TestClient
 
 sys.path[:0] = [str(Path(__file__).parents[1]), str(Path(__file__).parents[1] / "tools")]
 import import_ms_todo as imp  # noqa: E402
+import runleo  # noqa: E402
 from app import auth, db, main, maintenance, sso, sync as sync_mod  # noqa: E402
 
-NOW = int(time.time() * 1000)
 
 
 @pytest.fixture
@@ -38,79 +38,41 @@ def login(c, user="lev", password="correct horse"):
     return {"Authorization": "Bearer " + r.json()["token"]}
 
 
-def sync(c, h, since=0, **changes):
-    r = c.post("/api/sync", headers=h, json={"since": since, "changes": changes})
-    assert r.status_code == 200, r.text
-    return r.json()
+SECRET = bytes(range(16))
 
 
-def task(id="t1", at=NOW, **kw):
-    return {"id": id, "list_id": "l", "title": "Task", "updated_at": at, **kw}
+def device(c, h, secret=SECRET):
+    def post(path, body):
+        r = c.post(f"/api/{path}", headers=h, json=body)
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    app = runleo.connect(lambda: int(time.time() * 1000), post, secret)
+    app.sync(check=True)
+    return app
+
+
+def add(app, title="Task", id="t1"):
+    app.add("tasks", id, list_id=app.home()["id"], title=title, note="", position=0.0)
+    app.sync()
+
+
+def titles(app):
+    return [t["title"] for t in app.live("tasks")]
+
+
+def status(c, h):
+    return c.post("/api/sync", headers=h, json={"protocol": 3, "key": runleo.Keys(SECRET).check}).status_code
 
 
 def test_auth(client):
-    assert client.post("/api/sync", json={"since": 0}).status_code == 401
+    assert status(client, {}) == 401
     h = login(client)
     assert client.post("/api/logout", headers=h).status_code == 200
-    assert client.post("/api/sync", headers=h, json={"since": 0}).status_code == 401
+    assert status(client, h) == 401
     for _ in range(10):
         assert client.post("/api/login", json={"username": "lev", "password": "x"}).status_code == 401
     assert client.post("/api/login", json={"username": "lev", "password": "x"}).status_code == 429
-
-
-def test_view_themes(client):
-    a, b = login(client), login(client)
-    sync(client, a, views=[{"id": "v", "kind": "myday", "color": "uzbekistan", "updated_at": NOW}])
-    view = sync(client, b)["changes"]["views"][0]
-    assert (view["kind"], view["color"]) == ("myday", "uzbekistan")
-
-
-def test_two_devices(client):
-    a, b = login(client), login(client)
-    first = sync(client, a)
-    assert [x["name"] for x in first["changes"]["lists"]] == ["Задачи"]
-    sync(client, a, first["rev"], tasks=[task(note="a note", is_important=True)])
-    got = sync(client, b, first["rev"])
-    assert got["changes"]["tasks"][0]["note"] == "a note" and got["changes"]["tasks"][0]["is_important"] is True
-    assert sync(client, b, got["rev"])["changes"]["tasks"] == []
-    sync(client, b, got["rev"], tasks=[task(at=NOW + 5, deleted=True)])
-    assert sync(client, a, got["rev"])["changes"]["tasks"][0]["deleted"] is True
-
-
-def test_last_write_wins_and_loser_gets_winner(client):
-    h = login(client)
-    rev = sync(client, h, tasks=[task(at=NOW, title="new")])["rev"]
-    r = sync(client, h, rev, tasks=[task(at=NOW - 100, title="old")])
-    assert r["changes"]["tasks"][0]["title"] == "new"
-
-
-def test_future_clock_is_clamped(client):
-    h = login(client)
-    r = sync(client, h, tasks=[task(at=NOW + 10**10)])
-    assert r["changes"]["tasks"][0]["updated_at"] < NOW + 10**6
-
-
-def test_default_list_survives(client):
-    h = login(client)
-    d = sync(client, h)["changes"]["lists"][0]
-    r = sync(client, h, lists=[{**d, "deleted": True, "is_default": False, "updated_at": NOW + 1000}])
-    assert r["changes"]["lists"][0]["is_default"] and not r["changes"]["lists"][0]["deleted"]
-
-
-def test_isolation_and_validation(client):
-    h = login(client)
-    sync(client, h, tasks=[task()])
-    conn = db.connect()
-    auth.create_user(conn, "other", "password2")
-    h2 = login(client, "other", "password2")
-    assert sync(client, h2)["changes"]["tasks"] == []
-    bad = lambda t: client.post("/api/sync", headers=h2, json={"since": 0, "changes": {"tasks": [t]}}).status_code
-    assert bad(task(at=NOW + 9)) == 422
-    assert bad(task("z", title=5)) == 422
-
-
-def test_reset_after_restore(client):
-    assert sync(client, login(client), 999)["reset"] is True
 
 
 def test_import(client):
@@ -123,16 +85,27 @@ def test_import(client):
          "checklistItems": [{"id": "s", "displayName": "step", "isChecked": True}]}
     src = [{"id": "L0", "displayName": "Tasks", "wellknownListName": "defaultList", "tasks": [t]},
            {"id": "L1", "displayName": "Home", "wellknownListName": "none", "tasks": []}]
-    h = login(client)
-    default = sync(client, h)["changes"]["lists"][0]["id"]
+    app = device(client, login(client))
+    default = app.home()["id"]
     data, warnings = imp.convert(src, default, imp.ZoneInfo("Asia/Manila"))
-    for _ in range(2):
-        r = sync(client, h, **data)
-    got = r["changes"]["tasks"]
-    assert len(got) == 1 and len(r["changes"]["lists"]) == 2 and len(warnings) == 1
+    imp.save(app, data)
+    other = device(client, login(client))
+    got = other.live("tasks")
+    assert len(got) == 1 and len(other.live("lists")) == 2 and len(warnings) == 1
     assert (got[0]["due_date"], got[0]["note"], got[0]["list_id"]) == ("2026-03-01", "text", default)
     assert json.loads(got[0]["recurrence"]) == {"freq": "monthly", "interval": 1, "day": 1}
-    assert r["changes"]["steps"][0]["is_completed"] is True
+    assert other.live("steps")[0]["is_completed"] is True
+    # Imported again: what has been changed in RunLeo stays.
+    other.edit("tasks", got[0]["id"], title="Rent and water")
+    other.set_note(got[0]["id"], "text\nmore", "text")
+    other.edit("lists", data["lists"][0]["id"], name="House")
+    other.sync()
+    before = db.connect().execute("SELECT max(rev) FROM items").fetchone()[0]
+    app.sync()
+    imp.save(app, imp.convert(src, default, imp.ZoneInfo("Asia/Manila"))[0])
+    assert (titles(app), app.live("tasks")[0]["note"]) == (["Rent and water"], "text\nmore")
+    assert [x["name"] for x in app.live("lists")] == ["Tasks", "House"]
+    assert db.connect().execute("SELECT max(rev) FROM items").fetchone()[0] == before
 
 
 # ---------- Google and Microsoft ----------
@@ -207,8 +180,7 @@ def test_sso_creates_a_user_once(web, monkeypatch):
         r = exchange(web, got["code"]).json()
         assert r["username"] == "anna@company.com"
         assert exchange(web, got["code"]).status_code == 401  # the code works once
-    h = {"Authorization": "Bearer " + r["token"]}
-    assert len(sync(web, h)["changes"]["lists"]) == 1
+    device(web, {"Authorization": "Bearer " + r["token"]})
     # The same person through Microsoft gets the same tasks; a changed address does not break the link.
     r = exchange(web, go(web, monkeypatch, microsoft(), "microsoft")["code"]).json()
     assert r["username"] == "anna@company.com"
@@ -267,15 +239,15 @@ def test_sso_flow_protection(web, monkeypatch):
 
 def test_sso_links_existing_user_and_disable(web, monkeypatch):
     h = login(web)
-    sync(web, h, tasks=[task()])
+    add(device(web, h))
     conn = db.connect()
     conn.execute("UPDATE users SET email = 'anna@company.com' WHERE username = 'lev'")
     r = exchange(web, go(web, monkeypatch, google())["code"]).json()
     assert r["username"] == "lev"
     h2 = {"Authorization": "Bearer " + r["token"]}
-    assert len(sync(web, h2)["changes"]["tasks"]) == 1
+    assert titles(device(web, h2)) == ["Task"]
     auth.set_disabled(conn, auth.find_user(conn, "lev")["id"], True)
-    assert web.post("/api/sync", headers=h2, json={"since": 0}).status_code == 401
+    assert status(web, h2) == 401
     assert web.post("/api/login", json={"username": "lev", "password": "correct horse"}).status_code == 401
     assert go(web, monkeypatch, google()) == {"error": "disabled"}
 
@@ -302,11 +274,17 @@ def test_old_database_is_upgraded(tmp_path):
     old.execute("""CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE COLLATE NOCASE,
                    password_hash TEXT NOT NULL, created_at INTEGER NOT NULL)""")
     old.execute("INSERT INTO users (username, password_hash, created_at) VALUES ('lev', 'h', 1)")
+    old.execute("CREATE TABLE tasks (id TEXT, title TEXT)")
+    old.execute("INSERT INTO tasks VALUES ('t', 'Not encrypted')")
     old.commit()
     old.close()
     db.set_db_path(path)
-    row = db.connect().execute("SELECT * FROM users").fetchone()
-    assert (row["username"], row["email"], row["disabled"]) == ("lev", None, 0)
+    conn = db.connect()
+    row = conn.execute("SELECT * FROM users").fetchone()
+    assert (row["username"], row["email"], row["disabled"], row["key_check"]) == ("lev", None, 0, None)
+    assert db.plain_rows(conn) == 1
+    db.drop_plain(conn)
+    assert db.plain_rows(conn) == 0 and b"Not encrypted" not in path.read_bytes()
 
 
 # ---------- Public service ----------
@@ -357,46 +335,43 @@ def test_public_pages(public, monkeypatch):
 
 def test_delete_account_and_sign_out_everywhere(client):
     a, b = login(client), login(client)
-    sync(client, a, tasks=[task()], steps=[{"id": "s", "task_id": "t1", "title": "x", "updated_at": NOW}],
-         views=[{"id": "v", "kind": "myday", "color": "russia", "updated_at": NOW}])
+    add(device(client, a))
     assert client.post("/api/logout/all", headers=a).status_code == 200
-    assert client.post("/api/sync", headers=b, json={"since": 0}).status_code == 401
+    assert status(client, b) == 401
     h = login(client)
     assert client.post("/api/account/delete", headers=h).status_code == 200
-    assert client.post("/api/sync", headers=h, json={"since": 0}).status_code == 401
-    for table in ["users", "tokens", "identities", "groups", "lists", "tasks", "steps", "views"]:
+    assert status(client, h) == 401
+    for table in ["users", "tokens", "identities", "items", "heads"]:
         assert db.connect().execute(f"SELECT count(*) FROM {table}").fetchone()[0] == 0
 
 
 def test_limits(client, monkeypatch):
     main.sync_limit = auth.RateLimit(120, 60)
     h = login(client)
-    monkeypatch.setattr(sync_mod, "MAX_ITEMS", 4)  # the default list is one of them
-    post = lambda **c: client.post("/api/sync", headers=h, json={"since": 0, "changes": c}).status_code
-    assert post(tasks=[task(f"t{i}") for i in range(3)]) == 200
-    assert post(tasks=[task("t9")]) == 413
-    assert len(sync(client, h)["changes"]["tasks"]) == 3  # nothing was half saved
-    assert post(tasks=[task("t0", NOW + 1, title="edited")]) == 200
-    r = sync(client, h, tasks=[task("t1", NOW + 1, deleted=True, note="secret"), task("t9")])
-    gone = next(t for t in r["changes"]["tasks"] if t["id"] == "t1")
-    assert gone["deleted"] and gone["title"] == gone["note"] == ""
-    assert len(sync(client, h, tasks=[task("t0", NOW + 2, title="x" * 5000)])["changes"]["tasks"][0]["title"]) <= 1000
+    app = device(client, h)
+    monkeypatch.setattr(sync_mod, "MAX_ITEMS", 3)  # the default list is one of them
+    add(app, "one", "t1")
+    add(app, "two", "t2")
+    add(app, "three", "t3")
+    app.edit("tasks", "t1", title="edited")
+    app.sync()
+    assert app.pending() == 1 and app.refused == {("tasks", "t3"): app.rows["tasks"]["t3"]["updated_at"]}
+    assert sorted(titles(device(client, h))) == ["edited", "two"]
     big = client.post("/api/sync", headers={**h, "content-length": str(10**9)}, content=b"{}")
     assert big.status_code == 413
     main.sync_limit = auth.RateLimit(2, 60)
-    assert [post(), post(), post()] == [200, 200, 429]
+    assert [status(client, h) for _ in range(3)] == [200, 200, 429]
     main.sync_limit = auth.RateLimit(120, 60)
 
 
 def test_backups(client, monkeypatch):
-    h = login(client)
-    sync(client, h, tasks=[task()])
+    add(device(client, login(client)))
     monkeypatch.setenv("RUNLEO_BACKUPS", "2")
     for day in range(1, 5):
         maintenance.run_once(date(2099, 1, day))
     files = sorted((db.DB_PATH.parent / "backups").glob("*"))
     assert [f.name for f in files] == ["runleo-2099-01-03.db", "runleo-2099-01-04.db"]
-    assert sqlite3.connect(files[1]).execute("SELECT title FROM tasks").fetchone()[0] == "Task"
+    assert sqlite3.connect(files[1]).execute("SELECT count(*) FROM items").fetchone()[0] == 2
 
 
 # ---------- Apple ----------
@@ -441,7 +416,7 @@ def test_apple_on_iphone(apple):
     assert sent[0][1]["client_id"] == sso.APPLE_APP and "redirect_uri" not in sent[0][1]
     assert c.post("/api/oauth/apple", json={"code": "c1", "nonce": "o" * 32}).json() == {"detail": "failed"}
     h = {"Authorization": "Bearer " + r["token"]}
-    assert len(sync(c, h)["changes"]["lists"]) == 1
+    device(c, h)
     # Deleting the account withdraws the access to the Apple account.
     assert c.post("/api/account/delete", headers=h).json() == {"ok": True}
     url, form = sent[-1]

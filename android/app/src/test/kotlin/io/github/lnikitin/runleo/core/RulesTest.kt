@@ -4,6 +4,7 @@ import java.io.File
 import java.time.LocalDate
 import kotlinx.serialization.json.JsonElement
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -33,38 +34,64 @@ class RulesTest {
     private fun plain(r: Row): Map<String, JsonElement> = r.toSortedMap()
 
     @Test
+    fun recoveryCode() {
+        for (c in cases("codes")) {
+            val keys = Keys.read(c["code"].string!!)!!
+            assertEquals(c["secret"].string, keys.secret.joinToString("") { "%02x".format(it) })
+            assertEquals(c["code"].string, keys.recoveryCode)
+            assertEquals(keys.check, Keys.read(" " + keys.qrText.lowercase().replace('0', 'o').replace('1', 'l') + "\n")!!.check)
+        }
+        for (wrong in rules["wrong_codes"].array!!) assertNull(Keys.read(wrong.string!!))
+    }
+
+    @Test
+    fun encryption() {
+        val c = rules["encryption"].obj!!
+        val keys = Keys(c["secret"].string!!.chunked(2).map { it.toInt(16).toByte() }.toByteArray())
+        assertEquals(c["check"].string, keys.check)
+        for ((i, r) in c["rows"].array!!.map { it.obj!! }.withIndex()) {
+            val table = Table.entries.find { it.key == r["table"].string }!!
+            val row = r["row"].obj!!
+            assertEquals(r["name"].string, keys.name(table, row["id"].string!!))
+            assertEquals(table to row, keys.open(r["name"].string!!, r["data"].string!!))
+            assertEquals(r["data"].string, keys.seal(table, row, ByteArray(12) { (i + 1).toByte() })) // the order of the fields, too
+        }
+        for (f in c["foreign"].array!!) f.array!!.let { (name, data) -> assertNull(keys.open(name.string!!, data.string!!)) }
+        val row = row("id" to "t", "title" to "Паспорт", "updated_at" to 1, "rev" to 7, "base" to row("note" to "private"))
+        val name = keys.name(Table.TASKS, "t")
+        assertEquals(Table.TASKS to row - "rev" - "base", keys.open(name, keys.seal(Table.TASKS, row)))
+        assertNotEquals(keys.seal(Table.TASKS, row), keys.seal(Table.TASKS, row))
+        assertNull(Keys.new().open(name, keys.seal(Table.TASKS, row)))
+    }
+
+    @Test
     fun merge() {
         for (c in cases("merge")) {
-            val (a, b, result) = listOf("a", "b", "result").map { c[it].obj!! }
-            for ((local, remote) in listOf(a to b, b to a)) {
-                val merged = mergeRows(local, remote)
-                // The text of a deleted row that comes from the server is empty and stays empty.
-                val expected = if (result["deleted"].bool == true && merged["title"].string == "") result + row("title" to "") else result
-                assertEquals(c["name"].string, plain(expected), plain(merged))
-            }
+            val merged = mergeRows(c["local"].obj!!, c["remote"].obj!!, c["linear"].bool == true, c["copied"].bool == true)
+            assertEquals(c["name"].string, plain(c["result"].obj!!), plain(merged))
         }
     }
 
     @Test
-    fun unsent() {
-        for (c in cases("unsent")) {
-            val remote = c["remote"].obj!!
-            assertEquals(c["name"].string, plain(c["result"].obj ?: remote), plain(mergeRows(c["local"].obj!!, remote)))
-        }
+    fun notes() {
+        for (c in cases("notes")) assertEquals("$c", c["result"].string, mergeText(c["base"].string!!, c["ours"].string!!, c["theirs"].string!!))
+        for (c in cases("joined")) assertEquals("$c", c["result"].string, joinText(c["a"].string!!, c["b"].string!!))
+        for (c in cases("versions")) assertEquals(c["mark"].string, row("note" to c["note"], "updated_at" to c["at"]).version)
     }
 
     @Test
     fun digest() {
-        val d = rules["digest"].obj!!
-        val db = Database().apply { signedIn("s", "u", "t") }
-        db.merge(Reply("1.1.x", changes = d - "sum"), emptyMap())
-        assertEquals(d["sum"].string, db.digest())
+        val c = rules["digest"].obj!!
+        val db = Database()
+        val keys = Keys.new()
+        db.merge(Reply("1.1.x", damaged = c["items"].array!!.associate { it.obj!!["id"].string!! to it.obj!!["rev"].long!! }), emptyMap(), keys)
+        assertEquals(c["sum"].string, db.digest(keys))
     }
 
     /** What a device did in the simulations of server/tests/test_model.py, step by step. */
     @Test
     fun histories() {
-        fun same(expected: Row, actual: Row, place: String) = assertEquals(place, plain(expected), plain(actual))
+        fun table(key: JsonElement?) = Table.entries.find { it.key == key.string }!!
         for (history in parseObject("{\"all\":${shared("histories.json")}}")!!["all"].array!!.map { it.obj!! }) {
             val db = Database().apply { signedIn("s", "u", "t") }
             val sent = HashMap<Int, Changes>()
@@ -73,30 +100,32 @@ class RulesTest {
                 val place = "history ${history["seed"]}, step $i"
                 val fields = step["fields"].obj.orEmpty()
                 db.time = { step["at"].long!! }
-                step["add"].string?.let { db.add(Table.TASKS, it, fields) }
-                step["edit"].string?.let { db.edit(Table.TASKS, it, *fields.toList().toTypedArray()) }
+                step["add"].array?.let { (t, id) -> db.add(table(t), id.string!!, fields) }
+                step["edit"].array?.let { (t, id) -> db.edit(table(t), id.string!!, *fields.toList().toTypedArray()) }
                 step["note"].string?.let { db.setNote(it, step["text"].string!!, step["start"].string!!) }
                 step["send"].obj?.let { request ->
                     assertEquals(place, request["cursor"].string, db.cursor)
                     if (db.cursor.isEmpty()) reading = true
                     val mine = if (reading) emptyMap() else db.outgoing()
                     sent[i] = mine
-                    for (t in listOf(Table.LISTS, Table.TASKS)) {
-                        val expected = request["changes"].obj!![t.key].array.orEmpty().map { it.obj!! }.sortedBy { it["id"].string }
-                        val actual = mine[t].orEmpty().sortedBy { it["id"].string }
-                        assertEquals(place, expected.map { it["id"] }, actual.map { it["id"] })
-                        expected.zip(actual).forEach { (a, b) -> same(a, b, place) }
-                    }
+                    val expected = request["items"].array!!.map { it.array!! }.associate { (t, rev, r) -> (table(t) to r.obj!!["id"].string) to (rev.long to plain(r.obj!!)) }
+                    assertEquals(place, expected, mine.flatMap { (t, rows) -> rows.map { (t to it["id"].string) to (maxOf(it.rev, 0) to plain(it.wire())) } }.toMap())
                 }
                 step["take"].long?.let { number ->
                     val r = step["reply"].obj!!
-                    val reply = Reply(r["cursor"].string!!, r["more"].bool!!, r["reset"].bool!!, r["changes"].obj!!, now = r["now"].long!!)
-                    db.merge(reply, sent.getValue(number.toInt()))
-                    db.setClock(reply.now)
-                    reading = reply.more && (reading || reply.reset)
-                    for ((id, expected) in step["rows"].obj!!) same(expected.obj!!, db.row(Table.TASKS, id)!!, "$place, task $id")
-                    assertEquals(place, step["pending"].long, db.pending.toLong())
+                    db.merge(Reply(
+                        r["cursor"].string!!, r["more"].bool!!, r["reset"].bool!!, r["now"].long!!, r["copy"].long!!,
+                        r["accepted"].array!!.associate { it.array!!.let { (t, id, rev) -> RowId(table(t), id.string!!) to rev.long!! } },
+                        r["items"].array!!.map { it.array!!.let { (t, rev, row) -> table(t) to row.obj!! + row("rev" to rev) } },
+                    ), sent.getValue(number.toInt()))
+                    db.setClock(r["now"].long!!)
+                    reading = r["more"].bool!! && (reading || r["reset"].bool!!)
                 }
+                if ("settle" in step) db.settle()
+                for ((t, rows) in step["rows"].obj.orEmpty()) for ((id, expected) in rows.obj!!) {
+                    assertEquals("$place, $t $id", plain(expected.obj!!), plain(db.row(table(json(t)), id)!!))
+                }
+                step["pending"].long?.let { assertEquals(place, it, db.pending.toLong()) }
             }
         }
     }

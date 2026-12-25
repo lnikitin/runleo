@@ -1,13 +1,14 @@
 """User management.
 
   python -m app.manage list                 show users
-  python -m app.manage stats                number of users, tasks and devices
+  python -m app.manage stats                number of users, devices and encrypted rows
   python -m app.manage adduser NAME         create a user with a password
   python -m app.manage passwd NAME          change a password
   python -m app.manage email NAME ADDRESS   let this user sign in with Google, Microsoft or Apple and keep their tasks
   python -m app.manage disable NAME         sign the user out everywhere and block sign-in; tasks are kept
   python -m app.manage enable NAME          undo disable
   python -m app.manage delete NAME          delete the user with all tasks
+  python -m app.manage drop-plain           delete what the versions before 1.3 stored without encryption
 """
 
 import argparse
@@ -52,14 +53,14 @@ def show_stats(conn: sqlite3.Connection) -> None:
               f" active in {days} d:", one("SELECT count(DISTINCT user_id) FROM tokens WHERE last_used_at > ?",
                                            now - days * day))
     print("Devices:", one("SELECT count(*) FROM tokens"))
-    print("Tasks:", one("SELECT count(*) FROM tasks WHERE NOT deleted"))
+    print("Encrypted rows:", one("SELECT count(*) FROM items"))
     print(f"Database: {db.DB_PATH.stat().st_size / 1e6:.1f} MB")
 
 
 def main() -> None:
     p = argparse.ArgumentParser(
         prog="python -m app.manage", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=["list", "adduser", "passwd", "email", "disable", "enable", "delete", "stats"])
+    p.add_argument("command", choices=["list", "adduser", "passwd", "email", "disable", "enable", "delete", "stats", "drop-plain"])
     p.add_argument("username", nargs="?")
     p.add_argument("address", nargs="?")
     a = p.parse_args()
@@ -68,6 +69,12 @@ def main() -> None:
         return show_users(conn)
     if a.command == "stats":
         return show_stats(conn)
+    if a.command == "drop-plain":
+        old = db.plain_rows(conn)
+        if old and input(f"Delete {old} rows that are not encrypted? The apps must have been updated and opened. Type yes: ") != "yes":
+            sys.exit("Cancelled")
+        db.drop_plain(conn)
+        return print("Done. Copies in the backups folder made before today still hold these rows: delete them too.")
     if not a.username:
         p.error("NAME is required")
     user = auth.find_user(conn, a.username)

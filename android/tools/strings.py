@@ -22,8 +22,6 @@ spec.loader.exec_module(ios)
 
 # English: (Russian, Uzbek)
 OWN = {
-    "The server needs an update to sync with this version of the app": (
-        "Серверу нужно обновление, чтобы синхронизироваться с этой версией приложения", "Ilovaning bu versiyasi bilan sinxronlash uchun serverni yangilash kerak"),
     "In an hour": ("Через час", "Bir soatdan keyin"),
     "Choose a task": ("Выберите задачу", "Vazifani tanlang"),
     "Group of lists": ("Группа списков", "Ro‘yxatlar guruhi"),

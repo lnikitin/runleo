@@ -5,9 +5,27 @@ import FoundationNetworking
 @testable import RunLeoCore
 
 final class MemoryTokens: TokenStore, @unchecked Sendable {
-    private var value: String?
+    private var value: String?, key: Data?
     func token() -> String? { value }
     func setToken(_ token: String?) { value = token }
+    func secret() -> Data? { key }
+    func setSecret(_ secret: Data?) { key = secret }
+
+    /// What the user has written down on the first device.
+    static nonisolated(unsafe) var code = ""
+}
+
+private extension Syncer {
+    func start(_ server: String) async throws {
+        signIn(try await API(server: server).login(username: "test", password: "test-password", device: "swift"))
+        do {
+            try await sync()
+            MemoryTokens.code = keys!.recoveryCode  // the first device has made the key
+        } catch APIError.needsKey {
+            guard try await unlock(Keys(code: MemoryTokens.code)!) else { return XCTFail("wrong code") }
+            try await sync()
+        }
+    }
 }
 
 /// Runs against server/tests/chaos.py when RUNLEO_TEST_SERVER is set.
@@ -37,8 +55,7 @@ final class ServerTests: XCTestCase {
         init(_ server: String, skew: Int64 = 0) async throws {
             self.skew = skew
             syncer = Syncer(storage: Storage(directory: folder) { Date().milliseconds + skew }, tokens: tokens)
-            syncer.signIn(try await API(server: server).login(username: "test", password: "test-password", device: "swift"))
-            try await syncer.sync()
+            try await syncer.start(server)
         }
 
         func restart() {
@@ -129,7 +146,7 @@ final class ServerTests: XCTestCase {
         print("\(counter) actions, \(db.tasks.count) tasks")
         for p in phones {
             XCTAssertEqual(p.db.pending, 0)
-            XCTAssertEqual(p.db.digest(), db.digest())
+            XCTAssertEqual(p.db.digest(p.syncer.keys!), db.digest(p.syncer.keys!))
             for (a, b) in zip(p.db.tasks, db.tasks) where a != b {
                 XCTFail("\(a.row.filter { b.row[$0.key] != $0.value }) \(b.row.filter { a.row[$0.key] != $0.value })")
             }
@@ -201,9 +218,37 @@ final class ServerTests: XCTestCase {
     func device() async throws -> Syncer {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let s = Syncer(storage: Storage(directory: dir), tokens: MemoryTokens())
-        s.signIn(try await API(server: server).login(username: "test", password: "test-password", device: "swift"))
-        try await s.sync()
+        try await s.start(server)
         return s
+    }
+
+    func testLostCode() async throws {
+        let a = try await device()
+        let task = a.storage.edit { $0.addTask("Паспорт")! }
+        try await a.sync()
+        let b = try await device()
+        XCTAssertEqual(b.storage.read().task(task)?.title, "Паспорт")
+        let foreign = try await b.unlock(Keys.new())
+        XCTAssertFalse(foreign)
+        // The user starts over on one device; the other one needs the new code and keeps its tasks.
+        let offline = a.storage.edit { $0.addTask("Без сети")! }
+        try await b.replaceKey()
+        try await b.sync()
+        XCTAssertEqual(b.storage.read().settings[Syncer.codeSaved], false)
+        for _ in 0..<2 { await expect(.needsKey) { try await a.sync() } }
+        XCTAssertNil(a.keys)
+        MemoryTokens.code = b.keys!.recoveryCode
+        let known = try await a.unlock(b.keys!)
+        XCTAssertTrue(known)
+        for d in [a, b] { try await d.sync(check: true) }
+        XCTAssertEqual(b.storage.read().task(offline)?.title, "Без сети")
+        XCTAssertEqual(a.storage.read().tasks, b.storage.read().tasks)
+        // A widget does not make keys.
+        let widget = Syncer(storage: Storage(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)), tokens: MemoryTokens(), makesKeys: false)
+        widget.signIn(try await API(server: server).login(username: "test", password: "test-password", device: "widget"))
+        await expect(.needsKey) { try await widget.sync() }
+        a.storage.edit { db in db.tasks.forEach { db.delete(.tasks, $0.id) } }
+        try await a.sync()
     }
 
     func testTwoDevices() async throws {

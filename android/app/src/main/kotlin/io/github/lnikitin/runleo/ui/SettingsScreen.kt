@@ -67,6 +67,7 @@ fun SettingsScreen() {
     val scope = rememberCoroutineScope()
     val scheme = MaterialTheme.colorScheme
     val db = model.db
+    val showCode = rememberOwner { router.open(Screen.Code) }
     var languageMenu by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf<Leaving?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -85,6 +86,7 @@ fun SettingsScreen() {
         Group(wide, listOf({ m -> Line(Icons.Person, db.username, Uri.parse(db.server).host ?: db.server, m) }))
         SyncNotice(wide)
         Group(wide, listOfNotNull(
+            if (model.keys == null) null else { m -> Line(Icons.Key, tr("Recovery code"), tr("Needed to connect a new device"), m.testTag("recovery-code")) { showCode() } },
             { m ->
                 Box {
                     Line(Icons.Globe, tr("Language"), languages[context.chosenLanguage(db)] ?: tr("Same as system"), m) { languageMenu = true }

@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
@@ -79,6 +80,9 @@ import androidx.compose.ui.unit.sp
 import io.github.lnikitin.runleo.Model
 import io.github.lnikitin.runleo.Router
 import io.github.lnikitin.runleo.Screen
+import io.github.lnikitin.runleo.core.ApiException
+import io.github.lnikitin.runleo.core.Syncer
+import io.github.lnikitin.runleo.core.bool
 import io.github.lnikitin.runleo.text
 import io.github.lnikitin.runleo.tr
 import kotlinx.coroutines.Dispatchers
@@ -308,19 +312,29 @@ fun SyncNotice(modifier: Modifier = Modifier) {
         late = false
         if (error != null) { delay(4000); late = true }
     }
+    val showCode = rememberOwner { router.open(Screen.Code) }
     val text = when {
         !db.signedIn -> tr("Sign in again to sync")
+        error is ApiException.NeedsKey -> error.text
         error != null && late -> error.text
+        db.settings[Syncer.CODE_SAVED].bool == false -> tr("Save the recovery code: without it you may lose your tasks")
         db.refusedCount > 0 -> tr("Your account has reached its limit. Delete tasks you no longer need.")
         else -> return
     }
     Row(
         modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.tertiaryContainer)
-            .clickable { if (db.signedIn) scope.launch { model.sync() } else router.open(Screen.SignIn) }.padding(16.dp),
+            .testTag("notice").clickable {
+                when {
+                    !db.signedIn -> router.open(Screen.SignIn)
+                    error is ApiException.NeedsKey -> router.open(Screen.EnterCode)
+                    error == null && db.refusedCount == 0 -> showCode()
+                    else -> scope.launch { model.sync() }
+                }
+            }.padding(16.dp),
         Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
     ) {
         val color = MaterialTheme.colorScheme.onTertiaryContainer
-        Icon(Icons.Cloud, null, tint = color)
+        Icon(if (error == null && db.signedIn && db.refusedCount == 0) Icons.Key else Icons.Cloud, null, tint = color)
         Column {
             Text(text, style = Type.Strong, color = color)
             if (db.pending > 0) Text(tr("Waiting to be sent: {0}", db.pending), style = Type.Small, color = color)

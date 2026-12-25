@@ -2,17 +2,27 @@ import Foundation
 
 public enum DataTable: String, CaseIterable, Sendable { case groups, lists, tasks, steps, views }
 
+/// Names a row on this device.
+struct RowID: Hashable, Sendable { var table: DataTable, id: String }
+
 /// An answer of the server, see server/app/sync.py.
 struct Reply {
-    var cursor: String, more = false, reset = false, changes: Row = [:]
-    /// Ids of the rows that the server has not accepted.
-    var rejected: Set<String> = []
-    var now: Int64 = 0, digest: String?
+    var cursor: String, more = false, reset = false, now: Int64 = 0
+    /// The last revision that the device may have seen before the server was restored from a copy.
+    var copy: Int64 = 0
+    /// Revisions of the rows that are stored now.
+    var accepted: [RowID: Int64] = [:]
+    /// Rows with their revision in `rev`.
+    var items: [(DataTable, Row)] = []
+    var rejected: Set<RowID> = []
+    /// Names and revisions of rows that cannot be read.
+    var damaged: [String: Int64] = [:]
+    var digest: String?
 }
 
 /// Local copy of the data with the rules for editing and merging. The apps always work with it; the server is only
-/// needed for syncing. The Android app has the same rules in Kotlin: change them together, tests/rules.json checks that
-/// they agree.
+/// needed for syncing. server/tools/runleo.py and the Android app have the same rules: change them together,
+/// tests/rules.json checks that they agree.
 public struct Database: Sendable {
     public private(set) var rows: [DataTable: [String: Row]] = [:]
     public private(set) var dirty: [DataTable: Set<String>] = [:]
@@ -23,7 +33,9 @@ public struct Database: Sendable {
     public private(set) var clock: Int64 = 0
     /// Rows that the server does not accept, with the time of their last edit. They are tried again after the next edit
     /// or start.
-    private var refused: [String: Int64] = [:]
+    private var refused: [RowID: Int64] = [:]
+    /// Rows on the server that are not kept here, by their names there: forgotten deletions and what cannot be read.
+    private var others: [String: Int64] = [:]
     public private(set) var server = ""
     public private(set) var username = ""
     /// Changes with every sign-in, so that a late answer to a previous user is not mixed in.
@@ -46,15 +58,20 @@ public struct Database: Sendable {
         guard let o = try JSONValue.parse(data).object, let tables = o["rows"]?.object, let marks = o["dirty"]?.object else {
             throw CocoaError(.fileReadCorruptFile)
         }
-        let oldest = Date().milliseconds - Self.keepDeleted
+        let current = o["format"]?.int == Self.format
         for t in DataTable.allCases {
             dirty[t] = Set((marks[t.rawValue]?.array ?? []).compactMap(\.string))
-            for case .object(let r) in tables[t.rawValue]?.array ?? [] {
-                guard let id = r["id"]?.string, !r.isDeleted || r.updated > oldest || dirty[t]!.contains(id) else { continue }
+            for case .object(var r) in tables[t.rawValue]?.array ?? [] {
+                guard let id = r["id"]?.string else { continue }
+                if !current { r["base"] = nil }
                 rows[t, default: [:]][id] = r
             }
         }
         cursor = o["cursor"]?.string ?? ""
+        others = (o["others"]?.object ?? [:]).compactMapValues(\.int)
+        // The versions before the encryption counted the changes in another way.
+        if !current { startOver() }
+        touched = false
         clock = o["clock"]?.int ?? 0
         server = o["server"]?.string ?? ""
         username = o["username"]?.string ?? ""
@@ -69,12 +86,14 @@ public struct Database: Sendable {
             marks[t.rawValue] = .array((dirty[t] ?? []).map { .string($0) })
         }
         return try JSONValue.object([
-            "rows": .object(tables), "dirty": .object(marks), "cursor": .string(cursor), "clock": .int(clock), "server": .string(server),
+            "rows": .object(tables), "dirty": .object(marks), "format": .int(Self.format), "cursor": .string(cursor),
+            "others": .object(others.mapValues { .int($0) }), "clock": .int(clock), "server": .string(server),
             "username": .string(username), "session": .string(session), "settings": .object(settings),
         ]).data()
     }
 
     private static let keepDeleted: Int64 = 60 * 24 * 3_600_000
+    private static let format: Int64 = 3
 
     // MARK: Account
 
@@ -92,6 +111,7 @@ public struct Database: Sendable {
         dirty = [:]
         cursor = ""
         refused = [:]
+        others = [:]
         username = ""
         session = ""
         touched = true
@@ -105,19 +125,24 @@ public struct Database: Sendable {
 
     // MARK: Sync
 
-    /// Rows to send, at most [limit]. A list is deleted after its tasks: otherwise the server would think they are to be
-    /// kept.
+    /// Whether there is something to send.
+    var isWaiting: Bool {
+        dirty.contains { t, ids in ids.contains { id in rows[t]?[id].map { refused[RowID(table: t, id: id)] != $0.updated } ?? false } }
+    }
+
+    /// Rows to send, at most [limit]. A list goes after its tasks: otherwise the other devices would think that they are to
+    /// be kept.
     func outgoing(limit: Int = 300, size: Int = 1_000_000) -> [DataTable: [Row]] {
         var out: [DataTable: [Row]] = [:], last: [Row] = [], count = 0, room = size
         func take(_ t: DataTable, _ r: Row) {
             guard count < limit, room > 0 else { return }
             out[t, default: []].append(r)
             count += 1
-            room -= 300 + (r["note"]?.string?.utf8.count ?? 0) * (r["base"] == nil ? 1 : 3)
+            room -= 300 + (r["note"]?.string?.utf8.count ?? 0) * 3 / 2
         }
         for t in DataTable.allCases {
             for id in dirty[t] ?? [] {
-                guard let r = rows[t]?[id], refused[id] != r.updated else { continue }
+                guard let r = rows[t]?[id], refused[RowID(table: t, id: id)] != r.updated else { continue }
                 if t == .lists, r.isDeleted { last.append(r) } else { take(t, r) }
             }
         }
@@ -129,41 +154,58 @@ public struct Database: Sendable {
     mutating func merge(_ reply: Reply, sent: [DataTable: [Row]]) {
         touched = true
         // The server was restored from a copy: every row is compared anew, and what it lacks is sent again.
-        if reply.reset {
-            compareAll()
-            for (id, r) in rows[.tasks] ?? [:] {
-                rows[.tasks]![id]!["base"] = .object((r["base"]?.object ?? [:]).merging(["lost": true]) { $1 })
+        if reply.reset { startOver() }
+        for (t, table) in sent {
+            for before in table {
+                guard let id = before["id"]?.string else { continue }
+                let row = RowID(table: t, id: id)
+                if reply.rejected.contains(row) { refused[row] = before.updated }
+                guard let rev = reply.accepted[row], var now = rows[t]?[id] else { continue }
+                refused[row] = nil
+                now["base"] = nil
+                if now.updated == before.updated {
+                    dirty[t]?.remove(id)
+                    now = now.wire
+                } else if now["note"] != nil, now.version != before.version {
+                    // The note that has just been accepted is what the next edit started from.
+                    now["base"] = before.noteBase
+                }
+                now["rev"] = .int(rev)
+                rows[t]![id] = now
             }
         }
-        for t in DataTable.allCases {
-            let asked = Dictionary((sent[t] ?? []).map { ($0["id"]?.string ?? "", $0) }) { $1 }
-            var answered: Set<String> = []
-            for case .object(let remote) in reply.changes[t.rawValue]?.array ?? [] {
-                guard let id = remote["id"]?.string else { continue }
-                answered.insert(id)
-                refused[id] = nil
-                let before = asked[id]
-                if let local = rows[t]?[id], dirty[t]?.contains(id) == true, before?.updated != local.updated,
-                   // Edited again while the request was on its way, or not sent yet.
-                   var merged = Row.merge(local: local, remote: remote) {
-                    if let base = merged["base"]?.object {
-                        let latest: Row = ["server": remote["note"] ?? "", "at": .int(remote.stamp("note"))]
-                        if let before, before["base"] != nil {
-                            // The note that has just been accepted is what the next edit started from.
-                            merged["base"] = .object(["note": before["note"] ?? ""].merging(latest) { $1 })
-                        } else if base["note"] != nil, base["lost"] == nil {
-                            merged["base"] = .object(base.merging(latest) { $1 })
-                        }
-                    }
+        for (t, remote) in reply.items {
+            guard let id = remote["id"]?.string else { continue }
+            let local = rows[t]?[id]
+            if let local, local.rev >= remote.rev { continue }
+            refused[RowID(table: t, id: id)] = nil
+            if let local, dirty[t]?.contains(id) == true {
+                // Edited here and not sent yet, or not compared yet.
+                let merged = Row.merge(local: local, remote: remote, linear: local.rev > 0, copied: local.rev < 0 && remote.rev <= reply.copy)
+                if merged.wire != remote.wire {
                     rows[t]![id] = merged
-                } else {
-                    dirty[t]?.remove(id)
-                    rows[t, default: [:]][id] = remote
+                    continue
                 }
             }
-            for (id, r) in asked where reply.rejected.contains(id) || !answered.contains(id) { refused[id] = r.updated }
+            dirty[t]?.remove(id)
+            rows[t, default: [:]][id] = remote
         }
         cursor = reply.cursor
+    }
+
+    /// Takes notice of the names in the answer that say nothing about the row. If a damaged row is here, it is sent again.
+    mutating func merge(_ reply: Reply, sent: [DataTable: [Row]], keys: Keys) {
+        merge(reply, sent: sent)
+        if !others.isEmpty { for (t, r) in reply.items { others[keys.name(t, r["id"]?.string ?? "")] = nil } }
+        guard !reply.damaged.isEmpty else { return }
+        var here: [String: RowID] = [:]
+        for (t, table) in rows { for id in table.keys { here[keys.name(t, id)] = RowID(table: t, id: id) } }
+        for (name, rev) in reply.damaged {
+            if let row = here[name] {
+                rows[row.table]![row.id]!["rev"] = .int(rev)
+                dirty[row.table, default: []].insert(row.id)
+            } else { others[name] = rev }
+        }
     }
 
     /// Sets the clock by the server.
@@ -175,22 +217,54 @@ public struct Database: Sendable {
         touched = true
     }
 
-    /// Checksum of all rows, the same as on the server when both have the same data.
-    func digest() -> String {
+    /// After everything has been read. Gives the same result on every device that does it.
+    mutating func settle() {
+        let home = defaultList?.id ?? Identifiers.named("default list")
+        if defaultList == nil {
+            write(.lists, home, ["name": "Tasks", "is_default": true, "deleted": false, "position": 0, "show_completed": true, "created_at": 0])
+        }
+        for t in tasks {
+            let old = rows[.lists]?[t.listID]
+            if let old, !old.isDeleted { continue }
+            // The list was deleted on one device while another one added or edited a task in it.
+            rows[.tasks]![t.id] = t.row.with("list_id", .string(home), at: max(t.row.stamp("list_id"), old?.updated ?? 0) + 1)
+            dirty[.tasks, default: []].insert(t.id)
+            touched = true
+        }
+    }
+
+    /// Checksum of the names and revisions, the same as on the server when both have the same data.
+    func digest(_ keys: Keys) -> String {
         var sum: UInt64 = 0
-        for (t, table) in rows { for r in table.values where !r.isDeleted { sum &+= r.digest(t) } }
+        func add(_ name: String, _ rev: Int64) { sum &+= sha256("\(name)/\(rev)").prefix(8).reduce(0) { $0 << 8 | UInt64($1) } }
+        for (name, rev) in others { add(name, rev) }
+        for (t, table) in rows { for (id, r) in table where r.rev > 0 { add(keys.name(t, id), r.rev) } }
         let s = String(sum, radix: 16)
         return String(repeating: "0", count: 16 - s.count) + s
     }
 
     /// Compares every row with the server anew.
     mutating func startOver() {
-        compareAll()
+        for (t, table) in rows {
+            dirty[t, default: []].formUnion(table.keys)
+            rows[t] = table.mapValues { $0.merging(["rev": $0.rev == 0 ? 0 : -1]) { $1 } }
+        }
+        others = [:]
         cursor = ""
         touched = true
     }
 
-    private mutating func compareAll() { for t in DataTable.allCases { dirty[t, default: []].formUnion((rows[t] ?? [:]).keys) } }
+    /// Old deletions do not have to take up space on every device.
+    mutating func forgetDeletions(_ keys: Keys) {
+        let oldest = time() - Self.keepDeleted
+        for (t, table) in rows {
+            for (id, r) in table where r.isDeleted && r.updated < oldest && dirty[t]?.contains(id) != true {
+                others[keys.name(t, id)] = r.rev
+                rows[t]![id] = nil
+                touched = true
+            }
+        }
+    }
 
     // MARK: Reading
 
@@ -220,22 +294,17 @@ public struct Database: Sendable {
 
     // MARK: Editing
 
-    /// - Parameter more: what is stored in the row beside its fields
-    private mutating func write(_ t: DataTable, _ id: String, _ fields: Row, more: Row = [:]) {
+    private mutating func write(_ t: DataTable, _ id: String, _ fields: Row) {
         let old = rows[t]?[id] ?? [:]
         // A new edit is always later than the previous one, even if the device clock is behind.
-        var row = old.edited(fields, at: max(time() + clock, old.updated + 1)).merging(more) { $1 }
-        row["id"] = .string(id)
-        rows[t, default: [:]][id] = row
+        rows[t, default: [:]][id] = old.edited(id, fields, at: max(time() + clock, old.updated + 1))
         dirty[t, default: []].insert(id)
         touched = true
     }
 
     @discardableResult
     mutating func add(_ t: DataTable, id: String = Identifiers.random(), _ fields: Row) -> String {
-        write(t, id, ["created_at": .int(time()), "deleted": false].merging(fields) { $1 },
-              // The first answer of the server may get lost, and then it has to be known that the task began without a note.
-              more: t == .tasks ? ["base": .object(["note": ""])] : [:])
+        write(t, id, ["created_at": .int(time()), "deleted": false].merging(fields) { $1 })
         return id
     }
 
@@ -280,12 +349,11 @@ public struct Database: Sendable {
         add(.steps, ["task_id": .string(task), "title": .string(title), "is_completed": false, "position": bottom(steps(of: task))])
     }
 
-    /// [from] is the text that the user started from. The server uses it to join edits made on two devices at once.
+    /// [from] is the text that the user started from. Another one may have come since then.
     public mutating func setNote(_ id: String, _ text: String, from: String) {
-        guard let old = task(id), old.note != text else { return }
-        var base: Row = ["note": .string(from), "at": .int(old.row.stamp("note"))]
-        if old.note != from { base["server"] = .string(old.note) }
-        write(.tasks, id, ["note": .string(text)], more: old.row["base"] == nil ? ["base": .object(base)] : [:])
+        guard let old = task(id)?.note else { return }
+        let new = String(mergeText(base: from, ours: old, theirs: text).prefix(maxNote))
+        if new != old { write(.tasks, id, ["note": .string(new)]) }
     }
 
     public mutating func setMyDay(_ id: String, _ on: Bool, today: Day = .today) {
@@ -327,7 +395,10 @@ public struct Database: Sendable {
             "is_completed": false, "completed_at": nil, "my_day": nil, "due_date": .string(next.iso),
             "reminder_at": t.reminder.map { .int($0.adding(days: next - due).milliseconds) } ?? .null,
             "recurrence": .string(rule.anchored(to: due).encoded), "created_at": .int(now.milliseconds),
-        ]) { $1 }, more: ["base": .object(["own": true])])
+        ]) { $1 })
+        // The note goes on from here: if another device has made the same task, the two notes have a common past.
+        let new = rows[.tasks]![nextID]!
+        rows[.tasks]![nextID] = .pack(nextID, new.fields, new.stamps.merging(["note": t.row.stamp("note")]) { $1 }, was: t.row.was)
         for s in steps(of: id) {
             write(.steps, Identifiers.named("\(nextID)/\(s.id)"), s.row.merging(["task_id": .string(nextID), "is_completed": false]) { $1 })
         }

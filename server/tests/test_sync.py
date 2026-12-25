@@ -1,4 +1,4 @@
-"""Protocol 2: merging, cursors, rows that are not accepted, waiting for changes."""
+"""Encryption, versions, cursors, rows that are not accepted, waiting for changes."""
 
 import json
 import random
@@ -8,223 +8,273 @@ import time
 from pathlib import Path
 
 import pytest
-from test_server import NOW, client, login  # noqa: F401
+from test_server import SECRET, add, client, device, login, status, titles  # noqa: F401
 
-from app import auth, db, main, sync as sync_mod
-from app.merge import join_text, merge, merge_text
+import runleo
+from app import db, main, sync as sync_mod
+from runleo import Keys, merge_rows, merge_text, read_code, recovery_code
 
 RULES = json.loads((Path(__file__).parents[2] / "tests/rules.json").read_text(encoding="utf-8"))
+KEY = Keys(SECRET)
 
 
-def state(row):
-    values = {k: v for k, v in row.items() if k not in ("id", "updated_at", "stamps")}
-    return values, {f: row.get("stamps", {}).get(f, row["updated_at"]) for f in values}
+# ---------- Keys ----------
+
+
+def test_recovery_code():
+    for case in RULES["codes"]:
+        assert recovery_code(bytes.fromhex(case["secret"])) == case["code"]
+        assert read_code(case["code"]).hex() == case["secret"]
+    code = RULES["codes"][0]["code"]
+    assert read_code(runleo.QR + code.replace("-", "")) == read_code(f" {code.lower().replace('0', 'o').replace('1', 'l')}\n") == read_code(code)
+    for wrong in RULES["wrong_codes"]:
+        assert read_code(wrong) is None
+    # One wrong character or two that have changed places are noticed.
+    plain, rnd = code.replace("-", ""), random.Random(1)
+    missed = 0
+    for _ in range(3000):
+        i = rnd.randrange(28)
+        missed += read_code(plain[:i] + rnd.choice([c for c in runleo.LETTERS if c != plain[i]]) + plain[i + 1:]) is not None
+    assert missed < 10
+
+
+def test_encryption():
+    case = RULES["encryption"]
+    keys = Keys(bytes.fromhex(case["secret"]))
+    assert keys.check == case["check"]
+    for row in case["rows"]:
+        assert keys.name(row["table"], row["row"]["id"]) == row["name"]
+        assert keys.open(row["name"], row["data"]) == (row["table"], row["row"])
+    for name, data in case["foreign"]:
+        assert keys.open(name, data) is None
+    row = {"id": "t", "title": "Паспорт", "updated_at": 1, "rev": 7, "base": {"note": "private"}}
+    sealed = [keys.seal("tasks", row) for _ in range(2)]
+    assert sealed[0] != sealed[1] and len(sealed[0]) == len(keys.seal("tasks", row | {"title": "Билеты и паспорт"}))
+    assert keys.open(keys.name("tasks", "t"), sealed[0]) == ("tasks", {"id": "t", "title": "Паспорт", "updated_at": 1})
+    assert keys.open(keys.name("lists", "t"), sealed[0]) is None  # the server cannot pass one row off as another
+    assert Keys(bytes(16)).open(keys.name("tasks", "t"), sealed[0]) is None
+
+
+# ---------- Rules ----------
 
 
 @pytest.mark.parametrize("case", RULES["merge"], ids=lambda c: c["name"])
 def test_merge(case):
-    a, b, result = state(case["a"]), state(case["b"]), state(case["result"])
-    assert merge(a, b) == merge(b, a) == result
-    assert merge(result, a) == merge(result, b) == result  # late and repeated versions change nothing
-
-
-def test_merge_does_not_depend_on_the_order():
-    rnd = random.Random(1)
-    for _ in range(300):
-        versions = [({"title": rnd.choice("abc"), "note": "", "position": float(rnd.randrange(3)), "deleted": rnd.randrange(2)},
-                     {f: rnd.randrange(6) for f in ("title", "note", "position", "deleted")}) for _ in range(4)]
-        results = []
-        for _ in range(4):
-            rnd.shuffle(versions)
-            total = versions[0]
-            for v in versions[1:]:
-                total = merge(total, v)
-            results.append(total)
-        assert all(r[0] == results[0][0] for r in results)
-
-
-@pytest.mark.parametrize("case", RULES["notes"])
-def test_merge_text(case):
-    merged = merge_text(case["base"], case["ours"], case["theirs"])
+    merged = merge_rows(case["local"], case["remote"], case.get("linear", False), case.get("copied", False))
     assert merged == case["result"]
-    assert merge_text(case["base"], merged, case["theirs"]) == merged  # the answer was lost and the request came again
 
 
-def sync(c, h, cursor="", check=False, **changes):
-    r = c.post("/api/sync", headers=h, json={"protocol": 2, "cursor": cursor, "changes": changes, "check": check})
+def test_texts():
+    for case in RULES["notes"]:
+        merged = merge_text(case["base"], case["ours"], case["theirs"])
+        assert merged == case["result"]
+        assert merge_text(case["base"], merged, case["theirs"]) == merged
+    for case in RULES["joined"]:
+        assert runleo.join_text(case["a"], case["b"]) == case["result"]
+    for case in RULES["versions"]:
+        assert runleo.version({"note": case["note"], "updated_at": case["at"]}) == case["mark"]
+
+
+# ---------- Server ----------
+
+
+def sync(c, h, cursor="", items=(), check=False, key=KEY.check):
+    r = c.post("/api/sync", headers=h, json={"protocol": 3, "key": key, "cursor": cursor, "check": check,
+                                             "items": [{"id": f"{i:032x}", "rev": rev, "data": data} for i, rev, data in items]})
     assert r.status_code == 200, r.text
     return r.json()
 
 
-def task(id="t1", at=NOW, **kw):
-    return {"id": id, "list_id": "l", "title": "Task", "note": "", "updated_at": at, **kw}
+def start(c):
+    h = login(c)
+    assert c.post("/api/key", headers=h, json={"check": KEY.check}).json() == {"check": KEY.check}
+    return h
 
 
-def one(reply, id="t1", table="tasks"):
-    return next(r for r in reply["changes"][table] if r["id"] == id)
+def names(reply):
+    return [int(x["id"], 16) for x in reply["items"]]
 
 
-def test_two_devices_edit_one_task(client):  # noqa: F811
-    a, b = login(client), login(client)
-    first = sync(client, a, tasks=[task()])
-    old = {f: NOW for f in ("title", "note", "is_important", "due_date", "deleted")}
-    sync(client, a, first["cursor"], tasks=[task(at=NOW + 10, title="renamed", stamps={f: s for f, s in old.items() if f != "title"})])
-    r = sync(client, b, first["cursor"], tasks=[task(at=NOW + 5, is_important=True, stamps={f: s for f, s in old.items() if f != "is_important"})])
-    assert (one(r)["title"], one(r)["is_important"]) == ("renamed", True)
-    again = sync(client, a, r["cursor"], tasks=[one(r)])
-    assert again["cursor"] == r["cursor"]  # nothing new, the other devices are not bothered
-    assert one(again) == one(r)
+def test_nobody_overwrites_what_they_have_not_seen(client):  # noqa: F811
+    h = start(client)
+    first = sync(client, h, items=[(1, 0, "a")])
+    rev = first["accepted"][f"{1:032x}"]
+    assert sync(client, h, items=[(1, 0, "a")])["accepted"] == first["accepted"]  # the same request again
+    second = sync(client, h, first["cursor"], [(1, rev, "b")])
+    assert second["accepted"] and not second["items"]
+    late = sync(client, h, first["cursor"], [(1, rev, "c")])
+    assert not late["accepted"] and late["items"] == [{"id": f"{1:032x}", "rev": rev + 1, "data": "b"}]
+    late = sync(client, h, second["cursor"], [(1, 0, "c")])  # it comes back even if the cursor is newer
+    assert late["items"][0]["data"] == "b"
+    assert sync(client, h, second["cursor"])["items"] == []
 
 
-def test_note_edited_in_two_places(client):  # noqa: F811
+def test_the_server_cannot_read_anything(client):  # noqa: F811
+    app = device(client, login(client))
+    add(app, "Паспорт")
+    app.set_note("t1", "серия 1234", "")
+    app.edit("tasks", "t1", due_date="2027-01-09")
+    app.sync()
+    assert titles(device(client, login(client))) == ["Паспорт"]
+    db.connect().execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    stored = db.DB_PATH.read_bytes()
+    for text in ("Паспорт", "серия", "2027-01-09", "t1", "tasks", SECRET.hex(), recovery_code(SECRET)):
+        assert text.encode() not in stored
+    assert KEY.check.encode() in stored
+
+
+def test_wrong_key_and_starting_over(client):  # noqa: F811
+    a = device(client, login(client))
+    add(a)
     h = login(client)
-    cursor = sync(client, h, tasks=[task(note="milk")])["cursor"]
-    base = {"note": "milk"}
-    sync(client, h, cursor, tasks=[task(at=NOW + 10, note="milk\nbread", base=base)])
-    late = task(at=NOW + 5, note="milk\ntea", base=base)
-    for _ in range(3):  # the answers were lost
-        r = sync(client, h, cursor, tasks=[late])
-    assert one(r)["note"] == "milk\nbread\ntea"
-    r = sync(client, h, r["cursor"], tasks=[task(at=NOW + 50, note="", base={"note": "milk\nbread\ntea"})])
-    assert one(r)["note"] == ""
-    # An older edit of a text that has become the same again is still an edit.
-    r = sync(client, h, r["cursor"], tasks=[task(at=NOW + 20, note="eggs", base={"note": ""})])
-    assert one(r)["note"] == "eggs" and one(r)["updated_at"] > NOW + 50
+    post = lambda path, **body: client.post(f"/api/{path}", headers=h, json=body)
+    lost = Keys(bytes(16))
+    assert post("key", check=lost.check).json() == {"check": KEY.check}  # there is a key already
+    assert runleo.connect(lambda: 0, lambda p, b: post(p, **b).json(), bytes(16)) is None
+    assert post("sync", protocol=3, key=lost.check).status_code == 409
+    assert client.get(f"/api/wait?key={lost.check}", headers=h).status_code == 409
+    assert post("key", check=lost.check, replaces="0" * 32).json() == {"check": KEY.check}
+    # The user has lost the code and starts over. The old data is gone, and the other devices ask for the new code.
+    assert post("key", check=lost.check, replaces=KEY.check).json() == {"check": lost.check}
+    assert db.connect().execute("SELECT count(*) FROM items").fetchone()[0] == 0
+    assert status(client, h) == 409
+    b = device(client, h, bytes(16))
+    assert titles(b) == []
+    # A device that still has the tasks brings them along.
+    a.keys = lost
+    a.start_over()
+    a.sync()
+    b.sync()
+    assert titles(b) == ["Task"] and len(b.live("lists")) == 1
 
 
-def test_next_task_made_on_two_devices(client):  # noqa: F811
-    h = login(client)
-    sync(client, h, tasks=[task(note="milk", base={"own": True})])
-    r = sync(client, h, tasks=[task(at=NOW - 9, note="milk\nbread", base={"own": True})])
-    assert one(r)["note"] == "milk\nbread"
-    assert join_text("a\nb\nc", "a\nx\nc\nd") == "a\nb\nx\nc\nd"
-    assert join_text("", "a") == join_text("a", "") == "a"
+def test_old_apps_are_asked_to_update(client):  # noqa: F811
+    assert client.post("/api/sync", headers=start(client), json={"protocol": 2, "cursor": "", "changes": {}}).status_code == 426
 
 
-def test_notes_after_a_restore(client):  # noqa: F811
-    """Every device brings back the lines that the restored server lacks, whichever of them comes first."""
-    a, b = login(client), login(client)
-    old = sync(client, a, tasks=[task("t1", note="milk"), task("t2", note="one\ntwo")])["cursor"]
-    copy = sqlite3.connect(":memory:")
+def test_two_devices(client):  # noqa: F811
+    a, b = (device(client, login(client)) for _ in range(2))
+    assert a.live("lists") == b.live("lists") and a.home()["name"] == "Tasks"
+    add(a)
+    b.sync()
+    a.edit("tasks", "t1", title="renamed")
+    a.set_note("t1", "milk", "")
+    b.edit("tasks", "t1", is_important=True)
+    b.set_note("t1", "tea", "")
+    for d in (a, b, a):
+        d.sync(check=True)
+    for d in (a, b):
+        t = d.live("tasks")[0]
+        assert (t["title"], t["is_important"], t["note"]) == ("renamed", True, "milk\ntea")
+
+
+def test_damaged_rows(client):  # noqa: F811
+    """A row that cannot be read does not stop anything, and a device that has it mends it."""
+    a = device(client, login(client))
+    add(a, "one", "t1")
+    add(a, "two", "t2")
     conn = db.connect()
-    db.copy_to(conn, copy)
-    cursor = sync(client, a, old, tasks=[task("t1", NOW + 10, note="milk\nbread", base={"note": "milk"})])["cursor"]
-    sync(client, b, old, tasks=[task("t1", NOW + 20, note="milk\ntea", base={"note": "milk"})])  # the answer gets lost
-    copy.backup(conn)
-    db._migrate(conn)
-    r = sync(client, b, old, tasks=[task("t1", NOW + 20, note="milk\ntea", base={"note": "milk"})])
-    assert not r["reset"] and one(r)["note"] == "milk\ntea"
-    r = sync(client, a, cursor)
-    assert r["reset"]
-    r = sync(client, a, r["cursor"], tasks=[task("t1", NOW + 10, note="milk\nbread", base={"lost": True}),
-                                            task("t2", NOW - 5, note="one", base={"lost": True})])
-    assert one(r)["note"] == "milk\ntea\nbread"
-    assert one(r, "t2")["note"] == "one\ntwo"  # older than the copy
+    conn.execute("UPDATE items SET data = 'x', rev = 100 WHERE id = ?", (KEY.name("tasks", "t1"),))
+    conn.execute("UPDATE users SET rev = 100")
+    db.next_rev(conn, 1)
+    b = device(client, login(client))
+    assert titles(b) == ["two"] and list(b.others.values()) == [100]
+    a.sync(check=True)
+    b.sync(check=True)
+    assert sorted(titles(b)) == ["one", "two"] and not b.others
 
 
-def test_bad_rows_do_not_stop_the_others(client, monkeypatch):  # noqa: F811
-    h = login(client)
-    r = sync(client, h, tasks=[task("ok"), task("bad", title=5), {"id": 7}, "?", task("ok2")])
-    assert {t["id"] for t in r["changes"]["tasks"]} == {"ok", "ok2"}
-    assert [x["id"] for x in r["rejected"]] == ["bad", 7, None]
-    monkeypatch.setattr(sync_mod, "MAX_ITEMS", 3)
-    r = sync(client, h, tasks=[task("more"), task("ok", NOW + 1, title="edited"), task("ok2", NOW + 1, deleted=True), task("now fits")])
-    assert [(x["id"], x["reason"]) for x in r["rejected"]] == [("more", "limit")]
-    assert one(r, "ok")["title"] == "edited" and one(r, "now fits")
-    conn = db.connect()
-    auth.create_user(conn, "other", "password2")
-    r = sync(client, login(client, "other", "password2"), tasks=[task("ok", NOW + 9)])
-    assert r["rejected"][0]["id"] == "ok" and r["changes"]["tasks"] == []
+def test_too_large_and_too_many(client, monkeypatch):  # noqa: F811
+    h = start(client)
+    monkeypatch.setattr(sync_mod, "MAX_DATA", 10)
+    monkeypatch.setattr(sync_mod, "MAX_BYTES", 12)
+    r = sync(client, h, items=[(1, 0, "x" * 11), (2, 0, "x" * 10), (3, 0, "xxx"), (4, 0, "xx")])
+    assert [r["rejected"][f"{i:032x}"] for i in (1, 3)] == ["too large", "limit"] and len(r["accepted"]) == 2
+    rev = r["accepted"][f"{2:032x}"]
+    assert sync(client, h, r["cursor"], [(2, rev, "short"), (3, 0, "xxx")])["rejected"] == {}  # smaller is always possible
+    for bad in ({"id": "t1", "rev": 0, "data": "x"}, {"id": "0" * 32, "rev": -1, "data": "x"}, {"id": "0" * 32, "rev": 0}):
+        assert client.post("/api/sync", headers=h, json={"protocol": 3, "key": KEY.check, "items": [bad]}).status_code == 422
 
 
 def test_pages(client, monkeypatch):  # noqa: F811
     monkeypatch.setattr(sync_mod, "PAGE", 10)
-    a, b = login(client), login(client)
-    sync(client, a, tasks=[task(f"t{i}") for i in range(35)])
-    seen, cursor, pages = set(), "", 0
+    h = start(client)
+    sync(client, h, items=[(i, 0, "x") for i in range(35)])
+    seen, cursor, pages = [], "", 0
     while True:
-        r = sync(client, b, cursor)
-        seen |= {t["id"] for t in r["changes"]["tasks"]}
+        r = sync(client, h, cursor)
+        seen += names(r)
         cursor, pages = r["cursor"], pages + 1
         if not r["more"]:
             break
         assert not r["reset"]
-    assert len(seen) == 35 and pages == 4
+    assert sorted(seen) == list(range(35)) and pages == 4
 
 
 def test_restored_from_a_copy(client):  # noqa: F811
-    h = login(client)
-    sync(client, h, tasks=[task("before")])
-    copy = db.connect()
-    rows = [tuple(r) for r in copy.execute("SELECT * FROM history")]
-    rev = db.current_rev(copy)
-    cursor = sync(client, h, tasks=[task("after")])["cursor"]
-    # What a copy does: the same numbers are given out again to other changes.
-    copy.execute("DELETE FROM tasks WHERE id = 'after'")
-    copy.execute("DELETE FROM history")
-    copy.executemany("INSERT INTO history VALUES (?, ?, ?)", rows)
-    copy.execute("UPDATE counter SET rev = ?", (rev,))
-    sync(client, h, tasks=[task("x"), task("y"), task("z")])
-    r = sync(client, h, cursor)
-    assert r["reset"] and {t["id"] for t in r["changes"]["tasks"]} == {"before", "x", "y", "z"}
+    h = start(client)
+    sync(client, h, items=[(1, 0, "a")])
+    copy, conn = sqlite3.connect(":memory:"), db.connect()
+    db.copy_to(conn, copy)
+    r = sync(client, h, items=[(2, 0, "b"), (1, 2, "a2")])
+    copy.backup(conn)
+    db._migrate(conn)
+    # The same numbers are given out again to other changes.
+    sync(client, h, items=[(3, 0, "c"), (4, 0, "d")])
+    again = sync(client, h, r["cursor"], [(1, 3, "a3")])
+    assert again["reset"] and not again["accepted"] and names(again) == [1, 3, 4]
+    assert [x["rev"] <= again["copy"] for x in again["items"]] == [True, False, False]
+    assert not sync(client, h, again["cursor"])["reset"]
     assert sync(client, h, "nonsense")["reset"]
-    assert not sync(client, h, r["cursor"])["reset"]
 
 
-def test_task_added_to_a_deleted_list(client):  # noqa: F811
-    a, b = login(client), login(client)
-    home = sync(client, a)["changes"]["lists"][0]["id"]
-    new = {"id": "l1", "name": "Trip", "updated_at": NOW}
-    cursor = sync(client, a, lists=[new], tasks=[task("known", list_id="l1")])["cursor"]
-    sync(client, b, cursor, tasks=[task("unknown", list_id="l1")])
-    r = sync(client, a, cursor, tasks=[task("known", NOW + 9, list_id="l1", deleted=True)], lists=[{**new, "deleted": True, "updated_at": NOW + 9}])
-    assert one(r, "unknown")["list_id"] == home and not one(r, "unknown")["deleted"]
-    assert one(r, "known")["deleted"]
+def test_copy_made_by_other_means(client):  # noqa: F811
+    h = start(client)
+    sync(client, h, items=[(1, 0, "a")])
+    conn = db.connect()
+    conn.execute("UPDATE heads SET tag = 'other'")
+    assert sync(client, h, "1.1.12345678")["copy"] == 0
+    # A device that has not been here for half a year is not a reason to think so.
+    conn.execute("UPDATE users SET copy = NULL")
+    conn.execute("DELETE FROM heads WHERE rev = 1")
+    r = sync(client, h, "1.1.12345678")
+    assert r["reset"] and r["copy"] == 2 and conn.execute("SELECT copy FROM users").fetchone()[0] is None
 
 
 def test_digest(client):  # noqa: F811
-    h = login(client)
-    r = sync(client, h, check=True, tasks=[task()])
-    assert len(r["digest"]) == 16
-    r2 = sync(client, h, r["cursor"], check=True, tasks=[task(at=NOW + 5, stamps={"title": NOW})])
-    assert r2["digest"] != r["digest"]
+    case = RULES["digest"]
+    h = start(client)
     conn = db.connect()
-    user = auth.find_user(conn, "lev")["id"]
-    for t in sync_mod.TABLES:
-        conn.execute(f"DELETE FROM {t}")
-    for t in ("tasks", "lists"):
-        for row in RULES["digest"][t]:
-            conn.execute(f"INSERT INTO {t} (id, user_id, {'list_id, ' if t == 'tasks' else ''}updated_at, stamps, deleted, rev) VALUES (?, ?, {'?, ' if t == 'tasks' else ''}?, ?, ?, 1)",
-                         (row["id"], user, *(["l"] if t == "tasks" else []), row["updated_at"], json.dumps(row.get("stamps", {})), row["deleted"]))
-    assert sync_mod.digest(conn, user) == RULES["digest"]["sum"]
+    conn.executemany("INSERT INTO items (user_id, id, rev, data) VALUES (1, ?, ?, '')", [(x["id"], x["rev"]) for x in case["items"]])
+    assert sync(client, h, check=True)["digest"] == case["sum"]
+    # A device that has missed something finds out and reads everything again.
+    conn.execute("DELETE FROM items")
+    app = device(client, h)
+    add(app)
+    del app.rows["tasks"]["t1"]
+    app.sync()
+    assert titles(app) == []
+    app.sync(check=True)
+    assert titles(app) == ["Task"]
 
 
-def test_wait(client):  # noqa: F811
-    a, b = login(client), login(client)
-    rev = int(sync(client, a)["cursor"].split(".")[0])
-    assert client.get("/api/wait", params={"rev": rev - 1}, headers=a).json() == {"rev": rev}  # at once
-    assert client.get("/api/wait", params={"rev": rev}).status_code == 401
-    answer = {}
+def test_waiting_devices_hear_of_a_change_at_once(client):  # noqa: F811
+    a, b = start(client), login(client)
+    rev = sync(client, a)["cursor"].split(".")[0]
+    heard = {}
 
-    def listen():
-        r = client.get("/api/wait", params={"rev": rev}, headers=a)
-        answer.update(r.json(), at=time.monotonic())
+    def wait():
+        r = client.get(f"/api/wait?key={KEY.check}&rev={rev}", headers=b)
+        heard.update(r.json(), at=time.monotonic())
 
-    thread = threading.Thread(target=listen)
-    thread.start()
-    time.sleep(0.4)
-    assert not answer
+    t = threading.Thread(target=wait)
+    t.start()
+    time.sleep(0.5)
+    assert not heard
     sent = time.monotonic()
-    sync(client, b, tasks=[task()])
-    thread.join(5)
-    assert answer["rev"] == rev + 1 and answer["at"] - sent < 0.5
-    main.hub.notify(999)  # nobody is waiting
-
-
-def test_old_apps_do_not_see_stamps(client):  # noqa: F811
-    h = login(client)
-    sync(client, h, tasks=[task(at=NOW + 5, stamps={"note": NOW})])
-    old = client.post("/api/sync", headers=h, json={"since": 0}).json()["changes"]["tasks"][0]
-    assert "stamps" not in old
-    client.post("/api/sync", headers=h, json={"since": 0, "changes": {"tasks": [{**old, "note": "typed in the old app", "updated_at": NOW + 9}]}})
-    assert one(sync(client, h))["note"] == "typed in the old app"
+    new = sync(client, a, items=[(1, 0, "a")])["cursor"].split(".")[0]
+    t.join(5)
+    assert heard["rev"] == int(new) and heard["at"] - sent < 0.5
+    assert client.get(f"/api/wait?key={KEY.check}&rev={rev}", headers=b).json()["rev"] == int(new)
+    assert client.get("/api/wait").status_code == 401
+    assert main.hub._waiting == {}

@@ -17,6 +17,10 @@ sealed interface Screen {
     data object Settings : Screen
     /** Signing in again when the server no longer accepts the device. */
     data object SignIn : Screen
+    /** Shows the recovery code of the account. */
+    data object Code : Screen
+    /** Entering the code after another device has started over with a new key. */
+    data object EnterCode : Screen
 }
 
 /** A new task takes its first settings from the screen the user is on. */
@@ -89,7 +93,7 @@ class Router {
             Screen.Home.entries.find { it.name == s } ?: when {
                 s.startsWith("list ") -> Screen.List(ViewRef.parse(s.drop(5)))
                 s.startsWith("task ") -> Screen.Task(s.drop(5))
-                else -> listOf(Screen.Search, Screen.Settings, Screen.SignIn).find { it.toString() == s }
+                else -> listOf(Screen.Search, Screen.Settings, Screen.SignIn, Screen.EnterCode).find { it.toString() == s }
             }
         }
         if (screens.firstOrNull() is Screen.Home) {

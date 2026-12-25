@@ -5,7 +5,10 @@ import FoundationNetworking
 
 public enum APIError: Error, Equatable, Sendable {
     case offline, notRunLeo, oldServer, wrongPassword, unauthorized, signInFailed, limitReached, tooManyAttempts, tooManyRequests
-    // oldServer has to be updated: it does not know this way of syncing yet.
+    // oldServer has to be updated: it does not know this way of syncing yet. oldApp is the other way round.
+    case oldApp
+    /// The data of this account is encrypted with a key that is not on this device: it needs the recovery code.
+    case needsKey
     /// The server let the user sign in with the provider but not into RunLeo: not_allowed, no_email, disabled, failed.
     case refused(String)
     case server(Int)
@@ -70,6 +73,8 @@ public struct API: Sendable {
         case 200: return reply
         case 401: throw path == "login" ? APIError.wrongPassword : path == "oauth/token" ? .signInFailed : .unauthorized
         case 403 where path == "oauth/apple": throw APIError.refused(reply["detail"]?.string ?? "failed")
+        case 409: throw APIError.needsKey
+        case 426: throw APIError.oldApp
         case 413: throw APIError.limitReached
         case 429: throw path == "login" ? APIError.tooManyAttempts : .tooManyRequests
         default: throw APIError.server(status)
@@ -121,39 +126,77 @@ public struct API: Sendable {
         return c?.url
     }
 
-    func sync(cursor: String, changes: [DataTable: [Row]], token: String, check: Bool) async throws -> Reply {
-        let sent = changes.reduce(into: Row()) { $0[$1.key.rawValue] = .array($1.value.map { .object($0) }) }
-        let r = try await call("sync", body: ["protocol": 2, "cursor": .string(cursor), "changes": .object(sent), "check": .bool(check)], token: token)
-        guard let cursor = r["cursor"]?.string else { throw r["rev"] == nil ? APIError.notRunLeo : .oldServer }
-        return Reply(cursor: cursor, more: r["more"]?.bool == true, reset: r["reset"]?.bool == true, changes: r["changes"]?.object ?? [:],
-                     rejected: Set((r["rejected"]?.array ?? []).compactMap { $0.object?["id"]?.string }), now: r["now"]?.int ?? 0, digest: r["digest"]?.string)
+    /// Tells the server which key this device has made, if it is the first one of the account, and returns the mark of the
+    /// key in use. With [replaces] the user starts over because that key is lost: the server deletes all rows.
+    func key(token: String, check: String? = nil, replaces: String? = nil) async throws -> String? {
+        do { return try await call("key", body: ["check": .init(check), "replaces": .init(replaces)], token: token)["check"]?.string } catch APIError.server(404) {
+            throw APIError.oldServer
+        }
+    }
+
+    func sync(keys: Keys, cursor: String, changes: [DataTable: [Row]], token: String, check: Bool) async throws -> Reply {
+        var names: [String: RowID] = [:], items: [JSONValue] = []
+        for (t, table) in changes {
+            for r in table {
+                let id = r["id"]?.string ?? "", name = keys.name(t, id)
+                names[name] = RowID(table: t, id: id)
+                items.append(.object(["id": .string(name), "rev": .int(Swift.max(r.rev, 0)), "data": .string(try keys.seal(t, r))]))
+            }
+        }
+        let r = try await call("sync", body: ["protocol": 3, "key": .string(keys.check), "cursor": .string(cursor), "items": .array(items), "check": .bool(check)], token: token)
+        guard let cursor = r["cursor"]?.string else { throw APIError.notRunLeo }
+        var reply = Reply(cursor: cursor, more: r["more"]?.bool == true, reset: r["reset"]?.bool == true, now: r["now"]?.int ?? 0, copy: r["copy"]?.int ?? 0, digest: r["digest"]?.string)
+        for (name, rev) in r["accepted"]?.object ?? [:] { if let row = names[name] { reply.accepted[row] = rev.int } }
+        reply.rejected = Set((r["rejected"]?.object ?? [:]).keys.compactMap { names[$0] })
+        for case .object(let x) in r["items"]?.array ?? [] {
+            guard let name = x["id"]?.string, let rev = x["rev"] else { continue }
+            if let (t, row) = keys.open(name, x["data"]?.string ?? "") { reply.items.append((t, row.merging(["rev": rev]) { $1 })) } else { reply.damaged[name] = rev.int }
+        }
+        return reply
     }
 
     /// Returns when something has changed after [revision] or after half a minute, with the revision of the last change.
-    func waitForChange(after revision: Int64, token: String) async throws -> Int64 {
-        guard let r = try await call("wait?rev=\(revision)", token: token, timeout: 40)["rev"]?.int else { throw APIError.notRunLeo }
+    func waitForChange(after revision: Int64, keys: Keys, token: String) async throws -> Int64 {
+        guard let r = try await call("wait?rev=\(revision)&key=\(keys.check)", token: token, timeout: 40)["rev"]?.int else { throw APIError.notRunLeo }
         return r
     }
 }
 
-/// Where the device token is kept: the keychain on a phone, memory in tests.
+/// Where the device token and the secret of the account are kept: the keychain on a phone, memory in tests.
 public protocol TokenStore: Sendable {
     func token() -> String?
     func setToken(_ token: String?)
+    func secret() -> Data?
+    func setSecret(_ secret: Data?)
 }
 
 public struct Syncer: Sendable {
     public let storage: Storage
     public let tokens: TokenStore
     let session: URLSession
+    /// Only the app itself makes the key of a new account, not its widgets.
+    let makesKeys: Bool
 
-    public init(storage: Storage, tokens: TokenStore, session: URLSession = .shared) {
-        (self.storage, self.tokens, self.session) = (storage, tokens, session)
+    public init(storage: Storage, tokens: TokenStore, session: URLSession = .shared, makesKeys: Bool = true) {
+        (self.storage, self.tokens, self.session, self.makesKeys) = (storage, tokens, session, makesKeys)
     }
 
+    /// False until the user has written down the recovery code that this device has made.
+    public static let codeSaved = "code_saved"
+
+    public var keys: Keys? { tokens.secret().map(Keys.init(secret:)) }
+
     public func signIn(_ s: SignIn) {
+        let old = storage.read()
+        if old.hasAccount, old.server != s.server || old.username != s.username { tokens.setSecret(nil) }
         tokens.setToken(s.token)
         storage.edit { $0.signedIn(server: s.server, username: s.username) }
+    }
+
+    public func signOut() {
+        tokens.setToken(nil)
+        tokens.setSecret(nil)
+        storage.edit { $0.signOut() }
     }
 
     /// Sends local changes and takes in those from other devices. Returns when both sides have the same data. It may be
@@ -161,39 +204,88 @@ public struct Syncer: Sendable {
     /// rows are compared one by one.
     public func sync(check: Bool = false) async throws {
         var reading = false  // from the beginning: first find out what the server has, then send only what it lacks
-        var checked = false
+        var checked = !check
         while true {
             guard let token = tokens.token() else { return }
             let start = storage.read()
             guard start.hasAccount else { return }
+            let api = API(server: start.server, session: session)
+            let keys: Keys
+            if let known = self.keys { keys = known } else { keys = try await makeKey(api, token) }
             if start.cursor.isEmpty { reading = true }
             let sent = reading ? [:] : start.outgoing()
             let reply: Reply
             do {
-                reply = try await API(server: start.server, session: session).sync(cursor: start.cursor, changes: sent, token: token, check: check && !checked && sent.isEmpty)
+                reply = try await api.sync(keys: keys, cursor: start.cursor, changes: sent, token: token, check: !checked && sent.isEmpty)
             } catch APIError.unauthorized {
                 if tokens.token() == token { tokens.setToken(nil) }
                 throw APIError.unauthorized
+            } catch APIError.needsKey {
+                let known = try await api.key(token: token)
+                if known == keys.check { continue }
+                // The server was restored from a copy that is older than the key: the key stays.
+                if known == nil, try await api.key(token: token, check: keys.check) == keys.check { continue }
+                if tokens.secret() == keys.secret { tokens.setSecret(nil) }
+                throw APIError.needsKey
             }
-            enum Result { case merged, ask, notMine }
-            let result = storage.edit { db -> Result in
-                guard db.session == start.session else { return .notMine }  // signed out in the meantime
+            let done = storage.edit { db -> Bool in
+                guard db.session == start.session, tokens.secret() == keys.secret else { return true }  // signed out in the meantime
                 // A widget has synced while this request was on its way. Its answer is newer, so ask again.
-                guard db.cursor == start.cursor else { return .ask }
-                db.merge(reply, sent: sent)
+                guard db.cursor == start.cursor else { return false }
+                db.merge(reply, sent: sent, keys: keys)
                 db.setClock(server: reply.now)
+                reading = reply.more && (reading || reply.reset)
                 // An edit in the meantime changes the sum, so only quiet moments count.
-                if let digest = reply.digest, !reply.more, db.pending == 0 {
+                if reply.more || db.cursor.isEmpty || db.isWaiting { return false }
+                db.settle()
+                if db.isWaiting { return false }
+                if let digest = reply.digest {
                     checked = true
-                    if digest != db.digest() { db.startOver() }
+                    db.forgetDeletions(keys)
+                    if digest != db.digest(keys) { db.startOver() }
                 }
-                return .merged
+                return checked && !db.cursor.isEmpty
             }
-            if result == .notMine { return }
-            if result == .ask { continue }
-            reading = reply.more && (reading || reply.reset)
-            let now = storage.read()
-            if !reply.more, !now.cursor.isEmpty, now.outgoing(limit: 1).isEmpty { return }
+            if done { return }
         }
+    }
+
+    /// The first device of an account makes the key, any other one needs the recovery code.
+    private func makeKey(_ api: API, _ token: String) async throws -> Keys {
+        guard makesKeys, try await api.key(token: token) == nil else { throw APIError.needsKey }
+        let keys = Keys.new()
+        tokens.setSecret(keys.secret)  // before the request: its answer may get lost
+        storage.edit { $0.set(Self.codeSaved, false) }
+        if try await api.key(token: token, check: keys.check) == keys.check { return keys }
+        tokens.setSecret(nil)
+        throw APIError.needsKey
+    }
+
+    /// The user has entered the recovery code or scanned it. Returns false if it is the code of another account.
+    public func unlock(_ keys: Keys) async throws -> Bool {
+        guard let token = tokens.token() else { throw APIError.unauthorized }
+        let api = API(server: storage.read().server, session: session)
+        var known = try await api.key(token: token)
+        if known == nil { known = try await api.key(token: token, check: keys.check) }
+        guard known == keys.check else { return false }
+        tokens.setSecret(keys.secret)
+        storage.edit {
+            $0.startOver()
+            $0.set(Self.codeSaved, true)
+        }
+        return true
+    }
+
+    /// The code is lost and with it everything on the server. What is on this device stays.
+    public func replaceKey() async throws {
+        guard let token = tokens.token() else { throw APIError.unauthorized }
+        let api = API(server: storage.read().server, session: session)
+        let old = try await api.key(token: token), keys = Keys.new()
+        tokens.setSecret(keys.secret)
+        storage.edit {
+            $0.startOver()
+            $0.set(Self.codeSaved, false)
+        }
+        guard try await api.key(token: token, check: keys.check, replaces: old) == keys.check else { throw APIError.needsKey }
     }
 }

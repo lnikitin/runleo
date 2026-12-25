@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import io.github.lnikitin.runleo.core.Api
 import io.github.lnikitin.runleo.core.ApiException
 import io.github.lnikitin.runleo.core.Database
+import io.github.lnikitin.runleo.core.Keys
 import io.github.lnikitin.runleo.core.Live
 import io.github.lnikitin.runleo.core.SignIn
 import io.github.lnikitin.runleo.core.Storage
@@ -27,7 +28,7 @@ import kotlinx.coroutines.withContext
 /** The data on the screen. A change is visible at once, goes to the file right after that and to the server next. */
 class Model(private val app: App) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    val storage = Storage(app.filesDir)
+    val storage = Storage(app.filesDir, PhoneVault(app.filesDir))
     val syncer = Syncer(storage)
     private val live = Live(storage, syncer) {
         error = it
@@ -36,6 +37,7 @@ class Model(private val app: App) {
 
     var db by mutableStateOf(storage.db); private set
     var today: LocalDate by mutableStateOf(LocalDate.now()); private set
+    var keys by mutableStateOf(storage.keys); private set
     /** Why the last sync has not worked. */
     var error by mutableStateOf<ApiException?>(null); private set
     /** The last deleted task, while it can be brought back. */
@@ -49,6 +51,7 @@ class Model(private val app: App) {
     /** Shows what a sync or a widget has changed. */
     fun refresh() {
         db = storage.db
+        keys = storage.keys
         today = LocalDate.now()
         updateOutside()
     }
@@ -142,16 +145,29 @@ class Model(private val app: App) {
     // Account
 
     suspend fun signIn(s: SignIn) {
-        edit {
-            signedIn(s.server, s.username, s.token)
-            set("reminded", System.currentTimeMillis())
-        }
+        withContext(Dispatchers.IO) { storage.signIn(s) }
+        edit { set("reminded", System.currentTimeMillis()) }
         sync()
     }
 
-    private fun forget() {
-        edit { signOut() }
+    /** Returns false if it is the code of another account. */
+    suspend fun unlock(keys: Keys): Boolean {
+        val known = withContext(Dispatchers.IO) { syncer.unlock(keys) }
+        if (known) sync()
+        return known
+    }
+
+    /** The recovery code is lost: a new key and an empty account. */
+    suspend fun replaceKey() {
+        withContext(Dispatchers.IO) { syncer.replaceKey() }
+        sync()
+    }
+
+    private suspend fun forget() {
+        withContext(Dispatchers.IO) { storage.signOut() }
+        edit { }
         error = null
+        refresh()
     }
 
     suspend fun signOut() {

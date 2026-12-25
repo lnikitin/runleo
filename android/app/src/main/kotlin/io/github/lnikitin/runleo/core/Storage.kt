@@ -3,8 +3,8 @@ package io.github.lnikitin.runleo.core
 import java.io.File
 import java.io.FileOutputStream
 
-/** The data file. All parts of the app run in one process and share one [Storage]. */
-class Storage(private val directory: File, time: () -> Long = System::currentTimeMillis) {
+/** The data file and the key. All parts of the app run in one process and share one [Storage]. */
+class Storage(private val directory: File, private val vault: Vault, time: () -> Long = System::currentTimeMillis) {
     private val file = File(directory, "runleo.json")
     private val spare = File(directory, "runleo.json.bak")
     private val writing = Any()
@@ -13,6 +13,11 @@ class Storage(private val directory: File, time: () -> Long = System::currentTim
     /** The latest data. It does not change any more: an edit puts a new database here. */
     @Volatile
     var db: Database
+        private set
+
+    /** Null until the first sync on the first device of an account, or until the user has entered the recovery code. */
+    @Volatile
+    var keys: Keys? = vault.load()?.let(::Keys)
         private set
 
     init {
@@ -32,6 +37,21 @@ class Storage(private val directory: File, time: () -> Long = System::currentTim
             db = new
         }
         return result
+    }
+
+    fun keep(keys: Keys?) {
+        vault.save(keys?.secret)
+        this.keys = keys
+    }
+
+    fun signIn(s: SignIn) {
+        if (!db.hasAccount || s.server != db.server || s.username != db.username) signOut() // the key is not of this account
+        edit { signedIn(s.server, s.username, s.token) }
+    }
+
+    fun signOut() {
+        edit { signOut() }
+        keep(null)
     }
 
     /** Returns false if the disk is full: the change stays in memory and the next call tries again. */

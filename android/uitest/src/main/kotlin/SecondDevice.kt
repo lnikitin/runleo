@@ -3,10 +3,12 @@ package io.github.lnikitin.runleo.uitest
 import io.github.lnikitin.runleo.core.Api
 import io.github.lnikitin.runleo.core.Database
 import io.github.lnikitin.runleo.core.Frequency
+import io.github.lnikitin.runleo.core.Keys
 import io.github.lnikitin.runleo.core.Recurrence
 import io.github.lnikitin.runleo.core.Storage
 import io.github.lnikitin.runleo.core.Syncer
 import io.github.lnikitin.runleo.core.Table
+import io.github.lnikitin.runleo.core.Vault
 import io.github.lnikitin.runleo.core.ViewRef
 import io.github.lnikitin.runleo.core.at
 import java.io.File
@@ -15,13 +17,21 @@ import java.util.UUID
 
 /** The user's other device: fills the account with tasks and later changes them. */
 class SecondDevice(folder: File, server: String) {
-    private val storage = Storage(File(folder, "${UUID.randomUUID()}"))
+    private val storage = Storage(File(folder, "${UUID.randomUUID()}"), object : Vault {
+        override fun load() = null
+        override fun save(secret: ByteArray?) {}
+    })
     private val syncer = Syncer(storage)
 
     init {
-        val s = Api(server).login("test", "test-password", "Tablet")
-        storage.edit { signedIn(s.server, s.username, s.token) }
+        storage.signIn(Api(server).login("test", "test-password", "Tablet"))
+        check(syncer.unlock(Keys.read(code(folder).readText())!!))
         syncer.sync()
+    }
+
+    companion object {
+        /** What the user has written down when the app showed the recovery code. */
+        fun code(folder: File) = File(folder, "code")
     }
 
     val db: Database get() { syncer.sync(); return storage.db }

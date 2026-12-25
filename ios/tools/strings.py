@@ -56,6 +56,44 @@ OWN = {
     "One of your lists with its theme.": ("Один из ваших списков с его темой.", "Ro‘yxatlaringizdan biri o‘z mavzusi bilan."),
     "This week and the nearest tasks with a due date.": ("Неделя и ближайшие задачи со сроком.", "Shu hafta va muddati yaqin vazifalar."),
     "Opens the entry of a new task.": ("Открывает ввод новой задачи.", "Yangi vazifa kiritishni ochadi."),
+    "Recovery code": ("Код восстановления", "Tiklash kodi"),
+    "Needed to connect a new device": ("Нужен, чтобы подключить новое устройство", "Yangi qurilmani ulash uchun kerak"),
+    "Save your recovery code": ("Сохраните код восстановления", "Tiklash kodini saqlang"),
+    "Your tasks are encrypted on this device before they are sent. Nobody else can read them, not even the server.": (
+        "Задачи шифруются на этом устройстве до отправки. Прочитать их не может никто другой, даже сервер.",
+        "Vazifalar yuborilishidan oldin shu qurilmada shifrlanadi. Ularni boshqa hech kim, hatto server ham o‘qiy olmaydi."),
+    "If you lose all your devices, only this code brings your tasks back. Keep it in a password manager or on paper.": (
+        "Если вы потеряете все устройства, вернуть задачи можно только этим кодом. Храните его в менеджере паролей или на бумаге.",
+        "Barcha qurilmalaringizni yo‘qotsangiz, vazifalarni faqat shu kod qaytaradi. Uni parollar menejerida yoki qog‘ozda saqlang."),
+    "To connect a new device, sign in on it and scan this QR code or type the code.": (
+        "Чтобы подключить новое устройство, войдите на нём и отсканируйте этот QR-код или введите код.",
+        "Yangi qurilmani ulash uchun unda tizimga kiring va shu QR kodni skanerlang yoki kodni kiriting."),
+    "Do not show this code to anyone: it opens all your tasks.": (
+        "Никому не показывайте этот код: он открывает все ваши задачи.", "Bu kodni hech kimga ko‘rsatmang: u barcha vazifalaringizni ochadi."),
+    "Copy": ("Скопировать", "Nusxalash"),
+    "Copied": ("Скопировано", "Nusxalandi"),
+    "Save to…": ("Сохранить в…", "Saqlash…"),
+    "I have saved the code": ("Код сохранён", "Kodni saqladim"),
+    "Enter the recovery code": ("Введите код восстановления", "Tiklash kodini kiriting"),
+    "Your tasks are encrypted, and only your devices have the key. On a device where you are already signed in, open Settings → Recovery code.": (
+        "Задачи зашифрованы, ключ есть только на ваших устройствах. На устройстве, где вы уже вошли, откройте «Настройки» → «Код восстановления».",
+        "Vazifalaringiz shifrlangan, kalit faqat sizning qurilmalaringizda bor. Avval kirgan qurilmangizda «Sozlamalar» → «Tiklash kodi» bo‘limini oching."),
+    "Scan the QR code": ("Сканировать QR-код", "QR kodni skanerlash"),
+    "Point the camera at the QR code on your other device": ("Наведите камеру на QR-код на другом устройстве", "Kamerani boshqa qurilmangizdagi QR kodga qarating"),
+    "There is a mistake in the code. Check the characters.": ("В коде ошибка. Проверьте символы.", "Kodda xato bor. Belgilarni tekshiring."),
+    "This is the code of another account": ("Это код другой учётной записи", "Bu boshqa hisobning kodi"),
+    "I do not have the code": ("У меня нет кода", "Menda kod yo‘q"),
+    "Start over?": ("Начать заново?", "Qaytadan boshlaysizmi?"),
+    "Without the code nobody can read the tasks on the server. They will be deleted, and you will get a new code. Tasks that are still on your other devices will come back when you enter the new code there.": (
+        "Без кода задачи на сервере не прочитает никто. Они будут удалены, а вы получите новый код. Задачи, которые остались на других ваших устройствах, вернутся, когда вы введёте там новый код.",
+        "Kodsiz serverdagi vazifalarni hech kim o‘qiy olmaydi. Ular o‘chiriladi va siz yangi kod olasiz. Boshqa qurilmalaringizda qolgan vazifalar u yerda yangi kod kiritilganda qaytadi."),
+    "Delete and start over": ("Удалить и начать заново", "O‘chirish va qaytadan boshlash"),
+    "The data is encrypted with a new key. Enter the recovery code.": (
+        "Данные зашифрованы новым ключом. Введите код восстановления.", "Ma’lumotlar yangi kalit bilan shifrlangan. Tiklash kodini kiriting."),
+    "Save the recovery code: without it you may lose your tasks": (
+        "Сохраните код восстановления: без него задачи можно потерять", "Tiklash kodini saqlang: usiz vazifalarni yo‘qotishingiz mumkin"),
+    "Update the app to keep syncing": ("Обновите приложение, чтобы синхронизация продолжилась", "Sinxronlash davom etishi uchun ilovani yangilang"),
+    "Confirm that it is you": ("Подтвердите, что это вы", "Bu siz ekaningizni tasdiqlang"),
 }
 
 # English: one, other; Russian: one, few, many, other; Uzbek does not change the noun.

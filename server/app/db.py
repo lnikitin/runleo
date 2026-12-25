@@ -1,11 +1,4 @@
-"""SQLite: connection and schema.
-
-Every synced table has these service fields:
-  updated_at — time of the last change (ms, UTC);
-  stamps     — JSON with the times of the fields that were last changed earlier than that, see merge.py;
-  deleted    — deletion mark (the row stays so that the deletion reaches every device);
-  rev        — server revision number that clients use to fetch changes.
-"""
+"""SQLite: connection and schema. What users write is in `items` and can be read only on their devices, see sync.py."""
 
 from __future__ import annotations
 
@@ -41,17 +34,13 @@ CREATE TABLE IF NOT EXISTS tokens (
     last_used_at INTEGER NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS counter (
-    id  INTEGER PRIMARY KEY CHECK (id = 1),
-    rev INTEGER NOT NULL
-);
-INSERT OR IGNORE INTO counter (id, rev) VALUES (1, 0);
-
--- A random mark for every revision. After a restore from a copy the same numbers get other marks.
-CREATE TABLE IF NOT EXISTS history (
-    rev INTEGER PRIMARY KEY,
-    tag TEXT NOT NULL,
-    at  INTEGER NOT NULL
+-- A random mark for every revision of a user's data. After a restore from a copy the same numbers get other marks.
+CREATE TABLE IF NOT EXISTS heads (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    rev     INTEGER NOT NULL,
+    tag     TEXT NOT NULL,
+    at      INTEGER NOT NULL,
+    PRIMARY KEY (user_id, rev)
 );
 
 -- `copy`: this file was made as a copy; `restored`: since when the server has been running on such a copy.
@@ -59,97 +48,42 @@ CREATE TABLE IF NOT EXISTS marks (
     name TEXT PRIMARY KEY,
     at   INTEGER NOT NULL
 );
--- Notes changed since the server was restored from a copy, with the time of the note in the copy.
-CREATE TABLE IF NOT EXISTS restored_notes (
-    task_id TEXT PRIMARY KEY,
-    stamp   INTEGER NOT NULL
-);
 
-CREATE TABLE IF NOT EXISTS groups (
-    id         TEXT PRIMARY KEY,
-    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    name       TEXT NOT NULL DEFAULT '',
-    position   REAL NOT NULL DEFAULT 0,
-    created_at INTEGER NOT NULL DEFAULT 0,
-    updated_at INTEGER NOT NULL,
-    deleted    INTEGER NOT NULL DEFAULT 0,
-    rev        INTEGER NOT NULL
+-- One row of a user: a task, a list, a deletion mark… The names and the data say nothing about it.
+CREATE TABLE IF NOT EXISTS items (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    id      TEXT NOT NULL,
+    rev     INTEGER NOT NULL,
+    data    TEXT NOT NULL,
+    PRIMARY KEY (user_id, id)
 );
-CREATE INDEX IF NOT EXISTS ix_groups_user_rev ON groups(user_id, rev);
-
-CREATE TABLE IF NOT EXISTS lists (
-    id             TEXT PRIMARY KEY,
-    user_id        INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    name           TEXT NOT NULL DEFAULT '',
-    group_id       TEXT,
-    emoji          TEXT,
-    color          TEXT,
-    position       REAL NOT NULL DEFAULT 0,
-    sort_by        TEXT,
-    show_completed INTEGER NOT NULL DEFAULT 1,
-    is_default     INTEGER NOT NULL DEFAULT 0,
-    created_at     INTEGER NOT NULL DEFAULT 0,
-    updated_at     INTEGER NOT NULL,
-    deleted        INTEGER NOT NULL DEFAULT 0,
-    rev            INTEGER NOT NULL
-);
-CREATE INDEX IF NOT EXISTS ix_lists_user_rev ON lists(user_id, rev);
-
-CREATE TABLE IF NOT EXISTS tasks (
-    id           TEXT PRIMARY KEY,
-    user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    list_id      TEXT NOT NULL,
-    title        TEXT NOT NULL DEFAULT '',
-    note         TEXT NOT NULL DEFAULT '',
-    is_completed INTEGER NOT NULL DEFAULT 0,
-    completed_at INTEGER,
-    is_important INTEGER NOT NULL DEFAULT 0,
-    my_day       TEXT,
-    due_date     TEXT,
-    reminder_at  INTEGER,
-    recurrence   TEXT,
-    position     REAL NOT NULL DEFAULT 0,
-    created_at   INTEGER NOT NULL DEFAULT 0,
-    updated_at   INTEGER NOT NULL,
-    deleted      INTEGER NOT NULL DEFAULT 0,
-    rev          INTEGER NOT NULL
-);
-CREATE INDEX IF NOT EXISTS ix_tasks_user_rev ON tasks(user_id, rev);
-CREATE INDEX IF NOT EXISTS ix_tasks_list ON tasks(list_id);
-
-CREATE TABLE IF NOT EXISTS steps (
-    id           TEXT PRIMARY KEY,
-    user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    task_id      TEXT NOT NULL,
-    title        TEXT NOT NULL DEFAULT '',
-    is_completed INTEGER NOT NULL DEFAULT 0,
-    position     REAL NOT NULL DEFAULT 0,
-    created_at   INTEGER NOT NULL DEFAULT 0,
-    updated_at   INTEGER NOT NULL,
-    deleted      INTEGER NOT NULL DEFAULT 0,
-    rev          INTEGER NOT NULL
-);
-CREATE INDEX IF NOT EXISTS ix_steps_user_rev ON steps(user_id, rev);
-CREATE INDEX IF NOT EXISTS ix_steps_task ON steps(task_id);
-
--- Settings of My Day, Important and the other built-in views.
-CREATE TABLE IF NOT EXISTS views (
-    id         TEXT PRIMARY KEY,
-    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    kind       TEXT NOT NULL DEFAULT '',
-    color      TEXT,
-    updated_at INTEGER NOT NULL,
-    deleted    INTEGER NOT NULL DEFAULT 0,
-    rev        INTEGER NOT NULL
-);
-CREATE INDEX IF NOT EXISTS ix_views_user_rev ON views(user_id, rev);
+CREATE INDEX IF NOT EXISTS ix_items_user_rev ON items(user_id, rev);
 """
 
 # Columns added after the first release: table -> {column: definition}.
-ADDED_COLUMNS = {"users": {"email": "TEXT", "disabled": "INTEGER NOT NULL DEFAULT 0"},
-                 # Lets the server withdraw its access to an Apple account when the user deletes theirs.
-                 "identities": {"refresh_token": "TEXT", "client_id": "TEXT"},
-                 **{t: {"stamps": "TEXT NOT NULL DEFAULT '{}'"} for t in ("groups", "lists", "tasks", "steps", "views")}}
+ADDED_COLUMNS = {
+    # key_check tells whether a device has the right key; the key itself never gets here. rev is the number of the last
+    # change. copy is set after a restore: the number of the last change that comes from the copy, 0 if nobody knows it.
+    "users": {"email": "TEXT", "disabled": "INTEGER NOT NULL DEFAULT 0", "key_check": "TEXT",
+              "rev": "INTEGER NOT NULL DEFAULT 0", "copy": "INTEGER"},
+    # Lets the server withdraw its access to an Apple account when the user deletes theirs.
+    "identities": {"refresh_token": "TEXT", "client_id": "TEXT"},
+}
+# Until version 1.3 the server kept these tables as plain text.
+PLAIN = ("steps", "tasks", "lists", "groups", "views")
+
+
+def plain_rows(conn: sqlite3.Connection) -> int:
+    """How many rows from before the encryption are still here. `python -m app.manage drop-plain` deletes them."""
+    present = {r["name"] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    return sum(conn.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in PLAIN if t in present)
+
+
+def drop_plain(conn: sqlite3.Connection) -> None:
+    for t in (*PLAIN, "restored_notes", "history", "counter"):
+        conn.execute(f"DROP TABLE IF EXISTS {t}")
+    conn.execute("VACUUM")
+    conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
 
 
 def _migrate(conn: sqlite3.Connection) -> None:
@@ -160,15 +94,17 @@ def _migrate(conn: sqlite3.Connection) -> None:
             if name not in present:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_users_email ON users(email COLLATE NOCASE)")
-    _mark(conn)
     if conn.execute("DELETE FROM marks WHERE name = 'copy'").rowcount:
         restored(conn)
 
 
 def restored(conn: sqlite3.Connection) -> None:
-    """The database has been restored from a copy. The devices bring back what is newer than the copy, see sync.py."""
-    conn.execute("INSERT INTO marks (name, at) VALUES ('restored', ?) ON CONFLICT(name) DO UPDATE SET at = excluded.at",
-                 (int(time.time() * 1000),))
+    """The database has been restored from a copy. The devices bring back what is newer than the copy, see sync.py.
+
+    If it was restored before, too, only the rows that have not changed since the first time count as old.
+    """
+    conn.execute("INSERT OR REPLACE INTO marks (name, at) VALUES ('restored', ?)", (int(time.time() * 1000),))
+    conn.execute("UPDATE users SET copy = rev WHERE copy IS NULL")
 
 
 def copy_to(conn: sqlite3.Connection, target: sqlite3.Connection) -> None:
@@ -209,17 +145,9 @@ def set_db_path(path: str | Path) -> None:
     _initialized_path = None
 
 
-def _mark(conn: sqlite3.Connection) -> None:
-    conn.execute("INSERT OR IGNORE INTO history (rev, tag, at) SELECT rev, lower(hex(randomblob(4))), ? FROM counter",
-                 (int(time.time() * 1000),))
-
-
-def next_rev(conn: sqlite3.Connection) -> int:
-    """Issue the next revision number. Call inside a transaction."""
-    conn.execute("UPDATE counter SET rev = rev + 1 WHERE id = 1")
-    _mark(conn)
-    return current_rev(conn)
-
-
-def current_rev(conn: sqlite3.Connection) -> int:
-    return conn.execute("SELECT rev FROM counter WHERE id = 1").fetchone()[0]
+def next_rev(conn: sqlite3.Connection, user_id: int) -> int:
+    """The number for the next change in the data of the user. Call inside a transaction."""
+    rev = conn.execute("UPDATE users SET rev = rev + 1 WHERE id = ? RETURNING rev", (user_id,)).fetchone()[0]
+    conn.execute("INSERT INTO heads (user_id, rev, tag, at) VALUES (?, ?, lower(hex(randomblob(4))), ?)",
+                 (user_id, rev, int(time.time() * 1000)))
+    return rev

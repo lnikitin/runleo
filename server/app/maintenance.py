@@ -25,12 +25,12 @@ def run_once(today: date | None = None) -> None:
     try:
         conn.execute("DELETE FROM tokens WHERE last_used_at < ?", (auth.now_ms() - DEVICE_TTL_MS,))
         # A device that comes back later than this reads everything from the beginning.
-        conn.execute("DELETE FROM history WHERE at < ? AND rev < (SELECT max(rev) FROM history)", (auth.now_ms() - DEVICE_TTL_MS,))
+        conn.execute("DELETE FROM heads WHERE at < ? AND rev < (SELECT rev FROM users WHERE id = user_id)", (auth.now_ms() - DEVICE_TTL_MS,))
         if conn.execute("DELETE FROM marks WHERE name = 'restored' AND at < ?", (auth.now_ms() - RESTORED_MS,)).rowcount:
-            conn.execute("DELETE FROM restored_notes")
-        # Rows deleted before version 1.2 still hold their text.
-        conn.execute("UPDATE tasks SET title = '', note = '' WHERE deleted AND (title <> '' OR note <> '')")
-        conn.execute("UPDATE steps SET title = '' WHERE deleted AND title <> ''")
+            conn.execute("UPDATE users SET copy = NULL")
+        if old := db.plain_rows(conn):
+            log.warning("%d rows from before version 1.3 are not encrypted. The apps do not need them once every user has opened "
+                        "the new version; delete them with: python -m app.manage drop-plain", old)
         keep = backups_to_keep()
         if keep < 1:
             return

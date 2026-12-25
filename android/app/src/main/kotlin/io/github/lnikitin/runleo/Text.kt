@@ -151,6 +151,8 @@ val ApiException.text
         is ApiException.Offline -> tr("Cannot reach the server")
         is ApiException.NotRunLeo -> tr("There is no RunLeo server at this address")
         is ApiException.OldServer -> tr("The server needs an update to sync with this version of the app")
+        is ApiException.OldApp -> tr("Update the app to keep syncing")
+        is ApiException.NeedsKey -> tr("The data is encrypted with a new key. Enter the recovery code.")
         is ApiException.WrongPassword -> tr("Wrong username or password")
         is ApiException.Unauthorized -> tr("Sign-in required")
         is ApiException.SignInFailed -> tr("Sign-in failed. Please try again.")

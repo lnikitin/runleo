@@ -19,6 +19,12 @@ import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 
+class MemoryVault : Vault {
+    private var secret: ByteArray? = null
+    override fun load() = secret
+    override fun save(secret: ByteArray?) { this.secret = secret }
+}
+
 /** Runs against server/tests/chaos.py when RUNLEO_TEST_SERVER is set. */
 class ServerTest {
     private val server = System.getenv("RUNLEO_TEST_SERVER").orEmpty()
@@ -33,6 +39,7 @@ class ServerTest {
 
     /** A phone. Its clock may be wrong, and its app may be closed at any moment. */
     inner class Device(private val skew: Long = 0) {
+        val vault = MemoryVault()
         private val folder = Files.createTempDirectory("device").toFile()
         lateinit var storage: Storage
         lateinit var syncer: Syncer
@@ -43,16 +50,21 @@ class ServerTest {
 
         init {
             start()
-            val s = Api(server).login("test", "test-password", "kotlin")
-            storage.edit { signedIn(s.server, s.username, s.token) }
-            syncer.sync()
+            storage.signIn(Api(server).login("test", "test-password", "kotlin"))
+            try {
+                syncer.sync()
+                code = storage.keys!!.recoveryCode // the first device has made the key
+            } catch (_: ApiException.NeedsKey) {
+                assertTrue(syncer.unlock(Keys.read(code)!!))
+                syncer.sync()
+            }
         }
 
         /** Opens the app. Nothing of the old process may live on. */
         fun start() {
             while (threads.any { it.isAlive }) { syncer.abort(); Thread.sleep(1) }
             threads.clear()
-            storage = Storage(folder) { System.currentTimeMillis() + skew }
+            storage = Storage(folder, vault) { System.currentTimeMillis() + skew }
             syncer = Syncer(storage)
         }
 
@@ -73,6 +85,33 @@ class ServerTest {
         expect(ApiException.Unauthorized::class.java) { a.syncer.sync() }
         assertTrue(a.db.hasAccount && !a.db.signedIn) // the data stays, the app asks to sign in again
     }
+
+    @Test
+    fun lostCode() {
+        val a = Device()
+        val task = a.edit { addTask("Паспорт")!! }
+        a.syncer.sync()
+        val b = Device()
+        assertEquals("Паспорт", b.db.task(task)?.title)
+        assertFalse(b.syncer.unlock(Keys.new()))
+        // The user starts over on one device; the other one needs the new code and keeps its tasks.
+        val offline = a.edit { addTask("Без сети")!! }
+        b.syncer.replaceKey()
+        b.syncer.sync()
+        assertEquals(false, b.db.settings[Syncer.CODE_SAVED].bool)
+        assertTrue(runCatching { a.syncer.sync() }.exceptionOrNull() is ApiException.NeedsKey && a.storage.keys == null)
+        assertTrue(runCatching { a.syncer.sync() }.exceptionOrNull() is ApiException.NeedsKey)
+        code = b.storage.keys!!.recoveryCode
+        assertTrue(a.syncer.unlock(Keys.read(code)!!))
+        for (d in listOf(a, b)) d.syncer.sync(check = true)
+        assertEquals("Без сети", b.db.task(offline)?.title)
+        assertEquals(a.db.tasks.map { it.row }, b.db.tasks.map { it.row })
+        // Nothing of this is on the server.
+        a.edit { tasks.forEach { delete(Table.TASKS, it.id) } }
+        a.syncer.sync()
+    }
+
+    private companion object { var code = "" }
 
     @Test
     fun repeatingTaskFinishedOnTwoDevices() {
@@ -171,7 +210,7 @@ class ServerTest {
         println("$counter actions, ${devices[0].db.tasks.size} tasks")
         for (d in devices) {
             assertEquals(0, d.db.pending)
-            assertEquals(devices[0].db.digest(), d.db.digest())
+            assertEquals(devices[0].db.digest(devices[0].storage.keys!!), d.db.digest(d.storage.keys!!))
             assertEquals(devices[0].db.tasks, d.db.tasks)
         }
         val db = devices[0].db
