@@ -7,6 +7,7 @@ done its work, answered with an error of the proxy, delayed on the way there or 
     /chaos?rate=0.3     how many requests go wrong; 0 switches the trouble off
     /chaos?copy         makes a copy of the database
     /chaos?restore      stops the server, puts the copy back and starts the server again
+    /chaos?user=NAME    adds a user with the same password, who has no key yet
     /chaos?polite       always answers something: Swift on Linux stops the whole program if there is no answer at all
 """
 
@@ -25,6 +26,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
+from app.auth import create_user  # noqa: E402
 from app.db import copy_to  # noqa: E402
 
 FOLDER = Path(tempfile.mkdtemp())
@@ -65,6 +67,11 @@ async def control(query: str) -> None:
     if "rate" in q:
         rate = float(q["rate"][0])
     polite = polite or "polite" in q
+    if "user" in q:
+        conn = sqlite3.connect(DB, timeout=20)
+        create_user(conn, q["user"][0], "test-password")
+        conn.commit()
+        conn.close()
     if "copy" in q:
         source, target = sqlite3.connect(DB), sqlite3.connect(COPY)
         copy_to(source, target)

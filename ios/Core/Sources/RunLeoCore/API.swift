@@ -180,6 +180,8 @@ public struct Syncer: Sendable {
     let session: URLSession
     /// Only the app itself makes the key of a new account, not its widgets.
     let makesKeys: Bool
+    /// Everything that makes, checks or replaces the key.
+    private let gate = Gate()
 
     public init(storage: Storage, tokens: TokenStore, session: URLSession = .shared, makesKeys: Bool = true) {
         (self.storage, self.tokens, self.session, self.makesKeys) = (storage, tokens, session, makesKeys)
@@ -214,8 +216,10 @@ public struct Syncer: Sendable {
             let start = storage.read()
             guard start.hasAccount else { return }
             let api = API(server: start.server, session: session)
-            let keys: Keys
-            if let known = self.keys(of: start) { keys = known } else { keys = try await makeKey(api, token, start.account) }
+            let keys = try await gate.run {
+                if let known = self.keys(of: start) { return known }
+                return try await self.makeKey(api, token, start.account)
+            }
             if start.cursor.isEmpty { reading = true }
             let sent = reading ? [:] : start.outgoing()
             let reply: Reply, asked = start.time()
@@ -225,11 +229,17 @@ public struct Syncer: Sendable {
                 if tokens.token() == token { tokens.setToken(nil) }
                 throw APIError.unauthorized
             } catch APIError.needsKey {
-                let known = try await api.key(token: token)
-                if known == keys.check { continue }
-                // The server was restored from a copy that is older than the key: the key stays.
-                if known == nil, try await api.key(token: token, check: keys.check) == keys.check { continue }
-                if tokens.secret(of: start.account) == keys.secret { tokens.setSecret(nil, of: start.account) }
+                let known = try await gate.run { () -> Bool in
+                    let known = try await api.key(token: token)
+                    if known == keys.check { return true }
+                    // The server was restored from a copy that is older than the key: the key stays.
+                    if known == nil, try await api.key(token: token, check: keys.check) == keys.check { return true }
+                    // It may have been replaced here while the request was on its way.
+                    guard tokens.secret(of: start.account) == keys.secret else { return true }
+                    tokens.setSecret(nil, of: start.account)
+                    return false
+                }
+                if known { continue }
                 throw APIError.needsKey
             }
             let done = storage.edit { db -> Bool in
@@ -254,7 +264,8 @@ public struct Syncer: Sendable {
         }
     }
 
-    /// The first device of an account makes the key, any other one needs the recovery code.
+    /// The first device of an account makes the key, any other one needs the recovery code. Only behind the gate: of two keys
+    /// made at once, one would be lost.
     private func makeKey(_ api: API, _ token: String, _ account: String) async throws -> Keys {
         guard makesKeys, try await api.key(token: token) == nil else { throw APIError.needsKey }
         let keys = Keys.new()
@@ -267,7 +278,9 @@ public struct Syncer: Sendable {
     }
 
     /// The user has entered the recovery code or scanned it. Returns false if it is the code of another account.
-    public func unlock(_ keys: Keys) async throws -> Bool {
+    public func unlock(_ keys: Keys) async throws -> Bool { try await gate.run { try await self.use(keys) } }
+
+    private func use(_ keys: Keys) async throws -> Bool {
         guard let token = tokens.token() else { throw APIError.unauthorized }
         let db = storage.read(), api = API(server: db.server, session: session)
         var known = try await api.key(token: token)
@@ -282,7 +295,9 @@ public struct Syncer: Sendable {
     }
 
     /// The code is lost and with it everything on the server. What is on this device stays.
-    public func replaceKey() async throws {
+    public func replaceKey() async throws { try await gate.run { try await self.makeAnotherKey() } }
+
+    private func makeAnotherKey() async throws {
         guard let token = tokens.token() else { throw APIError.unauthorized }
         let db = storage.read(), api = API(server: db.server, session: session)
         let old = try await api.key(token: token), keys = Keys.new()

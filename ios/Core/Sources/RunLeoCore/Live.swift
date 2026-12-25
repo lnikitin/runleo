@@ -44,6 +44,22 @@ actor Bell {
     }
 }
 
+/// Lets in one at a time, in the order in which they came.
+actor Gate {
+    private var last: Task<Void, Never>?
+
+    func run<T: Sendable>(_ body: @escaping @Sendable () async throws -> T) async throws -> T {
+        let before = last
+        let turn = Task {
+            await before?.value
+            try Task.checkCancellation()
+            return try await body()
+        }
+        last = Task { _ = try? await turn.value }
+        return try await withTaskCancellationHandler { try await turn.value } onCancel: { turn.cancel() }
+    }
+}
+
 /// Keeps the data of an open app up to date: sends every edit at once and hears from the server about those of others.
 public final class Live: Sendable {
     private let syncer: Syncer

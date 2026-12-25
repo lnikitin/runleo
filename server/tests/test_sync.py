@@ -111,14 +111,14 @@ def test_nobody_overwrites_what_they_have_not_seen(client):  # noqa: F811
 
 def test_the_server_cannot_read_anything(client):  # noqa: F811
     app = device(client, login(client))
-    add(app, "Паспорт")
-    app.set_note("t1", "серия 1234", "")
-    app.edit("tasks", "t1", due_date="2027-01-09")
+    add(app, "Паспорт", "passport-task")
+    app.set_note("passport-task", "серия 1234", "")
+    app.edit("tasks", "passport-task", due_date="2027-01-09")
     app.sync()
     assert titles(device(client, login(client))) == ["Паспорт"]
     db.connect().execute("PRAGMA wal_checkpoint(TRUNCATE)")
     stored = db.DB_PATH.read_bytes()
-    for text in ("Паспорт", "серия", "2027-01-09", "t1", "tasks", SECRET.hex(), recovery_code(SECRET)):
+    for text in ("Паспорт", "серия", "2027-01-09", "passport-task", "tasks", SECRET.hex(), recovery_code(SECRET)):
         assert text.encode() not in stored
     assert KEY.check.encode() in stored
 

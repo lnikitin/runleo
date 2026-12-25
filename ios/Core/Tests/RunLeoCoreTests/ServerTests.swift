@@ -183,6 +183,31 @@ final class ServerTests: XCTestCase {
         }
     }
 
+    /// Right after the first sign-in several syncs start at once. All of them must use the same key.
+    func testOneKeyForAnAccount() async throws {
+        for _ in 0..<5 {
+            let name = "u" + UUID().uuidString.prefix(8).lowercased(), tokens = MemoryTokens()
+            try await chaos("user=\(name)")
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            let syncer = Syncer(storage: Storage(directory: folder), tokens: tokens)
+            syncer.signIn(try await API(server: server).login(username: name, password: "test-password", device: "swift"))
+            try await withThrowingTaskGroup(of: Void.self) { group in
+                for _ in 0..<4 { group.addTask { try await syncer.sync() } }
+                try await group.waitForAll()
+            }
+            let check = try await API(server: server).key(token: tokens.token()!)
+            XCTAssertEqual(check, syncer.keys?.check)
+            // The user starts over while syncs are running.
+            try await withThrowingTaskGroup(of: Void.self) { group in
+                for n in 0..<4 { group.addTask { if n == 1 { try await syncer.replaceKey() } else { try await syncer.sync() } } }
+                try await group.waitForAll()
+            }
+            let new = try await API(server: server).key(token: tokens.token()!)
+            XCTAssertNotEqual(new, check)
+            XCTAssertEqual(new, syncer.keys?.check)
+        }
+    }
+
     func testChangesArriveAtOnce() async throws {
         let a = try await Phone(server), b = try await Phone(server)
         let live = [a, b].map { Live(syncer: $0.syncer) { _ in } }

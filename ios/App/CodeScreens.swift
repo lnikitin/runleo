@@ -29,7 +29,7 @@ struct CodeScreen: View {
             Form {
                 if first {
                     Section { Text(tr("Your tasks are encrypted on this device before they are sent. Nobody else can read them, not even the server.")) }
-                        .listRowBackground(Color.clear).listRowInsets(.init())
+                        .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
                 }
                 Section {
                     VStack(spacing: 16) {
@@ -98,7 +98,7 @@ struct EnterCodeScreen: View {
         NavigationStack {
             Form {
                 Section { Text(tr("Your tasks are encrypted, and only your devices have the key. On a device where you are already signed in, open Settings → Recovery code.")) }
-                    .listRowBackground(Color.clear).listRowInsets(.init())
+                    .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
                 if DataScannerViewController.isSupported {
                     Section { Button(tr("Scan the QR code"), systemImage: "qrcode.viewfinder") { scanning = true } }
                 }
