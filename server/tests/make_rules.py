@@ -8,11 +8,12 @@ import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parents[1] / "tools"))
+sys.path[:0] = [str(Path(__file__).parents[1] / "tools"), str(Path(__file__).parents[1])]
 
 import import_ms_todo  # noqa: E402
 import runleo  # noqa: E402
 from fake_microsoft import account  # noqa: E402
+from app import sso  # noqa: E402
 from runleo import Keys, merge_rows  # noqa: E402
 
 FILE = Path(__file__).parents[2] / "tests/rules.json"
@@ -103,6 +104,31 @@ def todo() -> dict:
             "again": [{"name": n, "old": o, "new": new, "fields": runleo.imported("tasks", o, new)} for n, o, new in cases]}
 
 
+def identities() -> list[dict]:
+    """Whose account a token of Google, Microsoft or Apple stands for, for the server in the folder cloud."""
+    ours, other, oid = "11111111-2222-3333-4444-555555555555", "99999999-2222-3333-4444-555555555555", "aaaaaaaa-0000-0000-0000-000000000001"
+    google = {"iss": "https://accounts.google.com", "aud": "client", "sub": "1", "exp": 4102444800, "nonce": "n", "email": "Anna@Company.com", "email_verified": True}
+    apple = google | {"iss": sso.APPLE, "sub": "001.a", "email": "x@privaterelay.appleid.com", "email_verified": "true"}
+    def ms(tid=ours, **more): return {"iss": f"https://login.microsoftonline.com/{tid}/v2.0", "aud": "client", "sub": "x", "tid": tid, "oid": oid, "exp": 4102444800, "nonce": "n", "email": "anna@company.com"} | more
+    personal = sso.PERSONAL_TENANT
+    cases = [("google", "", c) for c in (
+        google, google | {"hd": "company.com"}, google | {"hd": "other.com"}, google | {"email": "a@gmail.com"}, google | {"email": "a@gmail.com", "email_verified": False},
+        google | {"email": None}, google | {"iss": "https://evil.example"}, google | {"aud": "other"}, google | {"nonce": "x"}, google | {"exp": 1}, google | {"sub": ""})]
+    cases += [("apple", "", c) for c in (apple, apple | {"email": "a@company.com"}, apple | {"email": ""}, apple | {"iss": "https://accounts.google.com"})]
+    cases += [("microsoft", t, c) for t in (ours, "common", "consumers", "organizations") for c in (
+        ms(), ms(other), ms(other, xms_edov=True), ms(personal, email="a@outlook.com"), ms(personal), ms(email=None, preferred_username="Boris@Company.com"),
+        ms(other, email=None, preferred_username="anna@company.com"), ms(email="", preferred_username=""), ms(iss=f"https://login.microsoftonline.com/{other}/v2.0"), ms(oid=""))]
+    out = []
+    for name, tenant, claims in cases:
+        case = {"provider": name, "tenant": tenant, "claims": claims}
+        try:
+            p = sso.identify(sso.Provider(name, "client", "", "", "", tenant), claims, "n")
+            out.append(case | {"person": {"subject": p.subject, "email": p.email, "verified": p.verified, "ownsDomain": p.owns_domain, "ownsMailbox": p.owns_mailbox}})
+        except sso.SsoError as e:
+            out.append(case | {"error": e.code})
+    return out
+
+
 def main() -> None:
     rules = json.loads(FILE.read_text(encoding="utf-8"))
     keys = Keys(SECRETS[0])
@@ -129,6 +155,7 @@ def main() -> None:
         "digest": {"items": items, "sum": _digest(items)},
         "todo": todo(),
     }
+    (FILE.parent / "identities.json").write_text(json.dumps(identities(), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     text = json.dumps(rules, ensure_ascii=False, indent=1)
     FILE.write_text(text + "\n", encoding="utf-8")
 

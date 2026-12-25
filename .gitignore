@@ -15,3 +15,7 @@ ios/*/Info.plist
 ios/*/*.entitlements
 .build/
 .swiftpm/
+cloud/node_modules/
+cloud/.wrangler/
+cloud/public/
+cloud/worker-configuration.d.ts

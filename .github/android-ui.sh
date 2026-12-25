@@ -31,6 +31,7 @@ adb shell dumpsys meminfo $P > $R/memory.txt
 # What the test app cannot do: put a file into the app and follow a link while the app is closed
 D=/data/data/$P/files
 adb root > /dev/null; sleep 3; adb wait-for-device
+adb reverse tcp:18081 tcp:18081  # adb forgets it when it becomes root
 put_data() {
   adb shell am force-stop $P; adb shell am wait-for-broadcast-idle > /dev/null
   adb push "$1" $D/runleo.json > /dev/null

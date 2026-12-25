@@ -1,0 +1,68 @@
+import { createHash, randomBytes } from "node:crypto";
+
+/** What the operator sets: `vars` in wrangler.jsonc and secrets. The names are the same as in .env.example. */
+export interface Settings {
+  RUNLEO_PUBLIC_URL?: string;
+  RUNLEO_ALLOWED?: string;
+  RUNLEO_OPERATOR?: string;
+  RUNLEO_CONTACT?: string;
+  RUNLEO_MAX_ITEMS?: string;
+  RUNLEO_MAX_MB?: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  MICROSOFT_CLIENT_ID?: string;
+  MICROSOFT_CLIENT_SECRET?: string;
+  MICROSOFT_TENANT?: string;
+  MICROSOFT_IMPORT_CLIENT_ID?: string;
+  APPLE_TEAM_ID?: string;
+  APPLE_KEY_ID?: string;
+  APPLE_PRIVATE_KEY?: string;
+  APPLE_SERVICE_ID?: string;
+  APPLE_BUNDLE_ID?: string;
+  ADMIN_TOKEN?: string;
+  /** Address of a stand-in for Google, only for the tests. */
+  TEST_GOOGLE?: string;
+}
+
+/** An answer that is not the expected one. */
+export class Refusal extends Error {
+  constructor(readonly status: number, message: string, readonly headers: Record<string, string> = {}) {
+    super(message);
+  }
+  get response(): Response {
+    return Response.json({ detail: this.message }, { status: this.status, headers: this.headers });
+  }
+}
+
+export const sha256 = (text: string | Uint8Array): Buffer => createHash("sha256").update(text).digest();
+export const s256 = (text: string): string => sha256(text).toString("base64url");
+export const random = (bytes: number): string => randomBytes(bytes).toString("base64url");
+
+/** The token of a device: the name of the account, so that a request finds it without any central table, and a secret. */
+export function readToken(token: string): { account: string; secret: string } | null {
+  const m = /^([\w-]{22})\.([\w-]{43})$/.exec(token);
+  return m && { account: m[1], secret: m[2] };
+}
+
+/** From the header of the request, or from the WebSocket subprotocol: a browser cannot set headers there. */
+export function tokenOf(request: Request): string {
+  const protocol = request.headers.get("Sec-WebSocket-Protocol")?.split(",").map((x) => x.trim());
+  if (protocol?.[0] === "runleo" && protocol[1]) return protocol[1];
+  const [scheme, token] = (request.headers.get("Authorization") ?? "").split(" ");
+  return scheme.toLowerCase() === "bearer" ? token ?? "" : "";
+}
+
+export async function json(request: Request, limit = 1_000_000): Promise<Record<string, unknown>> {
+  const length = request.headers.get("Content-Length");
+  if (!length || !/^\d+$/.test(length)) throw new Refusal(411, "Request too large");
+  if (Number(length) > limit) throw new Refusal(413, "Request too large");
+  const body = await request.json().catch(() => null);
+  if (typeof body !== "object" || body === null || Array.isArray(body)) throw new Refusal(422, "JSON expected");
+  return body as Record<string, unknown>;
+}
+
+export function text(body: Record<string, unknown>, field: string, limit: number, otherwise?: string): string {
+  const v = body[field] ?? otherwise;
+  if (typeof v !== "string" || v.length > limit) throw new Refusal(422, `${field} is wrong`);
+  return v;
+}

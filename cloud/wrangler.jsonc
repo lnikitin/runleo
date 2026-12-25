@@ -1,0 +1,18 @@
+{
+  // The public server on Cloudflare, see README.md in this folder.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "runleo",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": {
+    "bindings": [
+      { "name": "ACCOUNT", "class_name": "Account" },
+      { "name": "NAME", "class_name": "Name" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Account", "Name"] }],
+  // The home page, the privacy policy and the terms, written by pages.py
+  "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "observability": { "enabled": true }
+}

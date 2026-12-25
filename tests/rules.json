@@ -261,15 +261,15 @@
     "deleted": false
    },
    "result": {
-    "title": "new",
-    "deleted": false,
     "due_date": "2026-12-25",
+    "deleted": false,
+    "title": "new",
     "note": "",
     "id": "t",
     "updated_at": 30,
     "stamps": {
-     "title": 20,
      "deleted": 5,
+     "title": 20,
      "note": 5
     },
     "rev": 2
@@ -410,16 +410,16 @@
     "deleted": true
    },
    "result": {
-    "position": 1.5,
     "title": "x",
+    "position": 1.5,
     "is_important": true,
     "deleted": false,
     "note": "text",
     "id": "t",
     "updated_at": 40,
     "stamps": {
-     "position": 5,
      "title": 5,
+     "position": 5,
      "note": 5
     },
     "rev": 2,
@@ -456,8 +456,8 @@
     "deleted": true
    },
    "result": {
-    "position": 2.5,
     "title": "x",
+    "position": 2.5,
     "deleted": true,
     "id": "t",
     "updated_at": 40,
@@ -496,14 +496,14 @@
     "deleted": false
    },
    "result": {
-    "name": "Tasks 2",
     "is_default": true,
+    "name": "Tasks 2",
     "deleted": false,
     "id": "t",
     "updated_at": 40,
     "stamps": {
-     "name": 30,
-     "is_default": 5
+     "is_default": 5,
+     "name": 30
     },
     "rev": 2
    }

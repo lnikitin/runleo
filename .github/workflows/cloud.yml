@@ -1,0 +1,86 @@
+name: cloud
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["cloud/**", "server/app/pages.py", "server/tests/chaos.py", "tests/**", ".github/workflows/cloud.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env: {WRANGLER_SEND_METRICS: "false"}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: {node-version: 22, cache: npm, cache-dependency-path: cloud/package-lock.json}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.13"}
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: 21}
+      - uses: gradle/actions/setup-gradle@v5
+        with: {gradle-version: 9.5.0, cache-read-only: true}
+      - name: Types, sign-in, sync, limits
+        working-directory: cloud
+        run: |
+          pip install -q -r ../server/requirements.txt pytest
+          npm ci --no-audit --no-fund && python3 pages.py && npx wrangler types > /dev/null && npm run check
+          python3 -m pytest -q test 2>&1 | tee /tmp/log.txt; exit ${PIPESTATUS[0]}
+      - name: The core of the Android app against it, with a good and a bad connection
+        working-directory: android
+        run: |
+          (cd ../server && nohup python3 tests/chaos.py 18082 cloud > /tmp/chaos.txt 2>&1 &)
+          for i in $(seq 60); do grep -q ready /tmp/chaos.txt && break; sleep 1; done
+          RUNLEO_TEST_SERVER=http://127.0.0.1:18082 RUNLEO_TEST_SEED=${{ github.run_number }} gradle --console=plain app:testReleaseUnitTest --tests '*ServerTest' 2>&1 | tee /tmp/log.txt; s=${PIPESTATUS[0]}
+          grep -rhoE "[0-9]+ actions, [0-9]+ tasks|(another device has|on a bad connection)[^<]*" app/build/test-results | sort -u | while read -r x; do echo "::notice title=cloud::$x"; done
+          exit $s
+      - if: failure()
+        run: tail -c 3000 /tmp/log.txt | python3 -c "import sys;print('::error title=log::'+sys.stdin.read().replace('%','%25').replace('\n','%0A'))"
+  # Runs once CLOUDFLARE_API_TOKEN is among the secrets, see cloud/README.md.
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && vars.RUNLEO_DOMAIN != ''
+    runs-on: ubuntu-latest
+    concurrency: cloud
+    env:
+      RUNLEO_DOMAIN: ${{ vars.RUNLEO_DOMAIN }}
+      RUNLEO_OPERATOR: ${{ vars.RUNLEO_OPERATOR }}
+      RUNLEO_CONTACT: ${{ vars.RUNLEO_CONTACT }}
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: {node-version: 22, cache: npm, cache-dependency-path: cloud/package-lock.json}
+      - name: Pages and tools
+        working-directory: cloud
+        run: |
+          python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q -r ../server/requirements.txt
+          /tmp/venv/bin/python pages.py
+          npm ci --no-audit --no-fund
+      - name: Deploy
+        working-directory: cloud
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          RUNLEO_ALLOWED: ${{ vars.RUNLEO_ALLOWED || '*' }}
+          RUNLEO_PUBLIC_URL: https://${{ vars.RUNLEO_DOMAIN }}
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          MICROSOFT_CLIENT_ID: ${{ vars.MICROSOFT_CLIENT_ID }}
+          MICROSOFT_CLIENT_SECRET: ${{ secrets.MICROSOFT_CLIENT_SECRET }}
+          MICROSOFT_TENANT: ${{ vars.MICROSOFT_TENANT || 'common' }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          APPLE_KEY_ID: ${{ vars.APPLE_KEY_ID }}
+          APPLE_SERVICE_ID: ${{ vars.APPLE_SERVICE_ID }}
+          APPLE_PRIVATE_KEY: ${{ secrets.APPLE_PRIVATE_KEY }}
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+        run: |
+          umask 077
+          node -e '
+            const names = ["RUNLEO_OPERATOR", "RUNLEO_CONTACT", "RUNLEO_ALLOWED", "RUNLEO_PUBLIC_URL", "ADMIN_TOKEN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "MICROSOFT_CLIENT_ID",
+              "MICROSOFT_CLIENT_SECRET", "MICROSOFT_TENANT", "APPLE_TEAM_ID", "APPLE_KEY_ID", "APPLE_SERVICE_ID", "APPLE_PRIVATE_KEY"];
+            require("fs").writeFileSync(process.argv[1], JSON.stringify(Object.fromEntries(names.filter((n) => process.env[n]).map((n) => [n, process.env[n]]))))' "$RUNNER_TEMP/values.json"
+          npx wrangler deploy --domain "$RUNLEO_DOMAIN" --secrets-file "$RUNNER_TEMP/values.json"
+          rm "$RUNNER_TEMP/values.json"
+          for i in $(seq 30); do curl -sf "https://$RUNLEO_DOMAIN/api/health" && exit 0; sleep 10; done
+          echo "::error::https://$RUNLEO_DOMAIN does not answer"; exit 1

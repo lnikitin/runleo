@@ -1,6 +1,7 @@
 """A test server behind a bad connection.
 
     python tests/chaos.py PORT          user "test", password "test-password"
+    python tests/chaos.py PORT cloud    the same with the server from the folder cloud, run by wrangler
 
 Requests to PORT reach the real server only some of the time: they are refused, cut off before or after the server has
 done its work, answered with an error of the proxy, delayed on the way there or back, or delivered twice. The tests of the apps control it with
@@ -14,13 +15,17 @@ done its work, answered with an error of the proxy, delayed on the way there or 
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import random
+import shutil
+import signal
 import socket
 import sqlite3
 import subprocess
 import sys
 import tempfile
+import traceback
 import urllib.request
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -29,6 +34,8 @@ sys.path.insert(0, str(Path(__file__).parents[1]))
 from app.auth import create_user  # noqa: E402
 from app.db import copy_to  # noqa: E402
 
+CLOUD = Path(__file__).parents[2] / "cloud" if "cloud" in sys.argv else None
+ADMIN = "only-for-the-tests-0123456789"
 FOLDER = Path(tempfile.mkdtemp())
 DB, COPY = FOLDER / "runleo.db", FOLDER / "copy.db"
 rate = 0.0
@@ -45,16 +52,38 @@ def free_port() -> int:
 INNER = free_port()
 
 
+def add_user(name: str) -> None:
+    if CLOUD:
+        body = json.dumps({"action": "add", "name": name, "password": "test-password"}).encode()
+        urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{INNER}/api/admin", body, {"Authorization": f"Bearer {ADMIN}"}))
+        return
+    conn = sqlite3.connect(DB, timeout=20)
+    create_user(conn, name, "test-password")
+    conn.commit()
+    conn.close()
+
+
+def stop() -> None:
+    os.killpg(process.pid, signal.SIGKILL)  # wrangler has started others
+    process.wait()
+
+
 async def start() -> None:
     global process
     env = {**os.environ, "RUNLEO_DB": str(DB), "RUNLEO_USER": "test", "RUNLEO_PASSWORD": "test-password"}
-    process = subprocess.Popen(
-        [sys.executable, "-m", "uvicorn", "app.main:app", "--port", str(INNER), "--log-level", "warning"],
-        cwd=Path(__file__).parents[1], env=env)
-    for _ in range(100):
+    command = [sys.executable, "-m", "uvicorn", "app.main:app", "--port", str(INNER), "--log-level", "warning"]
+    if CLOUD:
+        (CLOUD / "public").mkdir(exist_ok=True)
+        env |= {"WRANGLER_SEND_METRICS": "false", "CI": "1"}
+        command = ["npx", "wrangler", "dev", "--ip", "127.0.0.1", "--port", str(INNER), "--inspector-port", str(free_port()), "--persist-to", str(DB), "--var", f"ADMIN_TOKEN:{ADMIN}",
+                   "--log-level", "warn", "--show-interactive-dev-session", "false"]
+    process = subprocess.Popen(command, cwd=CLOUD or Path(__file__).parents[1], env=env, start_new_session=True)
+    for _ in range(300):
         await asyncio.sleep(0.1)
         try:
             await asyncio.to_thread(urllib.request.urlopen, f"http://127.0.0.1:{INNER}/api/health")
+            if CLOUD:
+                await asyncio.to_thread(add_user, "test")
             return
         except OSError:
             pass
@@ -68,21 +97,26 @@ async def control(query: str) -> None:
         rate = float(q["rate"][0])
     polite = polite or "polite" in q
     if "user" in q:
-        conn = sqlite3.connect(DB, timeout=20)
-        create_user(conn, q["user"][0], "test-password")
-        conn.commit()
-        conn.close()
-    if "copy" in q:
+        await asyncio.to_thread(add_user, q["user"][0])
+    if "copy" in q and CLOUD:
+        stop()
+        shutil.rmtree(COPY, ignore_errors=True)
+        shutil.copytree(DB, COPY)
+        await start()
+    elif "copy" in q:
         source, target = sqlite3.connect(DB), sqlite3.connect(COPY)
         copy_to(source, target)
         source.close()
         target.close()
     if "restore" in q:
-        process.kill()
-        process.wait()
-        for f in FOLDER.glob("runleo.db*"):
-            f.unlink()
-        DB.write_bytes(COPY.read_bytes())
+        stop()
+        if CLOUD:
+            shutil.rmtree(DB)
+            shutil.copytree(COPY, DB)
+        else:
+            for f in FOLDER.glob("runleo.db*"):
+                f.unlink()
+            DB.write_bytes(COPY.read_bytes())
         await start()
 
 
@@ -137,7 +171,11 @@ async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> 
         lines = head.split(b"\r\n")
         path = urlsplit(lines[0].split(b" ")[1].decode())
         if path.path == "/chaos":
-            await control(path.query)
+            try:
+                await control(path.query)
+            except Exception:
+                traceback.print_exc()
+                raise
             answer = b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}"
             return
         headers = {k.lower(): v.strip() for k, _, v in (x.partition(b":") for x in lines[1:] if x)}
@@ -177,14 +215,18 @@ async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> 
 
 
 async def main() -> None:
+    asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, asyncio.current_task().cancel)
     await start()
     try:
         server = await asyncio.start_server(handle, "0.0.0.0", int(sys.argv[1]), limit=1 << 20)
         print("ready", flush=True)
         await server.serve_forever()
     finally:
-        process.kill()
+        stop()
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    try:
+        asyncio.run(main())
+    except asyncio.CancelledError:
+        pass

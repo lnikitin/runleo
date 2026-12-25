@@ -1,0 +1,308 @@
+"""Tests of the cloud server, run by wrangler on this computer.
+
+    npm ci && pip install pytest websockets cryptography && python -m pytest test
+
+The apps test the rest against it: server/tests/chaos.py PORT cloud.
+"""
+
+import asyncio
+import base64
+import hashlib
+import json
+import os
+import re
+import secrets
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.error
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit
+
+import pytest
+import websockets
+
+ROOT = Path(__file__).parents[2]
+sys.path.insert(0, str(ROOT / "server/tools"))
+import runleo  # noqa: E402
+from runleo import Keys, new_secret  # noqa: E402
+
+ADMIN = "only-for-the-tests-0123456789"
+person = {}
+
+
+class Google(BaseHTTPRequestHandler):
+    """Signs in `person` at once."""
+    nonces: dict[str, str] = {}
+
+    def log_message(self, *_):
+        pass
+
+    def do_GET(self):
+        q = dict(parse_qsl(urlsplit(self.path).query))
+        Google.nonces[q["code_challenge"]] = q["nonce"]
+        self.send_response(302)
+        self.send_header("Location", f"{q['redirect_uri']}?" + urlencode({"state": q["state"], "code": "c"}))
+        self.end_headers()
+
+    def do_POST(self):
+        form = dict(parse_qsl(self.rfile.read(int(self.headers["Content-Length"])).decode()))
+        assert form["client_secret"] == "gs"
+        challenge = base64.urlsafe_b64encode(hashlib.sha256(form["code_verifier"].encode()).digest()).decode().rstrip("=")
+        claims = {"iss": "https://accounts.google.com", "aud": "g", "exp": time.time() + 300, "nonce": Google.nonces.pop(challenge), "email_verified": True} | person
+        data = json.dumps({"id_token": "x." + base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=") + ".x"}).encode()
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(data)
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+@pytest.fixture(scope="module")
+def base():
+    google = ThreadingHTTPServer(("127.0.0.1", 0), Google)
+    threading.Thread(target=google.serve_forever, daemon=True).start()
+    port = free_port()
+    settings = {"ADMIN_TOKEN": ADMIN, "GOOGLE_CLIENT_ID": "g", "GOOGLE_CLIENT_SECRET": "gs", "TEST_GOOGLE": f"http://127.0.0.1:{google.server_port}", "RUNLEO_ALLOWED": "*",
+                "RUNLEO_MAX_ITEMS": "2500", "MICROSOFT_IMPORT_CLIENT_ID": "m"}
+    command = ["npx", "wrangler", "dev", "--ip", "127.0.0.1", "--port", str(port), "--inspector-port", str(free_port()), "--persist-to", tempfile.mkdtemp(), "--log-level", "warn",
+               "--show-interactive-dev-session", "false", *(x for k, v in settings.items() for x in ("--var", f"{k}:{v}"))]
+    (ROOT / "cloud/public").mkdir(exist_ok=True)
+    process = subprocess.Popen(command, cwd=ROOT / "cloud", env={**os.environ, "WRANGLER_SEND_METRICS": "false", "CI": "1"}, start_new_session=True)
+    try:
+        for _ in range(300):
+            try:
+                urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health")
+                break
+            except OSError:
+                time.sleep(0.1)
+        yield f"http://127.0.0.1:{port}"
+    finally:
+        os.killpg(process.pid, signal.SIGKILL)
+        google.shutdown()
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *_):
+        return None
+
+
+opener = urllib.request.build_opener(NoRedirect)
+
+
+def call(url, body=None, token="", **headers):
+    """Returns status, headers and text."""
+    data = None if body is None else body if isinstance(body, bytes) else json.dumps(body).encode()
+    try:
+        with opener.open(urllib.request.Request(url, data, {"Content-Type": "application/json", "Authorization": f"Bearer {token}"} | {k.replace("_", "-"): v for k, v in headers.items()}), timeout=30) as r:
+            return r.status, r.headers, r.read().decode()
+    except urllib.error.HTTPError as e:
+        return e.code, e.headers, e.read().decode()
+
+
+def admin(base, token=ADMIN, **body):
+    status, _, text = call(f"{base}/api/admin", body, token)
+    return status, json.loads(text)
+
+
+@pytest.fixture
+def user(base):
+    name = f"u{secrets.token_hex(4)}"
+    assert admin(base, action="add", name=name, password="correct horse") == (200, {"ok": True})
+    return name
+
+
+def login(base, user, password="correct horse"):
+    status, _, text = call(f"{base}/api/login", {"username": user, "password": password, "device_name": "test"})
+    return json.loads(text)["token"] if status == 200 else status
+
+
+def poster(base, token):
+    def post(path, body):
+        status, _, text = call(f"{base}/api/{path}", body, token)
+        assert status == 200, text
+        return json.loads(text)
+    return post
+
+
+def sync(base, token, keys, cursor="", items=(), **more):
+    status, _, text = call(f"{base}/api/sync", {"protocol": 3, "key": keys.check, "cursor": cursor, "items": [{"id": f"{i:032x}", "rev": r, "data": d} for i, r, d in items]} | more, token)
+    return json.loads(text) if status == 200 else status
+
+
+def begin(base, token, secret=None):
+    keys = Keys(secret or new_secret())
+    assert poster(base, token)("key", {"check": keys.check}) == {"check": keys.check}
+    return keys, sync(base, token, keys)["cursor"]
+
+
+def test_identities():
+    r = subprocess.run("npx esbuild test/identities.ts --bundle --platform=node --format=esm --outfile=.wrangler/identities.mjs --log-level=error && sed -i 's|new URL(.*json\", import.meta.url)|\"../tests/identities.json\"|' .wrangler/identities.mjs && node .wrangler/identities.mjs",
+                       shell=True, cwd=ROOT / "cloud", capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr[-3000:]
+
+
+def test_password(base, user):
+    assert login(base, user, "wrong") == 401 and login(base, "nobody") == 401
+    token = login(base, user.upper())
+    keys, _ = begin(base, token)
+    assert sync(base, "x" + token[1:], keys) == 401 and sync(base, token[:-1], keys) == 401 and sync(base, "", keys) == 401
+    other = login(base, user)
+    assert call(f"{base}/api/logout", {}, token)[0] == 200
+    assert sync(base, token, keys) == 401 and sync(base, other, keys)["accepted"] == {}
+    for _ in range(10):
+        login(base, user, "wrong")
+    assert login(base, user) == 429
+
+
+def test_sync(base, user):
+    token = login(base, user)
+    keys, start = begin(base, token)
+    one = sync(base, token, keys, start, [(1, 0, "a"), (2, 0, "b")], check=True)
+    assert sorted(one["accepted"].values()) == [2, 3] and one["items"] == [] and not one["reset"]
+    # Lost answer: the same request again
+    assert sync(base, token, keys, start, [(1, 0, "a"), (2, 0, "b")], check=True) | {"now": 0} == one | {"now": 0}
+    # Nobody overwrites what they have not seen.
+    assert sync(base, token, keys, one["cursor"], [(1, 2, "a2")])["accepted"] == {f"{1:032x}": 4}
+    late = sync(base, token, keys, one["cursor"], [(1, 2, "mine"), (3, 0, "c")])
+    assert late["items"] == [{"id": f"{1:032x}", "rev": 4, "data": "a2"}] and late["accepted"] == {f"{3:032x}": 5}
+    app = runleo.App(lambda: 0, keys, None)
+    app.others = {f"{1:032x}": 4, f"{2:032x}": 3, f"{3:032x}": 5}
+    assert sync(base, token, keys, late["cursor"], check=True)["digest"] == app.digest()
+    # Unknown history
+    for cursor in ("9.9.ffffffff", "x", "1.1"):
+        r = sync(base, token, keys, cursor, [(4, 0, "d")])
+        assert r["reset"] and r["accepted"] == {} and len(r["items"]) == 3
+    assert sync(base, token, Keys(bytes(16)), late["cursor"]) == 409
+    assert sync(base, token, keys, late["cursor"], protocol=2) == 426
+    assert sync(base, token, keys, late["cursor"], [(4, -1, "d")]) == 422
+    assert sync(base, token, keys, late["cursor"], [(4, 0, "x" * 700_001)])["rejected"] == {f"{4:032x}": "too large"}
+
+
+def test_many_rows_and_the_limit(base, user):
+    token = login(base, user)
+    keys, cursor = begin(base, token)
+    for part in range(3):
+        r = sync(base, token, keys, cursor, [(part * 1000 + i, 0, f"{i}") for i in range(1000)])
+        cursor = r["cursor"]
+    assert len(r["accepted"]) == 500 and set(r["rejected"].values()) == {"limit"}
+    got, cursor = set(), ""
+    while True:
+        r = sync(base, token, keys, cursor, check=True)
+        assert len(r["items"]) <= 1000
+        got |= {x["id"] for x in r["items"]}
+        cursor = r["cursor"]
+        if not r["more"]:
+            break
+    assert len(got) == 2500
+    assert admin(base, action="show", name=user)[1] | {"account": ""} == {"account": "", "devices": 1, "items": 2500, "bytes": 2500 // 1000 * 2890 + 1390, "rev": 2501}
+
+
+def test_starting_over(base, user):
+    token = login(base, user)
+    keys, cursor = begin(base, token)
+    sync(base, token, keys, cursor, [(1, 0, "a")])
+    post, new = poster(base, token), Keys(new_secret())
+    assert post("key", {}) == post("key", {"check": new.check}) == {"check": keys.check}
+    assert post("key", {"check": new.check, "replaces": "0" * 32}) == {"check": keys.check}
+    assert post("key", {"check": new.check, "replaces": keys.check}) == {"check": new.check}
+    assert sync(base, token, keys) == 409
+    r = sync(base, token, new, check=True)
+    assert r["items"] == [] and r["digest"] == "0" * 16
+
+
+def test_live(base, user):
+    async def run():
+        a, b = login(base, user), login(base, user)
+        keys, cursor = begin(base, a)
+        address = f"{base.replace('http', 'ws')}/api/live?key={keys.check}"
+        async with (websockets.connect(address, additional_headers={"Authorization": f"Bearer {a}"}) as one,
+                    websockets.connect(address, subprotocols=["runleo", b]) as two):
+            assert two.subprotocol == "runleo"
+            assert json.loads(await one.recv()) == json.loads(await two.recv()) == {"rev": 1}
+            await two.send("ping")
+            assert await two.recv() == "pong"
+            sent = time.monotonic()
+            await asyncio.to_thread(sync, base, a, keys, cursor, [(1, 0, "a")])
+            assert json.loads(await two.recv()) == {"rev": 2} and time.monotonic() - sent < 0.5
+            await asyncio.to_thread(call, f"{base}/api/logout", {}, b)
+            assert json.loads(await two.recv())["rev"] > 1e9  # come and see
+            with pytest.raises(websockets.ConnectionClosed):
+                await asyncio.wait_for(two.recv(), 20)
+            assert json.loads(await one.recv()) == {"rev": 2}
+            await asyncio.to_thread(call, f"{base}/api/logout/all", {}, a)
+            assert json.loads(await one.recv())["rev"] > 1e9
+        for wrong, status in ((address, 401), (address[:-1] + "x", 409)):
+            with pytest.raises(websockets.InvalidStatus) as e:
+                await websockets.connect(wrong, additional_headers={"Authorization": f"Bearer {login(base, user)}"} if status == 409 else {})
+            assert e.value.response.status_code == status
+    asyncio.run(run())
+
+
+def browse(base, claims, redirect="runleo://auth"):
+    """The part of the sign-in in the browser. Returns the parameters that the app gets, and its secret."""
+    person.clear()
+    person.update(claims)
+    verifier = secrets.token_urlsafe(32)
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
+    status, headers, _ = call(f"{base}/api/oauth/start/google?redirect={quote(redirect)}&state={'s' * 20}&challenge={challenge}&lang=ru")
+    assert status == 302
+    cookie = headers["Set-Cookie"].split(";")[0]
+    back = call(headers["Location"])[1]["Location"]
+    assert call(back)[0] == 400  # another browser
+    status, headers, text = call(back, Cookie=cookie)
+    link = headers["Location"] if redirect.startswith("http") else re.search('href="([^"]+)"', text)[1].replace("&amp;", "&")
+    assert link.startswith(redirect)
+    answer = dict(parse_qsl(urlsplit(link).query))
+    assert answer.pop("state") == "s" * 20
+    return answer, verifier
+
+
+def exchange(base, answer, verifier):
+    status, _, text = call(f"{base}/api/oauth/token", {"code": answer["code"], "verifier": verifier, "device_name": "phone"})
+    return json.loads(text) if status == 200 else status
+
+
+def test_sign_in_with_google(base):
+    count = admin(base, action="stats")[1]["accounts"]
+    answer, verifier = browse(base, {"sub": "7", "email": "Anna@gmail.com"})
+    assert exchange(base, answer, "x" * 43) == 401 and exchange(base, {"code": answer["code"][:-2]}, verifier) == 401
+    first = exchange(base, answer, verifier)
+    assert first["username"] == "anna@gmail.com"
+    keys, _ = begin(base, first["token"])
+    # The same person again, on a computer
+    second = exchange(base, *browse(base, {"sub": "7", "email": "anna@gmail.com"}, "http://127.0.0.1:5555/"))
+    assert sync(base, second["token"], keys)["items"] == []
+    # An address that is not proven never leads to the account of its owner.
+    third = exchange(base, *browse(base, {"sub": "8", "email": "anna@gmail.com", "email_verified": False}))
+    assert re.fullmatch(r"anna@gmail\.com \(Google [\w-]{4}\)", third["username"]) and sync(base, third["token"], keys) == 409
+    assert admin(base, action="stats")[1]["accounts"] == count + 2
+    assert admin(base, action="disable", name="anna@gmail.com") == (200, {"ok": True})
+    assert sync(base, first["token"], keys) == 401 and browse(base, {"sub": "7", "email": "anna@gmail.com"})[0] == {"error": "disabled"}
+    admin(base, action="enable", name="anna@gmail.com")
+    # A deleted account leaves nothing behind, and the same person may start again.
+    again = exchange(base, *browse(base, {"sub": "7", "email": "anna@gmail.com"}))
+    assert call(f"{base}/api/account/delete", {}, again["token"])[0] == 200
+    assert sync(base, again["token"], keys) == 401 and admin(base, action="show", name="anna@gmail.com")[0] == 404
+    assert admin(base, action="stats")[1]["accounts"] == count + 1
+    new = exchange(base, *browse(base, {"sub": "7", "email": "anna@gmail.com"}))
+    assert poster(base, new["token"])("key", {}) == {"check": None}
+
+
+def test_strangers(base):
+    assert admin(base, token="x" * 30, action="stats")[0] == 404
+    assert call(f"{base}/api/auth")[2] == json.dumps({"providers": ["google"], "apple": False, "terms": False, "todo": {"client": "m", "tenant": "common"}}, separators=(",", ":"))
+    for path in ("api/oauth/start/google?redirect=https://evil.example&state=" + "s" * 20 + "&challenge=" + "c" * 43, "api/oauth/start/google"):
+        assert call(f"{base}/{path}")[0] == 400
+    assert call(f"{base}/api/oauth/start/microsoft")[0] == 404 and call(f"{base}/nothing")[0] == 404
+    assert call(f"{base}/api/sync", b"[]", "x")[0] == 401 and call(f"{base}/api/login", b"[]")[0] == 422

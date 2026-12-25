@@ -1,0 +1,998 @@
+[
+ {
+  "provider": "google",
+  "tenant": "",
+  "claims": {
+   "iss": "https://accounts.google.com",
+   "aud": "client",
+   "sub": "1",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "Anna@Company.com",
+   "email_verified": true
+  },
+  "person": {
+   "subject": "1",
+   "email": "anna@company.com",
+   "verified": true,
+   "ownsDomain": false,
+   "ownsMailbox": false
+  }
+ },
+ {
+  "provider": "google",
+  "tenant": "",
+  "claims": {
+   "iss": "https://accounts.google.com",
+   "aud": "client",
+   "sub": "1",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "Anna@Company.com",
+   "email_verified": true,
+   "hd": "company.com"
+  },
+  "person": {
+   "subject": "1",
+   "email": "anna@company.com",
+   "verified": true,
+   "ownsDomain": true,
+   "ownsMailbox": true
+  }
+ },
+ {
+  "provider": "google",
+  "tenant": "",
+  "claims": {
+   "iss": "https://accounts.google.com",
+   "aud": "client",
+   "sub": "1",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "Anna@Company.com",
+   "email_verified": true,
+   "hd": "other.com"
+  },
+  "person": {
+   "subject": "1",
+   "email": "anna@company.com",
+   "verified": true,
+   "ownsDomain": false,
+   "ownsMailbox": false
+  }
+ },
+ {
+  "provider": "google",
+  "tenant": "",
+  "claims": {
+   "iss": "https://accounts.google.com",
+   "aud": "client",
+   "sub": "1",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "a@gmail.com",
+   "email_verified": true
+  },
+  "person": {
+   "subject": "1",
+   "email": "a@gmail.com",
+   "verified": true,
+   "ownsDomain": false,
+   "ownsMailbox": true
+  }
+ },
+ {
+  "provider": "google",
+  "tenant": "",
+  "claims": {
+   "iss": "https://accounts.google.com",
+   "aud": "client",
+   "sub": "1",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "a@gmail.com",
+   "email_verified": false
+  },
+  "person": {
+   "subject": "1",
+   "email": "a@gmail.com",
+   "verified": false,
+   "ownsDomain": false,
+   "ownsMailbox": false
+  }
+ },
+ {
+  "provider": "google",
+  "tenant": "",
+  "claims": {
+   "iss": "https://accounts.google.com",
+   "aud": "client",
+   "sub": "1",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": null,
+   "email_verified": true
+  },
+  "person": {
+   "subject": "1",
+   "email": "",
+   "verified": false,
+   "ownsDomain": false,
+   "ownsMailbox": false
+  }
+ },
+ {
+  "provider": "google",
+  "tenant": "",
+  "claims": {
+   "iss": "https://evil.example",
+   "aud": "client",
+   "sub": "1",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "Anna@Company.com",
+   "email_verified": true
+  },
+  "error": "failed"
+ },
+ {
+  "provider": "google",
+  "tenant": "",
+  "claims": {
+   "iss": "https://accounts.google.com",
+   "aud": "other",
+   "sub": "1",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "Anna@Company.com",
+   "email_verified": true
+  },
+  "error": "failed"
+ },
+ {
+  "provider": "google",
+  "tenant": "",
+  "claims": {
+   "iss": "https://accounts.google.com",
+   "aud": "client",
+   "sub": "1",
+   "exp": 4102444800,
+   "nonce": "x",
+   "email": "Anna@Company.com",
+   "email_verified": true
+  },
+  "error": "failed"
+ },
+ {
+  "provider": "google",
+  "tenant": "",
+  "claims": {
+   "iss": "https://accounts.google.com",
+   "aud": "client",
+   "sub": "1",
+   "exp": 1,
+   "nonce": "n",
+   "email": "Anna@Company.com",
+   "email_verified": true
+  },
+  "error": "failed"
+ },
+ {
+  "provider": "google",
+  "tenant": "",
+  "claims": {
+   "iss": "https://accounts.google.com",
+   "aud": "client",
+   "sub": "",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "Anna@Company.com",
+   "email_verified": true
+  },
+  "error": "failed"
+ },
+ {
+  "provider": "apple",
+  "tenant": "",
+  "claims": {
+   "iss": "https://appleid.apple.com",
+   "aud": "client",
+   "sub": "001.a",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "x@privaterelay.appleid.com",
+   "email_verified": "true"
+  },
+  "person": {
+   "subject": "001.a",
+   "email": "x@privaterelay.appleid.com",
+   "verified": true,
+   "ownsDomain": false,
+   "ownsMailbox": true
+  }
+ },
+ {
+  "provider": "apple",
+  "tenant": "",
+  "claims": {
+   "iss": "https://appleid.apple.com",
+   "aud": "client",
+   "sub": "001.a",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "a@company.com",
+   "email_verified": "true"
+  },
+  "person": {
+   "subject": "001.a",
+   "email": "a@company.com",
+   "verified": true,
+   "ownsDomain": false,
+   "ownsMailbox": false
+  }
+ },
+ {
+  "provider": "apple",
+  "tenant": "",
+  "claims": {
+   "iss": "https://appleid.apple.com",
+   "aud": "client",
+   "sub": "001.a",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "",
+   "email_verified": "true"
+  },
+  "person": {
+   "subject": "001.a",
+   "email": "",
+   "verified": false,
+   "ownsDomain": false,
+   "ownsMailbox": false
+  }
+ },
+ {
+  "provider": "apple",
+  "tenant": "",
+  "claims": {
+   "iss": "https://accounts.google.com",
+   "aud": "client",
+   "sub": "001.a",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "x@privaterelay.appleid.com",
+   "email_verified": "true"
+  },
+  "error": "failed"
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "11111111-2222-3333-4444-555555555555",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/11111111-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "11111111-2222-3333-4444-555555555555",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "anna@company.com"
+  },
+  "person": {
+   "subject": "11111111-2222-3333-4444-555555555555:aaaaaaaa-0000-0000-0000-000000000001",
+   "email": "anna@company.com",
+   "verified": true,
+   "ownsDomain": true,
+   "ownsMailbox": true
+  }
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "11111111-2222-3333-4444-555555555555",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/99999999-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "99999999-2222-3333-4444-555555555555",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "anna@company.com"
+  },
+  "error": "not_allowed"
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "11111111-2222-3333-4444-555555555555",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/99999999-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "99999999-2222-3333-4444-555555555555",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "anna@company.com",
+   "xms_edov": true
+  },
+  "error": "not_allowed"
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "11111111-2222-3333-4444-555555555555",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/9188040d-6c67-4c5b-b112-36a304b66dad/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "9188040d-6c67-4c5b-b112-36a304b66dad",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "a@outlook.com"
+  },
+  "error": "not_allowed"
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "11111111-2222-3333-4444-555555555555",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/9188040d-6c67-4c5b-b112-36a304b66dad/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "9188040d-6c67-4c5b-b112-36a304b66dad",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "anna@company.com"
+  },
+  "error": "not_allowed"
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "11111111-2222-3333-4444-555555555555",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/11111111-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "11111111-2222-3333-4444-555555555555",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": null,
+   "preferred_username": "Boris@Company.com"
+  },
+  "person": {
+   "subject": "11111111-2222-3333-4444-555555555555:aaaaaaaa-0000-0000-0000-000000000001",
+   "email": "boris@company.com",
+   "verified": true,
+   "ownsDomain": true,
+   "ownsMailbox": true
+  }
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "11111111-2222-3333-4444-555555555555",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/99999999-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "99999999-2222-3333-4444-555555555555",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": null,
+   "preferred_username": "anna@company.com"
+  },
+  "error": "not_allowed"
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "11111111-2222-3333-4444-555555555555",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/11111111-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "11111111-2222-3333-4444-555555555555",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "",
+   "preferred_username": ""
+  },
+  "person": {
+   "subject": "11111111-2222-3333-4444-555555555555:aaaaaaaa-0000-0000-0000-000000000001",
+   "email": "",
+   "verified": false,
+   "ownsDomain": false,
+   "ownsMailbox": false
+  }
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "11111111-2222-3333-4444-555555555555",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/99999999-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "11111111-2222-3333-4444-555555555555",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "anna@company.com"
+  },
+  "error": "failed"
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "11111111-2222-3333-4444-555555555555",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/11111111-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "11111111-2222-3333-4444-555555555555",
+   "oid": "",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "anna@company.com"
+  },
+  "error": "failed"
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "common",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/11111111-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "11111111-2222-3333-4444-555555555555",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "anna@company.com"
+  },
+  "person": {
+   "subject": "11111111-2222-3333-4444-555555555555:aaaaaaaa-0000-0000-0000-000000000001",
+   "email": "anna@company.com",
+   "verified": false,
+   "ownsDomain": false,
+   "ownsMailbox": false
+  }
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "common",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/99999999-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "99999999-2222-3333-4444-555555555555",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "anna@company.com"
+  },
+  "person": {
+   "subject": "99999999-2222-3333-4444-555555555555:aaaaaaaa-0000-0000-0000-000000000001",
+   "email": "anna@company.com",
+   "verified": false,
+   "ownsDomain": false,
+   "ownsMailbox": false
+  }
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "common",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/99999999-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "99999999-2222-3333-4444-555555555555",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "anna@company.com",
+   "xms_edov": true
+  },
+  "person": {
+   "subject": "99999999-2222-3333-4444-555555555555:aaaaaaaa-0000-0000-0000-000000000001",
+   "email": "anna@company.com",
+   "verified": true,
+   "ownsDomain": true,
+   "ownsMailbox": true
+  }
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "common",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/9188040d-6c67-4c5b-b112-36a304b66dad/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "9188040d-6c67-4c5b-b112-36a304b66dad",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "a@outlook.com"
+  },
+  "person": {
+   "subject": "9188040d-6c67-4c5b-b112-36a304b66dad:aaaaaaaa-0000-0000-0000-000000000001",
+   "email": "a@outlook.com",
+   "verified": true,
+   "ownsDomain": false,
+   "ownsMailbox": true
+  }
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "common",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/9188040d-6c67-4c5b-b112-36a304b66dad/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "9188040d-6c67-4c5b-b112-36a304b66dad",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "anna@company.com"
+  },
+  "person": {
+   "subject": "9188040d-6c67-4c5b-b112-36a304b66dad:aaaaaaaa-0000-0000-0000-000000000001",
+   "email": "anna@company.com",
+   "verified": true,
+   "ownsDomain": false,
+   "ownsMailbox": false
+  }
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "common",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/11111111-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "11111111-2222-3333-4444-555555555555",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": null,
+   "preferred_username": "Boris@Company.com"
+  },
+  "person": {
+   "subject": "11111111-2222-3333-4444-555555555555:aaaaaaaa-0000-0000-0000-000000000001",
+   "email": "boris@company.com",
+   "verified": false,
+   "ownsDomain": false,
+   "ownsMailbox": false
+  }
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "common",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/99999999-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "99999999-2222-3333-4444-555555555555",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": null,
+   "preferred_username": "anna@company.com"
+  },
+  "person": {
+   "subject": "99999999-2222-3333-4444-555555555555:aaaaaaaa-0000-0000-0000-000000000001",
+   "email": "anna@company.com",
+   "verified": false,
+   "ownsDomain": false,
+   "ownsMailbox": false
+  }
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "common",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/11111111-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "11111111-2222-3333-4444-555555555555",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "",
+   "preferred_username": ""
+  },
+  "person": {
+   "subject": "11111111-2222-3333-4444-555555555555:aaaaaaaa-0000-0000-0000-000000000001",
+   "email": "",
+   "verified": false,
+   "ownsDomain": false,
+   "ownsMailbox": false
+  }
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "common",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/99999999-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "11111111-2222-3333-4444-555555555555",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "anna@company.com"
+  },
+  "error": "failed"
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "common",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/11111111-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "11111111-2222-3333-4444-555555555555",
+   "oid": "",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "anna@company.com"
+  },
+  "error": "failed"
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "consumers",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/11111111-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "11111111-2222-3333-4444-555555555555",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "anna@company.com"
+  },
+  "error": "not_allowed"
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "consumers",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/99999999-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "99999999-2222-3333-4444-555555555555",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "anna@company.com"
+  },
+  "error": "not_allowed"
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "consumers",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/99999999-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "99999999-2222-3333-4444-555555555555",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "anna@company.com",
+   "xms_edov": true
+  },
+  "error": "not_allowed"
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "consumers",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/9188040d-6c67-4c5b-b112-36a304b66dad/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "9188040d-6c67-4c5b-b112-36a304b66dad",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "a@outlook.com"
+  },
+  "person": {
+   "subject": "9188040d-6c67-4c5b-b112-36a304b66dad:aaaaaaaa-0000-0000-0000-000000000001",
+   "email": "a@outlook.com",
+   "verified": true,
+   "ownsDomain": false,
+   "ownsMailbox": true
+  }
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "consumers",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/9188040d-6c67-4c5b-b112-36a304b66dad/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "9188040d-6c67-4c5b-b112-36a304b66dad",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "anna@company.com"
+  },
+  "person": {
+   "subject": "9188040d-6c67-4c5b-b112-36a304b66dad:aaaaaaaa-0000-0000-0000-000000000001",
+   "email": "anna@company.com",
+   "verified": true,
+   "ownsDomain": false,
+   "ownsMailbox": false
+  }
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "consumers",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/11111111-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "11111111-2222-3333-4444-555555555555",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": null,
+   "preferred_username": "Boris@Company.com"
+  },
+  "error": "not_allowed"
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "consumers",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/99999999-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "99999999-2222-3333-4444-555555555555",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": null,
+   "preferred_username": "anna@company.com"
+  },
+  "error": "not_allowed"
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "consumers",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/11111111-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "11111111-2222-3333-4444-555555555555",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "",
+   "preferred_username": ""
+  },
+  "error": "not_allowed"
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "consumers",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/99999999-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "11111111-2222-3333-4444-555555555555",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "anna@company.com"
+  },
+  "error": "failed"
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "consumers",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/11111111-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "11111111-2222-3333-4444-555555555555",
+   "oid": "",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "anna@company.com"
+  },
+  "error": "failed"
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "organizations",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/11111111-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "11111111-2222-3333-4444-555555555555",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "anna@company.com"
+  },
+  "person": {
+   "subject": "11111111-2222-3333-4444-555555555555:aaaaaaaa-0000-0000-0000-000000000001",
+   "email": "anna@company.com",
+   "verified": false,
+   "ownsDomain": false,
+   "ownsMailbox": false
+  }
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "organizations",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/99999999-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "99999999-2222-3333-4444-555555555555",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "anna@company.com"
+  },
+  "person": {
+   "subject": "99999999-2222-3333-4444-555555555555:aaaaaaaa-0000-0000-0000-000000000001",
+   "email": "anna@company.com",
+   "verified": false,
+   "ownsDomain": false,
+   "ownsMailbox": false
+  }
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "organizations",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/99999999-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "99999999-2222-3333-4444-555555555555",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "anna@company.com",
+   "xms_edov": true
+  },
+  "person": {
+   "subject": "99999999-2222-3333-4444-555555555555:aaaaaaaa-0000-0000-0000-000000000001",
+   "email": "anna@company.com",
+   "verified": true,
+   "ownsDomain": true,
+   "ownsMailbox": true
+  }
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "organizations",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/9188040d-6c67-4c5b-b112-36a304b66dad/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "9188040d-6c67-4c5b-b112-36a304b66dad",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "a@outlook.com"
+  },
+  "error": "not_allowed"
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "organizations",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/9188040d-6c67-4c5b-b112-36a304b66dad/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "9188040d-6c67-4c5b-b112-36a304b66dad",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "anna@company.com"
+  },
+  "error": "not_allowed"
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "organizations",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/11111111-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "11111111-2222-3333-4444-555555555555",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": null,
+   "preferred_username": "Boris@Company.com"
+  },
+  "person": {
+   "subject": "11111111-2222-3333-4444-555555555555:aaaaaaaa-0000-0000-0000-000000000001",
+   "email": "boris@company.com",
+   "verified": false,
+   "ownsDomain": false,
+   "ownsMailbox": false
+  }
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "organizations",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/99999999-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "99999999-2222-3333-4444-555555555555",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": null,
+   "preferred_username": "anna@company.com"
+  },
+  "person": {
+   "subject": "99999999-2222-3333-4444-555555555555:aaaaaaaa-0000-0000-0000-000000000001",
+   "email": "anna@company.com",
+   "verified": false,
+   "ownsDomain": false,
+   "ownsMailbox": false
+  }
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "organizations",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/11111111-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "11111111-2222-3333-4444-555555555555",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "",
+   "preferred_username": ""
+  },
+  "person": {
+   "subject": "11111111-2222-3333-4444-555555555555:aaaaaaaa-0000-0000-0000-000000000001",
+   "email": "",
+   "verified": false,
+   "ownsDomain": false,
+   "ownsMailbox": false
+  }
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "organizations",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/99999999-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "11111111-2222-3333-4444-555555555555",
+   "oid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "anna@company.com"
+  },
+  "error": "failed"
+ },
+ {
+  "provider": "microsoft",
+  "tenant": "organizations",
+  "claims": {
+   "iss": "https://login.microsoftonline.com/11111111-2222-3333-4444-555555555555/v2.0",
+   "aud": "client",
+   "sub": "x",
+   "tid": "11111111-2222-3333-4444-555555555555",
+   "oid": "",
+   "exp": 4102444800,
+   "nonce": "n",
+   "email": "anna@company.com"
+  },
+  "error": "failed"
+ }
+]
