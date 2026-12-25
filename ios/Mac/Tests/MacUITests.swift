@@ -98,6 +98,13 @@ final class MacUITests: XCTestCase {
         XCTAssert(app.descendants(matching: .any)["recovery-code"].waitForExistence(timeout: 5))
         sleep(1)
         shot("7-settings")
+        find("Claude, ChatGPT").click()
+        let toggle = app.descendants(matching: .any)["connector"].firstMatch
+        XCTAssert(toggle.waitForExistence(timeout: 5))
+        toggle.click()
+        find("Списки, которые им видны")
+        sleep(1)
+        shot("7-connector")
     }
 
     func test2Dark() throws {

@@ -14,6 +14,20 @@ DART = IOS.parent / "client/lib/i18n.dart"
 
 # English: (Russian, Uzbek)
 OWN = {
+    # The connector for Claude and ChatGPT
+    "Add to Claude": ("Добавить в Claude", "Claude’ga qo‘shish"),
+    "Claude and ChatGPT on this computer": ("Claude и ChatGPT на этом компьютере", "Shu kompyuterdagi Claude va ChatGPT"),
+    "Copy the command": ("Скопировать команду", "Buyruqni nusxalash"),
+    "Claude is not installed on this computer.": ("Claude не установлен на этом компьютере.", "Bu kompyuterga Claude o‘rnatilmagan."),
+    "Claude opens a window: confirm the installation there.": ("Откроется окно Claude: подтвердите в нём установку.", "Claude oynasi ochiladi: o‘rnatishni o‘sha yerda tasdiqlang."),
+    "Copied. Paste it where the other program asks for the command of an MCP server.": (
+        "Скопировано. Вставьте команду там, где другая программа просит указать сервер MCP.",
+        "Nusxalandi. Uni boshqa dastur MCP serveri buyrug‘ini so‘ragan joyga qo‘ying."),
+    "Lists that they can see": ("Списки, которые им видны", "Ularga ko‘rinadigan ro‘yxatlar"),
+    "They can read, add and change tasks when you ask them. What they read goes to Anthropic or OpenAI.": (
+        "Они смогут читать, добавлять и менять задачи, когда вы их об этом попросите. Прочитанное попадает к Anthropic или OpenAI.",
+        "Siz so‘raganingizda ular vazifalarni o‘qiy, qo‘sha va o‘zgartira oladi. O‘qilgan narsalar Anthropic yoki OpenAI’ga yuboriladi."),
+    # The screens
     "Plans": ("Планы", "Rejalar"),
     "Lists": ("Списки", "Ro‘yxatlar"),
     "List": ("Список", "Ro‘yxat"),

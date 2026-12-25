@@ -10,6 +10,7 @@ struct MacSettings: View {
             TabView {
                 Tab(tr("Account"), systemImage: "person.crop.circle") { AccountSettings() }
                 Tab(tr("General"), systemImage: "gearshape") { GeneralSettings() }
+                Tab("Claude, ChatGPT", systemImage: "sparkles") { ConnectorSettings() }
             }
             .formStyle(.grouped)
             .frame(width: 520)
@@ -96,4 +97,56 @@ private struct GeneralSettings: View {
     }
 
     private func open(_ address: String) { if let url = URL(string: address) { openURL(url) } }
+}
+
+/// What other programs on this Mac may see and change. The connector is this program itself, started with --mcp.
+private struct ConnectorSettings: View {
+    @Environment(AppModel.self) private var model
+    @State private var access = ConnectorAccess(folder: Shared.directory)
+    @State private var told: String?
+
+    private let program = Bundle.main.executablePath ?? ""
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle(isOn: $access.enabled) {
+                    Text(tr("Claude and ChatGPT on this computer"))
+                    Text(tr("They can read, add and change tasks when you ask them. What they read goes to Anthropic or OpenAI."))
+                }
+                .accessibilityIdentifier("connector")
+            }
+            if access.enabled {
+                Section {
+                    HStack {
+                        Button(tr("Add to Claude")) { told = addToClaude() ? tr("Claude opens a window: confirm the installation there.") : tr("Claude is not installed on this computer.") }
+                        Button(tr("Copy the command")) {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString("\"\(program)\" --mcp", forType: .string)
+                            told = tr("Copied. Paste it where the other program asks for the command of an MCP server.")
+                        }
+                    }
+                    if let told { Text(told).foregroundStyle(.secondary) }
+                }
+                Section(tr("Lists that they can see")) {
+                    ForEach(model.db.lists) { list in
+                        Toggle(list.title, isOn: Binding { access.sees(list.id) } set: { if $0 != access.sees(list.id) { access.toggle(list.id) } })
+                    }
+                }
+            }
+        }
+        .frame(maxHeight: 520)
+        .onChange(of: access) { access.save(Shared.directory) }
+    }
+
+    /// Claude shows what it is going to install and asks the user.
+    private func addToClaude() -> Bool {
+        let file = Shared.directory.appendingPathComponent("RunLeo.mcpb"), icon = NSImage(named: NSImage.applicationIconName)?.tiffRepresentation
+        let picture = icon.flatMap(NSBitmapImageRep.init(data:))?.representation(using: .png, properties: [:]) ?? Data()
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+        guard (try? connectorBundle(program: program, version: version, icon: picture).write(to: file)) != nil,
+              let claude = NSWorkspace.shared.urlForApplication(toOpen: file) else { return false }
+        NSWorkspace.shared.open([file], withApplicationAt: claude, configuration: NSWorkspace.OpenConfiguration())
+        return true
+    }
 }

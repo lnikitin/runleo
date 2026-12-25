@@ -53,55 +53,9 @@ fn identity() -> Value {
     json!({"name": "runleo", "title": "RunLeo", "version": env!("CARGO_PKG_VERSION")})
 }
 
+/// The program for the Mac has a copy of this file, and its tests compare them.
 fn tools() -> Value {
-    let list = json!({"type": "string", "description": "Name or id of a list"});
-    let due = json!({"type": "string", "description": "Due date, for example 2026-12-25"});
-    let reminder = json!({"type": "string", "description": "Time of the reminder, for example 2026-12-25T09:00"});
-    let repeat = json!({"type": "string", "enum": ["daily", "weekdays", "weekly", "monthly", "yearly"]});
-    let steps = json!({"type": "array", "items": {"type": "string"}, "description": "Smaller steps of the task"});
-    let reads = json!({"readOnlyHint": true, "openWorldHint": false});
-    let writes = |same_again: bool| json!({"readOnlyHint": false, "destructiveHint": false, "idempotentHint": same_again, "openWorldHint": false});
-    json!([
-        {
-            "name": "list_lists", "title": "Show lists", "description": "All lists of the user with the number of unfinished tasks.",
-            "inputSchema": {"type": "object", "properties": {}}, "annotations": reads,
-        },
-        {
-            "name": "find_tasks", "title": "Find tasks",
-            "description": "Tasks of a view or a list, or tasks whose title, note or steps contain a text. Without arguments: all unfinished tasks.",
-            "inputSchema": {"type": "object", "properties": {
-                "text": {"type": "string", "description": "Text to look for"},
-                "view": {"type": "string", "enum": ["my_day", "important", "planned", "all", "completed"], "description": "my_day: chosen for today; planned: with a due date, the earliest first"},
-                "list": list,
-                "due_until": {"type": "string", "description": "Only tasks that are due on this day or earlier"},
-                "limit": {"type": "integer", "minimum": 1, "maximum": 200, "default": 50},
-            }}, "annotations": reads,
-        },
-        {
-            "name": "get_task", "title": "Show a task", "description": "Everything about one task, with its note and steps.",
-            "inputSchema": {"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]}, "annotations": reads,
-        },
-        {
-            "name": "add_task", "title": "Add a task", "description": "Adds a task. Without a list it goes to the default one.",
-            "inputSchema": {"type": "object", "properties": {
-                "title": {"type": "string"}, "list": list, "note": {"type": "string"}, "due": due, "reminder": reminder, "repeat": repeat,
-                "important": {"type": "boolean"}, "my_day": {"type": "boolean", "description": "Put it into the plan for today"}, "steps": steps,
-            }, "required": ["title"]}, "annotations": writes(false),
-        },
-        {
-            "name": "update_task", "title": "Change a task",
-            "description": "Changes only what is given. An empty text removes the due date, the reminder or the repetition.",
-            "inputSchema": {"type": "object", "properties": {
-                "id": {"type": "string"}, "title": {"type": "string"}, "completed": {"type": "boolean"}, "list": list, "due": due, "reminder": reminder,
-                "repeat": {"type": "string", "enum": ["daily", "weekdays", "weekly", "monthly", "yearly", ""]}, "important": {"type": "boolean"}, "my_day": {"type": "boolean"},
-                "add_to_note": {"type": "string", "description": "Text to add at the end of the note"}, "add_steps": steps,
-            }, "required": ["id"]}, "annotations": writes(true),
-        },
-        {
-            "name": "add_list", "title": "Add a list", "description": "Adds an empty list.",
-            "inputSchema": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}, "annotations": writes(false),
-        },
-    ])
+    serde_json::from_str(include_str!("tools.json")).unwrap_or_default()
 }
 
 /// What a tool answers: a value, or a sentence that helps the model to correct itself.

@@ -131,6 +131,10 @@ jobs:
             kill $!; wait $! 2>/dev/null || true
           done
           while read -r x; do echo "::notice title=mac::$x"; done < /tmp/measure.txt
+          # The same program as the connector for Claude and ChatGPT
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' |
+            $app/Contents/MacOS/RunLeo --mcp > /tmp/mcp.txt
+          [ $(wc -l < /tmp/mcp.txt) = 2 ] && grep -q '"add_task"' /tmp/mcp.txt
       - name: Walk through the program
         working-directory: ios
         run: |

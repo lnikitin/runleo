@@ -2,7 +2,19 @@ import RunLeoCore
 import SwiftUI
 import UserNotifications
 
+/// The same program is also the connector: Claude or ChatGPT starts it with --mcp and talks to it without a window.
 @main
+enum Main {
+    @MainActor static func main() {
+        guard CommandLine.arguments.contains("--mcp") else { return RunLeoMac.main() }
+        let syncer = Syncer(storage: Shared.storage, tokens: Shared.tokens, makesKeys: false)
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        Connector(storage: Shared.storage, folder: Shared.directory, version: version).serve(
+            syncer, input: { readLine() }, output: { FileHandle.standardOutput.write($0) },
+            changed: { DistributedNotificationCenter.default().postNotificationName(AppModel.changed, object: nil, userInfo: nil, deliverImmediately: true) })
+    }
+}
+
 struct RunLeoMac: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
 

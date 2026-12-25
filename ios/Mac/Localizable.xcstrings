@@ -257,6 +257,29 @@
         }
       }
     },
+    "Add to Claude": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to Claude"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить в Claude"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude’ga qo‘shish"
+          }
+        }
+      }
+    },
     "Add to My Day": {
       "extractionState": "manual",
       "localizations": {
@@ -763,6 +786,75 @@
         }
       }
     },
+    "Claude and ChatGPT on this computer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude and ChatGPT on this computer"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude и ChatGPT на этом компьютере"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shu kompyuterdagi Claude va ChatGPT"
+          }
+        }
+      }
+    },
+    "Claude is not installed on this computer.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude is not installed on this computer."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude не установлен на этом компьютере."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu kompyuterga Claude o‘rnatilmagan."
+          }
+        }
+      }
+    },
+    "Claude opens a window: confirm the installation there.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude opens a window: confirm the installation there."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Откроется окно Claude: подтвердите в нём установку."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude oynasi ochiladi: o‘rnatishni o‘sha yerda tasdiqlang."
+          }
+        }
+      }
+    },
     "Clear sorting": {
       "extractionState": "manual",
       "localizations": {
@@ -1016,6 +1108,29 @@
         }
       }
     },
+    "Copied. Paste it where the other program asks for the command of an MCP server.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied. Paste it where the other program asks for the command of an MCP server."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопировано. Вставьте команду там, где другая программа просит указать сервер MCP."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nusxalandi. Uni boshqa dastur MCP serveri buyrug‘ini so‘ragan joyga qo‘ying."
+          }
+        }
+      }
+    },
     "Copy": {
       "extractionState": "manual",
       "localizations": {
@@ -1035,6 +1150,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nusxalash"
+          }
+        }
+      }
+    },
+    "Copy the command": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy the command"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопировать команду"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buyruqni nusxalash"
           }
         }
       }
@@ -2392,6 +2530,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ro‘yxatlar"
+          }
+        }
+      }
+    },
+    "Lists that they can see": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lists that they can see"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Списки, которые им видны"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ularga ko‘rinadigan ro‘yxatlar"
           }
         }
       }
@@ -4899,6 +5060,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu manzilda RunLeo serveri yo‘q"
+          }
+        }
+      }
+    },
+    "They can read, add and change tasks when you ask them. What they read goes to Anthropic or OpenAI.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They can read, add and change tasks when you ask them. What they read goes to Anthropic or OpenAI."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Они смогут читать, добавлять и менять задачи, когда вы их об этом попросите. Прочитанное попадает к Anthropic или OpenAI."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siz so‘raganingizda ular vazifalarni o‘qiy, qo‘sha va o‘zgartira oladi. O‘qilgan narsalar Anthropic yoki OpenAI’ga yuboriladi."
           }
         }
       }
