@@ -129,7 +129,7 @@ struct TaskRow: View {
     private func highlighted(_ text: String) -> AttributedString {
         var s = AttributedString(text)
         if !query.isEmpty, let range = s.range(of: query, options: .caseInsensitive) {
-            s[range].backgroundColor = Color.accentColor.opacity(0.2)
+            s[range].backgroundColor = Color.brand.opacity(0.2)
         }
         return s
     }

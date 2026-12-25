@@ -25,7 +25,7 @@ struct TaskScreen: View {
         Form {
             Section {
                 HStack(alignment: .top, spacing: 2) {
-                    DoneButton(title: t.title, done: t.isDone, color: .accentColor) { withAnimation { model.edit { $0.setDone(id, !t.isDone) } } }
+                    DoneButton(title: t.title, done: t.isDone, color: .brand) { withAnimation { model.edit { $0.setDone(id, !t.isDone) } } }
                     SyncedField(tr("Add a task"), value: t.title, limit: 1000, required: true) { v in model.edit { $0.edit(.tasks, id, ["title": .string(v)]) } }
                         .font(.title2.bold())
                         .strikethrough(t.isDone)
@@ -106,7 +106,7 @@ struct TaskScreen: View {
         Section {
             ForEach(model.steps[id] ?? []) { s in
                 HStack(spacing: 2) {
-                    DoneButton(title: s.title, done: s.isDone, color: .accentColor) {
+                    DoneButton(title: s.title, done: s.isDone, color: .brand) {
                         withAnimation { model.edit { $0.edit(.steps, s.id, ["is_completed": .bool(!s.isDone)]) } }
                     }
                     SyncedField("", value: s.title, limit: 1000, required: true) { v in model.edit { $0.edit(.steps, s.id, ["title": .string(v)]) } }
@@ -124,7 +124,7 @@ struct TaskScreen: View {
                             }
                         }
                     } label: { Label(tr("Turn into a task"), systemImage: "arrow.up.right.square") }
-                    .tint(.accentColor)
+                    .tint(.brand)
                 }
             }
             .onMove { from, to in

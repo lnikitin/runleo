@@ -11,6 +11,7 @@ struct RunLeoApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .tint(.brand)
                 .environment(delegate.model)
                 .environment(delegate.router)
                 .onOpenURL { delegate.router.open($0) }

@@ -12,7 +12,7 @@ final class RunLeoUITests: XCTestCase {
     private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
     override func setUp() async throws {
-        continueAfterFailure = true
+        continueAfterFailure = false
         try FileManager.default.createDirectory(at: shots, withIntermediateDirectories: true)
         XCUIDevice.shared.appearance = .light
     }
@@ -58,6 +58,8 @@ final class RunLeoUITests: XCTestCase {
     private func press(_ name: String) { app.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch.tap() }
 
     private func signIn() {
+        // The app remembers the server of the previous test.
+        if app.buttons["Другой сервер"].waitForExistence(timeout: 10) { press("Другой сервер") }
         fill(app.textFields["server"], server)
         press("Продолжить")
         fill(app.textFields["username"], "test")
@@ -90,7 +92,7 @@ final class RunLeoUITests: XCTestCase {
         shot("03-settings")
         press("Выйти")
         app.alerts.buttons["Выйти"].tap()
-        XCTAssert(address.waitForExistence(timeout: 20))
+        find("Google", in: .button)
     }
 
     func test2Tour() async throws {
@@ -262,7 +264,35 @@ final class RunLeoUITests: XCTestCase {
         sleep(2)
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)).press(forDuration: 2)
         sleep(2)
-        shot("80-home-editing")
-        try? springboard.debugDescription.write(to: shots.appendingPathComponent("home-editing.txt"), atomically: true, encoding: .utf8)
+        for (name, swipes) in [("my-day", 1), ("list", 3), ("add", 8), ("plans", 6)] { addWidget(swipes: swipes, name) }
+        springboard.buttons["Done"].firstMatch.tap()
+        sleep(3)
+        shot("89-widgets")
+    }
+
+    private func dump(_ name: String) {
+        shot(name)
+        try? springboard.debugDescription.write(to: shots.appendingPathComponent("\(name).txt"), atomically: true, encoding: .utf8)
+    }
+
+    /// The gallery shows the sizes of all widgets one after another.
+    private func addWidget(swipes: Int, _ name: String) {
+        springboard.buttons["Edit"].firstMatch.tap()
+        springboard.buttons["Add Widget"].firstMatch.tap()
+        let search = springboard.searchFields.firstMatch
+        XCTAssert(search.waitForExistence(timeout: 20))
+        search.tap()
+        search.typeText("RunLeo")
+        sleep(3)
+        dump("80-gallery-\(name)")
+        springboard.cells.matching(NSPredicate(format: "label CONTAINS 'RunLeo'")).firstMatch.tap()
+        sleep(3)
+        for _ in 0..<swipes {
+            springboard.swipeLeft()
+            sleep(1)
+        }
+        dump("81-widget-\(name)")
+        springboard.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).firstMatch.tap()
+        sleep(3)
     }
 }

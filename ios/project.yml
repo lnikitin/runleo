@@ -42,6 +42,8 @@ targets:
         NSLocalNetworkUsageDescription: RunLeo connects to your own server if it is on your local network.
         LSApplicationCategoryType: public.app-category.productivity
         UILaunchScreen: {}
+        # Settings → RunLeo → Language, even if the phone itself has only one language
+        UIPrefersShowingLanguageSettings: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIApplicationSceneManifest: {UIApplicationSupportsMultipleScenes: false}
         UIBackgroundModes: [fetch]

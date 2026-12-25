@@ -90,7 +90,7 @@ struct ListsScreen: View {
                 Text(view.title(model.db)).font(.subheadline.weight(.medium)).lineLimit(1)
             }
             .padding(14)
-            .frame(height: 84)
+            .frame(minHeight: 84)
             .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 22))
             .contentShape(.rect(cornerRadius: 22))
         }

@@ -12,6 +12,7 @@ struct NewTaskSheet: View {
     @State private var picking: Picking?
     @State private var added = 0
     @FocusState private var focused: Bool
+    @ScaledMetric private var height = 124.0
 
     var body: some View {
         VStack(spacing: 10) {
@@ -58,7 +59,7 @@ struct NewTaskSheet: View {
         }
         .padding(.top, 14)
         .frame(maxHeight: .infinity, alignment: .top)
-        .presentationDetents([.height(124)])
+        .presentationDetents([.height(max(124, height))])
         .presentationDragIndicator(.hidden)
         .onAppear { focused = true }
         .sensoryFeedback(.success, trigger: added)
@@ -84,7 +85,7 @@ struct NewTaskSheet: View {
         .font(.subheadline.weight(.medium))
         .foregroundStyle(on ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
         .padding(.horizontal, 14)
-        .frame(height: 44)
+        .frame(minHeight: 44)
         .background(on ? AnyShapeStyle(.tint.opacity(0.16)) : AnyShapeStyle(.quaternary.opacity(0.6)), in: .capsule)
         .contentShape(.capsule)
     }

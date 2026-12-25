@@ -22,13 +22,13 @@ struct PlansScreen: View {
             List {
                 if !late.isEmpty {
                     Section {
-                        ForEach(late) { TaskRow(task: $0, view: .planned, theme: rowTheme(theme)) }
+                        ForEach(late) { TaskRow(task: $0, view: .planned, theme: theme) }
                     } header: { title(tr("Overdue"), "\(late.count)", theme, red: true) }
                     .id(Self.overdue)
                 }
                 ForEach(days, id: \.key) { day, tasks in
                     Section {
-                        ForEach(tasks) { TaskRow(task: $0, view: .planned, theme: rowTheme(theme)) }
+                        ForEach(tasks) { TaskRow(task: $0, view: .planned, theme: theme) }
                     } header: {
                         title(day - today < 2 ? day.text(today: today) : day.weekdayText, day.dateText, theme)
                     }
@@ -77,7 +77,6 @@ struct PlansScreen: View {
 
     /// Without a chosen theme the screen stays in the system colors.
     private var isPlain: Bool { model.db.theme(of: .planned) == nil && model.db.settings[Database.photoKey(.planned)] == nil }
-    private func rowTheme(_ t: ListTheme) -> ListTheme { t }
 
     private func title(_ left: String, _ right: String, _ theme: ListTheme, red: Bool = false) -> some View {
         HStack {
@@ -134,6 +133,7 @@ private struct WeekStrip: View {
         .frame(height: 74)
         .padding(.bottom, 4)
         .foregroundStyle(color)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)  // seven columns have no room for more
     }
 
     private func cell(_ day: Day) -> some View {
