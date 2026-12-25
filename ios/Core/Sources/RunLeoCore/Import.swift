@@ -24,6 +24,10 @@ public struct TodoData: Sendable {
 /// Numbers of tasks.
 public struct Brought: Equatable, Sendable {
     public var added = 0, changed = 0, same = 0, deleted = 0
+
+    public init(added: Int = 0, changed: Int = 0, same: Int = 0, deleted: Int = 0) {
+        (self.added, self.changed, self.same, self.deleted) = (added, changed, same, deleted)
+    }
 }
 
 public enum ImportError: Error, Equatable, Sendable {
