@@ -49,6 +49,11 @@ android {
     // The screens are tested in the same build that people get.
     testBuildType = "release"
 
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -73,10 +78,6 @@ kotlin {
             "androidx.compose.material3.ExperimentalMaterial3ExpressiveApi",
         )
     }
-}
-
-java {
-    toolchain { languageVersion = JavaLanguageVersion.of(21) }
 }
 
 dependencies {
