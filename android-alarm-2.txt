@@ -1,0 +1,12 @@
+    RTC_WAKEUP #4: Alarm{733cf5b type 0 origWhen 1798217672000 whenElapsed 277427 io.github.lnikitin.runleo}
+      tag=*walarm*:io.github.lnikitin.runleo/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver
+      type=RTC_WAKEUP origWhen=2026-12-25 16:54:32.000 window=0 exactAllowReason=permission repeatInterval=0 count=0 flags=0x5
+      policyWhenElapsed: requester=+28s505ms app_standby=-14s716ms device_idle=-- battery_saver=-14s716ms tare=-14s716ms
+      whenElapsed=+28s505ms maxWhenElapsed=+28s505ms
+      operation=PendingIntent{59f33f8: PendingIntentRecord{3260102 io.github.lnikitin.runleo broadcastIntent}}
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    ELAPSED #5: Alarm{e221dee type 3 origWhen 300000 whenElapsed 300000 com.google.android.gms}
+      tag=*alarm*:com.google.android.gms.platformconfigurator.POST_BOOT
+      type=ELAPSED origWhen=+51s78ms window=+2m27s410ms repeatInterval=0 count=0 flags=0x0
+      policyWhenElapsed: requester=+51s78ms app_standby=-31s128ms device_idle=-- battery_saver=-2m25s469ms tare=-2m25s469ms
+      whenElapsed=+51s78ms maxWhenElapsed=+3m18s488ms

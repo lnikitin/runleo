@@ -1,0 +1,29 @@
+    NotificationRecord(0x00ba88f1: pkg=io.github.lnikitin.runleo user=UserHandle{0} id=1896627619 tag=null importance=5 key=0|io.github.lnikitin.runleo|1896627619|null|10192: Notification(channel=reminders shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x10 color=0x00000000 category=reminder vis=PRIVATE))
+      uid=10192 userId=0
+      opPkg=io.github.lnikitin.runleo
+      icon=Icon(typ=RESOURCE pkg=io.github.lnikitin.runleo id=0x7f070007)
+      flags=0x10
+      originalFlags=0x10
+      pri=1
+      key=0|io.github.lnikitin.runleo|1896627619|null|10192
+      seen=true
+      groupKey=0|io.github.lnikitin.runleo|1896627619|null|10192
+      notification=
+            fullscreenIntent=null
+            contentIntent=PendingIntent{8becd6: PendingIntentRecord{c9935f2 io.github.lnikitin.runleo startActivity (allowlist: bf96d79:+30s0ms/0/NOTIFICATION_SERVICE/NotificationManagerService)}}
+            deleteIntent=null
+            number=0
+            groupAlertBehavior=0
+            when=1798217799007
+            tickerText=null
+            vis=0
+            contentView=null
+            bigContentView=null
+            headsUpContentView=null
+            color=0x00000000
+            timeout=unknown
+            extras={
+                android.title=String (Reminder check)
+                android.reduced.images=Boolean (true)
+                android.chronometerCountDown=Boolean (false)
+                android.subText=null
