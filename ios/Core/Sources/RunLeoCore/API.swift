@@ -50,7 +50,17 @@ public struct API: Sendable {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
         let data: Data, response: URLResponse
-        do { (data, response) = try await session.data(for: request) } catch { throw APIError.offline }
+        do {
+            do { (data, response) = try await session.data(for: request) } catch let e as URLError where e.code == .networkConnectionLost {
+                // The connection was kept from an earlier request, and the server had closed it in the meantime.
+                (data, response) = try await session.data(for: request)
+            }
+        } catch {
+            #if DEBUG
+            NSLog("RunLeo: \(path.prefix(12)) \(error)")
+            #endif
+            throw APIError.offline
+        }
         guard let status = (response as? HTTPURLResponse)?.statusCode else { throw APIError.notRunLeo }
         guard let reply = try? JSONValue.parse(data).object else {
             // A proxy answers instead of a server that is being restarted.

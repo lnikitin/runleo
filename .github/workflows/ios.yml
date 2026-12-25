@@ -88,6 +88,7 @@ jobs:
       - name: Report for the development branch
         if: always() && startsWith(github.ref, 'refs/heads/claude/')
         run: |
+          xcrun simctl spawn $SIMULATOR log show --last 25m --style compact --predicate 'eventMessage CONTAINS "RunLeo: "' > /tmp/app-log.txt 2>&1 || true
           mkdir -p /tmp/r && cp -r /tmp/ios-shots /tmp/*.txt /tmp/r/ 2>/dev/null || true
           cd /tmp/r && for f in ios-shots/*.png; do sips -Z 1400 "$f" > /dev/null; done
           git init -q && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm report

@@ -71,6 +71,15 @@ class World:
 
 def run(seed: int, monkeypatch, steps: int = 120) -> None:
     w = World(seed, monkeypatch)
+    try:
+        play(w, seed, monkeypatch, steps)
+    finally:
+        for conn in (w.conn, w.copy):
+            if conn:
+                conn.close()
+
+
+def play(w: World, seed: int, monkeypatch, steps: int) -> None:
     rnd = w.rnd
     monkeypatch.setattr(sync_mod, "PAGE", rnd.choice((2, 5, 1000)))
     for d in w.devices:
@@ -176,7 +185,8 @@ def run(seed: int, monkeypatch, steps: int = 120) -> None:
 
 def test_nothing_is_lost(monkeypatch):
     for seed in range(FIRST, FIRST + RUNS):
-        run(seed, monkeypatch)
+        with monkeypatch.context() as patch:
+            run(seed, patch)
 
 
 RULES = json.loads((Path(__file__).parents[2] / "tests/rules.json").read_text(encoding="utf-8"))
