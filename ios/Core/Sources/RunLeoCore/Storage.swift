@@ -64,16 +64,9 @@ public final class Storage: @unchecked Sendable {
     private func load() -> Database {
         let now = currentStamp()
         if now == stamp, now != nil { return cached }
-        defer { if let time { cached.time = time } }
         // If the file is damaged (the battery ran out, for example), the previous copy is used.
-        for file in [url, spare] {
-            if let data = try? Data(contentsOf: file), let db = try? Database(data: data) {
-                cached = db
-                stamp = now
-                return db
-            }
-        }
-        cached = Database()
+        cached = [url, spare].lazy.compactMap { file in (try? Data(contentsOf: file)).flatMap { try? Database(data: $0) } }.first ?? Database()
+        if let time { cached.time = time }
         stamp = now
         return cached
     }

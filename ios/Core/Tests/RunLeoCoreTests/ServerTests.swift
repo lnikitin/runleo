@@ -87,7 +87,11 @@ final class ServerTests: XCTestCase {
         var phones: [Phone] = []
         for skew in [0, 40 * 60_000, -3 * 3_600_000, 700, -86_400_000] as [Int64] { phones.append(try await Phone(server, skew: skew)) }
         let home = phones[0].db.defaultList!.id
-        phones[0].edit { db in for n in 0..<8 { db.addTask("start \(n)", list: home) } }
+        // Few tasks: the phones often change the same one.
+        phones[0].edit { db in
+            for t in db.tasks { db.delete(.tasks, t.id) }
+            for n in 0..<8 { db.addTask("start \(n)", list: home) }
+        }
         for p in phones { try await p.syncer.sync() }
 
         struct Key: Hashable { var id: String, field: String }
@@ -107,7 +111,7 @@ final class ServerTests: XCTestCase {
             }
             if let t = db.tasks.randomElement(using: &dice) {
                 switch Int.random(in: 0..<12, using: &dice) {
-                case 0, 1: if let id = p.edit({ $0.addTask("new \(n)", list: home) }) { wrote(id, "title", "new \(n)") }
+                case 0, 1: if db.tasks.count < 12, let id = p.edit({ $0.addTask("new \(n)", list: home) }) { wrote(id, "title", "new \(n)") }
                 case 2, 3: p.edit { $0.edit(.tasks, t.id, ["title": .string("title \(n)")]) }; wrote(t.id, "title", "title \(n)")
                 case 4: p.edit { $0.edit(.tasks, t.id, ["is_important": .bool(!t.isImportant)]) }; wrote(t.id, "important", "\(!t.isImportant)")
                 case 5: let due = Day(2027, 1, 1) + n; p.edit { $0.setDue(t.id, due) }; wrote(t.id, "due", due.iso)

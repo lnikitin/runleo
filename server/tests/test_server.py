@@ -4,6 +4,7 @@ import html
 import json
 import sqlite3
 import sys
+import threading
 import time
 from datetime import date
 from pathlib import Path
@@ -15,6 +16,7 @@ from cryptography.hazmat.primitives.asymmetric import ec, utils
 from fastapi.testclient import TestClient
 
 sys.path[:0] = [str(Path(__file__).parents[1]), str(Path(__file__).parents[1] / "tools")]
+import fake_microsoft  # noqa: E402
 import import_ms_todo as imp  # noqa: E402
 import runleo  # noqa: E402
 from app import auth, db, main, maintenance, sso, sync as sync_mod  # noqa: E402
@@ -87,11 +89,12 @@ def test_import(client):
            {"id": "L1", "displayName": "Home", "wellknownListName": "none", "tasks": []}]
     app = device(client, login(client))
     default = app.home()["id"]
-    data, warnings = imp.convert(src, default, imp.ZoneInfo("Asia/Manila"))
-    imp.save(app, data)
+    data, look = imp.convert(src, default, imp.ZoneInfo("Asia/Manila"))
+    assert app.bring(data)["added"] == 1
+    app.sync()
     other = device(client, login(client))
     got = other.live("tasks")
-    assert len(got) == 1 and len(other.live("lists")) == 2 and len(warnings) == 1
+    assert len(got) == 1 and len(other.live("lists")) == 2 and look == {"recurrence": [], "attachments": [got[0]["id"]]}
     assert (got[0]["due_date"], got[0]["note"], got[0]["list_id"]) == ("2026-03-01", "text", default)
     assert json.loads(got[0]["recurrence"]) == {"freq": "monthly", "interval": 1, "day": 1}
     assert other.live("steps")[0]["is_completed"] is True
@@ -102,10 +105,40 @@ def test_import(client):
     other.sync()
     before = db.connect().execute("SELECT max(rev) FROM items").fetchone()[0]
     app.sync()
-    imp.save(app, imp.convert(src, default, imp.ZoneInfo("Asia/Manila"))[0])
+    assert app.bring(data)["same"] == 1
+    app.sync()
     assert (titles(app), app.live("tasks")[0]["note"]) == (["Rent and water"], "text\nmore")
     assert [x["name"] for x in app.live("lists")] == ["Tasks", "House"]
     assert db.connect().execute("SELECT max(rev) FROM items").fetchone()[0] == before
+
+
+@pytest.mark.parametrize("token", ["expand", "plain"])
+def test_import_reads_everything(monkeypatch, token):
+    server = fake_microsoft.ThreadingHTTPServer(("127.0.0.1", 0), fake_microsoft.Microsoft)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.setattr(imp, "GRAPH", f"http://127.0.0.1:{server.server_port}/v1.0/me/todo/lists")
+    try:
+        assert imp.download(token) == fake_microsoft.account()
+    finally:
+        server.shutdown()
+
+
+def test_import_again(client):
+    app = device(client, login(client))
+    rows = imp.convert(fake_microsoft.account(), app.home()["id"], imp.ZoneInfo("Asia/Manila"))[0]
+    total = len(rows["tasks"])
+    assert app.bring(rows) == {"added": total, "changed": 0, "same": 0, "deleted": 0}
+    app.sync()
+    # Another device deletes one task and changes another one. The same import there does not undo it.
+    other = device(client, login(client))
+    first, second = (t["id"] for t in rows["tasks"][:2])
+    other.edit("tasks", first, deleted=True)
+    other.edit("tasks", second, title="Mine")
+    assert other.bring(rows) == {"added": 0, "changed": 0, "same": total - 1, "deleted": 1}
+    assert other.bring(rows, restore=True)["added"] == 1
+    other.sync()
+    app.sync(check=True)
+    assert app.rows["tasks"][second]["title"] == "Mine" and app.rows["tasks"][first]["title"] == rows["tasks"][0]["title"]
 
 
 # ---------- Google and Microsoft ----------
@@ -174,7 +207,8 @@ def exchange(c, code, verifier=VERIFIER):
 
 
 def test_sso_creates_a_user_once(web, monkeypatch):
-    assert web.get("/api/auth").json() == {"providers": ["google", "microsoft"], "apple": False, "terms": False}
+    assert web.get("/api/auth").json() == {"providers": ["google", "microsoft"], "apple": False, "terms": False,
+                                           "todo": {"client": "m", "tenant": TENANT}}
     for _ in range(2):
         got = go(web, monkeypatch, google())
         r = exchange(web, got["code"]).json()
@@ -408,7 +442,8 @@ def apple(sso_env, monkeypatch, client):
 
 def test_apple_on_iphone(apple):
     c, claims, sent = apple
-    assert c.get("/api/auth").json() == {"providers": ["google", "microsoft", "apple"], "apple": True, "terms": True}
+    assert c.get("/api/auth").json() == {"providers": ["google", "microsoft", "apple"], "apple": True, "terms": True,
+                                         "todo": {"client": "m", "tenant": TENANT}}
     nonce = "n" * 32
     claims["nonce"] = hashlib.sha256(nonce.encode()).hexdigest()
     r = c.post("/api/oauth/apple", json={"code": "c1", "nonce": nonce, "device_name": "iPhone"}).json()

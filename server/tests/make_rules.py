@@ -10,7 +10,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "tools"))
 
+import import_ms_todo  # noqa: E402
 import runleo  # noqa: E402
+from fake_microsoft import account  # noqa: E402
 from runleo import Keys, merge_rows  # noqa: E402
 
 FILE = Path(__file__).parents[2] / "tests/rules.json"
@@ -75,6 +77,32 @@ JOINED = [("a\nb\nc", "a\nx\nc\nd"), ("", "a"), ("a\nb", "a\nb"), ("x\nx\ny", "y
 SECRETS = [bytes(range(16)), bytes(16), bytes([255] * 16), bytes.fromhex("5b0f9c3a77e1420d8c6612ab90fe34d1")]
 
 
+def todo() -> dict:
+    """The import from Microsoft To Do and what happens when it is repeated."""
+    lists = [x for x in account() if x["id"] in ("AAA=", "BBB+/=", "CCC", "MAIL")]
+    rows, look = import_ms_todo.convert(lists, "home", import_ms_todo.ZoneInfo("Asia/Manila"))
+    before = next(t for t in rows["tasks"] if t["title"] == "Оплатить аренду")
+    old = {"deleted": False, "todo": runleo.import_marks("tasks", before)} | before
+    at = before["updated_at"]
+    later = at + 5000
+    here = lambda time=at + 1000, **fields: runleo.edited(old, fields, time)
+    there = lambda **fields: before | {"updated_at": later} | fields
+    cases = [
+        ("nothing new", old, before),
+        ("a new time says nothing", old, there()),
+        ("changed there", old, there(title="Аренда", due_date="2026-04-01", is_completed=True, completed_at=later)),
+        ("changed here", here(title="Аренда и вода", note="Моё"), there()),
+        ("different parts", here(title="Аренда и вода"), there(is_important=False)),
+        ("the same part, here later", here(later + 1000, title="Здесь"), there(title="Там")),
+        ("the same part, there later", here(title="Здесь"), there(title="Там")),
+        ("both changed the note", here(later + 1000, note=before["note"] + "\nздесь"), there(note=before["note"] + "\nтам")),
+        ("the recurrence goes with the date", here(due_date=None, recurrence=None), there(recurrence='{"freq":"daily","interval":1}')),
+        ("a task without marks", {k: v for k, v in here(later + 1000, title="Здесь").items() if k != "todo"}, there(reminder_at=None)),
+    ]
+    return {"home": "home", "zone": "Asia/Manila", "lists": lists, "rows": rows, "look": look, "marks": old["todo"],
+            "again": [{"name": n, "old": o, "new": new, "fields": runleo.imported("tasks", o, new)} for n, o, new in cases]}
+
+
 def main() -> None:
     rules = json.loads(FILE.read_text(encoding="utf-8"))
     keys = Keys(SECRETS[0])
@@ -99,6 +127,7 @@ def main() -> None:
         "joined": [{"a": a, "b": b, "result": runleo.join_text(a, b)} for a, b in JOINED],
         "versions": [{"note": n, "at": at, "mark": note(n, at)} for n, at in (("", 0), ("a\nб", 1798131600000))],
         "digest": {"items": items, "sum": _digest(items)},
+        "todo": todo(),
     }
     text = json.dumps(rules, ensure_ascii=False, indent=1)
     FILE.write_text(text + "\n", encoding="utf-8")

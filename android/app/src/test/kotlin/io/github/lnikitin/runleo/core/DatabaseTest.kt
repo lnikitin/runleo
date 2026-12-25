@@ -266,11 +266,15 @@ class DatabaseTest {
     fun deviceClock() {
         val db = seeded()
         db.time = { 1_000_000 }
-        db.setClock(9_000_000)
+        db.setClock(9_000_000, 1_000_000)
         val id = db.addTask("Т")!!
         assertEquals(9_000_000, db.task(id)!!.updated)
-        db.setClock(1_000_500)
-        assertEquals(0, db.clock)
+        db.setClock(1_000_500, 1_000_000)
+        assertEquals(500, db.clock)
+        // The answer was ten seconds on its way.
+        db.time = { 1_010_000 }
+        db.setClock(1_000_700, 1_000_000)
+        assertEquals(500, db.clock)
     }
 
     @Test

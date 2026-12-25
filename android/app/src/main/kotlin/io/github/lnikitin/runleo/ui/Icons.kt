@@ -46,6 +46,7 @@ object Icons {
     val Trash by icon("M5 7h14M10 4h4M7 7l1 12.5h8L17 7M10.5 11v5M13.5 11v5")
     val Folder by icon("M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z")
     val Down by icon("M6 9l6 6 6-6", 2.4f)
+    val Import by icon("M12 4v11M7.500 10.500L12 15l4.500-4.500M5 14v4.500a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V14")
     val Up by icon("M12 19V5M6 11l6-6 6 6", 2.4f)
     val Note by icon("M5 6h14M5 11h14M5 16h8")
     val Photo by icon("M6.5 5h11a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM4 16l5-5 4 4 2.5-2.5L20 17M15.5 9h.01")

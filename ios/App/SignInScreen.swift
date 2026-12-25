@@ -78,7 +78,7 @@ struct SignInScreen: View {
         } else {
             if o.apple {
                 SignInWithAppleButton(.continue) { request in
-                    nonce = Self.secret()
+                    nonce = secret()
                     request.requestedScopes = [.email]
                     request.nonce = SHA256.hash(data: Data(nonce.utf8)).map { String(format: "%02x", $0) }.joined()
                 } onCompletion: { result in Task { await finishApple(result) } }
@@ -172,12 +172,10 @@ struct SignInScreen: View {
         }
     }
 
-    private static func secret() -> String { Data((0..<32).map { _ in UInt8.random(in: 0...255) }).urlSafe }
-
     /// Google and Microsoft open in the system browser, so the app never sees their passwords.
     private func open(_ provider: String) async {
         await run {
-            let api = API(server: server), state = Self.secret(), verifier = Self.secret()
+            let api = API(server: server), state = secret(), verifier = secret()
             let challenge = Data(SHA256.hash(data: Data(verifier.utf8))).urlSafe
             guard let start = api.startURL(provider: provider, state: state, challenge: challenge, language: appLanguage) else { throw APIError.notRunLeo }
             let result: URL
@@ -202,6 +200,9 @@ struct SignInScreen: View {
         }
     }
 }
+
+/// A random text that nobody can guess.
+func secret() -> String { Data((0..<32).map { _ in UInt8.random(in: 0...255) }).urlSafe }
 
 extension Data {
     var urlSafe: String {

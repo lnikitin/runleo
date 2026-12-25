@@ -89,8 +89,9 @@ fun rememberOwner(act: () -> Unit): () -> Unit {
     }
 }
 
+/** A page with a title and text. */
 @Composable
-private fun Page(close: (() -> Unit)?, title: String, content: @Composable ColumnScope.() -> Unit) {
+fun Page(close: (() -> Unit)?, title: String, content: @Composable ColumnScope.() -> Unit) {
     val scheme = MaterialTheme.colorScheme
     SystemBars(ListTheme.app)
     Column(
@@ -107,7 +108,7 @@ private fun Page(close: (() -> Unit)?, title: String, content: @Composable Colum
 }
 
 @Composable
-private fun Paragraph(text: String) = Text(text, style = Type.Body, color = MaterialTheme.colorScheme.onSurfaceVariant)
+fun Paragraph(text: String) = Text(text, style = Type.Body, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 /** @param first right after this device has made the key */
 @Composable

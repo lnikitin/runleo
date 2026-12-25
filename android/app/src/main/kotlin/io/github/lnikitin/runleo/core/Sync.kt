@@ -37,6 +37,7 @@ class Syncer(private val storage: Storage) {
             val keys = storage.keys ?: makeKey(start)
             if (start.cursor.isEmpty()) reading = true
             val sent = if (reading) emptyMap() else start.outgoing()
+            val asked = start.time()
             val reply = try {
                 api(start.server).sync(keys, start.cursor, sent, start.token, !checked && sent.isEmpty())
             } catch (e: ApiException.Unauthorized) {
@@ -54,7 +55,7 @@ class Syncer(private val storage: Storage) {
                 // Signed out in the meantime: the answer belongs to nobody.
                 if (token != start.token || storage.keys !== keys) return@edit true
                 merge(reply, sent, keys)
-                setClock(reply.now)
+                setClock(reply.now, asked)
                 reading = reply.more && (reading || reply.reset)
                 // An edit in the meantime changes the sum, so only quiet moments count.
                 if (reply.more || cursor.isEmpty() || isWaiting) return@edit false

@@ -38,6 +38,7 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="runleo" android:host="auth"/>
+                <data android:scheme="runleo" android:host="import"/>
             </intent-filter>
         </activity>
 

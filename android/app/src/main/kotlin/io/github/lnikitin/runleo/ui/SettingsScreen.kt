@@ -87,6 +87,7 @@ fun SettingsScreen() {
         SyncNotice(wide)
         Group(wide, listOfNotNull(
             if (model.keys == null) null else { m -> Line(Icons.Key, tr("Recovery code"), tr("Needed to connect a new device"), m.testTag("recovery-code")) { showCode() } },
+            if (model.keys == null) null else { m -> Line(Icons.Import, tr("Import from Microsoft To Do"), null, m.testTag("import")) { router.open(Screen.Import) } },
             { m ->
                 Box {
                     Line(Icons.Globe, tr("Language"), languages[context.chosenLanguage(db)] ?: tr("Same as system"), m) { languageMenu = true }

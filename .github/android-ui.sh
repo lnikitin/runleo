@@ -37,6 +37,19 @@ put_data() {
   adb shell "rm -f $D/runleo.json.bak; chown \$(stat -c %u:%g $D) $D/runleo.json && chmod 600 $D/runleo.json && restorecon $D/runleo.json"
 }
 fail() { echo "::error title=API $SDK::$1"; adb exec-out screencap -p > $R/shots/failure-script.png; FAILED=1; }
+# Microsoft lets the app read the tasks: the answer comes as a link, and the app has been closed in the meantime.
+adb shell am force-stop $P; adb pull $D/runleo.json /tmp/import.json > /dev/null
+python3 -c "
+import json; d = json.load(open('/tmp/import.json'))
+d['settings']['import'] = {'state': 's', 'verifier': 'v', 'client': 'c', 'tenant': 'common', 'login': 'http://10.0.2.2:18083', 'graph': 'http://10.0.2.2:18083/v1.0'}
+json.dump(d, open('/tmp/import.json', 'w'))"
+put_data /tmp/import.json
+adb shell "am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'runleo://import?code=expand&state=s' $P" > /dev/null
+sleep 2; adb exec-out screencap -p > $R/shots/98-importing.png; sleep 20; adb exec-out screencap -p > $R/shots/99-imported.png
+adb pull $D/runleo.json /tmp/imported.json > /dev/null
+python3 -c "
+import json; d = json.load(open('/tmp/imported.json')); n = len(d['rows']['tasks']); w = sum(map(len, d['dirty'].values()))
+print(f'::notice title=import::{n} tasks, {w} rows to send'); exit(n != 263 or w > 0)" || fail "The import from Microsoft To Do did not finish"
 # The data of the first version of the app, which was made with Flutter, and a reminder while the app is closed
 python3 .github/seed.py $(( $(adb shell date +%s | tr -d '\r') + 30 )) > /tmp/seed.json; put_data /tmp/seed.json
 adb shell am start -W -n $P/.MainActivity > /dev/null; sleep 6; adb exec-out screencap -p > $R/shots/90-old-data.png

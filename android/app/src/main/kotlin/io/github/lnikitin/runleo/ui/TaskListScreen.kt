@@ -238,6 +238,8 @@ private fun EmptyList(view: ViewRef, modifier: Modifier, suggest: () -> Unit) {
             Empty(Icons.SunFilled, if (finished) tr("All done") else tr("Plan your day"),
                 tr("Add the tasks you want to work on today. Tomorrow the list starts fresh."), modifier) {
                 if (!model.db.suggestions(model.today).isEmpty) TextAction(tr("Suggestions"), suggest, Modifier.padding(top = 8.dp))
+                val router = LocalRouter.current
+                if (model.db.tasks.isEmpty()) TextAction(tr("Import from Microsoft To Do"), { router.open(Screen.Import) }, Modifier.padding(top = 8.dp).testTag("import"))
             }
         }
         ViewRef.Important -> Empty(Icons.StarFilled, tr("No important tasks"), tr("Star a task and it will appear here."), modifier)

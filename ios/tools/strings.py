@@ -56,6 +56,42 @@ OWN = {
     "One of your lists with its theme.": ("Один из ваших списков с его темой.", "Ro‘yxatlaringizdan biri o‘z mavzusi bilan."),
     "This week and the nearest tasks with a due date.": ("Неделя и ближайшие задачи со сроком.", "Shu hafta va muddati yaqin vazifalar."),
     "Opens the entry of a new task.": ("Открывает ввод новой задачи.", "Yangi vazifa kiritishni ochadi."),
+    "Import from Microsoft To Do": ("Импорт из Microsoft To Do", "Microsoft To Do’dan ko‘chirish"),
+    "Lists, tasks, steps, notes, due dates, reminders and recurrences are copied. Nothing changes in Microsoft To Do.": (
+        "Копируются списки, задачи, шаги, заметки, сроки, напоминания и повторы. В самом Microsoft To Do ничего не меняется.",
+        "Ro‘yxatlar, vazifalar, bosqichlar, izohlar, muddatlar, eslatmalar va takrorlashlar nusxalanadi. Microsoft To Do’da hech narsa o‘zgarmaydi."),
+    "This device gets the tasks directly from Microsoft and encrypts them. The RunLeo server sees neither the tasks nor the permission to read them.": (
+        "Устройство получает задачи прямо от Microsoft и шифрует их. Сервер RunLeo не видит ни задач, ни разрешения на их чтение.",
+        "Qurilma vazifalarni to‘g‘ridan-to‘g‘ri Microsoft’dan oladi va shifrlaydi. RunLeo serveri vazifalarni ham, ularni o‘qish ruxsatini ham ko‘rmaydi."),
+    "You can repeat the import at any time: there will be no duplicates, and what you have changed in RunLeo stays.": (
+        "Импорт можно повторить в любой момент: дубликатов не будет, а ваши изменения в RunLeo сохранятся.",
+        "Ko‘chirishni istalgan vaqtda takrorlash mumkin: nusxalar ko‘paymaydi, RunLeo’dagi o‘zgarishlaringiz saqlanadi."),
+    "Groups of lists, My Day, themes and attached files are not copied.": (
+        "Не копируются группы списков, «Мой день», темы и вложенные файлы.",
+        "Ro‘yxatlar guruhlari, «Mening kunim», mavzular va biriktirilgan fayllar nusxalanmaydi."),
+    "This server is not set up for the import. Its administrator can turn it on.": (
+        "Импорт на этом сервере не настроен. Включить его может администратор.",
+        "Bu serverda ko‘chirish sozlanmagan. Uni administrator yoqishi mumkin."),
+    "Instructions": ("Инструкция", "Yo‘riqnoma"),
+    "Reading your tasks…": ("Загружаются задачи…", "Vazifalar yuklanmoqda…"),
+    "Lists: {0} of {1}": ("Списки: {0} из {1}", "Ro‘yxatlar: {0}/{1}"),
+    "Tasks: {0}": ("Задачи: {0}", "Vazifalar: {0}"),
+    "Import finished": ("Импорт завершён", "Ko‘chirish tugadi"),
+    "Tasks added: {0}": ("Добавлено задач: {0}", "Qo‘shilgan vazifalar: {0}"),
+    "Tasks updated: {0}": ("Обновлено задач: {0}", "Yangilangan vazifalar: {0}"),
+    "Already up to date: {0}": ("Без изменений: {0}", "O‘zgarishsiz: {0}"),
+    "Deleted in RunLeo and not brought back: {0}": ("Удалены в RunLeo и не возвращены: {0}", "RunLeo’da o‘chirilgan va qaytarilmagan: {0}"),
+    "Bring back": ("Вернуть", "Qaytarish"),
+    "Check the recurrence of these tasks: RunLeo repeats them in a simpler way.": (
+        "Проверьте повтор этих задач: в RunLeo он проще.", "Bu vazifalarning takrorlanishini tekshiring: RunLeo’da u soddaroq."),
+    "The files attached to these tasks stay in Microsoft To Do.": (
+        "Файлы, вложенные в эти задачи, остались в Microsoft To Do.", "Bu vazifalarga biriktirilgan fayllar Microsoft To Do’da qoldi."),
+    "Cannot reach Microsoft": ("Нет связи с Microsoft", "Microsoft bilan aloqa yo‘q"),
+    "Microsoft did not allow access to the tasks. A work or school account may need the permission of its administrator.": (
+        "Microsoft не разрешил доступ к задачам. Для рабочей или учебной учётной записи может понадобиться разрешение администратора.",
+        "Microsoft vazifalarga ruxsat bermadi. Ish yoki o‘quv hisobi uchun administrator ruxsati kerak bo‘lishi mumkin."),
+    "Microsoft answered with an error: {0}. Please try again later.": (
+        "Microsoft ответил ошибкой {0}. Попробуйте позже.", "Microsoft xatolik qaytardi: {0}. Keyinroq urinib ko‘ring."),
     "Recovery code": ("Код восстановления", "Tiklash kodi"),
     "Needed to connect a new device": ("Нужен, чтобы подключить новое устройство", "Yangi qurilmani ulash uchun kerak"),
     "Save your recovery code": ("Сохраните код восстановления", "Tiklash kodini saqlang"),

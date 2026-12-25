@@ -553,5 +553,10 @@ class AppTest {
         id("tab-my_day")
         pause()
         shot("96-after-google")
+        id("import").click()
+        id("with-microsoft")
+        pause()
+        shot("97-import")
+        // The rest of the import is in .github/android-ui.sh.
     }
 }

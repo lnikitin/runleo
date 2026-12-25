@@ -148,6 +148,14 @@ def is_open() -> bool:
     return "*" in allowed_rules()
 
 
+def todo_import() -> dict[str, str] | None:
+    """With this app registration the apps ask Microsoft for the lists in To Do. They do it themselves: neither the
+    permission nor the tasks pass through this server."""
+    if _env("MICROSOFT_IMPORT_CLIENT_ID"):
+        return {"client": _env("MICROSOFT_IMPORT_CLIENT_ID"), "tenant": "common"}
+    return {"client": _env("MICROSOFT_CLIENT_ID"), "tenant": _env("MICROSOFT_TENANT").lower()} if _env("MICROSOFT_CLIENT_ID") else None
+
+
 def check_config() -> None:
     """Stop at startup with a clear message instead of failing at the first sign-in."""
     wanted = [n for n in ("GOOGLE", "MICROSOFT") if _env(f"{n}_CLIENT_ID")]

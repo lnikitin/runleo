@@ -7,23 +7,41 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.lnikitin.runleo.core.Api
 import io.github.lnikitin.runleo.core.ApiException
+import io.github.lnikitin.runleo.core.Brought
 import io.github.lnikitin.runleo.core.Database
+import io.github.lnikitin.runleo.core.ImportException
 import io.github.lnikitin.runleo.core.Keys
 import io.github.lnikitin.runleo.core.Live
+import io.github.lnikitin.runleo.core.MicrosoftToDo
+import io.github.lnikitin.runleo.core.Row
 import io.github.lnikitin.runleo.core.SignIn
 import io.github.lnikitin.runleo.core.Storage
 import io.github.lnikitin.runleo.core.Syncer
 import io.github.lnikitin.runleo.core.Table
 import io.github.lnikitin.runleo.core.TaskItem
+import io.github.lnikitin.runleo.core.TodoAccess
+import io.github.lnikitin.runleo.core.TodoData
 import io.github.lnikitin.runleo.core.at
+import io.github.lnikitin.runleo.core.string
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
+
+/** Tests ask a stand-in for Microsoft. */
+fun microsoft(request: Row) = MicrosoftToDo(
+    TodoAccess(request["client"].string.orEmpty(), request["tenant"].string.orEmpty()),
+    request["login"].string ?: MicrosoftToDo.LOGIN, request["graph"].string ?: MicrosoftToDo.GRAPH,
+)
+
+/** The import from Microsoft To Do: [done] of [all] lists are read. */
+class Reading(val done: Int = 0, val all: Int = 0, val tasks: Int = 0)
 
 /** The data on the screen. A change is visible at once, goes to the file right after that and to the server next. */
 class Model(private val app: App) {
@@ -184,6 +202,49 @@ class Model(private val app: App) {
     suspend fun deleteAccount() {
         withContext(Dispatchers.IO) { Api(db.server).deleteAccount(db.token) }
         forget()
+    }
+
+    // Import from Microsoft To Do. It goes on when the user leaves the screen.
+
+    var reading by mutableStateOf<Reading?>(null); private set
+    /** What Microsoft had and what has become of it. */
+    var brought by mutableStateOf<Pair<TodoData, Brought>?>(null)
+    var importError by mutableStateOf<ImportException?>(null)
+    private var importing: Job? = null
+
+    /** @param request what was saved before the user went to Microsoft */
+    fun import(request: Row, code: String) {
+        if (importing?.isActive == true) return
+        importError = null
+        reading = Reading()
+        importing = scope.launch {
+            val job = coroutineContext.job
+            try {
+                val microsoft = microsoft(request)
+                val lists = runInterruptible(Dispatchers.IO) {
+                    microsoft.read(microsoft.token(code, request["verifier"].string.orEmpty())) { done, all, tasks -> if (job.isActive) reading = Reading(done, all, tasks) }
+                }
+                sync() // another device may have imported or changed something
+                val home = db.defaultList?.id ?: return@launch
+                val data = withContext(Dispatchers.Default) { MicrosoftToDo.convert(lists, home) }
+                brought = data to edit { bring(data.rows) }
+            } catch (e: ImportException) {
+                if (job.isActive) importError = e
+            } finally {
+                if (importing === job) reading = null
+            }
+        }
+    }
+
+    fun stopImport() {
+        importing?.cancel()
+        reading = null
+    }
+
+    fun bringBack() {
+        val (data, before) = brought ?: return
+        val now = edit { bring(data.rows, restore = true) }
+        brought = data to Brought(before.added + now.added, before.changed, before.same, 0)
     }
 
     fun rename(table: Table, id: String, name: String) {

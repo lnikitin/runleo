@@ -30,7 +30,8 @@ sealed class ApiException : Exception() {
 
 class SignIn(val server: String, val username: String, val token: String)
 
-class AuthOptions(val providers: List<String> = emptyList(), val terms: Boolean = false)
+/** @property todo null if the server is not set up for the import from Microsoft To Do */
+class AuthOptions(val providers: List<String> = emptyList(), val terms: Boolean = false, val todo: TodoAccess? = null)
 
 /** All calls block, so they are made outside the main thread. */
 class Api(address: String) {
@@ -83,7 +84,8 @@ class Api(address: String) {
 
     fun authOptions(): AuthOptions = try {
         val r = call("auth", timeout = 20)
-        AuthOptions((r["providers"].array ?: throw ApiException.NotRunLeo()).mapNotNull { it.string }, r["terms"].bool == true)
+        val todo = r["todo"].obj?.let { TodoAccess(it["client"].string.orEmpty(), it["tenant"].string.orEmpty()) }
+        AuthOptions((r["providers"].array ?: throw ApiException.NotRunLeo()).mapNotNull { it.string }, r["terms"].bool == true, todo)
     } catch (e: ApiException.Server) {
         if (e.status == 404) AuthOptions() else throw e // servers before version 1.1 accept only passwords
     }

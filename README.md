@@ -98,6 +98,8 @@ docker compose exec runleo python -m app.manage delete NAME     # delete on requ
 
 ## 2. Apps
 
+> **Windows:** the app in `client` was written before the encryption and does not work with a server of version 1.3 or later. A native app that replaces it is in progress.
+
 Released versions are in the [Releases](https://github.com/lnikitin/runleo/releases) section: `RunLeo-Setup.exe` and `RunLeo.apk`. Until the first release is published, download the files from the bottom of the latest successful run page under [Actions](https://github.com/lnikitin/runleo/actions) (you must be signed in to GitHub). On first launch, enter the server address (for example `todo.example.com` or `http://192.168.1.10:8080`; HTTPS is used if you omit `http://`) and choose how to sign in: Google, Microsoft or a password. Google and Microsoft open in the browser, and the app never sees that password.
 
 The files are not signed with a publisher certificate, so Windows SmartScreen and Android will show a warning.
@@ -110,7 +112,20 @@ The files are not signed with a publisher certificate, so Windows SmartScreen an
 
 ## 3. Moving from Microsoft To Do
 
-The `server/tools/import_ms_todo.py` script runs on any computer with Python 3.10+ and changes nothing in To Do. Run it on your own computer and not on the server: it asks for your recovery code and encrypts the tasks before it sends them.
+**In the app**, open Settings → Import from Microsoft To Do and sign in to your Microsoft account. The app copies lists, tasks (completed ones included), steps, notes, due dates, reminders, importance and recurrence. It gets them directly from Microsoft and encrypts them: neither the tasks nor the permission to read them pass through the RunLeo server. Nothing changes in To Do.
+
+You can repeat the import, for example if you use both apps for a while. There are no duplicates, and what you have changed in RunLeo stays. Groups of lists, My Day and themes are not available from Microsoft, and attached files stay in To Do; the app shows the tasks that had them.
+
+**On the server**, the administrator turns the import on once:
+
+1. In the [Microsoft Entra admin center](https://entra.microsoft.com), open the app registration that you use for sign-in, or create one that allows any organization and personal Microsoft accounts.
+2. Under **Authentication**, add the platform **Mobile and desktop applications** with the custom redirect URI `runleo://import`.
+3. Under **API permissions**, add the delegated Microsoft Graph permission `Tasks.Read`.
+4. If you do not offer sign-in with Microsoft, put the application (client) ID into `MICROSOFT_IMPORT_CLIENT_ID` and run `docker compose up -d`. Otherwise nothing else is needed.
+
+Some organizations let their employees use an app only after an administrator approves it.
+
+**Without the app**, use the script `server/tools/import_ms_todo.py`. It needs no app registration and also saves a full copy of your To Do data to `ms-todo-backup.json`. Run it on your own computer and not on the server: it asks for your recovery code and encrypts the tasks before it sends them.
 
 1. Open [Graph Explorer](https://developer.microsoft.com/graph/graph-explorer) and sign in to your Microsoft account.
 2. Run the query `GET https://graph.microsoft.com/v1.0/me/todo/lists`. If permissions are missing, grant `Tasks.Read` on the **Modify permissions** tab.
@@ -122,9 +137,7 @@ pip install cryptography
 python import_ms_todo.py --token --server http://192.168.1.10:8080 --user lev
 ```
 
-On Windows, run `pip install tzdata` first if you use `--timezone`. Instead of a token you can use your own Microsoft Entra app: `--client-id ID`.
-
-A full copy of the data is saved to `ms-todo-backup.json`. Running the script again creates no duplicates. It moves lists, tasks (completed ones included), steps, notes, due dates, reminders, importance and recurrence. The Microsoft API does not expose list groups, My Day or themes. The script skips attachments and lists the affected tasks at the end.
+On Windows, run `pip install tzdata` first if you use `--timezone`.
 
 ## Development
 

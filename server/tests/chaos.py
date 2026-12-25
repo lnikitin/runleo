@@ -3,7 +3,7 @@
     python tests/chaos.py PORT          user "test", password "test-password"
 
 Requests to PORT reach the real server only some of the time: they are refused, cut off before or after the server has
-done its work, answered with an error of the proxy, delayed, or delivered twice. The tests of the apps control it with
+done its work, answered with an error of the proxy, delayed on the way there or back, or delivered twice. The tests of the apps control it with
     /chaos?rate=0.3     how many requests go wrong; 0 switches the trouble off
     /chaos?copy         makes a copy of the database
     /chaos?restore      stops the server, puts the copy back and starts the server again
@@ -106,7 +106,7 @@ async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> 
         body = await reader.readexactly(int(headers.get(b"content-length", b"0")))
         kept = [x for x in lines[1:] if x and not x.lower().startswith((b"connection", b"expect"))]
         request = b"\r\n".join([lines[0], *kept, b"Connection: close", b"", body])
-        trouble = random.choice(("refuse", "lose", "cut", "error", "slow", "twice")) if random.random() < rate else ""
+        trouble = random.choice(("refuse", "lose", "cut", "error", "slow", "late", "twice")) if random.random() < rate else ""
         if trouble == "refuse":
             return
         if trouble == "slow":
@@ -117,6 +117,8 @@ async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> 
             answer = OOPS
             return
         answer = await forward(request)
+        if trouble == "late":  # the answer is old when it arrives
+            await asyncio.sleep(random.random() * 3)
         if trouble == "lose":
             answer = b""
         if trouble == "cut":

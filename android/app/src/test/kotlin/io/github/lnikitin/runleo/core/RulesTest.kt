@@ -2,6 +2,7 @@ package io.github.lnikitin.runleo.core
 
 import java.io.File
 import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.serialization.json.JsonElement
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -28,6 +29,32 @@ class RulesTest {
         }
         assertNull(Recurrence.parse("{"))
         assertNull(Recurrence.parse(null))
+    }
+
+    @Test
+    fun importFromToDo() {
+        val c = rules["todo"].obj!!
+        val lists = c["lists"].array!!.map { it.obj!! }
+        val data = MicrosoftToDo.convert(lists, c["home"].string!!, ZoneId.of(c["zone"].string))
+        for ((table, rows) in c["rows"].obj!!) {
+            val made = data.rows[Table.entries.find { it.key == table }]!!
+            assertEquals(rows.array!!.map { it.obj!!["id"] }, made.map { it["id"] })
+            for ((a, b) in rows.array!!.zip(made)) assertEquals(a.obj!!.toSortedMap().toString(), b.toSortedMap().toString())
+        }
+        assertEquals(c["look"].obj!!["recurrence"].array!!.map { it.string }, data.recurrence)
+        assertEquals(c["look"].obj!!["attachments"].array!!.map { it.string }, data.attachments)
+        for (x in c["again"].array!!.map { it.obj!! })
+            assertEquals(x["name"].string, x["fields"].obj!!.toSortedMap().toString(), imported(Table.TASKS, x["old"].obj!!, x["new"].obj!!).toSortedMap().toString())
+        val db = Database()
+        db.settle()
+        assertEquals(Brought(18, 0, 0, 0), db.bring(data.rows))
+        assertEquals(Brought(0, 0, 18, 0), db.bring(data.rows))
+        val first = db.tasks.first()
+        db.delete(Table.TASKS, first.id)
+        assertEquals(Brought(0, 0, 17, 1), db.bring(data.rows))
+        assertNull(db.task(first.id))
+        assertEquals(Brought(1, 0, 17, 0), db.bring(data.rows, restore = true))
+        assertEquals(first.title, db.task(first.id)!!.title)
     }
 
     /** Without the order of the keys and of the stamps. */
@@ -118,7 +145,7 @@ class RulesTest {
                         r["accepted"].array!!.associate { it.array!!.let { (t, id, rev) -> RowId(table(t), id.string!!) to rev.long!! } },
                         r["items"].array!!.map { it.array!!.let { (t, rev, row) -> table(t) to row.obj!! + row("rev" to rev) } },
                     ), sent.getValue(number.toInt()))
-                    db.setClock(r["now"].long!!)
+                    db.setClock(r["now"].long!!, history["steps"].array!![number.toInt()].obj!!["at"].long!!)
                     reading = r["more"].bool!! && (reading || r["reset"].bool!!)
                 }
                 if ("settle" in step) db.settle()

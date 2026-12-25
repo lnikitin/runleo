@@ -349,6 +349,29 @@
         }
       }
     },
+    "Already up to date: {0}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already up to date: {0}"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без изменений: {0}"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O‘zgarishsiz: {0}"
+          }
+        }
+      }
+    },
     "Another server": {
       "extractionState": "manual",
       "localizations": {
@@ -460,6 +483,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ko‘k"
+          }
+        }
+      }
+    },
+    "Bring back": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bring back"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вернуть"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qaytarish"
           }
         }
       }
@@ -579,6 +625,29 @@
         }
       }
     },
+    "Cannot reach Microsoft": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot reach Microsoft"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет связи с Microsoft"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microsoft bilan aloqa yo‘q"
+          }
+        }
+      }
+    },
     "Cannot reach the server": {
       "extractionState": "manual",
       "localizations": {
@@ -621,6 +690,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hali yuborilmagan o‘zgarishlar: {0}. Chiqsangiz, ular yo‘qoladi."
+          }
+        }
+      }
+    },
+    "Check the recurrence of these tasks: RunLeo repeats them in a simpler way.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the recurrence of these tasks: RunLeo repeats them in a simpler way."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверьте повтор этих задач: в RunLeo он проще."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu vazifalarning takrorlanishini tekshiring: RunLeo’da u soddaroq."
           }
         }
       }
@@ -1200,6 +1292,29 @@
         }
       }
     },
+    "Deleted in RunLeo and not brought back: {0}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted in RunLeo and not brought back: {0}"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалены в RunLeo и не возвращены: {0}"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RunLeo’da o‘chirilgan va qaytarilmagan: {0}"
+          }
+        }
+      }
+    },
     "Desert": {
       "extractionState": "manual",
       "localizations": {
@@ -1591,6 +1706,29 @@
         }
       }
     },
+    "Groups of lists, My Day, themes and attached files are not copied.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groups of lists, My Day, themes and attached files are not copied."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не копируются группы списков, «Мой день», темы и вложенные файлы."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ro‘yxatlar guruhlari, «Mening kunim», mavzular va biriktirilgan fayllar nusxalanmaydi."
+          }
+        }
+      }
+    },
     "Hide completed": {
       "extractionState": "manual",
       "localizations": {
@@ -1706,6 +1844,52 @@
         }
       }
     },
+    "Import finished": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import finished"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импорт завершён"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ko‘chirish tugadi"
+          }
+        }
+      }
+    },
+    "Import from Microsoft To Do": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import from Microsoft To Do"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импорт из Microsoft To Do"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microsoft To Do’dan ko‘chirish"
+          }
+        }
+      }
+    },
     "Important": {
       "extractionState": "manual",
       "localizations": {
@@ -1771,6 +1955,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bosqich va izohlarda"
+          }
+        }
+      }
+    },
+    "Instructions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instructions"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Инструкция"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yo‘riqnoma"
           }
         }
       }
@@ -2097,6 +2304,52 @@
         }
       }
     },
+    "Lists, tasks, steps, notes, due dates, reminders and recurrences are copied. Nothing changes in Microsoft To Do.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lists, tasks, steps, notes, due dates, reminders and recurrences are copied. Nothing changes in Microsoft To Do."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копируются списки, задачи, шаги, заметки, сроки, напоминания и повторы. В самом Microsoft To Do ничего не меняется."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ro‘yxatlar, vazifalar, bosqichlar, izohlar, muddatlar, eslatmalar va takrorlashlar nusxalanadi. Microsoft To Do’da hech narsa o‘zgarmaydi."
+          }
+        }
+      }
+    },
+    "Lists: {0} of {1}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lists: {0} of {1}"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Списки: {0} из {1}"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ro‘yxatlar: {0}/{1}"
+          }
+        }
+      }
+    },
     "Mark as completed": {
       "extractionState": "manual",
       "localizations": {
@@ -2162,6 +2415,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bajarilmagan deb belgilash"
+          }
+        }
+      }
+    },
+    "Microsoft answered with an error: {0}. Please try again later.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microsoft answered with an error: {0}. Please try again later."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microsoft ответил ошибкой {0}. Попробуйте позже."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microsoft xatolik qaytardi: {0}. Keyinroq urinib ko‘ring."
+          }
+        }
+      }
+    },
+    "Microsoft did not allow access to the tasks. A work or school account may need the permission of its administrator.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microsoft did not allow access to the tasks. A work or school account may need the permission of its administrator."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microsoft не разрешил доступ к задачам. Для рабочей или учебной учётной записи может понадобиться разрешение администратора."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microsoft vazifalarga ruxsat bermadi. Ish yoki o‘quv hisobi uchun administrator ruxsati kerak bo‘lishi mumkin."
           }
         }
       }
@@ -3036,6 +3335,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Binafsha"
+          }
+        }
+      }
+    },
+    "Reading your tasks…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading your tasks…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загружаются задачи…"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vazifalar yuklanmoqda…"
           }
         }
       }
@@ -4098,6 +4420,52 @@
         }
       }
     },
+    "Tasks added: {0}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasks added: {0}"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавлено задач: {0}"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qo‘shilgan vazifalar: {0}"
+          }
+        }
+      }
+    },
+    "Tasks updated: {0}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasks updated: {0}"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновлено задач: {0}"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yangilangan vazifalar: {0}"
+          }
+        }
+      }
+    },
     "Tasks with a due date appear here.": {
       "extractionState": "manual",
       "localizations": {
@@ -4140,6 +4508,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vazifalar, ro‘yxatlar va eslatmalar telefon va kompyuteringizda"
+          }
+        }
+      }
+    },
+    "Tasks: {0}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasks: {0}"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Задачи: {0}"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vazifalar: {0}"
           }
         }
       }
@@ -4209,6 +4600,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ma’lumotlar yangi kalit bilan shifrlangan. Tiklash kodini kiriting."
+          }
+        }
+      }
+    },
+    "The files attached to these tasks stay in Microsoft To Do.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The files attached to these tasks stay in Microsoft To Do."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файлы, вложенные в эти задачи, остались в Microsoft To Do."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu vazifalarga biriktirilgan fayllar Microsoft To Do’da qoldi."
           }
         }
       }
@@ -4397,6 +4811,29 @@
         }
       }
     },
+    "This device gets the tasks directly from Microsoft and encrypts them. The RunLeo server sees neither the tasks nor the permission to read them.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device gets the tasks directly from Microsoft and encrypts them. The RunLeo server sees neither the tasks nor the permission to read them."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Устройство получает задачи прямо от Microsoft и шифрует их. Сервер RunLeo не видит ни задач, ни разрешения на их чтение."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qurilma vazifalarni to‘g‘ridan-to‘g‘ri Microsoft’dan oladi va shifrlaydi. RunLeo serveri vazifalarni ham, ularni o‘qish ruxsatini ham ko‘rmaydi."
+          }
+        }
+      }
+    },
     "This is the code of another account": {
       "extractionState": "manual",
       "localizations": {
@@ -4416,6 +4853,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu boshqa hisobning kodi"
+          }
+        }
+      }
+    },
+    "This server is not set up for the import. Its administrator can turn it on.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This server is not set up for the import. Its administrator can turn it on."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импорт на этом сервере не настроен. Включить его может администратор."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu serverda ko‘chirish sozlanmagan. Uni administrator yoqishi mumkin."
           }
         }
       }
@@ -4899,6 +5359,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kecha"
+          }
+        }
+      }
+    },
+    "You can repeat the import at any time: there will be no duplicates, and what you have changed in RunLeo stays.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can repeat the import at any time: there will be no duplicates, and what you have changed in RunLeo stays."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импорт можно повторить в любой момент: дубликатов не будет, а ваши изменения в RunLeo сохранятся."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ko‘chirishni istalgan vaqtda takrorlash mumkin: nusxalar ko‘paymaydi, RunLeo’dagi o‘zgarishlaringiz saqlanadi."
           }
         }
       }

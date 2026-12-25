@@ -92,6 +92,9 @@ cannot read your tasks, and neither can our hosting provider, somebody who break
 us for the data. The data is stored on servers of our hosting provider. We give the encrypted data and what we know about
 your account to nobody unless the law requires it.</p>
 <p>This also means that we cannot restore your tasks if you lose all your devices and the recovery code.</p>
+<h2>Import from Microsoft To Do</h2>
+<p>If you import your tasks, your device asks Microsoft for them directly. We receive neither the tasks nor the permission to
+read them, and the app forgets that permission right after the import.</p>
 <h2>How long we keep it</h2>
 <p>As long as you have an account. A task you delete is erased from the server at the next sync. To delete
 the account with everything in it, open Settings in the app and choose Delete account: this takes effect

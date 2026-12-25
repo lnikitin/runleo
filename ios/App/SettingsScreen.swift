@@ -15,6 +15,7 @@ struct SettingsScreen: View {
     @State private var error: String?
     @State private var remindersOff = false
     @State private var showingCode = false
+    @State private var importing = false
 
     var body: some View {
         NavigationStack {
@@ -32,6 +33,13 @@ struct SettingsScreen: View {
                             .accessibilityIdentifier("recovery-code")
                             .sheet(isPresented: $showingCode) { CodeScreen(keys: keys) }
                     } footer: { Text(tr("Needed to connect a new device")) }
+                }
+                if model.keys != nil {
+                    Section {
+                        row(tr("Import from Microsoft To Do"), "square.and.arrow.down") { importing = true }
+                            .accessibilityIdentifier("import")
+                            .sheet(isPresented: $importing) { ImportScreen() }
+                    }
                 }
                 Section {
                     row(tr("Language"), "globe", value: Locale.current.localizedString(forLanguageCode: appLanguage)?.capitalizedFirst) { openSystemSettings() }

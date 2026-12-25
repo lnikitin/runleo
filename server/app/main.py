@@ -168,8 +168,8 @@ def login(body: LoginIn, request: Request, conn: Conn) -> dict[str, str]:
 
 @app.get("/api/auth")
 def auth_options() -> dict[str, Any]:
-    """Which sign-in buttons the app should show and whether there are terms to accept."""
-    return {"providers": list(sso.providers()), "apple": sso.apple_ready(), "terms": pages.enabled()}
+    """Which sign-in buttons the app should show, whether there are terms to accept, and how to import from Microsoft To Do."""
+    return {"providers": list(sso.providers()), "apple": sso.apple_ready(), "terms": pages.enabled(), "todo": sso.todo_import()}
 
 
 def _page(language: str, url: str = "") -> HTMLResponse:

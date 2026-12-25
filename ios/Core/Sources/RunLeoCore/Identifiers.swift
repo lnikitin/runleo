@@ -7,7 +7,7 @@ enum Identifiers {
     static func random() -> String { UUID().uuidString.lowercased() }
 
     /// The same name gives the same id on every device (UUID version 5).
-    static func named(_ name: String) -> String {
+    static func named(_ name: String, in namespace: UUID = namespace) -> String {
         var b = Array(sha1(withUnsafeBytes(of: namespace.uuid) { Array($0) } + Array(name.utf8)).prefix(16))
         b[6] = b[6] & 0x0f | 0x50
         b[8] = b[8] & 0x3f | 0x80

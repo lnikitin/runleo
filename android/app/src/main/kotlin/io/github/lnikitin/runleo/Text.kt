@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.LocaleList
 import android.text.format.DateFormat
 import io.github.lnikitin.runleo.core.ApiException
+import io.github.lnikitin.runleo.core.ImportException
 import io.github.lnikitin.runleo.core.Database
 import io.github.lnikitin.runleo.core.Frequency
 import io.github.lnikitin.runleo.core.Recurrence
@@ -167,4 +168,12 @@ val ApiException.text
             "disabled" -> tr("Your access has been turned off by the server administrator")
             else -> tr("Sign-in failed. Please try again.")
         }
+    }
+
+val ImportException.text
+    get() = when (this) {
+        is ImportException.Offline -> tr("Cannot reach Microsoft")
+        is ImportException.Cancelled -> tr("Sign-in was cancelled")
+        is ImportException.Refused -> tr("Microsoft did not allow access to the tasks. A work or school account may need the permission of its administrator.")
+        is ImportException.Failed -> tr("Microsoft answered with an error: {0}. Please try again later.", status)
     }

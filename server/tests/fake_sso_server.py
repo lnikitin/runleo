@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).parents[1]))
 PORT = int(os.environ.get("PORT", "8080"))
 os.environ.update({
     "RUNLEO_PUBLIC_URL": f"http://127.0.0.1:{os.environ.get('PUBLIC_PORT', PORT)}", "RUNLEO_ALLOWED": "example.com",
-    "GOOGLE_CLIENT_ID": "test-client", "GOOGLE_CLIENT_SECRET": "test-secret",
+    "GOOGLE_CLIENT_ID": "test-client", "GOOGLE_CLIENT_SECRET": "test-secret", "MICROSOFT_IMPORT_CLIENT_ID": "test-client",
 })
 
 if os.environ.get("ALL_BUTTONS"):  # for pictures of the sign-in screen

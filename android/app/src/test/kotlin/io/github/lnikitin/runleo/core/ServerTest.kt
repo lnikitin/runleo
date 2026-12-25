@@ -145,7 +145,8 @@ class ServerTest {
         val random = Random(System.getenv("RUNLEO_TEST_SEED")?.toLong() ?: 7)
         val devices = listOf(0L, 40 * 60_000L, -3 * 3600_000L, 700, -86_400_000).map { Device(it) }
         val home = devices[0].db.defaultList!!.id
-        devices[0].edit { repeat(8) { addTask("start $it", home) } }
+        // Few tasks: the devices often change the same one.
+        devices[0].edit { for (t in tasks) delete(Table.TASKS, t.id); repeat(8) { addTask("start $it", home) } }
         for (d in devices) d.syncer.sync()
 
         /** What was written to a field and when. */
@@ -176,7 +177,7 @@ class ServerTest {
                     val (device, before) = removed.removeAt(removed.lastIndex)
                     if (device.db.task(before.id) == null) { device.edit { restore(before) }; edited[before.id] = now }
                 }
-                0, 1 -> d.edit { addTask("new $n", home) }?.let { wrote("title", "new $n", it) }
+                0, 1 -> if (d.db.tasks.size < 12) d.edit { addTask("new $n", home) }?.let { wrote("title", "new $n", it) }
                 2, 3 -> if (task != null) { d.edit { edit(Table.TASKS, task.id, "title" to "title $n") }; wrote("title", "title $n") }
                 4 -> if (task != null) { d.edit { edit(Table.TASKS, task.id, "is_important" to !task.isImportant) }; wrote("important", "${!task.isImportant}") }
                 5 -> if (task != null) { val due = LocalDate.of(2027, 1, 1).plusDays(n.toLong()); d.edit { setDue(task.id, due) }; wrote("due", "$due") }
@@ -215,7 +216,7 @@ class ServerTest {
         }
         val db = devices[0].db
         // Two devices may set the same field almost at once; which of them is later is known only up to the clocks.
-        val close = 2500
+        val close = System.getenv("RUNLEO_TEST_CLOSE")?.toInt() ?: 2500
         for ((key, writes) in written) {
             val (id, field) = key
             if (id in deleted) continue

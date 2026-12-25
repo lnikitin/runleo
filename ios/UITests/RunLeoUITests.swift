@@ -32,6 +32,7 @@ final class RunLeoUITests: XCTestCase {
 
     private func launch(_ language: String, signedIn: Bool = true) {
         app.launchEnvironment = signedIn ? ["RUNLEO_TEST_ACCOUNT": "\(server) test test-password", "RUNLEO_TEST_CODE": SecondDevice.code] : [:]
+        app.launchEnvironment["RUNLEO_TEST_MICROSOFT"] = ProcessInfo.processInfo.environment["RUNLEO_TEST_MICROSOFT"] ?? "http://127.0.0.1:18083"
         app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", ["ru": "ru_RU", "uz": "uz_UZ"][language] ?? "en_US"]
         app.launch()
     }
@@ -110,6 +111,20 @@ final class RunLeoUITests: XCTestCase {
         XCTAssert(app.tabBars.firstMatch.waitForExistence(timeout: 20))
         find("Планы на сегодня")
         shot("02-first-start")
+
+        // Everything from Microsoft To Do
+        app.buttons["import"].firstMatch.tap()
+        let microsoft = app.buttons["with-microsoft"]
+        XCTAssert(microsoft.waitForExistence(timeout: 20))
+        sleep(1)
+        shot("02-import")
+        microsoft.tap()
+        if allow.waitForExistence(timeout: 10) { allow.tap() }
+        XCTAssert(app.descendants(matching: .any)["import-added"].firstMatch.waitForExistence(timeout: 90))
+        find("263")
+        sleep(1)
+        shot("02-imported")
+        app.buttons["import-close"].firstMatch.tap()
 
         // Leave the account: the next test signs in with a password.
         tab("Списки")

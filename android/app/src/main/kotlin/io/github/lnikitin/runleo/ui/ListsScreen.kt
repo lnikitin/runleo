@@ -48,6 +48,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -286,6 +287,6 @@ fun DeleteListDialog(list: TaskList, close: () -> Unit, done: () -> Unit = {}) {
 
 @Composable
 fun Question(title: String, text: String, yes: String, close: () -> Unit, act: () -> Unit) = AlertDialog(
-    close, { TextAction(yes, { close(); act() }, Modifier.testTag("yes"), MaterialTheme.colorScheme.error) }, dismissButton = { TextAction(tr("Cancel"), close) },
+    close, { TextAction(yes, { close(); act() }, Modifier.semantics { testTagsAsResourceId = true }.testTag("yes"), MaterialTheme.colorScheme.error) }, dismissButton = { TextAction(tr("Cancel"), close) },
     title = { Text(title, style = Type.Sheet) }, text = { Text(text, style = Type.Body) },
 )

@@ -210,11 +210,11 @@ public struct Database: Sendable {
         }
     }
 
-    /// Sets the clock by the server.
-    mutating func setClock(server: Int64) {
-        // A second of difference is the road, not the clock.
-        let difference = server - time(), ahead = abs(difference) <= 1000 ? 0 : difference
-        guard ahead / 1000 != clock / 1000 else { return }
+    /// Sets the clock by the server, which looked at its own at some moment between [asked] and now. Nobody knows when, so a
+    /// slow answer changes nothing as long as the difference known so far is possible.
+    mutating func setClock(server: Int64, asked: Int64) {
+        let now = time(), ahead = max(server - now, min(server - min(asked, now), clock))
+        guard ahead != clock else { return }
         clock = ahead
         touched = true
     }
@@ -419,6 +419,35 @@ public struct Database: Sendable {
     public mutating func deleteGroup(_ id: String) {
         for l in lists where l.groupID == id { edit(.lists, l.id, ["group_id": nil]) }
         delete(.groups, id)
+    }
+
+    /// Adds what another app had. The rows have the same id at every import and the time of their last change there. What has
+    /// been deleted here stays deleted, unless the user asks to [restore] it.
+    public mutating func bring(_ data: TodoData, restore: Bool = false) -> Brought {
+        var result = Brought()
+        for t in [DataTable.lists, .tasks, .steps] {
+            for new in data.rows[t] ?? [] {
+                guard let id = new["id"]?.string else { continue }
+                let count = t == .tasks ? 1 : 0
+                let whole = (["deleted": false, "todo": .string(new.importMarks(t))] as Row).merging(new) { $1 }
+                guard let old = rows[t]?[id] else {
+                    rows[t, default: [:]][id] = whole
+                    dirty[t, default: []].insert(id)
+                    touched = true
+                    result.added += count
+                    continue
+                }
+                if old.isDeleted {
+                    if restore { write(t, id, whole) }
+                    if restore { result.added += count } else { result.deleted += count }
+                } else {
+                    let fields = old.imported(t, new)
+                    if !fields.isEmpty { write(t, id, fields) }
+                    if fields.keys.contains(where: { $0 != "todo" }) { result.changed += count } else { result.same += count }
+                }
+            }
+        }
+        return result
     }
 
     /// Moves an item to position [to] in the displayed order, counted without the item itself.

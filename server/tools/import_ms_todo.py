@@ -3,8 +3,10 @@
 
 Run it on your own computer, not on the server: it asks for your recovery code and encrypts the tasks before sending them.
 
-Safe to run again: no duplicates are created and later edits in RunLeo are kept.
+Safe to run again: no duplicates are created and edits made in RunLeo are kept.
 The Microsoft API does not expose list groups, My Day or list themes; attachments are not moved.
+
+The apps have the same import behind a button; tests/rules.json checks that they agree with `convert`.
 """
 
 from __future__ import annotations
@@ -12,20 +14,23 @@ from __future__ import annotations
 import argparse
 import getpass
 import json
+import re
 import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from runleo import App, connect, merge_rows, read_code, recovery_code, wire
+from runleo import MAX_NOTE, App, connect, read_code, recovery_code
 
 GRAPH = "https://graph.microsoft.com/v1.0/me/todo/lists"
 LOGIN = "https://login.microsoftonline.com/common/oauth2/v2.0"
 NS = uuid.UUID("6f1c1d0e-4a57-4c55-9d5b-0f6f3f0f2a11")
+PAGE = 100
+EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 
 
@@ -38,7 +43,7 @@ class HttpError(Exception):
 def http(url: str, *, token: str = "", body=None, form=None) -> dict:
     data, headers = None, {"Accept": "application/json"}
     if token:
-        headers["Authorization"] = f"Bearer {token}"
+        headers |= {"Authorization": f"Bearer {token}", "Prefer": 'outlook.timezone="UTC", outlook.body-content-type="text"'}
     if body is not None:
         data, headers["Content-Type"] = json.dumps(body).encode(), "application/json"
     if form is not None:
@@ -85,16 +90,26 @@ def pages(url: str, token: str) -> list[dict]:
     return items
 
 
+def read_lists(token: str) -> list[dict]:
+    """Microsoft sometimes leaves out the link to the next page of lists, so it is asked for the rest until nothing new comes."""
+    lists: dict[str, dict] = {}
+    while True:
+        found = {x["id"]: x for x in pages(f"{GRAPH}?$top={PAGE}" + (f"&$skip={len(lists)}" if lists else ""), token)}
+        if found.keys() <= lists.keys():
+            return list(lists.values())
+        lists |= found
+
+
 def download(token: str) -> list[dict]:
-    lists = pages(GRAPH, token)
+    lists = read_lists(token)
     for i, lst in enumerate(lists, 1):
         base = f"{GRAPH}/{urllib.parse.quote(lst['id'], safe='')}/tasks"
         try:
-            lst["tasks"] = pages(f"{base}?$expand=checklistItems", token)
+            lst["tasks"] = pages(f"{base}?$top={PAGE}&$expand=checklistItems", token)
         except HttpError as e:
             if e.code != 400:
                 raise
-            lst["tasks"] = pages(base, token)
+            lst["tasks"] = pages(f"{base}?$top={PAGE}", token)
             for t in lst["tasks"]:
                 t["checklistItems"] = pages(f"{base}/{urllib.parse.quote(t['id'], safe='')}/checklistItems", token)
         print(f"[{i}/{len(lists)}] {lst['displayName']}: {len(lst['tasks'])}")
@@ -111,15 +126,35 @@ def to_dt(value: str, tz: str = "UTC") -> datetime:
 
 
 def ms(dt: datetime) -> int:
-    return int(dt.timestamp() * 1000)
+    return (dt - EPOCH) // timedelta(milliseconds=1)
+
+
+def to_ms(v: dict) -> int:
+    return ms(to_dt(v["dateTime"], v.get("timeZone") or "UTC"))
 
 
 def to_date(v: dict | None, local: ZoneInfo | None) -> str | None:
+    """To Do keeps a date as the midnight of the place where the user has chosen it."""
     if not v:
         return None
     dt = to_dt(v["dateTime"], v.get("timeZone") or "UTC")
-    # The date is stored either as midnight or as local midnight converted to UTC.
-    return (dt if (dt.hour, dt.minute) == (0, 0) else dt.astimezone(local)).date().isoformat()
+    if (dt.hour, dt.minute) == (0, 0):
+        return dt.date().isoformat()
+    here = dt.astimezone(local)
+    if (here.hour, here.minute) == (0, 0):
+        return here.date().isoformat()
+    return (dt.astimezone(timezone.utc) + timedelta(hours=12)).date().isoformat()  # chosen in another time zone
+
+
+def to_text(body: dict) -> str:
+    text = (body.get("content") or "").replace("\r\n", "\n")
+    if body.get("contentType") == "html":
+        text = re.sub(r"(?is)<(head|style|script)\b.*?</\1>", "", text)
+        text = re.sub(r"(?i)<br\s*/?>|</(p|div|li|tr|h[1-6])>", "\n", text)
+        text = re.sub(r"(?s)<[^>]*>", "", text)
+        for name, sign in (("nbsp", " "), ("lt", "<"), ("gt", ">"), ("quot", '"'), ("#39", "'"), ("amp", "&")):
+            text = text.replace(f"&{name};", sign)
+    return text.strip()[:MAX_NOTE]
 
 
 def to_recurrence(v: dict | None) -> tuple[str | None, bool]:
@@ -132,53 +167,55 @@ def to_recurrence(v: dict | None) -> tuple[str | None, bool]:
     if not freq:
         return None, True
     rule: dict = {"freq": freq, "interval": max(1, int(p.get("interval") or 1))}
-    if freq == "weekly":
-        rule["days"] = sorted(DAYS.index(d.lower()) + 1 for d in p.get("daysOfWeek") or [])
-    if p["type"] == "absoluteMonthly" and p.get("dayOfMonth"):
+    days = sorted({DAYS.index(d.lower()) + 1 for d in p.get("daysOfWeek") or []})
+    if freq == "weekly" and days:
+        rule["days"] = days
+    if p["type"] in ("absoluteMonthly", "absoluteYearly") and p.get("dayOfMonth"):
         rule["day"] = p["dayOfMonth"]
     lossy = p["type"].startswith("relative") or (v.get("range") or {}).get("type", "noEnd") != "noEnd"
-    return json.dumps(rule), lossy
+    return json.dumps(rule, separators=(",", ":")), lossy
 
 
-def convert(lists: list[dict], default_list_id: str, local: ZoneInfo | None) -> tuple[dict, list[str]]:
+def convert(lists: list[dict], default_list_id: str, local: ZoneInfo | None) -> tuple[dict, dict[str, list[str]]]:
+    """Rows of RunLeo and the ids of the tasks that need a look: with a simplified recurrence or with attachments."""
     out: dict[str, list] = {"lists": [], "tasks": [], "steps": []}
-    warnings: list[str] = []
-    now = ms(datetime.now(timezone.utc))
+    look: dict[str, list[str]] = {"recurrence": [], "attachments": []}
     for li, lst in enumerate(lists):
+        if lst.get("wellknownListName") == "flaggedEmails" and not lst["tasks"]:
+            continue  # everybody has this list, and few use it
         if lst.get("wellknownListName") == "defaultList":
             list_id = default_list_id
         else:
             list_id = str(uuid.uuid5(NS, lst["id"]))
-            # updated_at = 1 so that a repeated import does not undo a rename made in RunLeo.
-            out["lists"].append({"id": list_id, "name": lst["displayName"], "position": li + 1.0,
-                                 "show_completed": True, "created_at": now, "updated_at": 1})
+            # Microsoft does not say when a list was changed.
+            out["lists"].append({"id": list_id, "name": lst["displayName"], "position": li + 1.0, "show_completed": True,
+                                 "created_at": 1, "updated_at": 1})
         # To Do puts new tasks at the top.
-        for ti, t in enumerate(sorted(lst["tasks"], key=lambda t: t["createdDateTime"], reverse=True)):
+        tasks = [(ms(to_dt(t["createdDateTime"])), t) for t in lst["tasks"]]
+        for ti, (created, t) in enumerate(sorted(tasks, key=lambda x: -x[0])):
             task_id, done = str(uuid.uuid5(NS, t["id"])), t["status"] == "completed"
-            changed, created = ms(to_dt(t["lastModifiedDateTime"])), ms(to_dt(t["createdDateTime"]))
-            body, reminder, finished = t.get("body") or {}, t.get("reminderDateTime"), t.get("completedDateTime")
+            changed, reminder, finished = ms(to_dt(t["lastModifiedDateTime"])), t.get("reminderDateTime"), t.get("completedDateTime")
             rule, lossy = to_recurrence(t.get("recurrence"))
             if lossy:
-                warnings.append(f"'{t['title']}': recurrence converted approximately, please check it")
+                look["recurrence"].append(task_id)
             if t.get("hasAttachments"):
-                warnings.append(f"'{t['title']}': has attachments, which were not moved")
+                look["attachments"].append(task_id)
             out["tasks"].append({
-                "id": task_id, "list_id": list_id, "title": t["title"], "note": (body.get("content") or "").strip(),
-                "is_completed": done, "is_important": t["importance"] == "high",
-                "completed_at": ms(to_dt(finished["dateTime"], finished.get("timeZone") or "UTC"))
-                if done and finished else (changed if done else None),
+                "id": task_id, "list_id": list_id, "title": t["title"], "note": to_text(t.get("body") or {}),
+                "is_completed": done, "is_important": t.get("importance") == "high",
+                "completed_at": (to_ms(finished) if finished else changed) if done else None,
                 "due_date": to_date(t.get("dueDateTime"), local),
-                "reminder_at": ms(to_dt(reminder["dateTime"], reminder.get("timeZone") or "UTC"))
-                if reminder and t.get("isReminderOn") else None,
+                "reminder_at": to_ms(reminder) if reminder and t.get("isReminderOn") else None,
                 "recurrence": rule, "position": float(ti), "created_at": created, "updated_at": changed,
             })
-            for si, s in enumerate(t.get("checklistItems") or []):
+            steps = [(ms(to_dt(s["createdDateTime"])) if s.get("createdDateTime") else 0, s) for s in t.get("checklistItems") or []]
+            for si, (_, s) in enumerate(sorted(steps, key=lambda x: x[0])):
                 out["steps"].append({
                     "id": str(uuid.uuid5(NS, t["id"] + "/" + s["id"])), "task_id": task_id, "title": s["displayName"],
                     "is_completed": bool(s.get("isChecked")), "position": float(si), "created_at": created,
                     "updated_at": changed,
                 })
-    return out, warnings
+    return out, look
 
 
 def main() -> None:
@@ -220,25 +257,17 @@ def main() -> None:
     if secret is None:
         print(f"Your recovery code: {recovery_code(app.keys.secret)}\nWrite it down: without it nobody can read your tasks, not even you.")
     app.sync()
-    data, warnings = convert(lists, app.home()["id"], ZoneInfo(a.timezone) if a.timezone else None)
-    save(app, data)
-    post("logout", {})
-    print(f"Moved: {len(data['lists']) + 1} lists, {len(data['tasks'])} tasks, {len(data['steps'])} steps")
-    for w in warnings:
-        print(" -", w)
-
-
-def save(app: App, data: dict[str, list[dict]]) -> None:
-    """Adds the tasks to those in RunLeo. If a task is there already, the later value of each field stays."""
-    for table, rows in data.items():
-        for row in rows:
-            row = {"deleted": False} | row
-            old = app.rows[table].get(row["id"])
-            new = merge_rows(row, old, linear=False, copied=True) if old else row
-            if old is None or wire(new) != wire(old):
-                app.rows[table][row["id"]] = new
-                app.dirty[table].add(row["id"])
+    data, look = convert(lists, app.home()["id"], ZoneInfo(a.timezone) if a.timezone else None)
+    count = app.bring(data)
     app.sync()
+    post("logout", {})
+    print(f"Tasks added: {count['added']}, updated: {count['changed']}, already up to date: {count['same']}")
+    if count["deleted"]:
+        print(f"Deleted in RunLeo earlier and not brought back: {count['deleted']}")
+    title = {t["id"]: t["title"] for t in data["tasks"]}
+    for key, text in (("recurrence", "recurrence converted approximately, please check it"), ("attachments", "has attachments, which were not moved")):
+        for id in look[key]:
+            print(f" - '{title[id]}': {text}")
 
 
 if __name__ == "__main__":

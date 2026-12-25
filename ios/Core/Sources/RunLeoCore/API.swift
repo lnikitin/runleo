@@ -23,8 +23,10 @@ public struct AuthOptions: Equatable, Sendable {
     /// The iPhone app may use Sign in with Apple.
     public var apple = false
     public var terms = false
-    public init(providers: [String] = [], apple: Bool = false, terms: Bool = false) {
-        (self.providers, self.apple, self.terms) = (providers, apple, terms)
+    /// Nil if the server is not set up for the import from Microsoft To Do.
+    public var todo: TodoAccess?
+    public init(providers: [String] = [], apple: Bool = false, terms: Bool = false, todo: TodoAccess? = nil) {
+        (self.providers, self.apple, self.terms, self.todo) = (providers, apple, terms, todo)
     }
 }
 
@@ -85,7 +87,8 @@ public struct API: Sendable {
         do {
             let r = try await call("auth", timeout: 20)
             guard let providers = r["providers"]?.array else { throw APIError.notRunLeo }
-            return AuthOptions(providers: providers.compactMap(\.string), apple: r["apple"]?.bool == true, terms: r["terms"]?.bool == true)
+            let todo = r["todo"]?.object.map { TodoAccess(client: $0["client"]?.string ?? "", tenant: $0["tenant"]?.string ?? "") }
+            return AuthOptions(providers: providers.compactMap(\.string), apple: r["apple"]?.bool == true, terms: r["terms"]?.bool == true, todo: todo)
         } catch APIError.server(404) {
             return AuthOptions()  // servers before version 1.1 accept only passwords
         }
@@ -215,7 +218,7 @@ public struct Syncer: Sendable {
             if let known = self.keys(of: start) { keys = known } else { keys = try await makeKey(api, token, start.account) }
             if start.cursor.isEmpty { reading = true }
             let sent = reading ? [:] : start.outgoing()
-            let reply: Reply
+            let reply: Reply, asked = start.time()
             do {
                 reply = try await api.sync(keys: keys, cursor: start.cursor, changes: sent, token: token, check: !checked && sent.isEmpty)
             } catch APIError.unauthorized {
@@ -234,7 +237,7 @@ public struct Syncer: Sendable {
                 // A widget has synced while this request was on its way. Its answer is newer, so ask again.
                 guard db.cursor == start.cursor else { return false }
                 db.merge(reply, sent: sent, keys: keys)
-                db.setClock(server: reply.now)
+                db.setClock(server: reply.now, asked: asked)
                 reading = reply.more && (reading || reply.reset)
                 // An edit in the meantime changes the sum, so only quiet moments count.
                 if reply.more || db.cursor.isEmpty || db.isWaiting { return false }

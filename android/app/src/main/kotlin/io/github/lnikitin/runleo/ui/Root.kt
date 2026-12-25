@@ -202,6 +202,7 @@ private fun Screens(stack: List<Screen>, rail: Boolean) {
                     Screen.SignIn -> SignInScreen { router.close(Screen.SignIn) }
                     Screen.Code -> CodeScreen { router.close(Screen.Code) }
                     Screen.EnterCode -> EnterCodeScreen { router.close(Screen.EnterCode) }
+                    Screen.Import -> ImportScreen { router.close(Screen.Import) }
                 }
             }
         }

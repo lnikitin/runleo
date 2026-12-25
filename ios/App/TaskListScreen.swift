@@ -12,6 +12,7 @@ struct TaskListScreen: View {
     @State private var titleHidden = false
     @State private var showsThemes = false
     @State private var showsSuggestions = false
+    @State private var importing = false
     @State private var renaming = false
     @State private var deleting = false
     @State private var name = ""
@@ -35,6 +36,7 @@ struct TaskListScreen: View {
             .toolbar { toolbar(theme, list) }
             .sheet(isPresented: $showsThemes) { ThemeSheet(view: view) }
             .sheet(isPresented: $showsSuggestions) { SuggestionsSheet() }
+            .sheet(isPresented: $importing) { ImportScreen() }
             .modifier(ListDialogs(list: list, renaming: $renaming, deleting: $deleting, name: $name))
             .onChange(of: view.listID != nil && list == nil) { _, gone in if gone { dismiss() } }  // deleted on another device
     }
@@ -134,6 +136,9 @@ struct TaskListScreen: View {
             ContentUnavailableView { Label(title, systemImage: icon) } description: { Text(text) } actions: {
                 if view == .myDay, !model.db.suggestions(today: model.today).isEmpty {
                     Button(tr("Suggestions")) { showsSuggestions = true }.buttonStyle(.bordered)
+                }
+                if view == .myDay, model.db.tasks.isEmpty {
+                    Button(tr("Import from Microsoft To Do")) { importing = true }.buttonStyle(.bordered).accessibilityIdentifier("import")
                 }
             }
             .padding(.vertical, 8)

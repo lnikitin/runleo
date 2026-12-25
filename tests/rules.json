@@ -261,9 +261,9 @@
     "deleted": false
    },
    "result": {
-    "due_date": "2026-12-25",
     "title": "new",
     "deleted": false,
+    "due_date": "2026-12-25",
     "note": "",
     "id": "t",
     "updated_at": 30,
@@ -410,9 +410,9 @@
     "deleted": true
    },
    "result": {
-    "is_important": true,
     "position": 1.5,
     "title": "x",
+    "is_important": true,
     "deleted": false,
     "note": "text",
     "id": "t",
@@ -496,14 +496,14 @@
     "deleted": false
    },
    "result": {
-    "is_default": true,
     "name": "Tasks 2",
+    "is_default": true,
     "deleted": false,
     "id": "t",
     "updated_at": 40,
     "stamps": {
-     "is_default": 5,
-     "name": 30
+     "name": 30,
+     "is_default": 5
     },
     "rev": 2
    }
@@ -1117,5 +1117,1292 @@
    }
   ],
   "sum": "52930f43f30eab87"
+ },
+ "todo": {
+  "home": "home",
+  "zone": "Asia/Manila",
+  "lists": [
+   {
+    "id": "AAA=",
+    "displayName": "Tasks",
+    "wellknownListName": "defaultList",
+    "tasks": [
+     {
+      "id": "rent",
+      "title": "Оплатить аренду",
+      "status": "notStarted",
+      "importance": "high",
+      "isReminderOn": true,
+      "createdDateTime": "2026-01-05T08:00:00.1239999Z",
+      "lastModifiedDateTime": "2026-02-01T10:20:30.4567891Z",
+      "body": {
+       "content": "Счёт 42 \r\nдо первого числа\r\n",
+       "contentType": "text"
+      },
+      "hasAttachments": true,
+      "checklistItems": [
+       {
+        "id": "s2",
+        "displayName": "Отправить чек",
+        "createdDateTime": "2026-01-05T08:02:00.5Z",
+        "isChecked": false
+       },
+       {
+        "id": "s1",
+        "displayName": "Перевести деньги",
+        "createdDateTime": "2026-01-05T08:01:00Z",
+        "isChecked": true
+       }
+      ],
+      "dueDateTime": {
+       "dateTime": "2026-02-28T16:00:00.0000000",
+       "timeZone": "UTC"
+      },
+      "reminderDateTime": {
+       "dateTime": "2026-03-01T01:30:00.0000000",
+       "timeZone": "UTC"
+      },
+      "recurrence": {
+       "pattern": {
+        "type": "absoluteMonthly",
+        "interval": 1,
+        "dayOfMonth": 1
+       },
+       "range": {
+        "type": "noEnd",
+        "startDate": "2026-01-05"
+       }
+      }
+     },
+     {
+      "id": "milk",
+      "title": "Купить молоко",
+      "status": "completed",
+      "importance": "normal",
+      "isReminderOn": false,
+      "createdDateTime": "2026-01-06T08:00:00Z",
+      "lastModifiedDateTime": "2026-01-06T08:00:00Z",
+      "body": {
+       "content": "",
+       "contentType": "text"
+      },
+      "hasAttachments": false,
+      "checklistItems": [],
+      "completedDateTime": {
+       "dateTime": "2026-01-07T00:00:00.0000000",
+       "timeZone": "UTC"
+      }
+     },
+     {
+      "id": "call",
+      "title": "Позвонить маме",
+      "status": "completed",
+      "importance": "normal",
+      "isReminderOn": false,
+      "createdDateTime": "2026-01-07T08:00:00Z",
+      "lastModifiedDateTime": "2026-01-07T08:00:00Z",
+      "body": {
+       "content": "",
+       "contentType": "text"
+      },
+      "hasAttachments": false,
+      "checklistItems": []
+     },
+     {
+      "id": "html",
+      "title": "Заметка с сайта",
+      "status": "inProgress",
+      "importance": "normal",
+      "isReminderOn": false,
+      "createdDateTime": "2026-01-08T08:00:00Z",
+      "lastModifiedDateTime": "2026-01-08T08:00:00Z",
+      "body": {
+       "content": "<html><head><style>p {}</style></head><body><p>Раз &amp; два</p><p>три&nbsp;&lt;3<br/>четыре</p></body></html>",
+       "contentType": "html"
+      },
+      "hasAttachments": false,
+      "checklistItems": []
+     }
+    ]
+   },
+   {
+    "id": "BBB+/=",
+    "displayName": "Поездка",
+    "wellknownListName": "none",
+    "tasks": [
+     {
+      "id": "home",
+      "title": "День по местному времени",
+      "status": "notStarted",
+      "importance": "normal",
+      "isReminderOn": false,
+      "createdDateTime": "2026-01-05T08:00:00Z",
+      "lastModifiedDateTime": "2026-01-05T08:00:00Z",
+      "body": {
+       "content": "",
+       "contentType": "text"
+      },
+      "hasAttachments": false,
+      "checklistItems": [],
+      "dueDateTime": {
+       "dateTime": "2026-03-14T16:00:00.0000000",
+       "timeZone": "UTC"
+      }
+     },
+     {
+      "id": "tashkent",
+      "title": "День из Ташкента",
+      "status": "notStarted",
+      "importance": "normal",
+      "isReminderOn": false,
+      "createdDateTime": "2026-01-05T08:00:00Z",
+      "lastModifiedDateTime": "2026-01-05T08:00:00Z",
+      "body": {
+       "content": "",
+       "contentType": "text"
+      },
+      "hasAttachments": false,
+      "checklistItems": [],
+      "dueDateTime": {
+       "dateTime": "2026-03-14T19:00:00.0000000",
+       "timeZone": "UTC"
+      }
+     },
+     {
+      "id": "lisbon",
+      "title": "День из Нью-Йорка",
+      "status": "notStarted",
+      "importance": "normal",
+      "isReminderOn": false,
+      "createdDateTime": "2026-01-05T08:00:00Z",
+      "lastModifiedDateTime": "2026-01-05T08:00:00Z",
+      "body": {
+       "content": "",
+       "contentType": "text"
+      },
+      "hasAttachments": false,
+      "checklistItems": [],
+      "dueDateTime": {
+       "dateTime": "2026-03-15T05:00:00.0000000",
+       "timeZone": "UTC"
+      }
+     },
+     {
+      "id": "greenwich",
+      "title": "День по Гринвичу",
+      "status": "notStarted",
+      "importance": "normal",
+      "isReminderOn": false,
+      "createdDateTime": "2026-01-05T08:00:00Z",
+      "lastModifiedDateTime": "2026-01-05T08:00:00Z",
+      "body": {
+       "content": "",
+       "contentType": "text"
+      },
+      "hasAttachments": false,
+      "checklistItems": [],
+      "dueDateTime": {
+       "dateTime": "2026-03-15T00:00:00.0000000",
+       "timeZone": "UTC"
+      }
+     },
+     {
+      "id": "named",
+      "title": "День с поясом",
+      "status": "notStarted",
+      "importance": "normal",
+      "isReminderOn": false,
+      "createdDateTime": "2026-01-05T08:00:00Z",
+      "lastModifiedDateTime": "2026-01-05T08:00:00Z",
+      "body": {
+       "content": "",
+       "contentType": "text"
+      },
+      "hasAttachments": false,
+      "checklistItems": [],
+      "dueDateTime": {
+       "dateTime": "2026-03-15T00:00:00.0000000",
+       "timeZone": "Europe/Lisbon"
+      }
+     },
+     {
+      "id": "strange",
+      "title": "Неизвестный пояс",
+      "status": "notStarted",
+      "importance": "normal",
+      "isReminderOn": true,
+      "createdDateTime": "2026-01-05T08:00:00Z",
+      "lastModifiedDateTime": "2026-01-05T08:00:00Z",
+      "body": {
+       "content": "",
+       "contentType": "text"
+      },
+      "hasAttachments": false,
+      "checklistItems": [],
+      "reminderDateTime": {
+       "dateTime": "2026-03-15T09:00:00",
+       "timeZone": "Pacific Standard Time"
+      }
+     },
+     {
+      "id": "moscow",
+      "title": "Напоминание по Москве",
+      "status": "notStarted",
+      "importance": "normal",
+      "isReminderOn": true,
+      "createdDateTime": "2026-01-05T08:00:00Z",
+      "lastModifiedDateTime": "2026-01-05T08:00:00Z",
+      "body": {
+       "content": "",
+       "contentType": "text"
+      },
+      "hasAttachments": false,
+      "checklistItems": [],
+      "reminderDateTime": {
+       "dateTime": "2026-03-15T09:00:00.0000000",
+       "timeZone": "Europe/Moscow"
+      }
+     },
+     {
+      "id": "off",
+      "title": "Напоминание выключено",
+      "status": "notStarted",
+      "importance": "normal",
+      "isReminderOn": false,
+      "createdDateTime": "2026-01-05T08:00:00Z",
+      "lastModifiedDateTime": "2026-01-05T08:00:00Z",
+      "body": {
+       "content": "",
+       "contentType": "text"
+      },
+      "hasAttachments": false,
+      "checklistItems": [],
+      "reminderDateTime": {
+       "dateTime": "2026-03-15T09:00:00.0000000",
+       "timeZone": "UTC"
+      }
+     }
+    ]
+   },
+   {
+    "id": "CCC",
+    "displayName": "Повторы",
+    "wellknownListName": "none",
+    "tasks": [
+     {
+      "id": "daily",
+      "title": "Через день",
+      "status": "notStarted",
+      "importance": "normal",
+      "isReminderOn": false,
+      "createdDateTime": "2026-01-05T08:00:00Z",
+      "lastModifiedDateTime": "2026-01-05T08:00:00Z",
+      "body": {
+       "content": "",
+       "contentType": "text"
+      },
+      "hasAttachments": false,
+      "checklistItems": [],
+      "dueDateTime": {
+       "dateTime": "2026-03-15T00:00:00",
+       "timeZone": "UTC"
+      },
+      "recurrence": {
+       "pattern": {
+        "type": "daily",
+        "interval": 2
+       },
+       "range": {
+        "type": "noEnd",
+        "startDate": "2026-01-05"
+       }
+      }
+     },
+     {
+      "id": "weekly",
+      "title": "По будням",
+      "status": "notStarted",
+      "importance": "normal",
+      "isReminderOn": false,
+      "createdDateTime": "2026-01-05T08:00:00Z",
+      "lastModifiedDateTime": "2026-01-05T08:00:00Z",
+      "body": {
+       "content": "",
+       "contentType": "text"
+      },
+      "hasAttachments": false,
+      "checklistItems": [],
+      "dueDateTime": {
+       "dateTime": "2026-03-16T00:00:00",
+       "timeZone": "UTC"
+      },
+      "recurrence": {
+       "pattern": {
+        "type": "weekly",
+        "interval": 1,
+        "daysOfWeek": [
+         "friday",
+         "monday",
+         "tuesday",
+         "wednesday",
+         "thursday"
+        ]
+       },
+       "range": {
+        "type": "noEnd",
+        "startDate": "2026-01-05"
+       }
+      }
+     },
+     {
+      "id": "tuesday",
+      "title": "Второй вторник",
+      "status": "notStarted",
+      "importance": "normal",
+      "isReminderOn": false,
+      "createdDateTime": "2026-01-05T08:00:00Z",
+      "lastModifiedDateTime": "2026-01-05T08:00:00Z",
+      "body": {
+       "content": "",
+       "contentType": "text"
+      },
+      "hasAttachments": false,
+      "checklistItems": [],
+      "dueDateTime": {
+       "dateTime": "2026-03-10T00:00:00",
+       "timeZone": "UTC"
+      },
+      "recurrence": {
+       "pattern": {
+        "type": "relativeMonthly",
+        "interval": 1,
+        "daysOfWeek": [
+         "tuesday"
+        ],
+        "index": "second"
+       },
+       "range": {
+        "type": "noEnd",
+        "startDate": "2026-01-05"
+       }
+      }
+     },
+     {
+      "id": "yearly",
+      "title": "День рождения",
+      "status": "notStarted",
+      "importance": "normal",
+      "isReminderOn": false,
+      "createdDateTime": "2026-01-05T08:00:00Z",
+      "lastModifiedDateTime": "2026-01-05T08:00:00Z",
+      "body": {
+       "content": "",
+       "contentType": "text"
+      },
+      "hasAttachments": false,
+      "checklistItems": [],
+      "dueDateTime": {
+       "dateTime": "2026-05-09T00:00:00",
+       "timeZone": "UTC"
+      },
+      "recurrence": {
+       "pattern": {
+        "type": "absoluteYearly",
+        "interval": 1,
+        "dayOfMonth": 9,
+        "month": 5
+       },
+       "range": {
+        "type": "noEnd",
+        "startDate": "2026-01-05"
+       }
+      }
+     },
+     {
+      "id": "ends",
+      "title": "Пять раз",
+      "status": "notStarted",
+      "importance": "normal",
+      "isReminderOn": false,
+      "createdDateTime": "2026-01-05T08:00:00Z",
+      "lastModifiedDateTime": "2026-01-05T08:00:00Z",
+      "body": {
+       "content": "",
+       "contentType": "text"
+      },
+      "hasAttachments": false,
+      "checklistItems": [],
+      "dueDateTime": {
+       "dateTime": "2026-03-15T00:00:00",
+       "timeZone": "UTC"
+      },
+      "recurrence": {
+       "pattern": {
+        "type": "daily",
+        "interval": 1
+       },
+       "range": {
+        "type": "numbered",
+        "startDate": "2026-01-05"
+       }
+      }
+     },
+     {
+      "id": "unknown",
+      "title": "Новый вид повтора",
+      "status": "notStarted",
+      "importance": "normal",
+      "isReminderOn": false,
+      "createdDateTime": "2026-01-05T08:00:00Z",
+      "lastModifiedDateTime": "2026-01-05T08:00:00Z",
+      "body": {
+       "content": "",
+       "contentType": "text"
+      },
+      "hasAttachments": false,
+      "checklistItems": [],
+      "dueDateTime": {
+       "dateTime": "2026-03-15T00:00:00",
+       "timeZone": "UTC"
+      },
+      "recurrence": {
+       "pattern": {
+        "type": "lunar",
+        "interval": 1
+       },
+       "range": {
+        "type": "noEnd",
+        "startDate": "2026-01-05"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "MAIL",
+    "displayName": "Flagged Emails",
+    "wellknownListName": "flaggedEmails",
+    "tasks": []
+   }
+  ],
+  "rows": {
+   "lists": [
+    {
+     "id": "27882f69-d66e-5289-b57c-6ba844fbcc39",
+     "name": "Поездка",
+     "position": 2.0,
+     "show_completed": true,
+     "created_at": 1,
+     "updated_at": 1
+    },
+    {
+     "id": "49445173-f3c9-59ef-b47f-3ad5cb7e0b11",
+     "name": "Повторы",
+     "position": 3.0,
+     "show_completed": true,
+     "created_at": 1,
+     "updated_at": 1
+    }
+   ],
+   "tasks": [
+    {
+     "id": "dac90ecf-eed9-587b-97a2-8f70850e4122",
+     "list_id": "home",
+     "title": "Заметка с сайта",
+     "note": "Раз & два\nтри <3\nчетыре",
+     "is_completed": false,
+     "is_important": false,
+     "completed_at": null,
+     "due_date": null,
+     "reminder_at": null,
+     "recurrence": null,
+     "position": 0.0,
+     "created_at": 1767859200000,
+     "updated_at": 1767859200000
+    },
+    {
+     "id": "eb5964e5-5c1b-5b5d-8030-bf303d76b7b0",
+     "list_id": "home",
+     "title": "Позвонить маме",
+     "note": "",
+     "is_completed": true,
+     "is_important": false,
+     "completed_at": 1767772800000,
+     "due_date": null,
+     "reminder_at": null,
+     "recurrence": null,
+     "position": 1.0,
+     "created_at": 1767772800000,
+     "updated_at": 1767772800000
+    },
+    {
+     "id": "a5378871-c13a-5adf-a28e-9c714c17afc1",
+     "list_id": "home",
+     "title": "Купить молоко",
+     "note": "",
+     "is_completed": true,
+     "is_important": false,
+     "completed_at": 1767744000000,
+     "due_date": null,
+     "reminder_at": null,
+     "recurrence": null,
+     "position": 2.0,
+     "created_at": 1767686400000,
+     "updated_at": 1767686400000
+    },
+    {
+     "id": "e3014578-51d3-532d-840f-34f673fff9c4",
+     "list_id": "home",
+     "title": "Оплатить аренду",
+     "note": "Счёт 42 \nдо первого числа",
+     "is_completed": false,
+     "is_important": true,
+     "completed_at": null,
+     "due_date": "2026-03-01",
+     "reminder_at": 1772328600000,
+     "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
+     "position": 3.0,
+     "created_at": 1767600000123,
+     "updated_at": 1769941230456
+    },
+    {
+     "id": "c2907de9-ed4a-5b16-ae13-5d15484793cf",
+     "list_id": "27882f69-d66e-5289-b57c-6ba844fbcc39",
+     "title": "День по местному времени",
+     "note": "",
+     "is_completed": false,
+     "is_important": false,
+     "completed_at": null,
+     "due_date": "2026-03-15",
+     "reminder_at": null,
+     "recurrence": null,
+     "position": 0.0,
+     "created_at": 1767600000000,
+     "updated_at": 1767600000000
+    },
+    {
+     "id": "5f72396c-07a4-5aac-9e64-ea0bbac16e63",
+     "list_id": "27882f69-d66e-5289-b57c-6ba844fbcc39",
+     "title": "День из Ташкента",
+     "note": "",
+     "is_completed": false,
+     "is_important": false,
+     "completed_at": null,
+     "due_date": "2026-03-15",
+     "reminder_at": null,
+     "recurrence": null,
+     "position": 1.0,
+     "created_at": 1767600000000,
+     "updated_at": 1767600000000
+    },
+    {
+     "id": "ea5e34c4-22ae-5106-9ace-363420d155ea",
+     "list_id": "27882f69-d66e-5289-b57c-6ba844fbcc39",
+     "title": "День из Нью-Йорка",
+     "note": "",
+     "is_completed": false,
+     "is_important": false,
+     "completed_at": null,
+     "due_date": "2026-03-15",
+     "reminder_at": null,
+     "recurrence": null,
+     "position": 2.0,
+     "created_at": 1767600000000,
+     "updated_at": 1767600000000
+    },
+    {
+     "id": "b7cea0c7-d665-5f8e-a69e-a5434fdf27d2",
+     "list_id": "27882f69-d66e-5289-b57c-6ba844fbcc39",
+     "title": "День по Гринвичу",
+     "note": "",
+     "is_completed": false,
+     "is_important": false,
+     "completed_at": null,
+     "due_date": "2026-03-15",
+     "reminder_at": null,
+     "recurrence": null,
+     "position": 3.0,
+     "created_at": 1767600000000,
+     "updated_at": 1767600000000
+    },
+    {
+     "id": "aa6a278a-e02b-5683-b152-699d6f3828ac",
+     "list_id": "27882f69-d66e-5289-b57c-6ba844fbcc39",
+     "title": "День с поясом",
+     "note": "",
+     "is_completed": false,
+     "is_important": false,
+     "completed_at": null,
+     "due_date": "2026-03-15",
+     "reminder_at": null,
+     "recurrence": null,
+     "position": 4.0,
+     "created_at": 1767600000000,
+     "updated_at": 1767600000000
+    },
+    {
+     "id": "199b2c98-0d3d-53ba-ba73-a98bc657f4b2",
+     "list_id": "27882f69-d66e-5289-b57c-6ba844fbcc39",
+     "title": "Неизвестный пояс",
+     "note": "",
+     "is_completed": false,
+     "is_important": false,
+     "completed_at": null,
+     "due_date": null,
+     "reminder_at": 1773565200000,
+     "recurrence": null,
+     "position": 5.0,
+     "created_at": 1767600000000,
+     "updated_at": 1767600000000
+    },
+    {
+     "id": "17d42c79-4c93-57f0-bdf3-e214ba36a780",
+     "list_id": "27882f69-d66e-5289-b57c-6ba844fbcc39",
+     "title": "Напоминание по Москве",
+     "note": "",
+     "is_completed": false,
+     "is_important": false,
+     "completed_at": null,
+     "due_date": null,
+     "reminder_at": 1773554400000,
+     "recurrence": null,
+     "position": 6.0,
+     "created_at": 1767600000000,
+     "updated_at": 1767600000000
+    },
+    {
+     "id": "6b31ae1c-25ff-5f7b-81ff-5c2243dc85bb",
+     "list_id": "27882f69-d66e-5289-b57c-6ba844fbcc39",
+     "title": "Напоминание выключено",
+     "note": "",
+     "is_completed": false,
+     "is_important": false,
+     "completed_at": null,
+     "due_date": null,
+     "reminder_at": null,
+     "recurrence": null,
+     "position": 7.0,
+     "created_at": 1767600000000,
+     "updated_at": 1767600000000
+    },
+    {
+     "id": "1a6f3003-5de9-5581-ae84-8c77405701fc",
+     "list_id": "49445173-f3c9-59ef-b47f-3ad5cb7e0b11",
+     "title": "Через день",
+     "note": "",
+     "is_completed": false,
+     "is_important": false,
+     "completed_at": null,
+     "due_date": "2026-03-15",
+     "reminder_at": null,
+     "recurrence": "{\"freq\":\"daily\",\"interval\":2}",
+     "position": 0.0,
+     "created_at": 1767600000000,
+     "updated_at": 1767600000000
+    },
+    {
+     "id": "fa4ef4b4-ea11-5749-a761-13689076e30d",
+     "list_id": "49445173-f3c9-59ef-b47f-3ad5cb7e0b11",
+     "title": "По будням",
+     "note": "",
+     "is_completed": false,
+     "is_important": false,
+     "completed_at": null,
+     "due_date": "2026-03-16",
+     "reminder_at": null,
+     "recurrence": "{\"freq\":\"weekly\",\"interval\":1,\"days\":[1,2,3,4,5]}",
+     "position": 1.0,
+     "created_at": 1767600000000,
+     "updated_at": 1767600000000
+    },
+    {
+     "id": "a8b3a76a-1f85-569e-9f82-79c0b462c504",
+     "list_id": "49445173-f3c9-59ef-b47f-3ad5cb7e0b11",
+     "title": "Второй вторник",
+     "note": "",
+     "is_completed": false,
+     "is_important": false,
+     "completed_at": null,
+     "due_date": "2026-03-10",
+     "reminder_at": null,
+     "recurrence": "{\"freq\":\"monthly\",\"interval\":1}",
+     "position": 2.0,
+     "created_at": 1767600000000,
+     "updated_at": 1767600000000
+    },
+    {
+     "id": "0ae015d4-c407-5bab-94ef-f0426d44563f",
+     "list_id": "49445173-f3c9-59ef-b47f-3ad5cb7e0b11",
+     "title": "День рождения",
+     "note": "",
+     "is_completed": false,
+     "is_important": false,
+     "completed_at": null,
+     "due_date": "2026-05-09",
+     "reminder_at": null,
+     "recurrence": "{\"freq\":\"yearly\",\"interval\":1,\"day\":9}",
+     "position": 3.0,
+     "created_at": 1767600000000,
+     "updated_at": 1767600000000
+    },
+    {
+     "id": "e9369230-96ea-56a9-af5a-801161e4e4a5",
+     "list_id": "49445173-f3c9-59ef-b47f-3ad5cb7e0b11",
+     "title": "Пять раз",
+     "note": "",
+     "is_completed": false,
+     "is_important": false,
+     "completed_at": null,
+     "due_date": "2026-03-15",
+     "reminder_at": null,
+     "recurrence": "{\"freq\":\"daily\",\"interval\":1}",
+     "position": 4.0,
+     "created_at": 1767600000000,
+     "updated_at": 1767600000000
+    },
+    {
+     "id": "37343f00-a62b-55c9-8179-1153472d2efc",
+     "list_id": "49445173-f3c9-59ef-b47f-3ad5cb7e0b11",
+     "title": "Новый вид повтора",
+     "note": "",
+     "is_completed": false,
+     "is_important": false,
+     "completed_at": null,
+     "due_date": "2026-03-15",
+     "reminder_at": null,
+     "recurrence": null,
+     "position": 5.0,
+     "created_at": 1767600000000,
+     "updated_at": 1767600000000
+    }
+   ],
+   "steps": [
+    {
+     "id": "bc3ea4f6-b06c-5e29-8ae6-f2605b7da06e",
+     "task_id": "e3014578-51d3-532d-840f-34f673fff9c4",
+     "title": "Перевести деньги",
+     "is_completed": true,
+     "position": 0.0,
+     "created_at": 1767600000123,
+     "updated_at": 1769941230456
+    },
+    {
+     "id": "3f20266f-14b8-5f29-b071-9051a8237a6a",
+     "task_id": "e3014578-51d3-532d-840f-34f673fff9c4",
+     "title": "Отправить чек",
+     "is_completed": false,
+     "position": 1.0,
+     "created_at": 1767600000123,
+     "updated_at": 1769941230456
+    }
+   ]
+  },
+  "look": {
+   "recurrence": [
+    "a8b3a76a-1f85-569e-9f82-79c0b462c504",
+    "e9369230-96ea-56a9-af5a-801161e4e4a5",
+    "37343f00-a62b-55c9-8179-1153472d2efc"
+   ],
+   "attachments": [
+    "e3014578-51d3-532d-840f-34f673fff9c4"
+   ]
+  },
+  "marks": "uCpFhHn-X-zra4ayJXx8GKZO",
+  "again": [
+   {
+    "name": "nothing new",
+    "old": {
+     "deleted": false,
+     "todo": "uCpFhHn-X-zra4ayJXx8GKZO",
+     "id": "e3014578-51d3-532d-840f-34f673fff9c4",
+     "list_id": "home",
+     "title": "Оплатить аренду",
+     "note": "Счёт 42 \nдо первого числа",
+     "is_completed": false,
+     "is_important": true,
+     "completed_at": null,
+     "due_date": "2026-03-01",
+     "reminder_at": 1772328600000,
+     "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
+     "position": 3.0,
+     "created_at": 1767600000123,
+     "updated_at": 1769941230456
+    },
+    "new": {
+     "id": "e3014578-51d3-532d-840f-34f673fff9c4",
+     "list_id": "home",
+     "title": "Оплатить аренду",
+     "note": "Счёт 42 \nдо первого числа",
+     "is_completed": false,
+     "is_important": true,
+     "completed_at": null,
+     "due_date": "2026-03-01",
+     "reminder_at": 1772328600000,
+     "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
+     "position": 3.0,
+     "created_at": 1767600000123,
+     "updated_at": 1769941230456
+    },
+    "fields": {}
+   },
+   {
+    "name": "a new time says nothing",
+    "old": {
+     "deleted": false,
+     "todo": "uCpFhHn-X-zra4ayJXx8GKZO",
+     "id": "e3014578-51d3-532d-840f-34f673fff9c4",
+     "list_id": "home",
+     "title": "Оплатить аренду",
+     "note": "Счёт 42 \nдо первого числа",
+     "is_completed": false,
+     "is_important": true,
+     "completed_at": null,
+     "due_date": "2026-03-01",
+     "reminder_at": 1772328600000,
+     "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
+     "position": 3.0,
+     "created_at": 1767600000123,
+     "updated_at": 1769941230456
+    },
+    "new": {
+     "id": "e3014578-51d3-532d-840f-34f673fff9c4",
+     "list_id": "home",
+     "title": "Оплатить аренду",
+     "note": "Счёт 42 \nдо первого числа",
+     "is_completed": false,
+     "is_important": true,
+     "completed_at": null,
+     "due_date": "2026-03-01",
+     "reminder_at": 1772328600000,
+     "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
+     "position": 3.0,
+     "created_at": 1767600000123,
+     "updated_at": 1769941235456
+    },
+    "fields": {}
+   },
+   {
+    "name": "changed there",
+    "old": {
+     "deleted": false,
+     "todo": "uCpFhHn-X-zra4ayJXx8GKZO",
+     "id": "e3014578-51d3-532d-840f-34f673fff9c4",
+     "list_id": "home",
+     "title": "Оплатить аренду",
+     "note": "Счёт 42 \nдо первого числа",
+     "is_completed": false,
+     "is_important": true,
+     "completed_at": null,
+     "due_date": "2026-03-01",
+     "reminder_at": 1772328600000,
+     "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
+     "position": 3.0,
+     "created_at": 1767600000123,
+     "updated_at": 1769941230456
+    },
+    "new": {
+     "id": "e3014578-51d3-532d-840f-34f673fff9c4",
+     "list_id": "home",
+     "title": "Аренда",
+     "note": "Счёт 42 \nдо первого числа",
+     "is_completed": true,
+     "is_important": true,
+     "completed_at": 1769941235456,
+     "due_date": "2026-04-01",
+     "reminder_at": 1772328600000,
+     "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
+     "position": 3.0,
+     "created_at": 1767600000123,
+     "updated_at": 1769941235456
+    },
+    "fields": {
+     "title": "Аренда",
+     "is_completed": true,
+     "completed_at": 1769941235456,
+     "due_date": "2026-04-01",
+     "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
+     "todo": "4Od6hHn-a4aya4aywN2aGKZO"
+    }
+   },
+   {
+    "name": "changed here",
+    "old": {
+     "deleted": false,
+     "todo": "uCpFhHn-X-zra4ayJXx8GKZO",
+     "list_id": "home",
+     "title": "Аренда и вода",
+     "note": "Моё",
+     "is_completed": false,
+     "is_important": true,
+     "completed_at": null,
+     "due_date": "2026-03-01",
+     "reminder_at": 1772328600000,
+     "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
+     "position": 3.0,
+     "created_at": 1767600000123,
+     "id": "e3014578-51d3-532d-840f-34f673fff9c4",
+     "updated_at": 1769941231456,
+     "stamps": {
+      "deleted": 1769941230456,
+      "todo": 1769941230456,
+      "list_id": 1769941230456,
+      "is_completed": 1769941230456,
+      "is_important": 1769941230456,
+      "completed_at": 1769941230456,
+      "due_date": 1769941230456,
+      "reminder_at": 1769941230456,
+      "recurrence": 1769941230456,
+      "position": 1769941230456,
+      "created_at": 1769941230456
+     },
+     "was": [
+      "wLlqcLx5"
+     ],
+     "base": {
+      "note": "Счёт 42 \nдо первого числа",
+      "at": 1769941230456
+     }
+    },
+    "new": {
+     "id": "e3014578-51d3-532d-840f-34f673fff9c4",
+     "list_id": "home",
+     "title": "Оплатить аренду",
+     "note": "Счёт 42 \nдо первого числа",
+     "is_completed": false,
+     "is_important": true,
+     "completed_at": null,
+     "due_date": "2026-03-01",
+     "reminder_at": 1772328600000,
+     "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
+     "position": 3.0,
+     "created_at": 1767600000123,
+     "updated_at": 1769941235456
+    },
+    "fields": {}
+   },
+   {
+    "name": "different parts",
+    "old": {
+     "deleted": false,
+     "todo": "uCpFhHn-X-zra4ayJXx8GKZO",
+     "list_id": "home",
+     "title": "Аренда и вода",
+     "note": "Счёт 42 \nдо первого числа",
+     "is_completed": false,
+     "is_important": true,
+     "completed_at": null,
+     "due_date": "2026-03-01",
+     "reminder_at": 1772328600000,
+     "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
+     "position": 3.0,
+     "created_at": 1767600000123,
+     "id": "e3014578-51d3-532d-840f-34f673fff9c4",
+     "updated_at": 1769941231456,
+     "stamps": {
+      "deleted": 1769941230456,
+      "todo": 1769941230456,
+      "list_id": 1769941230456,
+      "note": 1769941230456,
+      "is_completed": 1769941230456,
+      "is_important": 1769941230456,
+      "completed_at": 1769941230456,
+      "due_date": 1769941230456,
+      "reminder_at": 1769941230456,
+      "recurrence": 1769941230456,
+      "position": 1769941230456,
+      "created_at": 1769941230456
+     }
+    },
+    "new": {
+     "id": "e3014578-51d3-532d-840f-34f673fff9c4",
+     "list_id": "home",
+     "title": "Оплатить аренду",
+     "note": "Счёт 42 \nдо первого числа",
+     "is_completed": false,
+     "is_important": false,
+     "completed_at": null,
+     "due_date": "2026-03-01",
+     "reminder_at": 1772328600000,
+     "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
+     "position": 3.0,
+     "created_at": 1767600000123,
+     "updated_at": 1769941235456
+    },
+    "fields": {
+     "is_important": false,
+     "todo": "uCpFhHn-X-zrX-zrJXx8GKZO"
+    }
+   },
+   {
+    "name": "the same part, here later",
+    "old": {
+     "deleted": false,
+     "todo": "uCpFhHn-X-zra4ayJXx8GKZO",
+     "list_id": "home",
+     "title": "Здесь",
+     "note": "Счёт 42 \nдо первого числа",
+     "is_completed": false,
+     "is_important": true,
+     "completed_at": null,
+     "due_date": "2026-03-01",
+     "reminder_at": 1772328600000,
+     "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
+     "position": 3.0,
+     "created_at": 1767600000123,
+     "id": "e3014578-51d3-532d-840f-34f673fff9c4",
+     "updated_at": 1769941236456,
+     "stamps": {
+      "deleted": 1769941230456,
+      "todo": 1769941230456,
+      "list_id": 1769941230456,
+      "note": 1769941230456,
+      "is_completed": 1769941230456,
+      "is_important": 1769941230456,
+      "completed_at": 1769941230456,
+      "due_date": 1769941230456,
+      "reminder_at": 1769941230456,
+      "recurrence": 1769941230456,
+      "position": 1769941230456,
+      "created_at": 1769941230456
+     }
+    },
+    "new": {
+     "id": "e3014578-51d3-532d-840f-34f673fff9c4",
+     "list_id": "home",
+     "title": "Там",
+     "note": "Счёт 42 \nдо первого числа",
+     "is_completed": false,
+     "is_important": true,
+     "completed_at": null,
+     "due_date": "2026-03-01",
+     "reminder_at": 1772328600000,
+     "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
+     "position": 3.0,
+     "created_at": 1767600000123,
+     "updated_at": 1769941235456
+    },
+    "fields": {
+     "todo": "JwyfhHn-X-zra4ayJXx8GKZO"
+    }
+   },
+   {
+    "name": "the same part, there later",
+    "old": {
+     "deleted": false,
+     "todo": "uCpFhHn-X-zra4ayJXx8GKZO",
+     "list_id": "home",
+     "title": "Здесь",
+     "note": "Счёт 42 \nдо первого числа",
+     "is_completed": false,
+     "is_important": true,
+     "completed_at": null,
+     "due_date": "2026-03-01",
+     "reminder_at": 1772328600000,
+     "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
+     "position": 3.0,
+     "created_at": 1767600000123,
+     "id": "e3014578-51d3-532d-840f-34f673fff9c4",
+     "updated_at": 1769941231456,
+     "stamps": {
+      "deleted": 1769941230456,
+      "todo": 1769941230456,
+      "list_id": 1769941230456,
+      "note": 1769941230456,
+      "is_completed": 1769941230456,
+      "is_important": 1769941230456,
+      "completed_at": 1769941230456,
+      "due_date": 1769941230456,
+      "reminder_at": 1769941230456,
+      "recurrence": 1769941230456,
+      "position": 1769941230456,
+      "created_at": 1769941230456
+     }
+    },
+    "new": {
+     "id": "e3014578-51d3-532d-840f-34f673fff9c4",
+     "list_id": "home",
+     "title": "Там",
+     "note": "Счёт 42 \nдо первого числа",
+     "is_completed": false,
+     "is_important": true,
+     "completed_at": null,
+     "due_date": "2026-03-01",
+     "reminder_at": 1772328600000,
+     "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
+     "position": 3.0,
+     "created_at": 1767600000123,
+     "updated_at": 1769941235456
+    },
+    "fields": {
+     "title": "Там",
+     "todo": "JwyfhHn-X-zra4ayJXx8GKZO"
+    }
+   },
+   {
+    "name": "both changed the note",
+    "old": {
+     "deleted": false,
+     "todo": "uCpFhHn-X-zra4ayJXx8GKZO",
+     "list_id": "home",
+     "title": "Оплатить аренду",
+     "note": "Счёт 42 \nдо первого числа\nздесь",
+     "is_completed": false,
+     "is_important": true,
+     "completed_at": null,
+     "due_date": "2026-03-01",
+     "reminder_at": 1772328600000,
+     "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
+     "position": 3.0,
+     "created_at": 1767600000123,
+     "id": "e3014578-51d3-532d-840f-34f673fff9c4",
+     "updated_at": 1769941236456,
+     "stamps": {
+      "deleted": 1769941230456,
+      "todo": 1769941230456,
+      "list_id": 1769941230456,
+      "title": 1769941230456,
+      "is_completed": 1769941230456,
+      "is_important": 1769941230456,
+      "completed_at": 1769941230456,
+      "due_date": 1769941230456,
+      "reminder_at": 1769941230456,
+      "recurrence": 1769941230456,
+      "position": 1769941230456,
+      "created_at": 1769941230456
+     },
+     "was": [
+      "wLlqcLx5"
+     ],
+     "base": {
+      "note": "Счёт 42 \nдо первого числа",
+      "at": 1769941230456
+     }
+    },
+    "new": {
+     "id": "e3014578-51d3-532d-840f-34f673fff9c4",
+     "list_id": "home",
+     "title": "Оплатить аренду",
+     "note": "Счёт 42 \nдо первого числа\nтам",
+     "is_completed": false,
+     "is_important": true,
+     "completed_at": null,
+     "due_date": "2026-03-01",
+     "reminder_at": 1772328600000,
+     "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
+     "position": 3.0,
+     "created_at": 1767600000123,
+     "updated_at": 1769941235456
+    },
+    "fields": {
+     "note": "Счёт 42 \nдо первого числа\nздесь\nтам",
+     "todo": "uCpFHzTYX-zra4ayJXx8GKZO"
+    }
+   },
+   {
+    "name": "the recurrence goes with the date",
+    "old": {
+     "deleted": false,
+     "todo": "uCpFhHn-X-zra4ayJXx8GKZO",
+     "list_id": "home",
+     "title": "Оплатить аренду",
+     "note": "Счёт 42 \nдо первого числа",
+     "is_completed": false,
+     "is_important": true,
+     "completed_at": null,
+     "due_date": null,
+     "reminder_at": 1772328600000,
+     "recurrence": null,
+     "position": 3.0,
+     "created_at": 1767600000123,
+     "id": "e3014578-51d3-532d-840f-34f673fff9c4",
+     "updated_at": 1769941231456,
+     "stamps": {
+      "deleted": 1769941230456,
+      "todo": 1769941230456,
+      "list_id": 1769941230456,
+      "title": 1769941230456,
+      "note": 1769941230456,
+      "is_completed": 1769941230456,
+      "is_important": 1769941230456,
+      "completed_at": 1769941230456,
+      "reminder_at": 1769941230456,
+      "position": 1769941230456,
+      "created_at": 1769941230456
+     }
+    },
+    "new": {
+     "id": "e3014578-51d3-532d-840f-34f673fff9c4",
+     "list_id": "home",
+     "title": "Оплатить аренду",
+     "note": "Счёт 42 \nдо первого числа",
+     "is_completed": false,
+     "is_important": true,
+     "completed_at": null,
+     "due_date": "2026-03-01",
+     "reminder_at": 1772328600000,
+     "recurrence": "{\"freq\":\"daily\",\"interval\":1}",
+     "position": 3.0,
+     "created_at": 1767600000123,
+     "updated_at": 1769941235456
+    },
+    "fields": {
+     "due_date": "2026-03-01",
+     "recurrence": "{\"freq\":\"daily\",\"interval\":1}",
+     "todo": "uCpFhHn-X-zra4ay5LVSGKZO"
+    }
+   },
+   {
+    "name": "a task without marks",
+    "old": {
+     "deleted": false,
+     "list_id": "home",
+     "title": "Здесь",
+     "note": "Счёт 42 \nдо первого числа",
+     "is_completed": false,
+     "is_important": true,
+     "completed_at": null,
+     "due_date": "2026-03-01",
+     "reminder_at": 1772328600000,
+     "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
+     "position": 3.0,
+     "created_at": 1767600000123,
+     "id": "e3014578-51d3-532d-840f-34f673fff9c4",
+     "updated_at": 1769941236456,
+     "stamps": {
+      "deleted": 1769941230456,
+      "todo": 1769941230456,
+      "list_id": 1769941230456,
+      "note": 1769941230456,
+      "is_completed": 1769941230456,
+      "is_important": 1769941230456,
+      "completed_at": 1769941230456,
+      "due_date": 1769941230456,
+      "reminder_at": 1769941230456,
+      "recurrence": 1769941230456,
+      "position": 1769941230456,
+      "created_at": 1769941230456
+     }
+    },
+    "new": {
+     "id": "e3014578-51d3-532d-840f-34f673fff9c4",
+     "list_id": "home",
+     "title": "Оплатить аренду",
+     "note": "Счёт 42 \nдо первого числа",
+     "is_completed": false,
+     "is_important": true,
+     "completed_at": null,
+     "due_date": "2026-03-01",
+     "reminder_at": null,
+     "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
+     "position": 3.0,
+     "created_at": 1767600000123,
+     "updated_at": 1769941235456
+    },
+    "fields": {
+     "reminder_at": null,
+     "todo": "uCpFhHn-X-zra4ayJXx847DE"
+    }
+   }
+  ]
  }
 }

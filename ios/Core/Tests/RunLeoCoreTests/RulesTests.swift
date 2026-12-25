@@ -144,6 +144,31 @@ final class SharedRulesTests: XCTestCase {
         XCTAssertEqual(db.digest(keys), c["sum"]!.string)
     }
 
+    func testImportFromToDo() {
+        let c = rules["todo"]!.object!
+        let data = MicrosoftToDo.convert(c["lists"]!.array!.map { $0.object! }, home: c["home"]!.string!, local: TimeZone(identifier: c["zone"]!.string!)!)
+        for (table, rows) in c["rows"]!.object! {
+            let made = data.rows[DataTable(rawValue: table)!] ?? []
+            XCTAssertEqual(made.count, rows.array!.count)
+            for (a, b) in zip(made, rows.array!) { XCTAssertEqual(a, b.object!) }
+        }
+        XCTAssertEqual(data.recurrence, c["look"]!.object!["recurrence"]!.array!.map { $0.string! })
+        XCTAssertEqual(data.attachments, c["look"]!.object!["attachments"]!.array!.map { $0.string! })
+        for x in c["again"]!.array!.map({ $0.object! }) {
+            XCTAssertEqual(x["old"]!.object!.imported(.tasks, x["new"]!.object!), x["fields"]!.object!, x["name"]!.string!)
+        }
+        var db = Database()
+        db.settle()
+        XCTAssertEqual(db.bring(data), Brought(added: 18))
+        XCTAssertEqual(db.bring(data), Brought(same: 18))
+        let first = db.tasks[0]
+        db.delete(.tasks, first.id)
+        XCTAssertEqual(db.bring(data), Brought(same: 17, deleted: 1))
+        XCTAssertNil(db.task(first.id))
+        XCTAssertEqual(db.bring(data, restore: true), Brought(added: 1, same: 17))
+        XCTAssertEqual(db.task(first.id)?.title, first.title)
+    }
+
     /// What a device did in the simulations of server/tests/test_model.py, step by step.
     func testHistories() {
         func table(_ v: JSONValue) -> DataTable { DataTable(rawValue: v.string!)! }
@@ -173,7 +198,7 @@ final class SharedRulesTests: XCTestCase {
                     for x in r["accepted"]!.array!.map({ $0.array! }) { reply.accepted[RowID(table: table(x[0]), id: x[1].string!)] = x[2].int! }
                     for x in r["items"]!.array!.map({ $0.array! }) { reply.items.append((table(x[0]), x[2].object!.merging(["rev": x[1]]) { $1 })) }
                     db.merge(reply, sent: sent[number]!)
-                    db.setClock(server: reply.now)
+                    db.setClock(server: reply.now, asked: history["steps"]!.array![Int(number)].object!["at"]!.int!)
                     reading = reply.more && (reading || reply.reset)
                 }
                 if step["settle"] != nil { db.settle() }
@@ -394,11 +419,15 @@ final class DatabaseTests: XCTestCase {
     func testDeviceClock() {
         var db = seeded()
         db.time = { 1_000_000 }
-        db.setClock(server: 9_000_000)
+        db.setClock(server: 9_000_000, asked: 1_000_000)
         let id = db.addTask("Т")!
         XCTAssertEqual(db.task(id)?.row.updated, 9_000_000)
-        db.setClock(server: 1_000_500)
-        XCTAssertEqual(db.clock, 0)
+        db.setClock(server: 1_000_500, asked: 1_000_000)
+        XCTAssertEqual(db.clock, 500)
+        // The answer was ten seconds on its way.
+        db.time = { 1_010_000 }
+        db.setClock(server: 1_000_700, asked: 1_000_000)
+        XCTAssertEqual(db.clock, 500)
     }
 
     func testFileOfTheFirstVersion() throws {

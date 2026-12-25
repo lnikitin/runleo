@@ -199,14 +199,16 @@ class Database private constructor(
         others = others + reply.damaged.filterKeys { it !in here }
     }
 
-    /** Sets the clock by the server. */
-    fun setClock(server: Long) {
-        // A second of difference is the road, not the clock.
-        val ahead = (server - time()).takeIf { it !in -1000..1000 } ?: 0
-        if (ahead / 1000 != clock / 1000) {
-            clock = ahead
-            touched = true
-        }
+    /**
+     * Sets the clock by the server, which looked at its own at some moment between [asked] and now. Nobody knows when, so a
+     * slow answer changes nothing as long as the difference known so far is possible.
+     */
+    fun setClock(server: Long, asked: Long) {
+        val now = time()
+        val ahead = clock.coerceIn(server - now, server - minOf(asked, now))
+        if (ahead == clock) return
+        clock = ahead
+        touched = true
     }
 
     /** After everything has been read. Gives the same result on every device that does it. */
@@ -397,6 +399,34 @@ class Database private constructor(
     fun deleteGroup(id: String) {
         for (l in lists) if (l.groupId == id) edit(Table.LISTS, l.id, "group_id" to null)
         delete(Table.GROUPS, id)
+    }
+
+    /**
+     * Adds what another app had. The rows have the same id at every import and the time of their last change there. What
+     * has been deleted here stays deleted, unless the user asks to [restore] it.
+     */
+    fun bring(data: Changes, restore: Boolean = false): Brought {
+        var (added, changed, same, deleted) = IntArray(4).toList()
+        for (t in listOf(Table.LISTS, Table.TASKS, Table.STEPS)) for (new in data[t].orEmpty()) {
+            val id = new["id"].string!!
+            val old = tables[t]!![id]
+            val count = if (t == Table.TASKS) 1 else 0
+            val whole = row("deleted" to false, "todo" to importMarks(t, new)) + new
+            if (old == null) {
+                put(t, id, t.make(whole))
+                marks[t]!!.add(id)
+                touched = true
+                added += count
+            } else if (old.deleted) {
+                if (restore) write(t, id, whole)
+                if (restore) added += count else deleted += count
+            } else {
+                val fields = imported(t, old.row, new)
+                if (fields.isNotEmpty()) write(t, id, fields)
+                if ((fields - "todo").isEmpty()) same += count else changed += count
+            }
+        }
+        return Brought(added, changed, same, deleted)
     }
 
     /** Moves an item to position [to] in the displayed order, counted without the item itself. */

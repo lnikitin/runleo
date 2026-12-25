@@ -213,6 +213,42 @@ def merge_rows(local: Row, remote: Row, linear: bool, copied: bool = False) -> R
     return merged
 
 
+# ---------- Import from another app ----------
+
+# What belongs together, for each table. A repeated import looks at each of these parts on its own.
+PARTS = {
+    "lists": [("name",)],
+    "tasks": [("title",), ("note",), ("is_completed", "completed_at"), ("is_important",), ("due_date", "recurrence"), ("reminder_at",)],
+    "steps": [("title",), ("is_completed",)],
+}
+
+
+def _part_mark(row: Row, part: tuple[str, ...]) -> str:
+    values = [row.get(f) for f in part if f != "completed_at"]
+    text = "/".join("" if v is None else str(int(v)) if isinstance(v, (bool, int, float)) else v for v in values)
+    return base64.urlsafe_b64encode(hashlib.sha256(text.encode()).digest()[:3]).decode()
+
+
+def import_marks(table: str, row: Row) -> str:
+    """The field `todo`: four characters for each part as it was in the other app."""
+    return "".join(_part_mark(row, p) for p in PARTS[table])
+
+
+def imported(table: str, old: Row, new: Row) -> Row:
+    """The fields that a repeated import changes in [old]. What has been changed only here stays. If a part has been
+    changed in both apps, the later change wins, but of two notes nothing is lost."""
+    before, now, fields = old.get("todo", ""), import_marks(table, new), {}
+    for i, part in enumerate(PARTS[table]):
+        was, there, here = before[i * 4:i * 4 + 4], now[i * 4:i * 4 + 4], _part_mark(old, part)
+        if there in (was, here):
+            continue
+        if was == here or stamp(new, part[0]) > stamp(old, part[0]):
+            fields |= {f: new.get(f) for f in part}
+        if part == ("note",) and was != here:
+            fields["note"] = join_text(old.get("note", ""), new["note"])[:MAX_NOTE]
+    return fields | ({"todo": now} if now != before else {})
+
+
 # ---------- Notes ----------
 
 
@@ -331,6 +367,30 @@ class Device:
     def home(self) -> Row | None:
         return next((r for r in self.live("lists") if r.get("is_default")), None)
 
+    def bring(self, data: dict[str, list[Row]], restore: bool = False) -> dict[str, int]:
+        """Adds what another app had. The rows of [data] have the same id at every import and the time of their last change
+        there. What has been deleted here stays deleted, unless the user asks to [restore] it. Returns numbers of tasks."""
+        count = {"added": 0, "changed": 0, "same": 0, "deleted": 0}
+        for table in ("lists", "tasks", "steps"):
+            for new in data.get(table, []):
+                old = self.rows[table].get(new["id"])
+                if old is None:
+                    self.rows[table][new["id"]] = {"deleted": False, "todo": import_marks(table, new)} | new
+                    self.dirty[table].add(new["id"])
+                    result = "added"
+                elif old.get("deleted") and not restore:
+                    result = "deleted"
+                elif old.get("deleted"):
+                    self.write(table, new["id"], new | {"deleted": False, "todo": import_marks(table, new)})
+                    result = "added"
+                else:
+                    fields = imported(table, old, new)
+                    if fields:
+                        self.write(table, new["id"], fields)
+                    result = "changed" if fields.keys() - {"todo"} else "same"
+                count[result] += table == "tasks"
+        return count
+
     # Sync
 
     def request(self) -> dict[str, Any]:
@@ -338,7 +398,7 @@ class Device:
         if not self.cursor:
             self.reading = True  # first find out what the server has, then send only what it lacks
         sent = {} if self.reading else {(t, i): self.rows[t][i] for t in TABLES for i in sorted(self.dirty[t])}
-        return {"cursor": self.cursor, "sent": sent}
+        return {"cursor": self.cursor, "sent": sent, "at": self.now()}
 
     def start_over(self) -> None:
         """Every row is compared with the server anew."""
@@ -378,11 +438,10 @@ class Device:
             self.rows[t][id] = remote
         self.cursor = reply["cursor"]
         self.reading = reply["more"] and (self.reading or reply["reset"])
-        # A second of difference is the road, not the clock.
-        ahead = reply["now"] - self.now()
-        ahead = ahead if abs(ahead) > 1000 else 0
-        if int(ahead / 1000) != int(self.ahead / 1000):
-            self.ahead = ahead
+        # The server looked at its clock at some moment between the request and the answer, and nobody knows when. So a slow
+        # answer changes nothing as long as the difference known so far is possible.
+        now = self.now()
+        self.ahead = max(reply["now"] - now, min(reply["now"] - min(request["at"], now), self.ahead))
 
     def settle(self) -> None:
         """After everything has been read. Gives the same result on every device that does it."""

@@ -167,6 +167,60 @@ final class AppModel {
         await outside()
     }
 
+    // MARK: Import from Microsoft To Do
+
+    /// [done] of [all] lists are read.
+    struct Reading { var done = 0, all = 0, tasks = 0 }
+
+    private(set) var reading: Reading?
+    /// What Microsoft had and what has become of it.
+    var brought: (TodoData, Brought)?
+    var importError: ImportError?
+    @ObservationIgnored private var importing: Task<Void, Never>?
+
+    /// Automated tests ask a stand-in for Microsoft.
+    static func microsoft(_ access: TodoAccess) -> MicrosoftToDo {
+        #if DEBUG
+        if let address = ProcessInfo.processInfo.environment["RUNLEO_TEST_MICROSOFT"] { return MicrosoftToDo(access, login: address, graph: address + "/v1.0") }
+        #endif
+        return MicrosoftToDo(access)
+    }
+
+    /// It goes on when the user closes the screen.
+    func importTasks(from microsoft: MicrosoftToDo, code: String, verifier: String) {
+        guard reading == nil else { return }
+        importError = nil
+        reading = Reading()
+        importing = Task {
+            do {
+                let lists = try await microsoft.read(microsoft.token(code: code, verifier: verifier)) { done, all, tasks in
+                    await MainActor.run { if self.reading != nil { self.reading = Reading(done: done, all: all, tasks: tasks) } }
+                }
+                await sync()  // another device may have imported or changed something
+                try Task.checkCancellation()
+                if let home = db.defaultList?.id {
+                    let data = await Task.detached { MicrosoftToDo.convert(lists, home: home) }.value
+                    brought = (data, edit { $0.bring(data) })
+                }
+            } catch {
+                if Task.isCancelled { return }
+                importError = error as? ImportError ?? .offline
+            }
+            reading = nil
+        }
+    }
+
+    func stopImport() {
+        importing?.cancel()
+        reading = nil
+    }
+
+    func bringBack() {
+        guard let (data, before) = brought else { return }
+        let now = edit { $0.bring(data, restore: true) }
+        brought = (data, Brought(added: before.added + now.added, changed: before.changed, same: before.same))
+    }
+
     // MARK: Account
 
     #if DEBUG
