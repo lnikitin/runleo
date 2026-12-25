@@ -20,6 +20,7 @@ final class AppModel {
     @ObservationIgnored private var delayed: Task<Void, Never>?
     @ObservationIgnored private var polling: Task<Void, Never>?
     @ObservationIgnored private var running: Task<Void, Never>?
+    @ObservationIgnored private var background = UIBackgroundTaskIdentifier.invalid
 
     init() {
         db = Shared.storage.read()
@@ -109,14 +110,18 @@ final class AppModel {
         delayed?.cancel()
         Self.planRefresh()
         // iOS gives a few seconds to send the last changes.
-        let app = UIApplication.shared
-        var id = UIBackgroundTaskIdentifier.invalid
-        id = app.beginBackgroundTask { app.endBackgroundTask(id) }
+        finish()
+        background = UIApplication.shared.beginBackgroundTask { [weak self] in MainActor.assumeIsolated { self?.finish() } }
         Task {
             await outside()
             await sync()
-            app.endBackgroundTask(id)
+            finish()
         }
+    }
+
+    private func finish() {
+        if background != .invalid { UIApplication.shared.endBackgroundTask(background) }
+        background = .invalid
     }
 
     nonisolated static func planRefresh() {

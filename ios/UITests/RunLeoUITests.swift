@@ -18,7 +18,7 @@ final class RunLeoUITests: XCTestCase {
 
     override func record(_ issue: XCTIssue) {
         MainActor.assumeIsolated {
-            shot("failure")
+            shot("failure-" + (name.split(separator: " ").last.map { $0.trimmingCharacters(in: .punctuationCharacters) } ?? ""))
             try? app.debugDescription.write(to: shots.appendingPathComponent("failure.txt"), atomically: true, encoding: .utf8)
             try? springboard.debugDescription.write(to: shots.appendingPathComponent("failure-system.txt"), atomically: true, encoding: .utf8)
         }
@@ -44,25 +44,30 @@ final class RunLeoUITests: XCTestCase {
 
     private func tab(_ name: String) { app.tabBars.buttons[name].firstMatch.tap() }
 
+    /// Types into a field and checks that no letter was lost while the keyboard was appearing.
+    private func fill(_ field: XCUIElement, _ text: String, line: UInt = #line) {
+        XCTAssert(field.waitForExistence(timeout: 20), line: line)
+        field.tap()
+        _ = app.keyboards.firstMatch.waitForExistence(timeout: 10)
+        field.typeText(text)
+        XCTAssertEqual((field.value as? String)?.count, text.count, "\(field.value ?? "")", line: line)
+    }
+
+    private func press(_ name: String) { app.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch.tap() }
+
     private func signIn() {
-        let address = app.textFields["server"]
-        XCTAssert(address.waitForExistence(timeout: 20))
-        address.tap()
-        address.typeText(server + "\n")
-        let username = app.textFields["username"]
-        XCTAssert(username.waitForExistence(timeout: 20))
-        username.tap()
-        username.typeText("test")
-        app.secureTextFields["password"].tap()
-        app.secureTextFields["password"].typeText("test-password\n")
+        fill(app.textFields["server"], server)
+        press("Продолжить")
+        fill(app.textFields["username"], "test")
+        fill(app.secureTextFields["password"], "test-password")
+        press("Войти")
     }
 
     func test1SignInWithGoogle() async throws {
         launch("ru")
         let address = app.textFields["server"]
-        XCTAssert(address.waitForExistence(timeout: 20))
-        address.tap()
-        address.typeText(ssoServer + "\n")
+        fill(address, ssoServer)
+        press("Продолжить")
         find("Google", in: .button)
         sleep(1)
         shot("01-sign-in")
@@ -79,7 +84,7 @@ final class RunLeoUITests: XCTestCase {
         find("Настройки", in: .button).tap()
         find("anna@example.com")
         shot("03-settings")
-        app.buttons.matching(NSPredicate(format: "label == 'Выйти'")).firstMatch.tap()
+        press("Выйти")
         app.alerts.buttons["Выйти"].tap()
         XCTAssert(address.waitForExistence(timeout: 20))
     }

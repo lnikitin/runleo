@@ -48,9 +48,10 @@ jobs:
           xcodebuild -version
           id=$(xcrun simctl list devices available -j | python3 -c "
           import json, sys
-          devices = [(k.split('iOS-')[1], 'Pro' in d['name'] and 'Max' not in d['name'], d['name'], d['udid'])
-                     for k, v in json.load(sys.stdin)['devices'].items() if 'iOS-' in k for d in v if d['name'].startswith('iPhone')]
-          d = max(devices); print(d, file=sys.stderr); print(d[3])")
+          found = [(tuple(map(int, k.split('iOS-')[1].split('-')[:2])), d['name'], d['udid'])
+                   for k, v in json.load(sys.stdin)['devices'].items() if k.split('iOS-')[-1].replace('-', '').isdigit() for d in v]
+          newest = max(f[0] for f in found)
+          d = max(f for f in found if f[0] == newest and f[1].startswith('iPhone') and f[1].endswith('Pro')); print(d, file=sys.stderr); print(d[2])")
           echo "SIMULATOR=$id" >> $GITHUB_ENV
           xcrun simctl boot $id
           set -o pipefail
