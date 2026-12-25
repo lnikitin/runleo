@@ -78,11 +78,13 @@ class Live(private val storage: Storage, private val syncer: Syncer, private val
     }
 
     /** Runs until it is cancelled. A request that is sending something at that moment is finished in the background. */
-    suspend fun run() = restarts.collectLatest {
-        connected.value = false
-        coroutineScope {
-            launch { exchange() }
-            launch { listen() }
+    suspend fun run() {
+        restarts.collectLatest {
+            connected.value = false
+            coroutineScope {
+                launch { exchange() }
+                launch { listen() }
+            }
         }
     }
 

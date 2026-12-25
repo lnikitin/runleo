@@ -18,10 +18,11 @@ private val silent = service + setOf("deleted", "position", "created_at")
 
 private fun Row.stamp(field: String) = this["stamps"].obj?.get(field).long ?: this["updated_at"].long ?: 0
 
-/** The row after an edit made at [time], which is later than all its stamps. */
+/** The row after an edit made at [time], which is later than all its stamps. [fields] may be a copy of a whole row. */
 internal fun Row.edited(fields: Row, time: Long): Row {
-    val older = (keys - service - fields.keys).associateWith { stamp(it) }
-    return this + fields + row("updated_at" to time) + if (older.isEmpty()) emptyMap() else row("stamps" to older)
+    val new = fields - service
+    val older = (keys - service - new.keys).associateWith { stamp(it) }
+    return this - "stamps" + new + row("updated_at" to time) + if (older.isEmpty()) emptyMap() else row("stamps" to older)
 }
 
 /** Adds unsent local edits to the version of the server. Returns [remote] itself if nothing has to be sent. */

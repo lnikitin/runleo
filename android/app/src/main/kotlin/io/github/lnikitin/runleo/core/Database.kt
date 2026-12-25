@@ -214,10 +214,11 @@ class Database private constructor(
 
     // Editing
 
-    private fun write(t: Table, id: String, fields: Row, now: Long = time()) {
+    /** @param more what is stored in the row beside its fields */
+    private fun write(t: Table, id: String, fields: Row, more: Row = emptyMap()) {
         val old = tables[t]!![id]
         // A new edit is always later than the previous one, even if the device clock is behind.
-        put(t, id, t.make(old?.row.orEmpty().edited(fields, maxOf(now + clock, (old?.updated ?: 0) + 1)) + row("id" to id)))
+        put(t, id, t.make(old?.row.orEmpty().edited(fields, maxOf(time() + clock, (old?.updated ?: 0) + 1)) + row("id" to id) + more))
         marks[t]!!.add(id)
         touched = true
     }
@@ -268,7 +269,7 @@ class Database private constructor(
     /** [from] is the text that the user started from. The server uses it to join edits made on two devices at once. */
     fun setNote(id: String, text: String, from: String) {
         val old = task(id) ?: return
-        if (old.note != text) write(Table.TASKS, id, row("note" to text) + if ("base" in old.row) emptyMap() else row("base" to row("note" to from)))
+        if (old.note != text) write(Table.TASKS, id, row("note" to text), if ("base" in old.row) emptyMap() else row("base" to row("note" to from)))
     }
 
     fun setMyDay(id: String, on: Boolean, today: LocalDate = LocalDate.now()) =

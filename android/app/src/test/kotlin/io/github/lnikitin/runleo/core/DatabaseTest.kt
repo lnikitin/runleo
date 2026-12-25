@@ -164,6 +164,23 @@ class DatabaseTest {
     }
 
     @Test
+    fun undoOfADeletionIsAnEdit() {
+        val db = seeded()
+        val id = db.addTask("Билеты")!!
+        db.addTask("Другая")
+        db.outgoing().let { db.answer(*it.getValue(Table.TASKS).toTypedArray(), sent = it) }
+        db.reorder(Table.TASKS, db.tasks, 1, 0) // the last change before the deletion is only a move
+        val before = db.task(id)!!
+        db.delete(Table.TASKS, id)
+        val deletion = db.outgoing()
+        db.answer(*deletion.getValue(Table.TASKS).toTypedArray(), sent = deletion)
+        db.restore(before)
+        val back = db.outgoing().getValue(Table.TASKS).single()
+        assertNull(back["stamps"]) // all its fields are new, none of them is older than the deletion
+        assertEquals(false, mergeRows(back, deletion.getValue(Table.TASKS).single())["deleted"].bool)
+    }
+
+    @Test
     fun refusedRowsDoNotBlockTheOthers() {
         val db = seeded()
         val bad = db.addTask("bad")!!

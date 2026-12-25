@@ -107,6 +107,7 @@ class ServerTest {
         class Write(val time: Long, val value: String)
         val written = HashMap<Pair<String, String>, MutableList<Write>>()
         val deleted = HashMap<String, Long>()
+        val removed = ArrayList<Pair<Device, TaskItem>>()
         val edited = HashMap<String, Long>()
         val lines = HashMap<String, MutableSet<String>>()
         var counter = 0
@@ -125,7 +126,11 @@ class ServerTest {
                 written.getOrPut(id to field) { ArrayList() }.add(Write(now, value))
                 edited[id] = now
             }
-            when (random.nextInt(12)) {
+            when (random.nextInt(13)) {
+                12 -> if (removed.isNotEmpty() && random.nextInt(3) == 0) {
+                    val (device, before) = removed.removeAt(removed.lastIndex)
+                    if (device.db.task(before.id) == null) { device.edit { restore(before) }; edited[before.id] = now }
+                }
                 0, 1 -> d.edit { addTask("new $n", home) }?.let { wrote("title", "new $n", it) }
                 2, 3 -> if (task != null) { d.edit { edit(Table.TASKS, task.id, "title" to "title $n") }; wrote("title", "title $n") }
                 4 -> if (task != null) { d.edit { edit(Table.TASKS, task.id, "is_important" to !task.isImportant) }; wrote("important", "${!task.isImportant}") }
@@ -136,7 +141,13 @@ class ServerTest {
                     lines.getOrPut(task.id) { HashSet() }.add("line $n")
                 }
                 8 -> if (task != null) { d.edit { setDone(task.id, !task.isDone) }; wrote("done", "${!task.isDone}") }
-                9 -> if (task != null && random.nextInt(4) == 0) { d.edit { delete(Table.TASKS, task.id) }; deleted[task.id] = now }
+                9 -> if (task != null && random.nextInt(4) == 0) {
+                    // Moving a task is not an edit that brings it back, but undoing the deletion is.
+                    d.edit { reorder(Table.TASKS, tasks, tasks.indexOfFirst { it.id == task.id }, 0) }
+                    removed.add(d to d.db.task(task.id)!!)
+                    d.edit { delete(Table.TASKS, task.id) }
+                    deleted[task.id] = now
+                }
                 10 -> if (random.nextInt(3) == 0) d.start() // the app was closed and opened again
                 else -> if (d.db.tasks.size > 2) d.edit { reorder(Table.TASKS, tasks, random.nextInt(tasks.size), 0) }
             }
