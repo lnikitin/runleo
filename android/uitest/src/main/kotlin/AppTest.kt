@@ -447,6 +447,11 @@ class AppTest {
     fun test8Store() {
         assumeTrue(Build.VERSION.SDK_INT == 36)
         shell("wm size 1080x1920")
+        // A clean status bar
+        shell("settings put global sysui_demo_allowed 1")
+        for (c in listOf("enter", "clock -e hhmm 0930", "notifications -e visible false", "battery -e level 100 -e plugged false", "network -e mobile show -e level 4 -e datatype none", "network -e wifi show -e level 4")) {
+            shell("am broadcast -a com.android.systemui.demo -e command $c")
+        }
         pause(2000)
         for (english in listOf(true, false)) {
             fun name(russian: String, other: String) = text(if (english) other else russian)
@@ -460,7 +465,7 @@ class AppTest {
             name("Подготовить презентацию", "Prepare the presentation")
             picture(1)
             id("tab-plans").click()
-            name("Генеральная уборка", "Deep cleaning")
+            name("Забрать посылку", "Pick up the parcel")
             picture(2)
             id("tab-lists").click()
             name("Отпуск на островах", "Island vacation")
@@ -470,11 +475,12 @@ class AppTest {
             name("Обменять деньги", "Exchange money")
             picture(4)
             launch("task/${tablet.db.tasks.first { it.title == if (english) "Prepare the presentation" else "Подготовить презентацию" }.id}")
-            name("Сделать слайды", "Make the slides")
+            id("task-title")
             picture(5)
             id("task-close").click()
         }
         shell("wm size reset")
+        shell("am broadcast -a com.android.systemui.demo -e command exit")
         pause(2000)
     }
 
