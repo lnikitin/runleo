@@ -1,6 +1,6 @@
 # RunLeo
 
-A to-do list in the spirit of Microsoft To Do that keeps its data on your own server. It consists of a server (Docker) and apps for Windows and Android. The apps work offline and sync their changes once a connection is available. The interface is available in Russian, English and Uzbek: it follows the system language by default, and you can change it in the settings or on the sign-in screen.
+A to-do list in the spirit of Microsoft To Do that keeps its data on your own server. It consists of a server (Docker) and apps for Windows, Android and iPhone. The apps work offline and sync their changes once a connection is available. The interface is available in Russian, English and Uzbek: it follows the system language by default, and you can change it in the settings.
 
 It has My Day with suggestions, Important, Planned, All and Completed views, lists and groups, steps, notes, due dates, reminders, recurring tasks, sorting, search, a dark theme, and a theme for every list and view: colors, light shades and pictures (drawn by `design/themes/draw.py`). There are no shared lists, attachments or Outlook integration.
 
@@ -10,7 +10,7 @@ You need a computer, NAS or VPS with Docker.
 
 ```bash
 git clone https://github.com/lnikitin/runleo && cd runleo
-cp .env.example .env    # enter a username and a password (at least 8 characters), or set up Google or Microsoft sign-in below
+cp .env.example .env    # enter a username and a password (at least 8 characters), or set up Google, Microsoft or Apple sign-in below
 docker compose up -d --build
 ```
 
@@ -29,9 +29,9 @@ docker compose exec runleo python -m app.manage passwd lev
 docker compose exec runleo python -m app.manage disable anna    # signs out everywhere, keeps the tasks
 ```
 
-### Sign-in with Google or Microsoft
+### Sign-in with Google, Microsoft or Apple
 
-Users are created automatically at their first sign-in, provided that their address is allowed. You need a domain with HTTPS (see above). Set up one provider or both.
+Users are created automatically at their first sign-in, provided that their address is allowed. You need a domain with HTTPS (see above). Set up the providers you need.
 
 **Who may sign in.** List company domains and single addresses in `RUNLEO_ALLOWED`, for example `company.com, friend@gmail.com`. A domain lets in only accounts that the organization itself manages in Google Workspace or Microsoft Entra; a personal account with a company address has to be listed as a single address. To let anyone register, see [Public service](#public-service).
 
@@ -47,6 +47,15 @@ Users are created automatically at their first sign-in, provided that their addr
 2. Put the application (client) ID into `MICROSOFT_CLIENT_ID` and the directory (tenant) ID into `MICROSOFT_TENANT`. For personal accounts only, use `consumers` instead of the tenant ID.
 3. Under **Certificates & secrets**, create a client secret and put its value into `MICROSOFT_CLIENT_SECRET`. The secret expires: note the date and replace it in time, otherwise Microsoft sign-in stops working.
 
+**Apple.** The iPhone app must offer it next to Google sign-in, otherwise Apple does not accept the app. You need a membership in the [Apple Developer Program](https://developer.apple.com/programs/).
+
+1. Under [Identifiers](https://developer.apple.com/account/resources/identifiers/list), create an App ID with the bundle ID `io.github.lnikitin.runleo` and turn on **Sign in with Apple** and **App Groups**.
+2. Under **Keys**, create a key with **Sign in with Apple** for this App ID and download the `.p8` file. Apple lets you download it only once.
+3. Put the team ID into `APPLE_TEAM_ID`, the key ID into `APPLE_KEY_ID` and the content of the file into `APPLE_PRIVATE_KEY`, in one line: `grep -v -- ----- AuthKey_XXXX.p8 | tr -d '\n'`.
+4. To show the button on Windows and Android too, create a **Services ID** with the return URL `https://YOUR_DOMAIN/api/oauth/callback/apple` and put it into `APPLE_SERVICE_ID`.
+
+A person who hides their address from Apple gets a random one, so with a list in `RUNLEO_ALLOWED` they are not let in.
+
 Then run `docker compose --profile https up -d --build`. If something is missing, the reason is in `docker compose logs runleo`; refused sign-ins are logged there too.
 
 **Existing users.** To let a user with a password sign in with Google or Microsoft and keep their tasks, give them an address **before** their first such sign-in:
@@ -59,7 +68,7 @@ docker compose exec runleo python -m app.manage email lev lev@company.com
 
 ### Public service
 
-With these settings, anyone can register with a Google or Microsoft account:
+With these settings, anyone can register with a Google, Microsoft or Apple account:
 
 ```
 RUNLEO_ALLOWED=*
@@ -89,7 +98,9 @@ Released versions are in the [Releases](https://github.com/lnikitin/runleo/relea
 
 The files are not signed with a publisher certificate, so Windows SmartScreen and Android will show a warning.
 
-**Reminders.** On Android the system shows them even when the app is closed. A reminder created on another device reaches the phone through background sync, roughly every 15 minutes, or less often when battery saving is on. Some phones require you to turn off battery optimization for RunLeo. On Windows the app itself shows reminders, so it has to be running: the close button minimizes it to the notification area.
+**iPhone.** The app needs iOS 26 or later. Apple allows installing apps only through the App Store or TestFlight; how to put it there is in [store/ios.md](store/ios.md).
+
+**Reminders.** On Android the system shows them even when the app is closed. A reminder created on another device reaches the phone through background sync, roughly every 15 minutes, or less often when battery saving is on. Some phones require you to turn off battery optimization for RunLeo. On Windows the app itself shows reminders, so it has to be running: the close button minimizes it to the notification area. On iPhone the system shows them even when the app is closed, but iOS itself decides how often the app may sync in the background, so a reminder set on another device can arrive late if you have not opened RunLeo for a while.
 
 ## 3. Moving from Microsoft To Do
 
@@ -112,7 +123,9 @@ A full copy of the data is saved to `ms-todo-backup.json`. Running the script ag
 
 Interface texts are in `client/lib/i18n.dart`: the English string is the key, followed by its Russian and Uzbek translations. A test checks that no text is missing.
 
-Every push to `main` runs the tests and builds both apps; the files are at the bottom of the run page under Actions. To publish a version, create a release on GitHub with a new tag such as `v1.0.1`: in about 10 minutes the build attaches the installers to it.
+The iPhone app in `ios` is written in Swift and has its own interface; `ios/Core` holds the data, the sync and the rules and also builds on Linux. On a Mac with Xcode, run `brew install xcodegen && cd ios && xcodegen` and open `RunLeo.xcodeproj`. Its texts come from `client/lib/i18n.dart` too: after changing one, run `ios/tools/strings.py`. The `ios` workflow builds the app and walks through it in a simulator.
+
+Every push to `main` runs the tests and builds the apps for Windows and Android; the files are at the bottom of the run page under Actions. To publish a version, create a release on GitHub with a new tag such as `v1.0.1`: in about 10 minutes the build attaches the installers to it.
 
 To install a new APK over the old one, you need a permanent signing key. Create it once, on any computer with Docker, for example on the server:
 

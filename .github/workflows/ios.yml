@@ -4,6 +4,8 @@ on:
     branches: [main, "claude/**"]
     paths: ["ios/**", "server/**", "client/lib/i18n.dart", ".github/workflows/ios.yml"]
   workflow_dispatch:
+    inputs:
+      testflight: {type: boolean, description: Send to TestFlight, default: false}
 permissions:
   contents: write
 concurrency:
@@ -70,3 +72,31 @@ jobs:
           cd /tmp/r && for f in ios-shots/*.png; do sips -Z 1400 "$f" > /dev/null; done
           git init -q && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm report
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-ios-${{ matrix.runner }}
+  testflight:
+    if: inputs.testflight
+    needs: ios
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build and upload
+        working-directory: ios
+        env:
+          KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER: ${{ secrets.APPSTORE_ISSUER_ID }}
+          TEAM: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          [ -n "$KEY" ] && [ -n "$KEY_ID" ] && [ -n "$ISSUER" ] && [ -n "$TEAM" ] || { echo "::error::Add the App Store Connect key, see store/ios.md"; exit 1; }
+          umask 077; printf '%s\n' "$KEY" > "$RUNNER_TEMP/key.p8"
+          auth=(-allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
+          brew install -q xcodegen > /dev/null
+          xcodegen -q
+          # Xcode creates the certificate and the profiles itself and keeps the certificate at Apple.
+          xcodebuild archive -quiet -project RunLeo.xcodeproj -scheme RunLeo -destination generic/platform=iOS -archivePath /tmp/RunLeo.xcarchive \
+            "${auth[@]}" RUNLEO_TEAM="$TEAM" RUNLEO_SERVER="${{ vars.RUNLEO_SERVER }}" CURRENT_PROJECT_VERSION=${{ github.run_number }}
+          plutil -create xml1 /tmp/export.plist
+          for x in "method app-store-connect" "destination upload" "teamID $TEAM"; do plutil -insert ${x% *} -string ${x#* } /tmp/export.plist; done
+          xcodebuild -exportArchive -archivePath /tmp/RunLeo.xcarchive -exportOptionsPlist /tmp/export.plist -exportPath /tmp/export "${auth[@]}"
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/key.p8"
