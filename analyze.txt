@@ -1,0 +1,42 @@
+Resolving dependencies...
+Downloading packages...
+  cupertino_icons 1.0.9 (2.0.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  test_api 0.7.14 (0.7.16 available)
+  vector_math 2.4.3 (2.4.4 available)
+Got dependencies!
+4 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Resolving dependencies...
+Downloading packages...
+  cupertino_icons 1.0.9 (2.0.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  test_api 0.7.14 (0.7.16 available)
+  vector_math 2.4.3 (2.4.4 available)
+Got dependencies!
+4 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Analyzing client...                                             
+
+   info • 'TrayListener' is deprecated and shouldn't be used. The 0.5.x compatible API will be removed in a future release. Use the native API from package:tray_manager/tray_manager.dart. Try replacing the use of the deprecated member with the replacement • lib/platform.dart:38:20 • deprecated_member_use
+   info • 'WindowListener' is deprecated and shouldn't be used. The 0.5.x compatible API will be removed in a future release. Use the native API from package:window_manager/window_manager.dart. Try replacing the use of the deprecated member with the replacement • lib/platform.dart:38:34 • deprecated_member_use
+   info • 'windowManager' is deprecated and shouldn't be used. The 0.5.x compatible API will be removed in a future release. Use the native API from package:window_manager/window_manager.dart. Try replacing the use of the deprecated member with the replacement • lib/platform.dart:46:11 • deprecated_member_use
+   info • 'windowManager' is deprecated and shouldn't be used. The 0.5.x compatible API will be removed in a future release. Use the native API from package:window_manager/window_manager.dart. Try replacing the use of the deprecated member with the replacement • lib/platform.dart:47:11 • deprecated_member_use
+   info • 'windowManager' is deprecated and shouldn't be used. The 0.5.x compatible API will be removed in a future release. Use the native API from package:window_manager/window_manager.dart. Try replacing the use of the deprecated member with the replacement • lib/platform.dart:48:11 • deprecated_member_use
+   info • 'windowManager' is deprecated and shouldn't be used. The 0.5.x compatible API will be removed in a future release. Use the native API from package:window_manager/window_manager.dart. Try replacing the use of the deprecated member with the replacement • lib/platform.dart:49:5 • deprecated_member_use
+   info • 'trayManager' is deprecated and shouldn't be used. The 0.5.x compatible API will be removed in a future release. Use the native API from package:tray_manager/tray_manager.dart. Try replacing the use of the deprecated member with the replacement • lib/platform.dart:50:5 • deprecated_member_use
+   info • 'trayManager' is deprecated and shouldn't be used. The 0.5.x compatible API will be removed in a future release. Use the native API from package:tray_manager/tray_manager.dart. Try replacing the use of the deprecated member with the replacement • lib/platform.dart:51:11 • deprecated_member_use
+   info • 'trayManager' is deprecated and shouldn't be used. The 0.5.x compatible API will be removed in a future release. Use the native API from package:tray_manager/tray_manager.dart. Try replacing the use of the deprecated member with the replacement • lib/platform.dart:52:11 • deprecated_member_use
+   info • 'trayManager' is deprecated and shouldn't be used. The 0.5.x compatible API will be removed in a future release. Use the native API from package:tray_manager/tray_manager.dart. Try replacing the use of the deprecated member with the replacement • lib/platform.dart:61:11 • deprecated_member_use
+   info • 'Menu' is deprecated and shouldn't be used. The 0.5.x compatible API will be removed in a future release. Use the native API from package:tray_manager/tray_manager.dart. Try replacing the use of the deprecated member with the replacement • lib/platform.dart:61:38 • deprecated_member_use
+   info • 'MenuItem' is deprecated and shouldn't be used. The 0.5.x compatible API will be removed in a future release. Use the native API from package:tray_manager/tray_manager.dart. Try replacing the use of the deprecated member with the replacement • lib/platform.dart:62:7 • deprecated_member_use
+   info • 'MenuItem' is deprecated and shouldn't be used. The 0.5.x compatible API will be removed in a future release. Use the native API from package:tray_manager/tray_manager.dart. Try replacing the use of the deprecated member with the replacement • lib/platform.dart:63:7 • deprecated_member_use
+   info • 'MenuItem' is deprecated and shouldn't be used. The 0.5.x compatible API will be removed in a future release. Use the native API from package:tray_manager/tray_manager.dart. Try replacing the use of the deprecated member with the replacement • lib/platform.dart:64:7 • deprecated_member_use
+   info • 'windowManager' is deprecated and shouldn't be used. The 0.5.x compatible API will be removed in a future release. Use the native API from package:window_manager/window_manager.dart. Try replacing the use of the deprecated member with the replacement • lib/platform.dart:72:11 • deprecated_member_use
+   info • 'windowManager' is deprecated and shouldn't be used. The 0.5.x compatible API will be removed in a future release. Use the native API from package:window_manager/window_manager.dart. Try replacing the use of the deprecated member with the replacement • lib/platform.dart:73:11 • deprecated_member_use
+   info • 'windowManager' is deprecated and shouldn't be used. The 0.5.x compatible API will be removed in a future release. Use the native API from package:window_manager/window_manager.dart. Try replacing the use of the deprecated member with the replacement • lib/platform.dart:79:11 • deprecated_member_use
+   info • 'trayManager' is deprecated and shouldn't be used. The 0.5.x compatible API will be removed in a future release. Use the native API from package:tray_manager/tray_manager.dart. Try replacing the use of the deprecated member with the replacement • lib/platform.dart:89:38 • deprecated_member_use
+   info • 'MenuItem' is deprecated and shouldn't be used. The 0.5.x compatible API will be removed in a future release. Use the native API from package:tray_manager/tray_manager.dart. Try replacing the use of the deprecated member with the replacement • lib/platform.dart:92:28 • deprecated_member_use
+   info • 'trayManager' is deprecated and shouldn't be used. The 0.5.x compatible API will be removed in a future release. Use the native API from package:tray_manager/tray_manager.dart. Try replacing the use of the deprecated member with the replacement • lib/platform.dart:96:13 • deprecated_member_use
+
+20 issues found. (ran in 8.3s)

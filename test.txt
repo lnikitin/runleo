@@ -1,0 +1,52 @@
+Resolving dependencies...
+Downloading packages...
+  cupertino_icons 1.0.9 (2.0.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  test_api 0.7.14 (0.7.16 available)
+  vector_math 2.4.3 (2.4.4 available)
+Got dependencies!
+4 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+
+::group::✅ Passing tests
+✅ recurrence
+✅ every interface text is translated
+✅ themes of lists and built-in views reach other devices
+✅ data of a version without themes is kept
+✅ sync between devices and offline work
+✅ recurring task completed on two devices creates one next task
+::endgroup::
+::group::❌ sync with the real server (failed)
+Expected: null
+  Actual: 'Error 426'
+
+package:matcher                                     expect
+package:flutter_test/src/widget_tester.dart 473:18  expect
+test/app_test.dart 199:7                            main.<fn>.real
+::endgroup::
+::group::❌ Google sign-in through a browser and the real server (failed)
+Expected: null
+  Actual: 'Error 426'
+
+package:matcher                                     expect
+package:flutter_test/src/widget_tester.dart 473:18  expect
+test/app_test.dart 253:5                            main.<fn>
+::endgroup::
+::group::✅ Passing tests
+✅ data survives a restart and a damaged file
+✅ ui Windows
+✅ ui phone
+✅ ui themes
+✅ ui language is switched in the settings
+✅ ui en desktop
+✅ ui en phone
+✅ ui uz desktop
+✅ ui uz phone
+✅ ui public service: sign-in without a server address
+✅ ui account is deleted from the settings
+✅ ui store screenshots en
+✅ ui store screenshots ru
+✅ ui sign-in
+::endgroup::
+
+::error::20 tests passed, 2 failed.
