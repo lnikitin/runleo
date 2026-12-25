@@ -1,0 +1,119 @@
+import type { Reply } from "./database.ts";
+import type { TodoAccess } from "./import.ts";
+import type { Keys } from "./keys.ts";
+import { type Json, type Row, type Table, revOf, textOf } from "./rows.ts";
+
+/** - notRunLeo: something else answers at this address
+ * - oldServer: the server has to be updated; oldApp is the other way round
+ * - needsKey: the data of this account is encrypted with a key that is not on this device: it needs the recovery code
+ * - refused: the server let the user sign in with the provider but not into RunLeo, for the reason in `detail` */
+export type Problem = "offline" | "notRunLeo" | "oldServer" | "oldApp" | "needsKey" | "wrongPassword" | "unauthorized" | "signInFailed" | "limitReached"
+  | "tooManyAttempts" | "tooManyRequests" | "refused" | "server";
+
+export class ApiError extends Error {
+  readonly problem: Problem;
+  readonly detail: string;
+  constructor(problem: Problem, detail = "") {
+    super(problem);
+    this.problem = problem;
+    this.detail = detail;
+  }
+}
+
+export interface SignIn { server: string; username: string; token: string }
+export interface AuthOptions {
+  providers: string[];
+  terms: boolean;
+  /** null if the server is not set up for the import from Microsoft To Do. */
+  todo: TodoAccess | null;
+}
+
+export function normalize(address: string): string {
+  const s = address.trim().replace(/\/+$/, "");
+  return !s || s.includes("://") ? s : `https://${s}`;
+}
+
+const text = (r: Row, field: string): string => textOf(r, field);
+
+export class Api {
+  readonly server: string;
+  constructor(server: string) { this.server = normalize(server); }
+
+  async #call(path: string, body?: Json, token?: string): Promise<Row> {
+    if (!/^https?:\/\//.test(this.server)) throw new ApiError("notRunLeo");
+    const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+    let status: number, reply: unknown;
+    try {
+      const response = await fetch(`${this.server}/api/${path}`, {
+        ...(body === undefined ? {} : { method: "POST", body: JSON.stringify(body) }), headers: body === undefined ? headers : { ...headers, "Content-Type": "application/json" },
+        credentials: "omit", cache: "no-store", redirect: "error", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(30_000),
+      });
+      status = response.status;
+      const raw = await response.text();
+      try { reply = JSON.parse(raw); } catch { reply = null; }
+    } catch {
+      throw new ApiError("offline");
+    }
+    // A proxy answers instead of a server that is being restarted.
+    if (typeof reply !== "object" || reply === null || Array.isArray(reply)) throw new ApiError(status >= 502 && status <= 504 ? "offline" : "notRunLeo");
+    if (status === 200) return reply as Row;
+    const own: Record<number, Problem> = {
+      401: path === "login" ? "wrongPassword" : path === "oauth/token" ? "signInFailed" : "unauthorized", 409: "needsKey", 426: "oldApp", 413: "limitReached",
+      429: path === "login" ? "tooManyAttempts" : "tooManyRequests",
+    };
+    throw new ApiError(own[status] ?? "server", `${status}`);
+  }
+
+  async authOptions(): Promise<AuthOptions> {
+    const r = await this.#call("auth"), todo = r.todo as Row | null;
+    if (!Array.isArray(r.providers)) throw new ApiError("notRunLeo");
+    return { providers: r.providers.filter((p) => typeof p === "string"), terms: r.terms === true, todo: todo ? { client: text(todo, "client"), tenant: text(todo, "tenant") } : null };
+  }
+
+  async #signIn(path: string, body: Json): Promise<SignIn> {
+    const r = await this.#call(path, body), token = text(r, "token"), username = text(r, "username");
+    if (!token || !username) throw new ApiError("notRunLeo");
+    return { server: this.server, username, token };
+  }
+
+  login(username: string, password: string, device: string): Promise<SignIn> { return this.#signIn("login", { username, password, device_name: device }); }
+  /** Finishes a sign-in with a provider with the one-time code. */
+  exchange(code: string, verifier: string, device: string): Promise<SignIn> { return this.#signIn("oauth/token", { code, verifier, device_name: device }); }
+  async signOut(token: string, everywhere: boolean): Promise<void> { await this.#call(everywhere ? "logout/all" : "logout", {}, token); }
+  async deleteAccount(token: string): Promise<void> { await this.#call("account/delete", {}, token); }
+
+  /** Address that opens the sign-in page of `provider`. */
+  startUrl(provider: string, redirect: string, state: string, challenge: string, language: string): string {
+    return `${this.server}/api/oauth/start/${provider}?${new URLSearchParams({ redirect, state, challenge, lang: language })}`;
+  }
+
+  /** Tells the server which key this device has made, if it is the first one of the account, and returns the mark of the key
+   * in use. With `replaces` the user starts over because that key is lost: the server deletes all rows. */
+  async key(token: string, check: string | null = null, replaces: string | null = null): Promise<string | null> {
+    const r = await this.#call("key", { check, replaces }, token).catch((e) => {
+      throw e instanceof ApiError && e.detail === "404" ? new ApiError("oldServer") : e;
+    });
+    return typeof r.check === "string" ? r.check : null;
+  }
+
+  async sync(keys: Keys, cursor: string, changes: [Table, Row][], token: string, check: boolean): Promise<Reply> {
+    await keys.learn(changes.map(([t, row]) => [t, textOf(row, "id")]));
+    const own = new Map(changes.map(([t, row]) => [keys.name(t, textOf(row, "id")), `${t}/${textOf(row, "id")}`]));
+    const items = await Promise.all(changes.map(async ([t, row]) => ({ id: keys.name(t, textOf(row, "id")), rev: Math.max(0, revOf(row)), data: await keys.seal(t, row) })));
+    const r = await this.#call("sync", { protocol: 3, key: keys.check, cursor, items, check }, token);
+    if (typeof r.cursor !== "string") throw new ApiError("notRunLeo");
+    const part = (name: string): [string, Json][] => Object.entries((r[name] ?? {}) as Row).flatMap(([k, v]) => (own.has(k) ? [[own.get(k)!, v]] : []));
+    const number = (x: Json | undefined): number => (typeof x === "number" ? Math.trunc(x) : 0);
+    const reply: Reply = {
+      cursor: r.cursor, more: r.more === true, reset: r.reset === true, now: number(r.now), copy: number(r.copy), items: [], damaged: new Map(),
+      accepted: new Map(part("accepted").map(([row, rev]) => [row, number(rev)])), rejected: new Set(part("rejected").map(([row]) => row)), digest: typeof r.digest === "string" ? r.digest : null,
+    };
+    const got = (Array.isArray(r.items) ? r.items : []) as Row[], opened = await Promise.all(got.map((x) => keys.open(text(x, "id"), text(x, "data"))));
+    opened.forEach((found, i) => {
+      const rev = number(got[i].rev);
+      if (found) reply.items.push([found[0], { ...found[1], rev }]);
+      else reply.damaged.set(text(got[i], "id"), rev);
+    });
+    return reply;
+  }
+}

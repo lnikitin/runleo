@@ -64,7 +64,10 @@ def add_user(name: str) -> None:
 
 
 def stop() -> None:
-    os.killpg(process.pid, signal.SIGKILL)  # wrangler has started others
+    if sys.platform == "win32":
+        process.kill()
+    else:
+        os.killpg(process.pid, signal.SIGKILL)  # wrangler has started others
     process.wait()
 
 
@@ -215,7 +218,8 @@ async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> 
 
 
 async def main() -> None:
-    asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, asyncio.current_task().cancel)
+    if sys.platform != "win32":
+        asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, asyncio.current_task().cancel)
     await start()
     try:
         server = await asyncio.start_server(handle, "0.0.0.0", int(sys.argv[1]), limit=1 << 20)

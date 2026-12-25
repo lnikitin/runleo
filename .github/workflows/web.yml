@@ -1,0 +1,23 @@
+name: web
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["web/**", "tests/**", "server/**", ".github/workflows/web.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.13"}
+      - uses: actions/setup-node@v5
+        with: {node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json}
+      - name: Rules, encryption, sync over a good and a bad connection
+        run: |
+          pip install -q -r server/requirements.txt
+          (cd server && nohup python3 tests/chaos.py 18080 > /tmp/chaos.txt 2>&1 &)
+          for i in $(seq 60); do grep -q ready /tmp/chaos.txt && break; sleep 1; done
+          cd web && npm ci && npm run check && RUNLEO_TEST_SERVER=http://127.0.0.1:18080 RUNLEO_TEST_SEED=${{ github.run_number }} npm test

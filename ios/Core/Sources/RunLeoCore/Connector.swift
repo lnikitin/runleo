@@ -358,15 +358,34 @@ public func connectorBundle(program: String, version: String, icon: Data) -> Dat
 private func archive(_ files: [(name: String, data: Data)]) -> Data {
     func little<T: FixedWidthInteger>(_ numbers: T...) -> Data { numbers.reduce(into: Data()) { out, n in withUnsafeBytes(of: n.littleEndian) { out.append(contentsOf: $0) } } }
     func crc(_ data: Data) -> UInt32 {
-        ~data.reduce(~UInt32(0)) { crc, byte in (0..<8).reduce(crc ^ UInt32(byte)) { c, _ in c & 1 == 1 ? c >> 1 ^ 0xEDB8_8320 : c >> 1 } }
+        var crc = ~UInt32(0)
+        for byte in data {
+            crc ^= UInt32(byte)
+            for _ in 0..<8 { crc = crc & 1 == 1 ? (crc >> 1) ^ 0xEDB8_8320 : crc >> 1 }
+        }
+        return ~crc
     }
     var out = Data(), list = Data()
     for (name, data) in files {
-        let size = UInt32(data.count)
-        let about = little(UInt16(20), 0x800, 0, 0, 0x21) + little(crc(data), size, size) + little(UInt16(name.utf8.count), 0)
-        list += Data([0x50, 0x4B, 1, 2, 20, 0]) + about + Data(count: 10) + little(UInt32(out.count)) + Data(name.utf8)
-        out += Data([0x50, 0x4B, 3, 4]) + about + Data(name.utf8) + data
+        let size = UInt32(data.count), title = Data(name.utf8)
+        var about = little(UInt16(20), 0x800, 0, 0, 0x21)
+        about += little(crc(data), size, size)
+        about += little(UInt16(title.count), 0)
+        list += Data([0x50, 0x4B, 1, 2, 20, 0])
+        list += about
+        list += Data(count: 10)
+        list += little(UInt32(out.count))
+        list += title
+        out += Data([0x50, 0x4B, 3, 4])
+        out += about
+        out += title
+        out += data
     }
     let start = UInt32(out.count), count = UInt16(files.count)
-    return out + list + Data([0x50, 0x4B, 5, 6, 0, 0, 0, 0]) + little(count, count) + little(UInt32(list.count), start) + little(UInt16(0))
+    out += list
+    out += Data([0x50, 0x4B, 5, 6, 0, 0, 0, 0])
+    out += little(count, count)
+    out += little(UInt32(list.count), start)
+    out += little(UInt16(0))
+    return out
 }
