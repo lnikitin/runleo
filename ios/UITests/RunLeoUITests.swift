@@ -185,8 +185,7 @@ final class RunLeoUITests: XCTestCase {
         sleep(1)
         shot("15-swipe")
         find("Удалить задачу", in: .button).tap()
-        find("Отменить", in: .button)
-        shot("16-undo")
+        // It stays for a few seconds only, and a picture may take as long on a busy computer.
         find("Отменить", in: .button).tap()
         find("Заказать торт")
 

@@ -18,6 +18,7 @@ import io.github.lnikitin.runleo.core.ViewRef
 import io.github.lnikitin.runleo.core.done
 import io.github.lnikitin.runleo.core.open
 import java.time.LocalDate
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -95,6 +96,9 @@ class AppTest {
         id("sign-in").click()
         id("tab-my_day", 30)
     }
+
+    @After
+    fun online() { shell("cmd connectivity airplane-mode disable") }
 
     @Before
     fun prepare() {
@@ -313,7 +317,10 @@ class AppTest {
         shell("cmd connectivity airplane-mode enable")
         pause(2000)
         id("add-task").click()
-        id("new-task").text = "Без интернета"
+        val entry = id("new-task")
+        pause()
+        entry.text = "Без интернета"
+        pause()
         id("new-task-add").click()
         pause(500)
         device.pressBack()

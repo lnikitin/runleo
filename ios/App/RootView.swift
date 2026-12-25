@@ -7,7 +7,8 @@ struct RootView: View {
 
     var body: some View {
         if !model.db.hasAccount {
-            SignInScreen()
+            // The next user starts with My Day.
+            SignInScreen().onAppear { (router.tab, router.lists, router.task) = (.myDay, [], nil) }
         } else if model.db.defaultList == nil {
             FirstSync()
         } else {

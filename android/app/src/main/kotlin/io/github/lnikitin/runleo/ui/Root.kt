@@ -97,7 +97,11 @@ import kotlinx.coroutines.launch
 fun Root(model: Model, router: Router) = CompositionLocalProvider(LocalModel provides model, LocalRouter provides router) {
     Themed(ListTheme.app) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer).semantics { testTagsAsResourceId = true }) {
-            if (!model.db.hasAccount) SignInScreen()
+            if (!model.db.hasAccount) {
+                // The next user starts with My Day.
+                LaunchedEffect(Unit) { router.go(Screen.Home.MY_DAY) }
+                SignInScreen()
+            }
             else if (model.db.defaultList == null) FirstSync()
             else Main()
         }
