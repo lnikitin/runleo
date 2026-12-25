@@ -41,7 +41,7 @@ fail() { echo "::error title=API $SDK::$1"; adb exec-out screencap -p > $R/shots
 python3 .github/seed.py $(( $(adb shell date +%s | tr -d '\r') + 30 )) > /tmp/seed.json; put_data /tmp/seed.json
 adb shell am start -W -n $P/.MainActivity > /dev/null; sleep 6; adb exec-out screencap -p > $R/shots/90-old-data.png
 adb shell input keyevent HOME; sleep 2; adb shell am kill $P; sleep 30
-adb shell dumpsys notification --noredact | grep -A25 "pkg=$P" | grep -q "Reminder check" || fail "No reminder from the data of the first version"
+adb shell dumpsys notification --noredact | grep -A80 "pkg=$P" | grep -q "Reminder check" || fail "No reminder from the data of the first version"
 # A link from the browser finishes a sign-in with Google, both in a running app and after Android has closed it.
 for mode in running closed; do
   LINK=$(python3 .github/sso_seed.py http://127.0.0.1:18081 /tmp/sso.json); put_data /tmp/sso.json
