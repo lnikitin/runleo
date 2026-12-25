@@ -3,7 +3,14 @@
 Protocol 2. A device keeps a cursor, "how far it has read", and sends it with the rows that it has changed:
     {"protocol": 2, "cursor": "", "changes": {"tasks": [row, …]}, "check": false}
 A row holds all its fields, `updated_at` (the time of its last change), `stamps` with the times of the fields that were
-last changed earlier, and `base` with the note as it was before it was edited on the device. The answer:
+last changed earlier, and `base` for a note that has been edited on the device:
+    note      the text that the edit started from: the server joins the note with what other devices have added since
+    server    the last text that the device has got from the server, if it is another one
+    at        the time of the change that made that text
+    lost      the note and its base come from a server that has been restored from a copy since then: nobody knows now
+              what they have in common with the note here
+    own       the task was made on this device, but another one may have made the same: the next one of a repeating task
+The answer:
     cursor    where to read from next time
     more      there is more to read, ask again at once
     reset     the server does not know this cursor (it was restored from a copy): it starts from the beginning, and the
@@ -28,7 +35,7 @@ from typing import Any
 
 from . import db
 from .auth import now_ms
-from .merge import Stamps, Values, merge, merge_text
+from .merge import Stamps, Values, join_text, merge, merge_text
 
 STR, INT, REAL, BOOL = "str", "int", "real", "bool"
 
@@ -91,7 +98,7 @@ def _stamp(value: Any, latest: int) -> int:
     return min(value, latest)  # the device clock may run ahead: such a row must not win forever
 
 
-def _parse(table: str, row: Any, with_stamps: bool) -> tuple[str, Values, Stamps, str | None]:
+def _parse(table: str, row: Any, with_stamps: bool) -> tuple[str, Values, Stamps, dict[str, Any] | None]:
     if not isinstance(row, dict) or not isinstance(row.get("id"), str) or not 1 <= len(row["id"]) <= 64:
         raise BadChange(f"{table}: invalid id")
     latest = now_ms() + MAX_CLOCK_SKEW_MS
@@ -100,9 +107,8 @@ def _parse(table: str, row: Any, with_stamps: bool) -> tuple[str, Values, Stamps
     own = row.get("stamps") if with_stamps else None
     own = own if isinstance(own, dict) else {}
     stamps = {f: _stamp(own[f], latest) if f in own else updated for f in values}
-    base = row.get("base") if with_stamps else None
-    note = base.get("note") if isinstance(base, dict) and table == "tasks" else None
-    return row["id"], values, stamps, note if isinstance(note, str) else None
+    base = row.get("base") if with_stamps and table == "tasks" else None
+    return row["id"], values, stamps, base if isinstance(base, dict) else None
 
 
 def _load(table: str, row: sqlite3.Row) -> tuple[Values, Stamps]:
@@ -161,6 +167,12 @@ def position(conn: sqlite3.Connection, cursor: str) -> int | None:
     return int(parts[0]) if known else None
 
 
+def _forgotten(conn: sqlite3.Connection, cursor: str) -> bool:
+    """The device has not been here for so long that its place in the history is gone."""
+    rev = cursor.split(".")[1:2]
+    return bool(rev) and rev[0].isdigit() and int(rev[0]) < conn.execute("SELECT min(rev) FROM history").fetchone()[0]
+
+
 def latest(conn: sqlite3.Connection, user_id: int) -> int:
     """Revision of the last change in the data of the user."""
     return max(conn.execute(f"SELECT coalesce(max(rev), 0) FROM {t} WHERE user_id = ?", (user_id,)).fetchone()[0] for t in TABLES)
@@ -181,13 +193,15 @@ def digest(conn: sqlite3.Connection, user_id: int) -> str:
 
 
 class _Writer:
-    def __init__(self, conn: sqlite3.Connection, user_id: int):
+    def __init__(self, conn: sqlite3.Connection, user_id: int, reset: bool = False):
         self.conn, self.user_id = conn, user_id
         totals = [conn.execute(f"SELECT count(*), coalesce(sum(deleted), 0) FROM {t} WHERE user_id = ?", (user_id,)).fetchone()
                   for t in TABLES]
         self.deleted = sum(t[1] for t in totals)
         self.live = sum(t[0] for t in totals) - self.deleted
         self.written = False
+        self.reset = reset
+        self.restored = conn.execute("SELECT 1 FROM marks WHERE name = 'restored'").fetchone() is not None
 
     def get(self, table: str, row_id: str) -> sqlite3.Row | None:
         old = self.conn.execute(f"SELECT * FROM {table} WHERE id = ?", (row_id,)).fetchone()
@@ -204,6 +218,10 @@ class _Writer:
             if not values["deleted"] and (self.live >= MAX_ITEMS or self.deleted > MAX_ITEMS * MAX_DELETED):
                 raise LimitReached
         self.live += (not values["deleted"]) - (old is not None and not old["deleted"])
+        if self.restored and table == "tasks":
+            before = _load(table, old)[1]["note"] if old is not None else 0
+            if before != stamps["note"]:
+                self.conn.execute("INSERT OR IGNORE INTO restored_notes (task_id, stamp) VALUES (?, ?)", (row_id, before))
         _save(self.conn, table, self.user_id, row_id, values, stamps)
         self.written = True
 
@@ -212,17 +230,39 @@ class _Writer:
         old = self.get(table, row_id)
         if old is not None:
             mine = _load(table, old)
-            if base is not None and not old["deleted"]:
-                # The note was edited on top of [base]. In the meantime another device may have edited it as well.
-                ours, theirs = mine[0]["note"], values["note"]
-                values["note"] = merge_text(base, ours, theirs)[:MAX_TEXT["note"]]
-                if values["note"] == ours:
-                    stamps["note"] = mine[1]["note"]
-                else:
-                    stamps["note"] = max(stamps["note"], mine[1]["note"] + 1) + (values["note"] != theirs)
+            if table == "tasks" and not old["deleted"]:
+                values["note"], stamps["note"] = self.join(row_id, mine[0]["note"], mine[1]["note"], values["note"], stamps["note"], base)
             values, stamps = merge(mine, (values, stamps))
         self.put(table, old, row_id, values, stamps)
         return row_id
+
+    def join(self, task: str, ours: str, our_stamp: int, theirs: str, stamp: int, base: dict[str, Any] | None) -> tuple[str, int]:
+        """The note of a task and the time of its change, after a device has sent its version of the note."""
+        base = base or {}
+        start, seen = [t if isinstance(t := base.get(k), str) else None for k in ("note", "server")]
+        at = base["at"] if isinstance(base.get("at"), int) else 0
+        text = None
+        if self.reset or base.get("lost"):
+            known = self.conn.execute("SELECT stamp FROM restored_notes WHERE task_id = ?", (task,)).fetchone()
+            # What the copy had. It is where both come from if the device started from something that is not newer.
+            if start is None or at > (known["stamp"] if known else our_stamp):
+                if start is not None and seen is not None:
+                    theirs = merge_text(start, seen, theirs)
+                # A note as it was in the copy is older than the one of the device or newer, and the later one wins. If it
+                # has been changed since then, both have something of their own, unless the device was away when the copy
+                # was made.
+                if known is None or start is None and stamp <= known["stamp"] or ours == theirs:
+                    return theirs, stamp
+                text = join_text(ours, theirs)
+        if text is None:
+            if base.get("own"):
+                text = join_text(ours, theirs)
+            elif start is not None:
+                text = merge_text(start, ours, theirs)
+            else:
+                return theirs, stamp
+        text = text[:MAX_TEXT["note"]]
+        return (text, max(stamp, our_stamp)) if text == ours else (text, max(stamp, our_stamp + 1) + (text != theirs))
 
     def accept_whole(self, table: str, raw: Any) -> str | None:
         """Protocol 1. Returns the id if the version of the server has won."""
@@ -263,7 +303,9 @@ def sync(conn: sqlite3.Connection, user_id: int, cursor: str, changes: dict[str,
     def body():
         since = position(conn, cursor)
         reset = since is None
-        writer = _Writer(conn, user_id) if any(changes.values()) else None
+        if reset and not _forgotten(conn, cursor) and not conn.execute("SELECT 1 FROM marks WHERE name = 'restored'").fetchone():
+            db.restored(conn)
+        writer = _Writer(conn, user_id, reset) if any(changes.values()) else None
         sent: dict[str, list[str]] = {t: [] for t in TABLES}
         rejected = []
         for table in TABLES:
@@ -293,7 +335,7 @@ def sync(conn: sqlite3.Connection, user_id: int, cursor: str, changes: dict[str,
             reply["digest"] = digest(conn, user_id)
         return reply, bool(writer and writer.written)
 
-    return _transaction(conn, any(changes.values()), body)
+    return _transaction(conn, any(changes.values()) or position(conn, cursor) is None, body)
 
 
 def sync_whole_rows(conn: sqlite3.Connection, user_id: int, since: int, changes: dict[str, list]) -> tuple[dict[str, Any], bool]:

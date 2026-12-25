@@ -201,7 +201,7 @@ fun Refreshable(content: @Composable () -> Unit) {
 private fun Pill(text: String, icon: @Composable () -> Unit, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Row(
-        Modifier.clip(CircleShape).background(scheme.secondaryContainer).clickable(role = Role.Button, onClick = onClick).height(40.dp).padding(start = 16.dp, end = 12.dp),
+        Modifier.clipped(CircleShape).background(scheme.secondaryContainer).clickable(role = Role.Button, onClick = onClick).height(40.dp).padding(start = 16.dp, end = 12.dp),
         Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
     ) {
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides scheme.onSecondaryContainer) {
@@ -217,7 +217,7 @@ private fun Progress(done: Int, open: Int) {
     val scheme = MaterialTheme.colorScheme
     val part by animateFloatAsState(done / (done + open).toFloat(), MaterialTheme.motionScheme.slowSpatialSpec(), label = "progress")
     Column(
-        Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(28.dp)).background(scheme.primaryContainer)
+        Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(bottom = 10.dp).clipped(RoundedCornerShape(28.dp)).background(scheme.primaryContainer)
             .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 16.dp),
         Arrangement.spacedBy(8.dp),
     ) {
@@ -225,7 +225,7 @@ private fun Progress(done: Int, open: Int) {
             Text(tr("Done: {0} of {1}", done, done + open), Modifier.weight(1f), scheme.onPrimaryContainer, style = Type.Label)
             Text(if (open == 0) tr("All done") else tr("Left: {0}", open), color = scheme.onPrimaryContainer, style = Type.Label)
         }
-        LinearWavyProgressIndicator({ part.coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), scheme.primary, scheme.onPrimaryContainer.copy(alpha = .24f))
+        if (Try.on('W')) Box(Modifier.fillMaxWidth().height(8.dp).background(scheme.primary)) else LinearWavyProgressIndicator({ part.coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), scheme.primary, scheme.onPrimaryContainer.copy(alpha = .24f))
     }
 }
 

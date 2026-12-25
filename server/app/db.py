@@ -54,6 +54,17 @@ CREATE TABLE IF NOT EXISTS history (
     at  INTEGER NOT NULL
 );
 
+-- `copy`: this file was made as a copy; `restored`: since when the server has been running on such a copy.
+CREATE TABLE IF NOT EXISTS marks (
+    name TEXT PRIMARY KEY,
+    at   INTEGER NOT NULL
+);
+-- Notes changed since the server was restored from a copy, with the time of the note in the copy.
+CREATE TABLE IF NOT EXISTS restored_notes (
+    task_id TEXT PRIMARY KEY,
+    stamp   INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS groups (
     id         TEXT PRIMARY KEY,
     user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -150,6 +161,21 @@ def _migrate(conn: sqlite3.Connection) -> None:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_users_email ON users(email COLLATE NOCASE)")
     _mark(conn)
+    if conn.execute("DELETE FROM marks WHERE name = 'copy'").rowcount:
+        restored(conn)
+
+
+def restored(conn: sqlite3.Connection) -> None:
+    """The database has been restored from a copy. The devices bring back what is newer than the copy, see sync.py."""
+    conn.execute("INSERT INTO marks (name, at) VALUES ('restored', ?) ON CONFLICT(name) DO UPDATE SET at = excluded.at",
+                 (int(time.time() * 1000),))
+
+
+def copy_to(conn: sqlite3.Connection, target: sqlite3.Connection) -> None:
+    """Makes a copy that knows that it is one."""
+    conn.backup(target, pages=1000)
+    target.execute("INSERT OR REPLACE INTO marks (name, at) VALUES ('copy', ?)", (int(time.time() * 1000),))
+    target.commit()
 
 
 _init_lock = threading.Lock()

@@ -1,6 +1,6 @@
 package io.github.lnikitin.runleo.ui
 
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -81,6 +81,7 @@ import io.github.lnikitin.runleo.tr
 import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -150,7 +151,7 @@ fun LazyItemScope.TaskRow(
         modifier.then(if (dragged) Modifier.zIndex(1f).graphicsLayer { translationY = reorder!!.offset }.shadow(8.dp, RoundedCornerShape(24.dp)) else Modifier.animateItem()),
     ) {
         Row(
-            Modifier.fillMaxWidth().clip(if (dragged) RoundedCornerShape(24.dp) else shape)
+            Modifier.fillMaxWidth().clipped(if (dragged) RoundedCornerShape(24.dp) else shape)
                 .background(if (selected) scheme.primaryContainer else if (t.isDone && query.isEmpty()) card.copy(alpha = .94f) else card)
                 .longPress(reorder, t.id) { menu = true }.heightIn(min = 60.dp).padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -171,7 +172,7 @@ fun LazyItemScope.TaskRow(
                 if (line.isNotEmpty()) Text(line, style = Type.Small, color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             val star = if (t.isImportant) tr("Remove importance") else tr("Mark as important")
-            Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { model.edit { edit(Table.TASKS, t.id, "is_important" to !t.isImportant) } }
+            Box(Modifier.size(48.dp).clipped(CircleShape).clickable(role = Role.Button) { model.edit { edit(Table.TASKS, t.id, "is_important" to !t.isImportant) } }
                 .semantics { contentDescription = star }, Alignment.Center) {
                 Icon(if (t.isImportant) Icons.StarFilled else Icons.Star, null, tint = scheme.primary)
             }
@@ -209,33 +210,32 @@ class Swipe(val icon: ImageVector, val label: String, val container: Color, val 
 @Composable
 private fun SwipeRow(start: List<Swipe>, end: Swipe, modifier: Modifier, content: @Composable () -> Unit) {
     val scope = rememberCoroutineScope()
-    val offset = remember { Animatable(0f) }
+    var x by remember { mutableFloatStateOf(0f) }
+    var moving by remember { mutableStateOf<Job?>(null) }
     var width by remember { mutableFloatStateOf(1f) }
     val haptic = LocalHapticFeedback.current
     val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     val button = with(LocalDensity.current) { 76.dp.toPx() }
-    fun settle(to: Float) = scope.launch { offset.animateTo(to, spec) }
+    suspend fun glide(to: Float) = animate(x, to, animationSpec = spec) { value, _ -> x = value }
+    fun settle(to: Float) { moving = scope.launch { glide(to) } }
     val drag = rememberDraggableState { d ->
-        val old = offset.value
-        val new = (old + d).coerceIn(-width, width)
-        scope.launch { offset.snapTo(new) }
-        if ((abs(old) < width * FULL) != (abs(new) < width * FULL)) haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+        val old = x
+        x = (old + d).coerceIn(-width, width)
+        if ((abs(old) < width * FULL) != (abs(x) < width * FULL)) haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
     }
     val actions = (start + end).map { s -> CustomAccessibilityAction(s.label) { s.action(); true } }
     Box(
         modifier.fillMaxWidth().onSizeChanged { width = it.width.toFloat() }.semantics { customActions = actions }
-            .draggable(drag, Orientation.Horizontal, onDragStopped = { speed ->
-                val x = offset.value
+            .draggable(drag, Orientation.Horizontal, onDragStarted = { moving?.cancel() }, onDragStopped = { speed ->
                 when {
                     x > width * FULL -> { settle(0f); start[0].action() }
-                    x < -width * FULL -> { offset.animateTo(-width, spec); end.action(); offset.snapTo(0f) }
+                    x < -width * FULL -> { glide(-width); end.action(); x = 0f }
                     x > button && speed > -500 || x > 0 && speed > 1500 -> settle(button * start.size)
                     x < -button / 2 && speed < 500 || x < 0 && speed < -1500 -> settle(-button)
                     else -> settle(0f)
                 }
             }),
     ) {
-        val x = offset.value
         if (x != 0f) Row(Modifier.matchParentSize(), if (x > 0) Arrangement.Start else Arrangement.End) {
             val shown = if (x > 0) start else listOf(end)
             val each = with(LocalDensity.current) { (abs(x) / shown.size).toDp() }
@@ -244,7 +244,7 @@ private fun SwipeRow(start: List<Swipe>, end: Swipe, modifier: Modifier, content
                 if (full && i > 0) break
                 Box(
                     Modifier.fillMaxHeight().width(if (full) each * shown.size else each)
-                        .padding(start = if (x > 0) 0.dp else 4.dp, end = if (x > 0) 4.dp else 0.dp).clip(RoundedCornerShape(34.dp))
+                        .padding(start = if (x > 0) 0.dp else 4.dp, end = if (x > 0) 4.dp else 0.dp).clipped(RoundedCornerShape(34.dp))
                         .background(s.container).clickable(onClickLabel = s.label) { settle(0f); s.action() }.semantics { contentDescription = s.label },
                     Alignment.Center,
                 ) { if (each > 44.dp || full) Icon(s.icon, null, tint = s.content) }

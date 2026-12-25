@@ -17,6 +17,8 @@ Stamps = dict[str, int]
 
 # A task that was deleted on one device and edited later on another comes back. Moving it in a list is not such an edit.
 SILENT = {"deleted", "position", "created_at"}
+# The texts of deleted rows do not stay on the server. If such a row comes back, it takes them from the device.
+TEXTS = ("title", "name", "note")
 
 
 def _order(value: Any) -> tuple:
@@ -32,6 +34,12 @@ def merge(a: tuple[Values, Stamps], b: tuple[Values, Stamps]) -> tuple[Values, S
     edited = max(stamps[f] for f in stamps if f not in SILENT)
     if values["deleted"] and edited > stamps["deleted"]:
         values["deleted"], stamps["deleted"] = 0, edited
+    if not values["deleted"]:
+        for gone, there in ((a, b), (b, a)):
+            for f in TEXTS:
+                if gone[0]["deleted"] and f in values and not values[f] and not gone[0][f] and there[0][f]:
+                    values[f] = there[0][f]
+                    stamps[f] += stamps[f] > there[1][f]
     return values, stamps
 
 
@@ -66,6 +74,17 @@ def merge_text(base: str, ours: str, theirs: str) -> str:
             out += mine + other
         out += b[sb:sb + n]
         pb, px, py = sb + n, sx + n, sy + n
+    return "\n".join(out)
+
+
+def join_text(a: str, b: str) -> str:
+    """Two versions without a common origin: all lines of both."""
+    if not a or not b:
+        return a or b
+    x, y = a.split("\n"), b.split("\n")
+    out: list[str] = []
+    for _, i1, i2, j1, j2 in SequenceMatcher(None, x, y, False).get_opcodes():
+        out += x[i1:i2] + (y[j1:j2] if x[i1:i2] != y[j1:j2] else [])
     return "\n".join(out)
 
 

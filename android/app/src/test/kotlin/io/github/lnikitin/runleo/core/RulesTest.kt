@@ -9,7 +9,8 @@ import org.junit.Test
 
 /** Rules that the server and all apps share: tests/rules.json. */
 class RulesTest {
-    private val rules = parseObject(generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, "tests/rules.json") }.first { it.exists() }.readText())!!
+    private fun shared(name: String) = generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, "tests/$name") }.first { it.exists() }.readText()
+    private val rules = parseObject(shared("rules.json"))!!
 
     private fun cases(key: String) = rules[key].array!!.map { it.obj!! }
 
@@ -45,10 +46,58 @@ class RulesTest {
     }
 
     @Test
+    fun unsent() {
+        for (c in cases("unsent")) {
+            val remote = c["remote"].obj!!
+            assertEquals(c["name"].string, plain(c["result"].obj ?: remote), plain(mergeRows(c["local"].obj!!, remote)))
+        }
+    }
+
+    @Test
     fun digest() {
         val d = rules["digest"].obj!!
         val db = Database().apply { signedIn("s", "u", "t") }
         db.merge(Reply("1.1.x", changes = d - "sum"), emptyMap())
         assertEquals(d["sum"].string, db.digest())
+    }
+
+    /** What a device did in the simulations of server/tests/test_model.py, step by step. */
+    @Test
+    fun histories() {
+        fun same(expected: Row, actual: Row, place: String) = assertEquals(place, plain(expected), plain(actual))
+        for (history in parseObject("{\"all\":${shared("histories.json")}}")!!["all"].array!!.map { it.obj!! }) {
+            val db = Database().apply { signedIn("s", "u", "t") }
+            val sent = HashMap<Int, Changes>()
+            var reading = false
+            history["steps"].array!!.map { it.obj!! }.forEachIndexed { i, step ->
+                val place = "history ${history["seed"]}, step $i"
+                val fields = step["fields"].obj.orEmpty()
+                db.time = { step["at"].long!! }
+                step["add"].string?.let { db.add(Table.TASKS, it, fields) }
+                step["edit"].string?.let { db.edit(Table.TASKS, it, *fields.toList().toTypedArray()) }
+                step["note"].string?.let { db.setNote(it, step["text"].string!!, step["start"].string!!) }
+                step["send"].obj?.let { request ->
+                    assertEquals(place, request["cursor"].string, db.cursor)
+                    if (db.cursor.isEmpty()) reading = true
+                    val mine = if (reading) emptyMap() else db.outgoing()
+                    sent[i] = mine
+                    for (t in listOf(Table.LISTS, Table.TASKS)) {
+                        val expected = request["changes"].obj!![t.key].array.orEmpty().map { it.obj!! }.sortedBy { it["id"].string }
+                        val actual = mine[t].orEmpty().sortedBy { it["id"].string }
+                        assertEquals(place, expected.map { it["id"] }, actual.map { it["id"] })
+                        expected.zip(actual).forEach { (a, b) -> same(a, b, place) }
+                    }
+                }
+                step["take"].long?.let { number ->
+                    val r = step["reply"].obj!!
+                    val reply = Reply(r["cursor"].string!!, r["more"].bool!!, r["reset"].bool!!, r["changes"].obj!!, now = r["now"].long!!)
+                    db.merge(reply, sent.getValue(number.toInt()))
+                    db.setClock(reply.now)
+                    reading = reply.more && (reading || reply.reset)
+                    for ((id, expected) in step["rows"].obj!!) same(expected.obj!!, db.row(Table.TASKS, id)!!, "$place, task $id")
+                    assertEquals(place, step["pending"].long, db.pending.toLong())
+                }
+            }
+        }
     }
 }

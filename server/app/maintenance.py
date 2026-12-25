@@ -13,6 +13,7 @@ from . import auth, db
 
 log = logging.getLogger("uvicorn.error")
 DEVICE_TTL_MS = 180 * 24 * 3600 * 1000
+RESTORED_MS = 30 * 24 * 3600 * 1000  # the devices have this long to bring back what a restored server lacks
 
 
 def backups_to_keep() -> int:
@@ -25,6 +26,8 @@ def run_once(today: date | None = None) -> None:
         conn.execute("DELETE FROM tokens WHERE last_used_at < ?", (auth.now_ms() - DEVICE_TTL_MS,))
         # A device that comes back later than this reads everything from the beginning.
         conn.execute("DELETE FROM history WHERE at < ? AND rev < (SELECT max(rev) FROM history)", (auth.now_ms() - DEVICE_TTL_MS,))
+        if conn.execute("DELETE FROM marks WHERE name = 'restored' AND at < ?", (auth.now_ms() - RESTORED_MS,)).rowcount:
+            conn.execute("DELETE FROM restored_notes")
         # Rows deleted before version 1.2 still hold their text.
         conn.execute("UPDATE tasks SET title = '', note = '' WHERE deleted AND (title <> '' OR note <> '')")
         conn.execute("UPDATE steps SET title = '' WHERE deleted AND title <> ''")
@@ -39,7 +42,7 @@ def run_once(today: date | None = None) -> None:
             partial.unlink(missing_ok=True)
             copy = sqlite3.connect(partial)
             try:
-                conn.backup(copy, pages=1000)
+                db.copy_to(conn, copy)
             finally:
                 copy.close()
             partial.rename(target)

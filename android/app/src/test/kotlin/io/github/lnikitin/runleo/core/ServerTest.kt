@@ -37,6 +37,9 @@ class ServerTest {
         lateinit var storage: Storage
         lateinit var syncer: Syncer
         val db get() = storage.db
+        private val threads = ArrayList<Thread>()
+
+        fun syncInBackground(check: Boolean) { threads += thread { runCatching { syncer.sync(check) } } }
 
         init {
             start()
@@ -45,7 +48,10 @@ class ServerTest {
             syncer.sync()
         }
 
+        /** Opens the app. Nothing of the old process may live on. */
         fun start() {
+            while (threads.any { it.isAlive }) { syncer.abort(); Thread.sleep(1) }
+            threads.clear()
             storage = Storage(folder) { System.currentTimeMillis() + skew }
             syncer = Syncer(storage)
         }
@@ -152,7 +158,7 @@ class ServerTest {
                 else -> if (d.db.tasks.size > 2) d.edit { reorder(Table.TASKS, tasks, random.nextInt(tasks.size), 0) }
             }
             // Often the next edit comes before the sync has finished, and sometimes the sync is broken off.
-            if (random.nextInt(3) > 0) thread { runCatching { d.syncer.sync(check = random.nextInt(10) == 0) } }
+            if (random.nextInt(3) > 0) d.syncInBackground(check = random.nextInt(10) == 0)
             if (random.nextInt(8) == 0) d.syncer.abort()
             Thread.sleep(random.nextLong(60))
             val part = (System.nanoTime() - began).toDouble() / (end - began)

@@ -71,10 +71,11 @@ func seeded() -> Database {
 
 /// Rules that the server and all apps share: tests/rules.json.
 final class SharedRulesTests: XCTestCase {
-    private let rules: Row = {
+    private static func shared(_ name: String) -> JSONValue {
         let root = (0..<5).reduce(URL(fileURLWithPath: #filePath)) { url, _ in url.deletingLastPathComponent() }
-        return try! JSONValue.parse(Data(contentsOf: root.appendingPathComponent("tests/rules.json"))).object!
-    }()
+        return try! JSONValue.parse(Data(contentsOf: root.appendingPathComponent("tests/\(name)")))
+    }
+    private let rules = shared("rules.json").object!
 
     func testIdentifiers() {
         for (name, id) in rules["identifiers"]!.object! { XCTAssertEqual(Identifiers.named(name), id.string) }
@@ -100,12 +101,52 @@ final class SharedRulesTests: XCTestCase {
         }
     }
 
+    func testUnsent() {
+        for c in rules["unsent"]!.array!.map({ $0.object! }) {
+            XCTAssertEqual(Row.merge(local: c["local"]!.object!, remote: c["remote"]!.object!), c["result"]!.object, c["name"]!.string!)
+        }
+    }
+
     func testDigest() {
         var d = rules["digest"]!.object!
         let sum = d.removeValue(forKey: "sum")?.string
         var db = Database()
         db.merge(Reply(cursor: "1.1.x", changes: d), sent: [:])
         XCTAssertEqual(db.digest(), sum)
+    }
+
+    /// What a device did in the simulations of server/tests/test_model.py, step by step.
+    func testHistories() {
+        for history in Self.shared("histories.json").array!.map({ $0.object! }) {
+            var db = Database(), sent: [Int64: [DataTable: [Row]]] = [:], reading = false
+            db.signedIn(server: "s", username: "u")
+            for (i, step) in history["steps"]!.array!.map({ $0.object! }).enumerated() {
+                let place = "history \(history["seed"]!), step \(i)", time = step["at"]!.int!, fields = step["fields"]?.object ?? [:]
+                db.time = { time }
+                if let id = step["add"]?.string { db.add(.tasks, id: id, fields) }
+                if let id = step["edit"]?.string { db.edit(.tasks, id, fields) }
+                if let id = step["note"]?.string { db.setNote(id, step["text"]!.string!, from: step["start"]!.string!) }
+                if let request = step["send"]?.object {
+                    XCTAssertEqual(request["cursor"]!.string, db.cursor, place)
+                    if db.cursor.isEmpty { reading = true }
+                    let mine = reading ? [:] : db.outgoing()
+                    sent[Int64(i)] = mine
+                    for t in [DataTable.lists, .tasks] {
+                        func ordered(_ rows: [Row]) -> [Row] { rows.sorted { $0["id"]!.string! < $1["id"]!.string! } }
+                        let expected = (request["changes"]!.object![t.rawValue]?.array ?? []).map { $0.object! }
+                        XCTAssertEqual(ordered(mine[t] ?? []), ordered(expected), place)
+                    }
+                }
+                if let number = step["take"]?.int, let r = step["reply"]?.object {
+                    let reply = Reply(cursor: r["cursor"]!.string!, more: r["more"]!.bool!, reset: r["reset"]!.bool!, changes: r["changes"]!.object!, now: r["now"]!.int!)
+                    db.merge(reply, sent: sent[number]!)
+                    db.setClock(server: reply.now)
+                    reading = reply.more && (reading || reply.reset)
+                    for (id, expected) in step["rows"]!.object! { XCTAssertEqual(db.rows[.tasks]?[id], expected.object, "\(place), task \(id)") }
+                    XCTAssertEqual(db.pending, Int(step["pending"]!.int!), place)
+                }
+            }
+        }
     }
 }
 
@@ -233,11 +274,11 @@ final class DatabaseTests: XCTestCase {
         accept(&db)
         db.setNote(id, "a", from: "")
         db.setNote(id, "a\nb", from: "a")
-        XCTAssertEqual(db.outgoing()[.tasks]?[0]["base"], .object(["note": ""]))
+        XCTAssertEqual(db.outgoing()[.tasks]?[0]["base"]?.object?["note"], "")
         let sent = db.outgoing()
         db.setNote(id, "a\nb\nc", from: "a\nb")
         answer(&db, sent[.tasks]!.map { $0.filter { $0.key != "base" } }, sent: sent)
-        XCTAssertEqual(db.outgoing()[.tasks]?[0]["base"], .object(["note": "a\nb"]))
+        XCTAssertEqual(db.outgoing()[.tasks]?[0]["base"]?.object?["note"], "a\nb")
         XCTAssertEqual(db.task(id)?.note, "a\nb\nc")
         accept(&db)
         XCTAssertEqual(db.pending, 0)

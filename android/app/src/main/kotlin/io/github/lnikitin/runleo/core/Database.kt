@@ -122,7 +122,7 @@ class Database private constructor(
         val waiting = marks.flatMap { (t, ids) -> ids.mapNotNull { id -> tables[t]!![id]?.takeIf { refused[id] != it.updated }?.let { t to it } } }
             .sortedBy { (t, e) -> if (t == Table.LISTS && e.deleted) Table.entries.size else t.ordinal }
         var room = size
-        return waiting.take(limit).takeWhile { (_, e) -> (room > 0).also { room -= 300 + ((e as? TaskItem)?.note?.length ?: 0) } }
+        return waiting.take(limit).takeWhile { (_, e) -> (room > 0).also { room -= 300 + ((e as? TaskItem)?.note?.length ?: 0) * if ("base" in e.row) 3 else 1 } }
             .groupBy({ it.first }, { it.second.row })
     }
 
@@ -130,7 +130,10 @@ class Database private constructor(
     fun merge(reply: Reply, sent: Changes) {
         touched = true
         // The server was restored from a copy: every row is compared anew, and what it lacks is sent again.
-        if (reply.reset) for (t in Table.entries) marks[t]!!.addAll(tables[t]!!.keys)
+        if (reply.reset) {
+            for (t in Table.entries) marks[t]!!.addAll(tables[t]!!.keys)
+            for ((id, t) in tables[Table.TASKS]!!.toList()) put(Table.TASKS, id, TaskItem(t.row + row("base" to t.row["base"].obj.orEmpty() + row("lost" to true))))
+        }
         val kept = refused.toMutableMap()
         for (t in Table.entries) {
             val rows = tables[t]!!
@@ -152,8 +155,12 @@ class Database private constructor(
                 // Edited again while the request was on its way, or not sent yet.
                 var merged = mergeRows(local.row, new)
                 if (merged === new) dirty.remove(id)
-                // The note that has just been accepted is what the next edit started from.
-                else if (before != null && "base" in merged) merged = merged + row("base" to row("note" to before["note"]))
+                else merged["base"].obj?.let { base ->
+                    val latest = row("server" to new["note"], "at" to new.stamp("note"))
+                    // The note that has just been accepted is what the next edit started from.
+                    if (before != null && "base" in before) merged = merged + row("base" to row("note" to before["note"]) + latest)
+                    else if ("note" in base && "lost" !in base) merged = merged + row("base" to base + latest)
+                }
                 put(t, id, if (merged === new) remote else t.make(merged))
             }
             for ((id, r) in asked) if (id != null && (id in reply.rejected || id !in answered)) kept[id] = r["updated_at"].long ?: 0
@@ -199,6 +206,7 @@ class Database private constructor(
     val lists: List<TaskList> get() = all(Table.LISTS)
     val tasks: List<TaskItem> get() = all(Table.TASKS)
     val steps: List<Step> get() = all(Table.STEPS)
+    internal fun row(t: Table, id: String) = tables[t]!![id]?.row
     fun steps(task: String) = steps.filter { it.taskId == task }
     fun task(id: String): TaskItem? = live(Table.TASKS, id)
     fun list(id: String): TaskList? = live(Table.LISTS, id)
@@ -223,9 +231,11 @@ class Database private constructor(
         touched = true
     }
 
-    private fun add(t: Table, vararg fields: Pair<String, Any?>): String {
-        val id = Identifiers.random()
-        write(t, id, row("created_at" to time(), "deleted" to false) + row(*fields))
+    private fun add(t: Table, vararg fields: Pair<String, Any?>) = add(t, Identifiers.random(), row(*fields))
+
+    internal fun add(t: Table, id: String, fields: Row): String {
+        // The first answer of the server may get lost, and then it has to be known that the task began without a note.
+        write(t, id, row("created_at" to time(), "deleted" to false) + fields, if (t == Table.TASKS) row("base" to row("note" to "")) else emptyMap())
         return id
     }
 
@@ -269,7 +279,9 @@ class Database private constructor(
     /** [from] is the text that the user started from. The server uses it to join edits made on two devices at once. */
     fun setNote(id: String, text: String, from: String) {
         val old = task(id) ?: return
-        if (old.note != text) write(Table.TASKS, id, row("note" to text), if ("base" in old.row) emptyMap() else row("base" to row("note" to from)))
+        if (old.note == text) return
+        val base = row("note" to from, "at" to old.row.stamp("note")) + if (old.note == from) emptyMap() else row("server" to old.note)
+        write(Table.TASKS, id, row("note" to text), if ("base" in old.row) emptyMap() else row("base" to base))
     }
 
     fun setMyDay(id: String, on: Boolean, today: LocalDate = LocalDate.now()) =
@@ -305,7 +317,7 @@ class Database private constructor(
             "is_completed" to false, "completed_at" to null, "my_day" to null, "due_date" to "$next",
             "reminder_at" to t.reminder?.plusDays(next.toEpochDay() - due.toEpochDay()),
             "recurrence" to rule.anchored(due).encoded, "created_at" to now,
-        ))
+        ), row("base" to row("own" to true)))
         for (s in steps(id)) write(Table.STEPS, Identifiers.named("$nextId/${s.id}"), s.row + row("task_id" to nextId, "is_completed" to false))
     }
 

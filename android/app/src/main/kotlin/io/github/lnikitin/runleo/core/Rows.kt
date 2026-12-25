@@ -8,7 +8,7 @@ import kotlinx.serialization.json.jsonPrimitive
  * The rules are the same as in server/app/merge.py, and tests/rules.json checks that they agree.
  *
  * `updated_at` is the time of the last change of a row, `stamps` holds the times of the fields that were changed earlier,
- * and `base` keeps the note as it was before the edits that have not been sent yet.
+ * and `base` tells what an edited note, which has not been sent yet, started from; see server/app/sync.py.
  */
 
 private val service = setOf("id", "updated_at", "stamps", "base")
@@ -16,7 +16,10 @@ private val service = setOf("id", "updated_at", "stamps", "base")
 /** Moving a task in its list does not bring it back after it was deleted on another device. */
 private val silent = service + setOf("deleted", "position", "created_at")
 
-private fun Row.stamp(field: String) = this["stamps"].obj?.get(field).long ?: this["updated_at"].long ?: 0
+/** The texts of deleted rows do not stay on the server: a row that comes back takes them from the other version. */
+private val texts = listOf("title", "name", "note")
+
+internal fun Row.stamp(field: String) = this["stamps"].obj?.get(field).long ?: this["updated_at"].long ?: 0
 
 /** The row after an edit made at [time], which is later than all its stamps. [fields] may be a copy of a whole row. */
 internal fun Row.edited(fields: Row, time: Long): Row {
@@ -26,11 +29,16 @@ internal fun Row.edited(fields: Row, time: Long): Row {
 }
 
 /** Adds unsent local edits to the version of the server. Returns [remote] itself if nothing has to be sent. */
-internal fun mergeRows(local: Row, remote: Row): Row {
+internal fun mergeRows(unsent: Row, remote: Row): Row {
+    var local = unsent
+    if (local["base"] == LOST && local["note"] == remote["note"]) {
+        // Now it is known what both have in common.
+        local = local - "base"
+        if (local.stamp("note") > remote.stamp("note")) local = local + row("base" to row("note" to remote["note"], "at" to remote.stamp("note")))
+    }
     val fields = remote.keys + local.keys - service
     val mine = fields.filter { f ->
         val difference = local.stamp(f) - remote.stamp(f)
-        // The texts of deleted rows do not stay on the server: an empty one with the same stamp is no change.
         f in local && (difference > 0 || difference == 0L && remote[f].string == "" && local[f].string != "" ||
             // A note that has not been sent is joined with the one of the server by the server, whichever is later.
             f == "note" && "base" in local)
@@ -43,11 +51,20 @@ internal fun mergeRows(local: Row, remote: Row): Row {
         values["deleted"] = json(false)
         stamps["deleted"] = edited
     }
+    if (values["deleted"].bool != true) for ((gone, there) in listOf(remote to local, local to remote)) if (gone["deleted"].bool == true) {
+        for (f in texts) if (gone[f].string.isNullOrEmpty() && values[f].string.isNullOrEmpty() && !there[f].string.isNullOrEmpty()) {
+            values[f] = there.getValue(f)
+            if (stamps.getValue(f) > there.stamp(f)) stamps[f] = stamps.getValue(f) + 1
+        }
+    }
     val updated = stamps.values.max()
     val older = stamps.filterValues { it != updated }
     return values + row("id" to remote["id"], "updated_at" to updated) +
         (if (older.isEmpty()) emptyMap() else row("stamps" to older)) + (local["base"]?.let { mapOf("base" to it) }).orEmpty()
 }
+
+/** The note comes from a server that has been restored from a copy since then. */
+internal val LOST = json(mapOf("lost" to true))
 
 /** The part of a row in the checksum that is compared with the server. */
 internal fun Row.digest(table: Table): Long {

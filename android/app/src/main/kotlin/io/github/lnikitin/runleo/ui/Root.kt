@@ -140,7 +140,7 @@ private fun Main() {
             Box(
                 Modifier.weight(1.2f).fillMaxHeight().then(
                     if (rail) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End))
-                        .padding(vertical = 8.dp).padding(end = 8.dp).clip(RoundedCornerShape(28.dp)) else Modifier),
+                        .padding(vertical = 8.dp).padding(end = 8.dp).clipped(RoundedCornerShape(28.dp)) else Modifier),
             ) { Pane(stack, rail) }
             if (two) Box(Modifier.weight(1f).fillMaxHeight()) {
                 if (task != null) Themed(themeOf(task)) { TaskScreen(task.id, pane = true) }
@@ -241,7 +241,7 @@ private fun Bar(router: Router) {
         Row(Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, top = 36.dp, bottom = barBottom).fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
             val list = sections()
             val chosen = list.indexOfFirst { it.home == router.home }
-            Surface(Modifier.weight(1f).height(64.dp), CircleShape, if (theme.isVivid) scheme.surfaceContainerHigh else scheme.surfaceBright, shadowElevation = 6.dp) {
+            Surface(Modifier.weight(1f).height(64.dp), CircleShape, if (theme.isVivid) scheme.surfaceContainerHigh else scheme.surfaceBright, shadowElevation = if (Try.on('S')) 0.dp else 6.dp) {
                 // With a very large font the names still have to fit in the bar.
                 val density = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, 1.25f))) { BoxWithConstraints(Modifier.padding(6.dp)) {
@@ -253,7 +253,7 @@ private fun Bar(router: Router) {
                             val on = i == chosen
                             val color by animateColorAsState(if (on) scheme.onSecondaryContainer else scheme.onSurfaceVariant, label = "color")
                             Column(
-                                Modifier.weight(1f).fillMaxHeight().clip(CircleShape).clickable(role = Role.Tab) { router.go(s.home) }
+                                Modifier.weight(1f).fillMaxHeight().clipped(CircleShape).clickable(role = Role.Tab) { router.go(s.home) }
                                     .semantics { selected = on }.testTag("tab-${s.home.name.lowercase()}"),
                                 Arrangement.Center, Alignment.CenterHorizontally,
                             ) {
@@ -275,7 +275,7 @@ private fun AddButton(modifier: Modifier = Modifier, open: Boolean = false, labe
     val scheme = MaterialTheme.colorScheme
     val corner by animateFloatAsState(if (open) 32f else 22f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "corner")
     val turn by animateFloatAsState(if (open) 45f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "turn")
-    Surface(onClick, modifier.semantics { contentDescription = label }.testTag("add-task"), shape = RoundedCornerShape(corner.dp), color = scheme.primary, contentColor = scheme.onPrimary, shadowElevation = 6.dp) {
+    Surface(onClick, modifier.semantics { contentDescription = label }.testTag("add-task"), shape = RoundedCornerShape(corner.dp), color = scheme.primary, contentColor = scheme.onPrimary, shadowElevation = if (Try.on('S')) 0.dp else 6.dp) {
         Box(contentAlignment = Alignment.Center) { Icon(Icons.Plus, null, Modifier.size(28.dp).rotate(turn)) }
     }
 }
@@ -326,7 +326,7 @@ private fun Rail(top: Screen) {
         for (s in sections()) {
             val on = router.home == s.home
             Column(
-                Modifier.width(80.dp).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Tab) { router.go(s.home) }.semantics { selected = on }
+                Modifier.width(80.dp).clipped(RoundedCornerShape(16.dp)).clickable(role = Role.Tab) { router.go(s.home) }.semantics { selected = on }
                     .testTag("tab-${s.home.name.lowercase()}").padding(vertical = 4.dp),
                 Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally,
             ) {
@@ -353,7 +353,7 @@ private fun Undo(modifier: Modifier) {
         }
     }
     AnimatedVisibility(task != null, modifier.padding(horizontal = 16.dp), enter = slideInVertically { it } + fadeIn(), exit = fadeOut()) {
-        Surface(Modifier.widthIn(max = 480.dp).fillMaxWidth(), RoundedCornerShape(16.dp), MaterialTheme.colorScheme.inverseSurface, shadowElevation = 6.dp) {
+        Surface(Modifier.widthIn(max = 480.dp).fillMaxWidth(), RoundedCornerShape(16.dp), MaterialTheme.colorScheme.inverseSurface, shadowElevation = if (Try.on('S')) 0.dp else 6.dp) {
             Row(Modifier.padding(start = 20.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Task deleted"), Modifier.weight(1f), style = Type.Small, color = MaterialTheme.colorScheme.inverseOnSurface)
                 TextAction(tr("Undo"), {

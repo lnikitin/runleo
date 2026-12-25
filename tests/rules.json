@@ -50,10 +50,36 @@
       "result": {"id": "t", "updated_at": 40, "stamps": {"title": 5, "deleted": 30}, "title": "x", "position": 2.5, "deleted": true}
     },
     {
+      "name": "the texts come back even if they were changed before the deletion",
+      "a": {"id": "t", "updated_at": 40, "stamps": {"note": 5, "title": 5, "deleted": 5}, "title": "x", "note": "", "is_important": true, "deleted": false},
+      "b": {"id": "t", "updated_at": 30, "stamps": {"note": 8, "title": 9, "is_important": 5}, "title": "", "note": "", "is_important": false, "deleted": true},
+      "result": {"id": "t", "updated_at": 40, "stamps": {"note": 8, "title": 10}, "title": "x", "note": "", "is_important": true, "deleted": false}
+    },
+    {
       "name": "the same version twice",
       "a": {"id": "t", "updated_at": 40, "stamps": {"title": 5}, "title": "x", "deleted": false},
       "b": {"id": "t", "updated_at": 40, "stamps": {"title": 5}, "title": "x", "deleted": false},
       "result": {"id": "t", "updated_at": 40, "stamps": {"title": 5}, "title": "x", "deleted": false}
+    }
+  ],
+  "unsent": [
+    {
+      "name": "after a restore of the server both have the same text, but it was changed here",
+      "local": {"id": "t", "updated_at": 40, "stamps": {"title": 5}, "title": "x", "note": "a", "deleted": false, "base": {"lost": true}},
+      "remote": {"id": "t", "updated_at": 7, "stamps": {"title": 5}, "title": "x", "note": "a", "deleted": false},
+      "result": {"id": "t", "updated_at": 40, "stamps": {"title": 5}, "title": "x", "note": "a", "deleted": false, "base": {"note": "a", "at": 7}}
+    },
+    {
+      "name": "after a restore of the server both have the same",
+      "local": {"id": "t", "updated_at": 7, "stamps": {"title": 5}, "title": "x", "note": "a", "deleted": false, "base": {"lost": true}},
+      "remote": {"id": "t", "updated_at": 7, "stamps": {"title": 5}, "title": "x", "note": "a", "deleted": false},
+      "result": null
+    },
+    {
+      "name": "a note that has not been sent stays, even if the one of the server is later",
+      "local": {"id": "t", "updated_at": 7, "stamps": {"title": 5, "deleted": 5}, "title": "x", "note": "a b", "deleted": false, "base": {"note": "a", "at": 5}},
+      "remote": {"id": "t", "updated_at": 9, "stamps": {"title": 8, "deleted": 5}, "title": "y", "note": "a c", "deleted": false},
+      "result": {"id": "t", "updated_at": 8, "stamps": {"note": 7, "deleted": 5}, "title": "y", "note": "a b", "deleted": false, "base": {"note": "a", "at": 5}}
     }
   ],
   "digest": {

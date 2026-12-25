@@ -7,17 +7,20 @@ import CryptoKit
 // The rules are the same as in server/app/merge.py, and tests/rules.json checks that they agree.
 //
 // `updated_at` is the time of the last change of a row, `stamps` holds the times of the fields that were changed earlier,
-// and `base` keeps the note as it was before the edits that have not been sent yet.
+// and `base` tells what an edited note, which has not been sent yet, started from; see server/app/sync.py.
 
 private let service: Set<String> = ["id", "updated_at", "stamps", "base"]
 
 /// Moving a task in its list does not bring it back after it was deleted on another device.
 private let silent = service.union(["deleted", "position", "created_at"])
 
+/// The texts of deleted rows do not stay on the server: a row that comes back takes them from the other version.
+private let texts = ["title", "name", "note"]
+
 extension Row {
     var updated: Int64 { self["updated_at"]?.int ?? 0 }
     var isDeleted: Bool { self["deleted"]?.bool == true }
-    fileprivate func stamp(_ field: String) -> Int64 { self["stamps"]?.object?[field]?.int ?? updated }
+    func stamp(_ field: String) -> Int64 { self["stamps"]?.object?[field]?.int ?? updated }
 
     /// The row after an edit made at [time], which is later than all its stamps. [fields] may be a copy of a whole row.
     func edited(_ fields: Row, at time: Int64) -> Row {
@@ -30,13 +33,20 @@ extension Row {
         return row
     }
 
+    /// The note comes from a server that has been restored from a copy since then.
+    static let lost = JSONValue.object(["lost": true])
+
     /// Adds unsent local edits to the version of the server. Returns nil if nothing has to be sent.
-    static func merge(local: Row, remote: Row) -> Row? {
+    static func merge(local unsent: Row, remote: Row) -> Row? {
+        var local = unsent
+        if local["base"] == lost, local["note"] == remote["note"] {
+            // Now it is known what both have in common.
+            local["base"] = local.stamp("note") > remote.stamp("note") ? .object(["note": remote["note"] ?? "", "at": .int(remote.stamp("note"))]) : nil
+        }
         let fields = Set(remote.keys).union(local.keys).subtracting(service)
         let mine = fields.filter { f in
             guard let value = local[f] else { return false }
             let (a, b) = (local.stamp(f), remote.stamp(f))
-            // The texts of deleted rows do not stay on the server: an empty one with the same stamp is no change.
             return a > b || a == b && remote[f]?.string == "" && value.string != ""
                 // A note that has not been sent is joined with the one of the server by the server, whichever is later.
                 || f == "note" && local["base"] != nil
@@ -52,6 +62,15 @@ extension Row {
         if row.isDeleted, edited > stamps["deleted"] ?? 0 {
             row["deleted"] = false
             stamps["deleted"] = edited
+        }
+        if !row.isDeleted {
+            for (gone, there) in [(remote, local), (local, remote)] where gone.isDeleted {
+                for f in texts where gone[f]?.string ?? "" == "" && row[f]?.string ?? "" == "" {
+                    guard let text = there[f], text.string ?? "" != "" else { continue }
+                    row[f] = text
+                    if stamps[f]! > there.stamp(f) { stamps[f]! += 1 }
+                }
+            }
         }
         let updated = stamps.values.max() ?? 0
         let older = stamps.filter { $0.value != updated }.mapValues { JSONValue.int($0) }

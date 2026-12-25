@@ -24,6 +24,9 @@ import urllib.request
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+sys.path.insert(0, str(Path(__file__).parents[1]))
+from app.db import copy_to  # noqa: E402
+
 FOLDER = Path(tempfile.mkdtemp())
 DB, COPY = FOLDER / "runleo.db", FOLDER / "copy.db"
 rate = 0.0
@@ -64,7 +67,7 @@ async def control(query: str) -> None:
     polite = polite or "polite" in q
     if "copy" in q:
         source, target = sqlite3.connect(DB), sqlite3.connect(COPY)
-        source.backup(target)
+        copy_to(source, target)
         source.close()
         target.close()
     if "restore" in q:

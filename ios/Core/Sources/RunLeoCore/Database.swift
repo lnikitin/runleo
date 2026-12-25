@@ -113,7 +113,7 @@ public struct Database: Sendable {
             guard count < limit, room > 0 else { return }
             out[t, default: []].append(r)
             count += 1
-            room -= 300 + (r["note"]?.string?.utf8.count ?? 0)
+            room -= 300 + (r["note"]?.string?.utf8.count ?? 0) * (r["base"] == nil ? 1 : 3)
         }
         for t in DataTable.allCases {
             for id in dirty[t] ?? [] {
@@ -129,7 +129,12 @@ public struct Database: Sendable {
     mutating func merge(_ reply: Reply, sent: [DataTable: [Row]]) {
         touched = true
         // The server was restored from a copy: every row is compared anew, and what it lacks is sent again.
-        if reply.reset { compareAll() }
+        if reply.reset {
+            compareAll()
+            for (id, r) in rows[.tasks] ?? [:] {
+                rows[.tasks]![id]!["base"] = .object((r["base"]?.object ?? [:]).merging(["lost": true]) { $1 })
+            }
+        }
         for t in DataTable.allCases {
             let asked = Dictionary((sent[t] ?? []).map { ($0["id"]?.string ?? "", $0) }) { $1 }
             var answered: Set<String> = []
@@ -141,8 +146,15 @@ public struct Database: Sendable {
                 if let local = rows[t]?[id], dirty[t]?.contains(id) == true, before?.updated != local.updated,
                    // Edited again while the request was on its way, or not sent yet.
                    var merged = Row.merge(local: local, remote: remote) {
-                    // The note that has just been accepted is what the next edit started from.
-                    if let before, merged["base"] != nil { merged["base"] = .object(["note": before["note"] ?? ""]) }
+                    if let base = merged["base"]?.object {
+                        let latest: Row = ["server": remote["note"] ?? "", "at": .int(remote.stamp("note"))]
+                        if let before, before["base"] != nil {
+                            // The note that has just been accepted is what the next edit started from.
+                            merged["base"] = .object(["note": before["note"] ?? ""].merging(latest) { $1 })
+                        } else if base["note"] != nil, base["lost"] == nil {
+                            merged["base"] = .object(base.merging(latest) { $1 })
+                        }
+                    }
                     rows[t]![id] = merged
                 } else {
                     dirty[t]?.remove(id)
@@ -219,9 +231,11 @@ public struct Database: Sendable {
         touched = true
     }
 
-    private mutating func add(_ t: DataTable, _ fields: Row) -> String {
-        let id = Identifiers.random()
-        write(t, id, ["created_at": .int(time()), "deleted": false].merging(fields) { $1 })
+    @discardableResult
+    mutating func add(_ t: DataTable, id: String = Identifiers.random(), _ fields: Row) -> String {
+        write(t, id, ["created_at": .int(time()), "deleted": false].merging(fields) { $1 },
+              // The first answer of the server may get lost, and then it has to be known that the task began without a note.
+              more: t == .tasks ? ["base": .object(["note": ""])] : [:])
         return id
     }
 
@@ -269,7 +283,9 @@ public struct Database: Sendable {
     /// [from] is the text that the user started from. The server uses it to join edits made on two devices at once.
     public mutating func setNote(_ id: String, _ text: String, from: String) {
         guard let old = task(id), old.note != text else { return }
-        write(.tasks, id, ["note": .string(text)], more: old.row["base"] == nil ? ["base": .object(["note": .string(from)])] : [:])
+        var base: Row = ["note": .string(from), "at": .int(old.row.stamp("note"))]
+        if old.note != from { base["server"] = .string(old.note) }
+        write(.tasks, id, ["note": .string(text)], more: old.row["base"] == nil ? ["base": .object(base)] : [:])
     }
 
     public mutating func setMyDay(_ id: String, _ on: Bool, today: Day = .today) {
@@ -311,7 +327,7 @@ public struct Database: Sendable {
             "is_completed": false, "completed_at": nil, "my_day": nil, "due_date": .string(next.iso),
             "reminder_at": t.reminder.map { .int($0.adding(days: next - due).milliseconds) } ?? .null,
             "recurrence": .string(rule.anchored(to: due).encoded), "created_at": .int(now.milliseconds),
-        ]) { $1 })
+        ]) { $1 }, more: ["base": .object(["own": true])])
         for s in steps(of: id) {
             write(.steps, Identifiers.named("\(nextID)/\(s.id)"), s.row.merging(["task_id": .string(nextID), "is_completed": false]) { $1 })
         }

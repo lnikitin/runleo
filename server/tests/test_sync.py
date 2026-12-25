@@ -2,6 +2,7 @@
 
 import json
 import random
+import sqlite3
 import threading
 import time
 from pathlib import Path
@@ -10,7 +11,7 @@ import pytest
 from test_server import NOW, client, login  # noqa: F401
 
 from app import auth, db, main, sync as sync_mod
-from app.merge import merge, merge_text
+from app.merge import join_text, merge, merge_text
 
 RULES = json.loads((Path(__file__).parents[2] / "tests/rules.json").read_text(encoding="utf-8"))
 
@@ -89,6 +90,36 @@ def test_note_edited_in_two_places(client):  # noqa: F811
     # An older edit of a text that has become the same again is still an edit.
     r = sync(client, h, r["cursor"], tasks=[task(at=NOW + 20, note="eggs", base={"note": ""})])
     assert one(r)["note"] == "eggs" and one(r)["updated_at"] > NOW + 50
+
+
+def test_next_task_made_on_two_devices(client):  # noqa: F811
+    h = login(client)
+    sync(client, h, tasks=[task(note="milk", base={"own": True})])
+    r = sync(client, h, tasks=[task(at=NOW - 9, note="milk\nbread", base={"own": True})])
+    assert one(r)["note"] == "milk\nbread"
+    assert join_text("a\nb\nc", "a\nx\nc\nd") == "a\nb\nx\nc\nd"
+    assert join_text("", "a") == join_text("a", "") == "a"
+
+
+def test_notes_after_a_restore(client):  # noqa: F811
+    """Every device brings back the lines that the restored server lacks, whichever of them comes first."""
+    a, b = login(client), login(client)
+    old = sync(client, a, tasks=[task("t1", note="milk"), task("t2", note="one\ntwo")])["cursor"]
+    copy = sqlite3.connect(":memory:")
+    conn = db.connect()
+    db.copy_to(conn, copy)
+    cursor = sync(client, a, old, tasks=[task("t1", NOW + 10, note="milk\nbread", base={"note": "milk"})])["cursor"]
+    sync(client, b, old, tasks=[task("t1", NOW + 20, note="milk\ntea", base={"note": "milk"})])  # the answer gets lost
+    copy.backup(conn)
+    db._migrate(conn)
+    r = sync(client, b, old, tasks=[task("t1", NOW + 20, note="milk\ntea", base={"note": "milk"})])
+    assert not r["reset"] and one(r)["note"] == "milk\ntea"
+    r = sync(client, a, cursor)
+    assert r["reset"]
+    r = sync(client, a, r["cursor"], tasks=[task("t1", NOW + 10, note="milk\nbread", base={"lost": True}),
+                                            task("t2", NOW - 5, note="one", base={"lost": True})])
+    assert one(r)["note"] == "milk\ntea\nbread"
+    assert one(r, "t2")["note"] == "one\ntwo"  # older than the copy
 
 
 def test_bad_rows_do_not_stop_the_others(client, monkeypatch):  # noqa: F811
