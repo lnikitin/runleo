@@ -23,10 +23,11 @@ memory() { adb shell dumpsys meminfo "$1" | grep -m1 -E "TOTAL PSS|TOTAL:" | gre
 weigh() { for _ in 1 2 3 4 5; do t="$t $(start_time "$1")"; done; sleep 10; echo "::notice title=API $SDK::$1 starts in$t ms, $(( $(memory "${1%%/*}") / 1024 )) MB of memory"; t=; }
 weigh $P/.MainActivity
 weigh com.google.android.deskclock/com.android.deskclock.DeskClock
-for v in - S C W G SCWG -; do
-  t=; for _ in 1 2 3 4 5; do adb shell am force-stop $P; sleep 2; t="$t $(adb shell am start -W -n $P/.MainActivity --es try "$v" | grep TotalTime | tr -dc 0-9)"; done
-  sleep 3; echo "::notice title=API $SDK without $v::$t ms"
-done
+adb root > /dev/null; sleep 3
+adb shell setprop debug.hwui.skia_tracing_enabled true; adb shell setprop debug.hwui.skia_atrace_enabled true; adb shell setprop debug.hwui.skia_use_perfetto_track_events false
+adb shell am force-stop $P; sleep 2
+(adb shell atrace -b 32768 -t 5 -a $P gfx view res dalvik am binder_driver sched > $R/trace.txt) & sleep 1.5; adb shell am start -W -n $P/.MainActivity; wait
+grep -cE "RenderThread" $R/trace.txt; gzip -f $R/trace.txt
 for a in $P/.MainActivity com.google.android.deskclock/com.android.deskclock.DeskClock; do
   start_time $a; sleep 4; adb shell dumpsys gfxinfo ${a%%/*} framestats
 done > $R/frames.txt

@@ -15,7 +15,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         mark("activity")
         super.onCreate(savedInstanceState)
-        io.github.lnikitin.runleo.ui.Try.what = intent.getStringExtra("try").orEmpty()
         enableEdgeToEdge()
         applyLanguage(model.db)
         if (savedInstanceState == null) follow(intent) else savedInstanceState.getStringArrayList("screens")?.let(router::restore)

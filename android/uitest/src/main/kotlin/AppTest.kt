@@ -204,7 +204,8 @@ class AppTest {
         pause()
         val row = text("Купить билеты в Ташкент").visibleBounds
         val cakeAt = text("Заказать торт").visibleBounds.centerY()
-        device.swipe(device.displayWidth * 9 / 10, cakeAt, device.displayWidth / 20, cakeAt, 30)
+        // not from the edge: that is the gesture for going back
+        device.swipe(device.displayWidth * 4 / 5, cakeAt, device.displayWidth / 20, cakeAt, 30)
         gone(By.text("Заказать торт"))
         shot("17-undo")
         find(By.text(if (Build.VERSION.SDK_INT >= 33) "Отменить" else "Undo")).click()
