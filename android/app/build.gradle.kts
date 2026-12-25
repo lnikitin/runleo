@@ -12,7 +12,7 @@ val key = Properties().apply {
 
 android {
     namespace = "io.github.lnikitin.runleo"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
 
     defaultConfig {
         applicationId = "io.github.lnikitin.runleo"
@@ -55,7 +55,7 @@ android {
     }
 
     // The pictures of the themes are shared with the app for Windows.
-    sourceSets["main"].assets.srcDir("../../client/assets")
+    sourceSets["main"].assets.directories.add("../../client/assets")
 
     lint {
         disable += "MissingTranslation"

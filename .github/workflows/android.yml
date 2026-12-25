@@ -52,7 +52,7 @@ jobs:
       - if: failure()
         run: |
           mkdir -p /tmp/r && cp /tmp/log.txt /tmp/r/ && cp -r android/app/build/reports /tmp/r/ 2>/dev/null || true
-          grep -E "^e: |^w: .*deprec|error:|FAILED|Exception|What went wrong|> " /tmp/log.txt | head -c 3500 | python3 -c "import sys;print('::error title=log::'+sys.stdin.read().replace('%','%25').replace('\n','%0A'))"
+          grep -E "^e: |error:|FAILED|Exception|went wrong" -A2 /tmp/log.txt | head -c 3500 | python3 -c "import sys;print('::error title=log::'+sys.stdin.read().replace('%','%25').replace('\n','%0A'))"
           cd /tmp/r && git init -q && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm report
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-kotlin
       - run: |
