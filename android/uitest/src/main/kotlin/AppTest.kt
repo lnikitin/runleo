@@ -154,7 +154,10 @@ class AppTest {
         device.findObjects(By.textContains("9:00")).first().click()
         // Android 13 and later ask whether the app may show notifications.
         if (Build.VERSION.SDK_INT >= 33) {
-            find(By.res("com.android.permissioncontroller:id/permission_allow_button")).click()
+            val allow = By.res("com.android.permissioncontroller:id/permission_allow_button")
+            find(allow)
+            // The first click may come while the dialog is still opening.
+            for (n in 1..5) if (device.findObject(allow)?.click() != null) device.wait(Until.gone(allow), 1500)
         }
         pause()
         id("repeat").click()
@@ -201,7 +204,7 @@ class AppTest {
         pause()
         val row = text("Купить билеты в Ташкент").visibleBounds
         val cakeAt = text("Заказать торт").visibleBounds.centerY()
-        device.swipe(device.displayWidth * 9 / 10, cakeAt, device.displayWidth / 20, cakeAt, 12)
+        device.swipe(device.displayWidth * 9 / 10, cakeAt, device.displayWidth / 20, cakeAt, 30)
         gone(By.text("Заказать торт"))
         shot("17-undo")
         find(By.text(if (Build.VERSION.SDK_INT >= 33) "Отменить" else "Undo")).click()

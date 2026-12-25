@@ -107,8 +107,8 @@ public final class Live: Sendable {
                     failures = 0
                     quiet = latest <= syncer.storage.read().revision  // our own change or half a minute of silence
                 } catch {
-                    // If only this request does not work, a sync at regular intervals takes its place.
-                    try? await Task.sleep(for: .seconds(min(30, 2 * failures)))
+                    // If only this request does not work, a sync at growing intervals takes its place.
+                    if failures > 0 { try? await Task.sleep(for: .milliseconds(min(30_000, 125 << min(failures, 8)))) }
                     failures += 1
                     quiet = false
                 }

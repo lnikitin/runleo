@@ -162,7 +162,7 @@ private fun BoxScope.Pane(stack: List<Screen>, rail: Boolean) {
         if (!rail) AnimatedVisibility(shown, Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it }, exit = slideOutVertically { it }) { Bar(router) }
         if (top == Screen.Home.LISTS) AddMenu(rail)
     }
-    Undo(Modifier.align(Alignment.BottomCenter).padding(bottom = if (shown && !rail) 108.dp else 24.dp))
+    Undo(Modifier.align(Alignment.BottomCenter).padding(bottom = if (shown && !rail) barBottom + 64.dp + 12.dp else 24.dp))
 }
 
 @Composable

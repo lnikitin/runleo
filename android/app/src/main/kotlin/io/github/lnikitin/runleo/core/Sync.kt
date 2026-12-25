@@ -128,8 +128,9 @@ class Live(private val storage: Storage, private val syncer: Syncer, private val
                 failures = 0
                 if (latest <= storage.db.revision) continue // our own change or half a minute of silence
             } else {
-                // If only this request does not work, a sync at regular intervals takes its place.
-                delay(1000L * min(30, 2 * failures++))
+                // If only this request does not work, a sync at growing intervals takes its place.
+                if (failures > 0) delay(min(30_000L, 125L shl min(failures, 8)))
+                failures++
             }
             connected.value = false
             nudge()

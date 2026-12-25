@@ -22,9 +22,11 @@ start_time() { adb shell am force-stop "${1%%/*}"; sleep 3; adb shell am start -
 memory() { adb shell dumpsys meminfo "$1" | grep -m1 -E "TOTAL PSS|TOTAL:" | grep -oE "[0-9]+" | head -1; }
 weigh() { for _ in 1 2 3 4 5; do t="$t $(start_time "$1")"; done; sleep 10; echo "::notice title=API $SDK::$1 starts in$t ms, $(( $(memory "${1%%/*}") / 1024 )) MB of memory"; t=; }
 weigh $P/.MainActivity
-adb logcat -d | grep "START" | tail -9 | sed 's/.*START //' | tr '\n' ',' | sed "s/^/::notice title=API $SDK start::/"; echo
-adb shell cmd package compile -m speed -f $P; echo "all compiled:"; weigh $P/.MainActivity
 weigh com.google.android.deskclock/com.android.deskclock.DeskClock
+for a in $P/.MainActivity com.google.android.deskclock/com.android.deskclock.DeskClock; do
+  start_time $a; sleep 4; adb shell dumpsys gfxinfo ${a%%/*} framestats
+done > $R/frames.txt
+adb logcat -c; adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity; sleep 4; adb logcat -d > $R/start.txt
 adb shell dumpsys meminfo $P > $R/memory.txt
 
 grep -E "^OK|^Tests run|^There w" $R/instrument.txt
