@@ -65,7 +65,18 @@ final class RunLeoUITests: XCTestCase {
             field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
         }
         field.typeText(text)
-        XCTAssertEqual((field.value as? String)?.count, text.count, "\(field.value ?? "")", line: line)
+        var typed: Int { (field.value as? String)?.count ?? 0 }
+        for _ in 0..<5 where typed != text.count { sleep(1) }
+        if typed != text.count {
+            // Letters sent all at once get lost in a password field, so press the keys as a person does.
+            shot("lost-letters")
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed))
+            for letter in text.map(String.init) {
+                let key = app.keyboards.keys[letter]
+                if key.exists { key.tap() } else { field.typeText(letter) }
+            }
+        }
+        XCTAssertEqual(typed, text.count, "\(field.value ?? "")", line: line)
     }
 
     private func press(_ name: String) { app.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch.tap() }
