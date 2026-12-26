@@ -123,7 +123,7 @@ public final class Live: Sendable {
             // Without an account it waits for the next sync, which comes after signing in.
             guard db.hasAccount, let token = syncer.tokens.token(), let keys = syncer.keys, let line = Line(server: db.server, keys: keys, token: token, session: syncer.session) else { continue }
             let heard = await line.listen { latest in
-                if latest > self.syncer.storage.read().revision { await self.work.ring() }
+                if self.syncer.storage.read().isNews(latest) { await self.work.ring() }
             }
             // If only this connection does not work, a sync at growing intervals takes its place.
             if heard { failures = 0 }
@@ -135,8 +135,8 @@ public final class Live: Sendable {
     }
 }
 
-/// An open connection to the server, a WebSocket. The server sends the revision of the last change over it, right away and
-/// after every change.
+/// An open connection to the server, a WebSocket. The server sends the revisions of the last changes over it, of the account
+/// and of the shared lists, right away and after every change.
 private struct Line: Sendable {
     /// Counts the messages of the server.
     private actor Pulse {
@@ -155,14 +155,14 @@ private struct Line: Sendable {
     }
 
     /// Returns when the connection has ended, and whether the server has said anything.
-    func listen(_ report: @escaping @Sendable (Int64) async -> Void) async -> Bool {
+    func listen(_ report: @escaping @Sendable (Row) async -> Void) async -> Bool {
         task.resume()
         await withTaskCancellationHandler {
             await withTaskGroup(of: Void.self) { group in
                 group.addTask {
                     while let message = try? await task.receive() {
                         await pulse.beat()
-                        if case .string(let text) = message, let rev = try? JSONValue.parse(Data(text.utf8)).object?["rev"]?.int { await report(rev) }
+                        if case .string(let text) = message, let news = try? JSONValue.parse(Data(text.utf8)).object, news["rev"] != nil { await report(news) }
                     }
                 }
                 group.addTask {

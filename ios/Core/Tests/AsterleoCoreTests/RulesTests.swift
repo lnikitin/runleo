@@ -60,6 +60,20 @@ final class RulesTests: XCTestCase {
     }
 }
 
+/// The rows of the account, which most tests are about
+extension Database {
+    var rows: [DataTable: [String: Row]] { main.rows }
+    var cursor: String { main.cursor }
+    var revision: Int64 { main.revision }
+    func digest(_ keys: Keys) -> String { main.digest(keys) }
+    mutating func merge(_ reply: Reply, sent: Changes, keys: Keys = Keys(secret: Data(count: 16))) { merge(nil, reply, sent: sent, keys: keys) }
+}
+
+func shared(_ name: String) -> JSONValue {
+    let root = (0..<5).reduce(URL(fileURLWithPath: #filePath)) { url, _ in url.deletingLastPathComponent() }
+    return try! JSONValue.parse(Data(contentsOf: root.appendingPathComponent("tests/\(name)")))
+}
+
 /// A database that has already received the default list.
 func seeded() -> Database {
     var db = Database()
@@ -71,10 +85,6 @@ func seeded() -> Database {
 
 /// Rules that the server and all apps share: tests/rules.json.
 final class SharedRulesTests: XCTestCase {
-    private static func shared(_ name: String) -> JSONValue {
-        let root = (0..<5).reduce(URL(fileURLWithPath: #filePath)) { url, _ in url.deletingLastPathComponent() }
-        return try! JSONValue.parse(Data(contentsOf: root.appendingPathComponent("tests/\(name)")))
-    }
     private let rules = shared("rules.json").object!
 
     func testIdentifiers() {
@@ -197,8 +207,8 @@ final class SharedRulesTests: XCTestCase {
     /// What a device did in the simulations of server/tests/test_model.py, step by step.
     func testHistories() {
         func table(_ v: JSONValue) -> DataTable { DataTable(rawValue: v.string!)! }
-        for history in Self.shared("histories.json").array!.map({ $0.object! }) {
-            var db = Database(), sent: [Int64: [DataTable: [Row]]] = [:], reading = false
+        for history in shared("histories.json").array!.map({ $0.object! }) {
+            var db = Database(), sent: [Int64: [DataTable: [Row]]] = [:]
             db.signedIn(server: "s", username: "u")
             for (i, step) in history["steps"]!.array!.map({ $0.object! }).enumerated() {
                 let place = "history \(history["seed"]!), step \(i)", time = step["at"]!.int!, fields = step["fields"]?.object ?? [:]
@@ -208,8 +218,7 @@ final class SharedRulesTests: XCTestCase {
                 if let id = step["note"]?.string { db.setNote(id, step["text"]!.string!, from: step["start"]!.string!) }
                 if let request = step["send"]?.object {
                     XCTAssertEqual(request["cursor"]!.string, db.cursor, place)
-                    if db.cursor.isEmpty { reading = true }
-                    let mine = reading ? [:] : db.outgoing()
+                    let mine = db.outgoing()
                     sent[Int64(i)] = mine
                     var expected: [RowID: Row] = [:], actual: [RowID: Row] = [:]
                     for x in request["items"]!.array!.map({ $0.array! }) {
@@ -224,7 +233,6 @@ final class SharedRulesTests: XCTestCase {
                     for x in r["items"]!.array!.map({ $0.array! }) { reply.items.append((table(x[0]), x[2].object!.merging(["rev": x[1]]) { $1 })) }
                     db.merge(reply, sent: sent[number]!)
                     db.setClock(server: reply.now, asked: history["steps"]!.array![Int(number)].object!["at"]!.int!)
-                    reading = reply.more && (reading || reply.reset)
                 }
                 if step["settle"] != nil { db.settle() }
                 for (t, rows) in step["rows"]?.object ?? [:] {
@@ -388,7 +396,7 @@ final class DatabaseTests: XCTestCase {
         var db = seeded()
         let bad = db.addTask("bad")!
         db.merge(Reply(cursor: "2.2.x", rejected: [RowID(table: .tasks, id: bad)]), sent: db.outgoing())
-        XCTAssertTrue(db.outgoing().isEmpty && !db.isWaiting && db.pending == 1)
+        XCTAssertTrue(db.outgoing().isEmpty && !db.isWaiting() && db.pending == 1)
         db.addTask("good")
         XCTAssertEqual(db.outgoing()[.tasks]?.map { $0["title"]?.string }, ["good"])
         db.edit(.tasks, bad, ["title": "better"])
@@ -410,7 +418,7 @@ final class DatabaseTests: XCTestCase {
         accept(&db)
         let before = db.digest(keys)
         db.time = { Date().milliseconds + 61 * 24 * 3_600_000 }
-        db.forgetDeletions(keys)
+        db.main.forgetDeletions(keys, now: db.time())
         XCTAssertNil(db.rows[.tasks]![old])
         XCTAssertEqual(db.digest(keys), before)
         XCTAssertEqual(try Database(data: db.data()).digest(keys), before)
@@ -437,8 +445,8 @@ final class DatabaseTests: XCTestCase {
         for n in 0..<5 { db.addTask("\(n)", list: list) }
         accept(&db)
         db.deleteList(list)
-        XCTAssertNil(db.outgoing(limit: 5)[.lists])
-        XCTAssertEqual(db.outgoing(limit: 6)[.lists]?.count, 1)
+        XCTAssertNil(db.main.outgoing(limit: 5, held: { _, _ in false })[.lists])
+        XCTAssertEqual(db.main.outgoing(limit: 6, held: { _, _ in false })[.lists]?.count, 1)
     }
 
     func testDeviceClock() {

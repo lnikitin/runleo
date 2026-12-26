@@ -102,7 +102,7 @@ final class AppModel {
     // MARK: Sync
 
     private func synced(_ error: APIError?) async {
-        let before = db.cursor
+        let before = db.version
         withAnimation {
             reload()
             keys = Shared.syncer.keys
@@ -117,7 +117,7 @@ final class AppModel {
                 if !Task.isCancelled { syncError = error }
             }
         }
-        if db.cursor != before { await outside() }
+        if db.version != before { await outside() }
     }
 
     /// Pulling down a list, a widget or the background refresh. An open app syncs by itself.

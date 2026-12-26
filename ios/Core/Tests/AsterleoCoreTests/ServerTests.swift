@@ -31,6 +31,17 @@ private extension Syncer {
     }
 }
 
+private struct Dice: RandomNumberGenerator {
+    var state: UInt64
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ z >> 30) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ z >> 27) &* 0x94D0_49BB_1331_11EB
+        return z ^ z >> 31
+    }
+}
+
 /// Runs against server/tests/chaos.py when ASTERLEO_TEST_SERVER is set.
 final class ServerTests: XCTestCase {
     var server = ""
@@ -61,6 +72,15 @@ final class ServerTests: XCTestCase {
             try await syncer.start(server)
         }
 
+        /// Of another user, with the key from the first device
+        init(_ server: String, skew: Int64, user: String, keys: Keys?) async throws {
+            self.skew = skew
+            syncer = Syncer(storage: Storage(directory: folder) { Date().milliseconds + skew }, tokens: tokens)
+            syncer.signIn(try await API(server: server).login(username: user, password: "test-password", device: "swift"))
+            if let keys { _ = try await syncer.unlock(keys) }
+            try await syncer.sync()
+        }
+
         func restart() {
             let skew = skew
             syncer = Syncer(storage: Storage(directory: folder) { Date().milliseconds + skew }, tokens: tokens)
@@ -73,16 +93,6 @@ final class ServerTests: XCTestCase {
     /// Five devices edit the same tasks while requests get lost, apps are closed, clocks are wrong and the server is
     /// restored from a copy. At the end everyone must have the same data and every edit.
     func testNothingIsLostOnABadConnection() async throws {
-        struct Dice: RandomNumberGenerator {
-            var state: UInt64
-            mutating func next() -> UInt64 {
-                state &+= 0x9E37_79B9_7F4A_7C15
-                var z = state
-                z = (z ^ z >> 30) &* 0xBF58_476D_1CE4_E5B9
-                z = (z ^ z >> 27) &* 0x94D0_49BB_1331_11EB
-                return z ^ z >> 31
-            }
-        }
         var dice = Dice(state: environment["ASTERLEO_TEST_SEED"].flatMap(UInt64.init) ?? 7)
         var phones: [Phone] = []
         for skew in [0, 40 * 60_000, -3 * 3_600_000, 700, -86_400_000] as [Int64] { phones.append(try await Phone(server, skew: skew)) }
@@ -180,6 +190,104 @@ final class ServerTests: XCTestCase {
             let later = edited[id] ?? 0
             if later > time + close { XCTAssertNotNil(db.task(id), "\(id) was edited after it had been deleted") }
             if later < time - close { XCTAssertNil(db.task(id), "\(id) was deleted") }
+        }
+    }
+
+    /// Three people with two phones each, on a bad connection: they share lists, join them, change the secret and edit the same
+    /// tasks, while syncs are running. The server is restored from a copy in between.
+    func testNothingIsLostBetweenPeople() async throws {
+        var dice = Dice(state: (environment["ASTERLEO_TEST_SEED"].flatMap(UInt64.init) ?? 7) + 1000)
+        var phones: [Phone] = []
+        for (first, second) in [(0, 40 * 60_000), (-3 * 3_600_000, 700), (0, -86_400_000)] as [(Int64, Int64)] {
+            let name = "p" + UUID().uuidString.prefix(8).lowercased()
+            try await chaos("user=\(name)")
+            let phone = try await Phone(server, skew: first, user: name, keys: nil)
+            phones += [phone, try await Phone(server, skew: second, user: name, keys: phone.syncer.keys)]
+        }
+        let a = phones[0], b = phones[1], lists = a.edit { db in ["Поездка", "Дом"].map { db.addList($0) } }
+        for (n, list) in lists.enumerated() { a.edit { db in for k in 0..<3 { db.addTask("start \(n)\(k)", list: list) } } }
+        func link(_ list: String) async throws -> Link { Link(in: try await a.syncer.sharing.link(to: list))! }
+        try await a.syncer.sharing.share(lists[0], as: "Лев")
+        try await b.syncer.sync()
+        for n in [2, 4] {
+            try await phones[n].syncer.sharing.join(link(lists[0]), as: "Гость")
+            try await phones[n + 1].syncer.sync()
+            XCTAssertEqual(phones[n + 1].db.tasks.filter { $0.listID == lists[0] }.count, 3)
+        }
+        let look = try await phones[2].syncer.sharing.look(link(lists[0]))
+        XCTAssertTrue(look.name == "Поездка" && look.people.count == 3 && look.tasks.count == 3)
+
+        var titles: [String: [(time: Int64, value: String)]] = [:], lines: [String: Set<String>] = [:], moved: Set<String> = [], syncs: [Task<Void, Never>] = []
+        let began = Date().milliseconds, length = Int64((environment["ASTERLEO_TEST_SECONDS"].flatMap(Double.init) ?? 20) * 1000)
+        var counter = 0, copied = false, restored = false, deeds = [0, 0, 0]
+        try await chaos("rate=0.3")
+        while Date().milliseconds < began + length {
+            let k = Int.random(in: 0..<6, using: &dice), p = phones[k], now = Date().milliseconds, db = p.db
+            counter += 1
+            let n = counter
+            func tried(_ deed: Int, _ body: () async throws -> Void) async { if (try? await body()) != nil { deeds[deed] += 1 } }
+            if let t = db.tasks.randomElement(using: &dice), let list = db.lists.randomElement(using: &dice)?.id {
+                switch Int.random(in: 0..<24, using: &dice) {
+                case 0...2: if db.tasks.count < 20, let id = p.edit({ $0.addTask("new \(n)", list: list) }) { titles[id] = [(now, "new \(n)")] }
+                case 3...7:
+                    p.edit { $0.edit(.tasks, t.id, ["title": .string("title \(n)")]) }
+                    titles[t.id, default: []].append((now, "title \(n)"))
+                case 8...11:
+                    p.edit { $0.setNote(t.id, t.note.isEmpty ? "line \(n)" : t.note + "\nline \(n)", from: t.note) }
+                    lines[t.id, default: []].insert("line \(n)")
+                case 12, 13: p.edit { $0.setDone(t.id, !t.isDone) }
+                case 14: p.edit { $0.edit(.tasks, t.id, ["is_important": .bool(!t.isImportant)]) }
+                case 15 where t.listID != list && Bool.random(using: &dice):
+                    p.edit { $0.edit(.tasks, t.id, ["list_id": .string(list)]) }
+                    moved.insert(t.id)  // if others edit it in the old place at that moment, it stays there for them, too
+                case 16: p.restart()
+                case 17, 18: if k < 2 { await tried(0) { try await p.syncer.sharing.share(lists[1], as: "Лев") } }
+                case 19, 20: if k > 1, a.db.shared[lists[1]] != nil, db.shared[lists[1]] == nil { await tried(1) { try await p.syncer.sharing.join(link(lists[1]), as: "Гость") } }
+                case 21: if k < 2 { await tried(2) { try await p.syncer.sharing.remove([], from: lists[0]) } }
+                default: break
+                }
+            }
+            if Int.random(in: 0..<3, using: &dice) > 0 {
+                let s = p.syncer, check = Int.random(in: 0..<10, using: &dice) == 0
+                syncs.append(Task { try? await s.sync(check: check) })
+            }
+            #if !os(Linux)
+            if Int.random(in: 0..<8, using: &dice) == 0 { syncs.suffix(3).randomElement(using: &dice)?.cancel() }
+            #endif
+            try await Task.sleep(for: .milliseconds(Int.random(in: 0..<60, using: &dice)))
+            let part = Double(Date().milliseconds - began) / Double(length)
+            if !copied, part > 0.35 { try await chaos("copy"); copied = true }
+            if !restored, part > 0.7 { try await chaos("restore"); restored = true }
+        }
+        for s in syncs { await s.value }
+        try await chaos("rate=0")
+        for _ in 0..<4 { for p in phones { try await p.syncer.sync(check: true) } }
+        print("\(counter) actions, with shared lists: shared \(deeds[0]), joined \(deeds[1]), new secrets \(deeds[2])")
+        // Whoever has missed a new secret on the way gets a new link.
+        for (n, p) in phones.enumerated() {
+            for (list, s) in p.db.shared where s.locked {
+                print("device \(n) needs a new link")
+                try await p.syncer.sharing.join(link(list), as: "Снова")
+            }
+        }
+        for _ in 0..<4 { for p in phones { try await p.syncer.sync(check: true) } }
+        for n in [0, 2, 4] {
+            XCTAssertEqual(phones[n].db.tasks, phones[n + 1].db.tasks)
+            XCTAssertEqual(phones[n].db.lists, phones[n + 1].db.lists)
+        }
+        for list in lists {
+            let all = phones.map(\.db).filter { $0.shared[list] != nil }.map { $0.tasks.filter { $0.listID == list && !moved.contains($0.id) }.map { [$0.id, $0.title, $0.note, "\($0.isDone)"] } }
+            XCTAssertLessThanOrEqual(Set(all).count, 1, "\(all)")
+        }
+        XCTAssertTrue(phones[4].db.shared[lists[0]] != nil && phones.allSatisfy { $0.db.pending == 0 })
+        let found = Dictionary(phones.flatMap { $0.db.tasks.map { ($0.id, $0) } }) { $1 }
+        for (id, writes) in titles where !moved.contains(id) {
+            guard let t = found[id] else { XCTFail("\(id) is lost: \(writes)"); continue }
+            XCTAssertTrue(writes.contains { $0.time >= writes.last!.time - 2500 && $0.value == t.title }, "\(t.title) instead of \(writes)")
+        }
+        for (id, expected) in lines where !moved.contains(id) {
+            let note = Set(found[id]?.note.components(separatedBy: "\n") ?? [])
+            XCTAssertTrue(note.isSuperset(of: expected), "\(expected.subtracting(note)) are not in the note of \(id)")
         }
     }
 
