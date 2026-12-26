@@ -1,0 +1,7 @@
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: BySelector [TEXT='^.*\QПодготовить презентацию\E.*$'] is not on the screen
+	at io.github.lnikitin.runleo.uitest.AppTest.find(AppTest.kt:70)
+	at io.github.lnikitin.runleo.uitest.AppTest.text(AppTest.kt:71)
+	at io.github.lnikitin.runleo.uitest.AppTest.text$default(AppTest.kt:71)
+	at io.github.lnikitin.runleo.uitest.AppTest.test2Tour(AppTest.kt:198)
+INSTRUMENTATION_STATUS: stack=org.junit.AssumptionViolatedException: got: <false>, expected: is <true>
+	at io.github.lnikitin.runleo.uitest.AppTest.test8Store(AppTest.kt:505)
