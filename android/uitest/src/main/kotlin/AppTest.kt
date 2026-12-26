@@ -14,7 +14,9 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import com.google.zxing.BinaryBitmap
+import com.google.zxing.DecodeHintType
 import com.google.zxing.RGBLuminanceSource
+import com.google.zxing.common.GlobalHistogramBinarizer
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
 import io.github.lnikitin.runleo.core.Keys
@@ -87,7 +89,13 @@ class AppTest {
     private fun qrCodeOnTheScreen(): String {
         val picture = instrumentation.uiAutomation.takeScreenshot().copy(android.graphics.Bitmap.Config.ARGB_8888, false)
         val pixels = IntArray(picture.width * picture.height).also { picture.getPixels(it, 0, picture.width, 0, 0, picture.width, picture.height) }
-        return QRCodeReader().decode(BinaryBitmap(HybridBinarizer(RGBLuminanceSource(picture.width, picture.height, pixels)))).text
+        // Now and then this reader fails on a perfect picture. A camera gives it many of them, and here it gets several cuts.
+        val source = RGBLuminanceSource(picture.width, picture.height, pixels)
+        return (0..5).firstNotNullOf { i ->
+            val top = i * picture.height / 40
+            val cut = source.crop(i * 7, top, picture.width - i * 14, picture.height / 2 + picture.height / 10)
+            runCatching { QRCodeReader().decode(BinaryBitmap(if (i % 2 == 0) HybridBinarizer(cut) else GlobalHistogramBinarizer(cut)), mapOf(DecodeHintType.TRY_HARDER to true)).text }.getOrNull()
+        }
     }
 
     private fun language(code: String) {
