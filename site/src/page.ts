@@ -52,7 +52,7 @@ export function page(links: Links, files: { css: string; js: string; font: strin
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, viewport-fit=cover">
+<meta name="viewport" content="width=device-width">
 <title>Asterleo: a to-do list with a view</title>
 <meta name="description" content="${about}">
 <meta name="theme-color" content="#0f2d4a">

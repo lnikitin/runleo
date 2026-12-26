@@ -19,10 +19,14 @@ async function open(options: BrowserContextOptions, at = "17:48"): Promise<Page>
   page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
   page.on("requestfailed", (r) => problems.push(`${r.url()} ${r.failure()?.errorText}`));
   await page.goto(`${address}/${at && `?at=${at}`}`);
-  await page.waitForFunction((none) => none || document.documentElement.classList.contains("ready"), options.javaScriptEnabled === false);
+  if (options.javaScriptEnabled !== false) await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
   return page;
 }
-const shot = async (page: Page, name: string): Promise<void> => void (shots && await page.screenshot({ path: `${shots}/${name}.png`, animations: "disabled" }));
+const shot = async (page: Page, name: string): Promise<void> => {
+  const before = problems.length;
+  if (shots) await page.screenshot({ path: `${shots}/${name}.png`, animations: "disabled" });
+  problems.length = before; // For a picture Playwright puts a style of its own into the page, and WebKit complains about that.
+};
 const text = (page: Page, part: string): Promise<string | null> => page.locator(`[data-part=${part}]`).textContent();
 const done = (page: Page, where: string): Promise<string[]> => page.locator(`${where} .task.done .title`).allTextContents();
 
