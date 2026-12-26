@@ -11,11 +11,11 @@ import os
 import sqlite3
 from contextlib import asynccontextmanager, suppress
 from typing import Annotated, Any, Iterator
-from urllib.parse import parse_qsl
+from urllib.parse import parse_qsl, urlsplit
 
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 
 from . import __version__, auth, db, maintenance, pages, sso, sync as sync_mod
@@ -77,6 +77,51 @@ class BodyLimit:
 
 
 app.add_middleware(BodyLimit)
+
+
+class WebVersion:
+    """Lets the pages of the web version, and nobody else's, talk to the server from another site."""
+
+    def __init__(self, inner):
+        self.inner = inner
+
+    async def __call__(self, scope, receive, send):
+        web = urlsplit(sso.web_url())
+        origin = f"{web.scheme}://{web.netloc}".encode()
+        if scope["type"] != "http" or not web.netloc or dict(scope["headers"]).get(b"origin") != origin:
+            return await self.inner(scope, receive, send)
+        allow = {"Access-Control-Allow-Origin": origin.decode(), "Vary": "Origin"}
+        if scope["method"] == "OPTIONS":
+            allow |= {"Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": "authorization, content-type",
+                      "Access-Control-Max-Age": "86400"}
+            return await Response(status_code=204, headers=allow)(scope, receive, send)
+
+        async def answer(message):
+            if message["type"] == "http.response.start":
+                message["headers"] = [*message["headers"], *((k.encode(), v.encode()) for k, v in allow.items())]
+            await send(message)
+
+        await self.inner(scope, receive, answer)
+
+
+app.add_middleware(WebVersion)
+
+
+@app.get("/app", include_in_schema=False)
+def web_home() -> Response:
+    return RedirectResponse("/app/", 308)
+
+
+@app.get("/app/{name:path}", include_in_schema=False)
+def web(name: str) -> Response:
+    """The web version on the same server, for those who run their own."""
+    folder = sso.web_files()
+    file = (folder / (name or "index.html")).resolve() if folder else None
+    if not file or not file.is_relative_to(folder.resolve()) or not file.is_file() or file.name in ("_headers", "headers.json"):
+        raise HTTPException(404, "Not Found")
+    headers = json.loads((folder / "headers.json").read_text()) | {"Cache-Control": "no-cache"}
+    kinds = {".js": "text/javascript", ".webmanifest": "application/manifest+json", ".webp": "image/webp"}
+    return FileResponse(file, headers=headers, media_type=kinds.get(file.suffix))
 
 
 def client_address(request: Request) -> str:
@@ -247,7 +292,7 @@ def _finish(provider: str, request: Request, conn: sqlite3.Connection, state: st
     except sso.SsoError as e:
         log.warning("%s sign-in refused (%s): %s", provider, e.code, e)
         url = sso.app_url(flow, error=e.code)
-    response = RedirectResponse(url, 302) if url.startswith("http://127.0.0.1:") else _page(flow.language, url)
+    response = RedirectResponse(url, 302) if url.startswith("http") else _page(flow.language, url)
     response.delete_cookie(cookie, path="/api/oauth")
     return _private(response)
 

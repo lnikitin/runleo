@@ -9,7 +9,7 @@ use std::ffi::c_void;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::*;
@@ -170,6 +170,9 @@ fn real() {
     until("There is no window", 30, || window_of(process).is_some());
     println!("RESULT the window is there after {} ms", begin.elapsed().as_millis());
     println!("RESULT {}", lines.next().unwrap().unwrap());
+    let (said, mut failures) = (Arc::new(Mutex::new(Vec::new())), Vec::new());
+    let ears = said.clone();
+    std::thread::spawn(move || lines.map_while(Result::ok).for_each(|l| ears.lock().unwrap().push(l)));
     let window = window_of(process).unwrap();
     sleep(Duration::from_secs(3));
     picture(window, "real-1-my-day");
@@ -186,12 +189,19 @@ fn real() {
     println!("RESULT a change of another device is here after {} ms", time.as_millis());
 
     // Windows shows the reminder at its time.
-    let mut planned = Ok(Vec::new());
-    until("The reminder is not planned", 10, || {
+    let begin = Instant::now();
+    let (mut planned, mut there) = (system::planned(), false);
+    while !there && begin.elapsed().as_secs() < 10 {
+        sleep(Duration::from_millis(20));
         planned = system::planned();
-        planned.as_ref().map_or(true, |p| p.iter().any(|(task, title)| *task == id && title.contains("Позвонить маме вечером")))
-    });
-    println!("RESULT reminders: {planned:?}");
+        there = planned.as_ref().is_ok_and(|p| p.iter().any(|(task, title)| *task == id && title.contains("Позвонить маме вечером")));
+    }
+    println!("RESULT reminders: {there} after {} ms, {planned:?}", begin.elapsed().as_millis());
+    if !there {
+        println!("RESULT the program says: {:?}", said.lock().unwrap());
+        println!("RESULT {}", system::reminders_state());
+        failures.push("The reminder is not planned");
+    }
 
     // A second start passes the link on and ends.
     let begin = Instant::now();
@@ -262,4 +272,5 @@ fn real() {
     start(&folder, &["--uninstall"]).0.wait().unwrap();
     syncer.sign_out(true);
     phone.sign_out(true);
+    assert!(failures.is_empty(), "{failures:?}");
 }

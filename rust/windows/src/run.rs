@@ -99,6 +99,9 @@ impl Program {
                 ui.window().set_position(PhysicalPosition::new(x, y));
             }
             ui.window().set_maximized(large == 1);
+        } else if let Some([x, y, width, height]) = system::place(1100, 720) {
+            ui.window().set_size(PhysicalSize::new(width as u32, height as u32));
+            ui.window().set_position(PhysicalPosition::new(x, y));
         }
         let program = Rc::downgrade(self);
         ui.window().on_close_requested(move || {

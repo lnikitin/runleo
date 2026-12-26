@@ -3,6 +3,8 @@ import { createHash, randomBytes } from "node:crypto";
 /** What the operator sets: `vars` in wrangler.jsonc and secrets. The names are the same as in .env.example. */
 export interface Settings {
   RUNLEO_PUBLIC_URL?: string;
+  /** Address of the web version, which lives on a site of its own. */
+  RUNLEO_WEB_URL?: string;
   RUNLEO_ALLOWED?: string;
   RUNLEO_OPERATOR?: string;
   RUNLEO_CONTACT?: string;
@@ -37,6 +39,9 @@ export class Refusal extends Error {
 export const sha256 = (text: string | Uint8Array): Buffer => createHash("sha256").update(text).digest();
 export const s256 = (text: string): string => sha256(text).toString("base64url");
 export const random = (bytes: number): string => randomBytes(bytes).toString("base64url");
+
+/** With a slash at the end */
+export const webUrl = (env: Settings): string => (env.RUNLEO_WEB_URL ? `${env.RUNLEO_WEB_URL.replace(/\/+$/, "")}/` : "");
 
 /** The token of a device: the name of the account, so that a request finds it without any central table, and a secret. */
 export function readToken(token: string): { account: string; secret: string } | null {

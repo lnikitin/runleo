@@ -57,6 +57,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     func applicationDidFinishLaunching(_ notification: Notification) {
         UNUserNotificationCenter.current().delegate = self
         Reminders.registerActions()
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["RUNLEO_TEST_DARK"] != nil { NSApp.appearance = NSAppearance(named: .darkAqua) }
+        #endif
         model.becameActive()
     }
 

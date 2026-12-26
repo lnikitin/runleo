@@ -27,6 +27,7 @@ use windows::Win32::System::Power::RegisterSuspendResumeNotification;
 use windows::Win32::System::Registry::*;
 use windows::Win32::System::Threading::CreateMutexW;
 use windows::Win32::System::WinRT::{IUserConsentVerifierInterop, RO_INIT_MULTITHREADED, RoInitialize};
+use windows::Win32::UI::HiDpi::GetDpiForSystem;
 use windows::Win32::UI::Shell::Common::COMDLG_FILTERSPEC;
 use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -307,6 +308,18 @@ pub fn is_visible(x: i32, y: i32, width: i32, height: i32) -> bool {
     !unsafe { MonitorFromRect(&title, MONITOR_DEFAULTTONULL) }.is_invalid()
 }
 
+/// Where a window of this size (without its frame) goes on the main screen the first time: into the middle, and never beyond the edges
+pub fn place(width: i32, height: i32) -> Option<[i32; 4]> {
+    let mut area = RECT::default();
+    let dpi = unsafe {
+        SystemParametersInfoW(SPI_GETWORKAREA, 0, Some((&raw mut area).cast()), SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0)).ok()?;
+        GetDpiForSystem() as i32
+    };
+    let (title, room) = (40 * dpi / 96, 16 * dpi / 96);
+    let (width, height) = ((width * dpi / 96).min(area.right - area.left - 2 * room), (height * dpi / 96).min(area.bottom - area.top - title - room));
+    Some([(area.left + area.right - width) / 2, (area.top + area.bottom - height - title) / 2, width, height])
+}
+
 // The clipboard
 
 pub fn copy(text: &str) {
@@ -448,6 +461,7 @@ pub fn schedule(notices: &[Notice], past: &[String]) -> Result<()> {
             None => notifier.RemoveFromSchedule(&old)?,
         }
     }
+    let mut result = Ok(());
     for (id, n, xml) in wanted {
         let content = XmlDocument::new()?;
         content.LoadXml(&HSTRING::from(xml))?;
@@ -457,7 +471,8 @@ pub fn schedule(notices: &[Notice], past: &[String]) -> Result<()> {
         new.SetGroup(&group)?;
         // Tomorrow nobody needs it any more in the list of notices.
         new.SetExpirationTime(&PropertyValue::CreateDateTime(ticks(n.reminder.at + 3 * 86_400_000))?.cast::<IReference<DateTime>>()?)?;
-        let _ = notifier.AddToSchedule(&new); // Fails if the time has just come: the next change schedules the others anyway.
+        // Fails if the time has just come: the others are scheduled all the same.
+        result = result.and(notifier.AddToSchedule(&new));
     }
     let history = ToastNotificationManager::History()?;
     for shown in history.GetHistoryWithId(&name)? {
@@ -466,13 +481,28 @@ pub fn schedule(notices: &[Notice], past: &[String]) -> Result<()> {
             history.RemoveGroupedTagWithId(&tag, &group, &name)?;
         }
     }
-    Ok(())
+    result
 }
 
 /// The reminders that Windows is going to show, for the tests: tasks and texts
 pub fn planned() -> Result<Vec<(String, String)>> {
     let notifier = ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(NAME))?;
     notifier.GetScheduledToastNotifications()?.into_iter().map(|t| Ok((t.Tag()?.to_string(), t.Content()?.GetXml()?.to_string()))).collect()
+}
+
+/// Whether Windows takes reminders at all, for the tests
+pub fn reminders_state() -> String {
+    let look = || -> Result<String> {
+        let notifier = ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(NAME))?;
+        let content = XmlDocument::new()?;
+        content.LoadXml(&HSTRING::from("<toast><visual><binding template=\"ToastGeneric\"><text>1</text></binding></visual></toast>"))?;
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis() as Moment;
+        let plain = ScheduledToastNotification::CreateScheduledToastNotification(&content, ticks(now + 3_600_000))?;
+        let added = notifier.AddToSchedule(&plain);
+        let count = notifier.GetScheduledToastNotifications()?.Size()?;
+        Ok(format!("setting {:?}, a plain notice: {added:?}, planned now: {count}", notifier.Setting().map(|s| s.0)))
+    };
+    format!("{:?}", look())
 }
 
 // The token of the device and the secret of the account lie in the Credential Manager, which encrypts them for this user.

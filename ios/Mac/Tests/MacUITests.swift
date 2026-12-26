@@ -29,7 +29,8 @@ final class MacUITests: XCTestCase {
 
     private func launch(_ language: String = "ru", dark: Bool = false) {
         app.launchEnvironment = ["RUNLEO_TEST_ACCOUNT": "\(server) test test-password", "RUNLEO_TEST_CODE": (try? String(contentsOfFile: "/tmp/runleo-code", encoding: .utf8)) ?? SecondDevice.code]
-        app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", language == "ru" ? "ru_RU" : "en_US", "-ApplePersistenceIgnoreState", "YES"] + (dark ? ["-AppleInterfaceStyle", "Dark"] : [])
+        app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", language == "ru" ? "ru_RU" : "en_US", "-ApplePersistenceIgnoreState", "YES"]
+        if dark { app.launchEnvironment["RUNLEO_TEST_DARK"] = "1" }
         app.launch()
     }
 
@@ -47,6 +48,13 @@ final class MacUITests: XCTestCase {
         let e = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@ OR title CONTAINS %@", text, text, text)).firstMatch
         XCTAssert(e.waitForExistence(timeout: timeout), "No “\(text)” on the screen", line: line)
         return e
+    }
+
+    /// The text itself: the circle in front of a task has the title of the task as well.
+    private func click(_ text: String, line: UInt = #line) {
+        let e = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text)).firstMatch
+        XCTAssert(e.waitForExistence(timeout: 15), "No “\(text)” on the screen", line: line)
+        e.click()
     }
 
     func test1Tour() throws {
@@ -78,7 +86,7 @@ final class MacUITests: XCTestCase {
         }
         find("Позвонить родителям")
 
-        find("Подготовить презентацию").click()
+        click("Подготовить презентацию")
         XCTAssert(app.descendants(matching: .any)["task-note"].waitForExistence(timeout: 5))
         sleep(1)
         shot("3-task")
@@ -86,7 +94,7 @@ final class MacUITests: XCTestCase {
         app.typeKey("3", modifierFlags: .command)
         sleep(1)
         shot("4-planned")
-        find("Поездка в Ташкент").click()
+        click("Поездка в Ташкент")
         sleep(1)
         shot("5-list")
         app.typeKey("f", modifierFlags: .command)
@@ -109,7 +117,8 @@ final class MacUITests: XCTestCase {
 
     func test2Dark() throws {
         launch("en", dark: true)
-        find("Подготовить презентацию", timeout: 40).click()
+        find("Подготовить презентацию", timeout: 40)
+        click("Подготовить презентацию")
         sleep(1)
         shot("8-dark")
     }

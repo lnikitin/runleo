@@ -613,7 +613,10 @@ impl Program {
                 let mine = NEWEST.fetch_add(1, Ordering::SeqCst) + 1;
                 let _turn = TURN.lock();
                 if NEWEST.load(Ordering::SeqCst) == mine {
-                    let _ = system::schedule(&new.0, &new.1);
+                    let result = system::schedule(&new.0, &new.1);
+                    if let (Err(e), true) = (result, std::env::var_os("RUNLEO_MEASURE").is_some()) {
+                        println!("reminders: {e:?}");
+                    }
                 }
                 waiting.fetch_sub(1, Ordering::SeqCst);
             });

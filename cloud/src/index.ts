@@ -1,7 +1,7 @@
 import type { Account } from "./account";
 import type { Name } from "./name";
 import * as sso from "./sso";
-import { Refusal, type Settings, json, random, readToken, sha256, text, tokenOf } from "./tools";
+import { Refusal, type Settings, json, random, readToken, sha256, text, tokenOf, webUrl } from "./tools";
 
 export { Account } from "./account";
 export { Name } from "./name";
@@ -25,15 +25,32 @@ async function sealing(env: Env): Promise<Uint8Array> {
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    try {
-      return await route(request, env, ctx);
-    } catch (e) {
-      if (e instanceof Refusal) return e.response;
-      console.error(String(e instanceof Error ? e.stack : e));
-      return Response.json({ detail: "Internal error" }, { status: 500 });
+    const web = webUrl(env), allowed = web !== "" && request.headers.get("Origin") === new URL(web).origin;
+    if (allowed && request.method === "OPTIONS") {
+      return forWeb(new Response(null, { status: 204, headers: { "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": "authorization, content-type", "Access-Control-Max-Age": "86400" } }), web);
     }
+    const response = await answer(request, env, ctx);
+    return allowed && response.status !== 101 ? forWeb(response, web) : response;
   },
 } satisfies ExportedHandler<Env>;
+
+/** Lets the pages of the web version, and nobody else's, read the answer. */
+function forWeb(response: Response, web: string): Response {
+  const own = new Response(response.body, response);
+  own.headers.set("Access-Control-Allow-Origin", new URL(web).origin);
+  own.headers.append("Vary", "Origin");
+  return own;
+}
+
+async function answer(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  try {
+    return await route(request, env, ctx);
+  } catch (e) {
+    if (e instanceof Refusal) return e.response;
+    console.error(String(e instanceof Error ? e.stack : e));
+    return Response.json({ detail: "Internal error" }, { status: 500 });
+  }
+}
 
 async function route(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url), path = `${request.method} ${url.pathname}`;
@@ -123,7 +140,7 @@ async function finish(request: Request, env: Env, provider: string): Promise<Res
     console.warn(`${provider} sign-in refused (${e.code}): ${e.message}`);
     url = sso.appUrl(flow, { error: e.code });
   }
-  const response = url.startsWith("http://127.0.0.1:") ? new Response(null, { status: 302, headers: { ...PRIVATE, Location: url } }) : page(flow.language, url);
+  const response = url.startsWith("http") ? new Response(null, { status: 302, headers: { ...PRIVATE, Location: url } }) : page(flow.language, url);
   response.headers.append("Set-Cookie", `${sso.cookieName(state)}=; Max-Age=0; Path=/api/oauth`);
   return response;
 }

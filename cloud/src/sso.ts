@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, createPrivateKey, randomBytes, sign, timingSafeEqual } from "node:crypto";
-import { type Settings, random, s256, sha256 } from "./tools";
+import { type Settings, random, s256, sha256, webUrl } from "./tools";
 
 /**
  * Sign-in with Google, Microsoft and Apple. The rules and their reasons are in server/app/sso.py: change them together.
@@ -122,7 +122,7 @@ export interface Flow { provider: string; state: string; nonce: string; verifier
 /** Returns the address of the provider and the cookie that ties the sign-in to this browser. */
 export function start(env: Settings, secret: Uint8Array, base: string, name: string, q: URLSearchParams): { url: string; cookie: string } {
   const p = providers(env)[name], redirect = q.get("redirect") ?? "", appState = q.get("state") ?? "", challenge = q.get("challenge") ?? "";
-  if (!APP_REDIRECT.test(redirect) || !/^[\w-]{43}$/.test(challenge) || !/^[\w-]{16,128}$/.test(appState)) throw new SsoError("failed", "bad request");
+  if (!(APP_REDIRECT.test(redirect) || (redirect !== "" && redirect === webUrl(env))) || !/^[\w-]{43}$/.test(challenge) || !/^[\w-]{16,128}$/.test(appState)) throw new SsoError("failed", "bad request");
   const flow: Flow = { provider: name, state: random(24), nonce: random(24), verifier: random(48), redirect, appState, challenge, language: (q.get("lang") ?? "en").slice(0, 2) };
   const query: Record<string, string> = { client_id: p.client, response_type: "code", scope: "openid email profile", redirect_uri: `${base}/api/oauth/callback/${name}`, state: flow.state, nonce: flow.nonce };
   // Apple sends the address only in a POST request and has no account picker.

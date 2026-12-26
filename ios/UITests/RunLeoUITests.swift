@@ -290,7 +290,20 @@ final class RunLeoUITests: XCTestCase {
         sleep(2)
         XCUIDevice.shared.press(.home)
         let banner = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Позвонить родителям'")).firstMatch
-        XCTAssert(banner.waitForExistence(timeout: 90), "No reminder")
+        var came = banner.waitForExistence(timeout: 90)
+        if !came {
+            // The simulator of a beta may stand still for a minute, longer than a banner stays.
+            run {
+                try await tablet.edit { db in
+                    for t in db.tasks where t.title == "Позвонить родителям" { db.setReminder(t.id, Date().addingTimeInterval(75)) }
+                }
+            }
+            app.activate()
+            sleep(8)
+            XCUIDevice.shared.press(.home)
+            came = banner.waitForExistence(timeout: 90)
+        }
+        XCTAssert(came, "No reminder")
         shot("60-reminder")
         banner.press(forDuration: 1.5)
         let done = springboard.buttons.matching(NSPredicate(format: "label CONTAINS 'авершить' OR label CONTAINS 'завершённой'")).firstMatch

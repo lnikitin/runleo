@@ -1,0 +1,42 @@
+{
+  "name": "RunLeo",
+  "short_name": "RunLeo",
+  "description": "Tasks, lists and reminders",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "background_color": "#f3f3f3",
+  "theme_color": "#0f766e",
+  "categories": [
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "icons/192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "My Day",
+      "url": "./#/myday"
+    },
+    {
+      "name": "Planned",
+      "url": "./#/planned"
+    }
+  ]
+}

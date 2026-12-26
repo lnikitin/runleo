@@ -83,6 +83,10 @@ pub fn is_visible(_x: i32, _y: i32, _width: i32, _height: i32) -> bool {
     true
 }
 
+pub fn place(_width: i32, _height: i32) -> Option<[i32; 4]> {
+    None
+}
+
 #[derive(Default)]
 struct Memory(Mutex<(Option<String>, HashMap<String, [u8; 16]>)>);
 

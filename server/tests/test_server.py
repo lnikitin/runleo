@@ -474,3 +474,26 @@ def test_apple_in_a_browser(apple):
 
 def test_apple_is_off_by_default(client):
     assert client.post("/api/oauth/apple", json={"code": "c", "nonce": "n" * 32}).status_code == 404
+
+
+def test_web_version(client, monkeypatch, tmp_path):
+    """Its pages may talk to the server from their own site; nobody else's may."""
+    page = {"Origin": "https://app.example.com"}
+    assert "access-control-allow-origin" not in client.get("/api/health", headers=page).headers
+    monkeypatch.setenv("RUNLEO_WEB_URL", "https://app.example.com")
+    ask = client.options("/api/sync", headers=page | {"Access-Control-Request-Method": "POST"})
+    assert ask.status_code == 204 and "authorization" in ask.headers["access-control-allow-headers"]
+    for r in (client.get("/api/health", headers=page), client.post("/api/login", headers=page, json={"username": "x", "password": "y"})):
+        assert r.headers["access-control-allow-origin"] == "https://app.example.com"
+    assert "access-control-allow-origin" not in client.get("/api/health", headers={"Origin": "https://evil.example.com"}).headers
+    # Without a site of its own it comes from this server, if the files are there.
+    monkeypatch.delenv("RUNLEO_WEB_URL")
+    monkeypatch.setenv("RUNLEO_WEB_FILES", str(tmp_path / "web"))
+    assert client.get("/app/").status_code == 404
+    (tmp_path / "web").mkdir()
+    (tmp_path / "secret").write_text("no")
+    for name, content in {"index.html": "<p>RunLeo", "main.js": "1", "headers.json": '{"Content-Security-Policy": "default-src \'none\'"}'}.items():
+        (tmp_path / "web" / name).write_text(content)
+    assert client.get("/app/").text == "<p>RunLeo" and client.get("/app/").headers["content-security-policy"] == "default-src 'none'"
+    assert client.get("/app/main.js").headers["content-type"].startswith("text/javascript")
+    assert client.get("/app/..%2Fsecret").status_code == client.get("/app/headers.json").status_code == 404

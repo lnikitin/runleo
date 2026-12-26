@@ -1,8 +1,8 @@
 """Sign-in with Google, Microsoft and Apple (OpenID Connect, authorization code flow).
 
 The app opens /api/oauth/start/<provider> in the system browser. After the provider returns the user
-to /api/oauth/callback/<provider>, the server hands the app a one-time code through a loopback address
-(Windows) or the runleo:// scheme (Android). The app exchanges it for a device token together with the
+to /api/oauth/callback/<provider>, the server hands the app a one-time code through the runleo:// scheme, a
+loopback address or, to the web version, its own page. The app exchanges it for a device token together with the
 secret whose hash it sent at the start, so an intercepted code is useless.
 
 The iPhone app gets the authorization code for Apple from the system, without a browser, and sends it to
@@ -27,6 +27,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass, replace
 from functools import lru_cache
+from pathlib import Path
 
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, utils
@@ -83,6 +84,19 @@ def public_url() -> str:
     if url := _env("RUNLEO_PUBLIC_URL").rstrip("/"):
         return url
     return f"https://{_env('RUNLEO_DOMAIN')}" if _env("RUNLEO_DOMAIN") else ""
+
+
+def web_url() -> str:
+    """Address of the web version, with a slash at the end: another site, or this server itself if it has the files."""
+    if url := _env("RUNLEO_WEB_URL").rstrip("/"):
+        return f"{url}/"
+    return f"{public_url()}/app/" if public_url() and web_files() else ""
+
+
+def web_files() -> Path | None:
+    """The folder that web/build.ts makes. The Docker image has it."""
+    folder = Path(_env("RUNLEO_WEB_FILES") or Path(__file__).parents[1] / "web")
+    return folder if (folder / "index.html").is_file() else None
 
 
 def providers() -> dict[str, Provider]:
@@ -388,7 +402,7 @@ def callback_url(provider: str) -> str:
 
 def start(p: Provider, app_redirect: str, app_state: str, app_challenge: str, language: str) -> tuple[str, str, str]:
     """Return the provider address, the state and the secret for the browser cookie."""
-    if not APP_REDIRECT.fullmatch(app_redirect) or not re.fullmatch(r"[\w-]{43}", app_challenge) or not re.fullmatch(
+    if not (APP_REDIRECT.fullmatch(app_redirect) or app_redirect == web_url() != "") or not re.fullmatch(r"[\w-]{43}", app_challenge) or not re.fullmatch(
             r"[\w-]{16,128}", app_state):
         raise SsoError("failed", "bad request")
     flow = Flow(p.name, secrets.token_urlsafe(24), secrets.token_urlsafe(48), secrets.token_urlsafe(24),
