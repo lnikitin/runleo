@@ -4,7 +4,7 @@
 !server/requirements.txt
 !web
 !rust/windows/themes
-!client/assets/themes
+!design/assets/themes
 **/node_modules
 **/dist
 **/__pycache__

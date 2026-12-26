@@ -4,7 +4,7 @@ WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY rust/windows/themes /src/rust/windows/themes
-COPY client/assets/themes /src/client/assets/themes
+COPY design/assets/themes /src/design/assets/themes
 COPY web .
 RUN npm run build
 

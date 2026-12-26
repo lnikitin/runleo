@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Makes src/texts.rs, the translations of the program for Windows.
 
-Most of them come from client/lib/i18n.dart, ios/tools/strings.py and android/tools/strings.py, so that all apps use the
+Most of them come from design/texts.json, ios/tools/strings.py and android/tools/strings.py, so that all apps use the
 same words. Texts that exist only here are below. Run it after changing a text; with --check it only reports what is missing
 or outdated.
 """
@@ -46,7 +46,7 @@ OWN = {
 
 def texts() -> dict:
     ios, android = module("ios/tools/strings.py"), module("android/tools/strings.py")
-    return {**android.OWN, **ios.dart(), **ios.OWN, **OWN}
+    return {**android.OWN, **ios.shared(), **ios.OWN, **OWN}
 
 
 def used(known: dict) -> set:

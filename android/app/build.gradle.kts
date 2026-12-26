@@ -58,7 +58,7 @@ android {
     }
 
     // The pictures of the themes are shared with the app for Windows.
-    sourceSets["main"].assets.directories.add("../../client/assets")
+    sourceSets["main"].assets.directories.add("../../design/assets")
 
     lint {
         disable += "MissingTranslation"

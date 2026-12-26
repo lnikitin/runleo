@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Makes src/texts.ts and src/icons.ts from what all apps share.
 
-The texts come from client/lib/i18n.dart and the tools of the other apps, so that all of them use the same words. Texts that
+The texts come from design/texts.json and the tools of the other apps, so that all of them use the same words. Texts that
 exist only here are below. Run it after changing a text; with --check it only reports what is missing or outdated.
 """
 import importlib.util

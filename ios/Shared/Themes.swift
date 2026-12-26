@@ -55,7 +55,7 @@ struct ListTheme: Identifiable, Equatable {
 
     private nonisolated(unsafe) static let photos = NSCache<NSString, CGImage>()
 
-    // Keys and colors are the same as in client/lib/ui/themes.dart.
+    // Keys and colors are the same as in rust/windows/src/themes.rs.
     static let all: [ListTheme] = [
         .init(id: "philippines", name: "Philippines", tint: 0xB4452F, picture: true),
         .init(id: "uzbekistan", name: "Uzbekistan", tint: 0x0F7280, picture: true),

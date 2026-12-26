@@ -3,6 +3,10 @@
     {
       "filename": "picture.jpg",
       "idiom": "universal"
+    },
+    {
+      "filename": "wide.jpg",
+      "idiom": "mac"
     }
   ],
   "info": {

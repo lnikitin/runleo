@@ -2,7 +2,7 @@ name: android
 on:
   push:
     branches: ["claude/**"]
-    paths: ["android/**", "server/**", "tests/**", "client/lib/i18n.dart", "client/assets/**", ".github/workflows/android.yml", ".github/android-*"]
+    paths: ["android/**", "server/**", "tests/**", "design/texts.json", "design/assets/**", ".github/workflows/android.yml", ".github/android-*"]
   # Called by build.yml for main and for releases
   workflow_call:
   workflow_dispatch:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Makes the String Catalogs of the apps for the iPhone and the Mac.
 
-Most translations come from client/lib/i18n.dart, so that all apps use the same words. Texts that exist only
+Most translations come from design/texts.json, so that all apps use the same words. Texts that exist only
 in these apps are below. Run it after changing a text; with --check it only reports what is missing or outdated.
 """
 import json
@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 IOS = Path(__file__).parents[1]
-DART = IOS.parent / "client/lib/i18n.dart"
+TEXTS = IOS.parent / "design/texts.json"
 
 # English: (Russian, Uzbek)
 OWN = {
@@ -185,12 +185,8 @@ INFO = {
 }
 
 
-def dart() -> dict:
-    def text(s): return "".join(re.findall(r"'((?:[^'\\]|\\.)*)'", s)).replace("\\'", "'").replace("\\n", "\n")
-    source = DART.read_text(encoding="utf-8")
-    source = source[source.index("translations"):]
-    string = r"(?:'(?:[^'\\]|\\.)*'\s*)+"
-    return {text(k): (text(ru), text(uz)) for k, ru, uz in re.findall(rf"({string}):\s*\(\s*({string}),\s*({string}),?\s*\)", source)}
+def shared() -> dict:
+    return {k: tuple(v) for k, v in json.loads(TEXTS.read_text(encoding="utf-8")).items()}
 
 
 def used(*folders: str) -> set:
@@ -218,7 +214,7 @@ def catalog(strings: dict) -> str:
 
 
 def main() -> int:
-    known = {**dart(), **OWN}
+    known = {**shared(), **OWN}
     files, missing, needed = {}, set(), set()
     for folder, *parts in (("App", "Common", "Shared"), ("Mac", "Common", "Shared"), ("Widgets", "Shared")):
         keys = used(folder, *parts)
@@ -237,8 +233,8 @@ def main() -> int:
         print("Not translated:", k)
     for k in sorted(OWN.keys() - needed):
         print("Not used:", k)
-    for k in sorted(OWN.keys() & dart().keys()):
-        print("Already in i18n.dart:", k)
+    for k in sorted(OWN.keys() & shared().keys()):
+        print("Already in design/texts.json:", k)
     old = [p for p, text in files.items() if not p.exists() or p.read_text(encoding="utf-8") != text]
     if "--check" in sys.argv:
         for p in old:

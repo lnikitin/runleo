@@ -18,7 +18,7 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(`${out}/themes`, { recursive: true });
 cpSync("public", out, { recursive: true });
 for (const f of readdirSync("../rust/windows/themes")) cpSync(`../rust/windows/themes/${f}`, `${out}/themes/${f}`);
-for (const f of readdirSync("../client/assets/themes")) cpSync(`../client/assets/themes/${f}`, `${out}/themes/${f.replace("_tall", "")}`);
+for (const f of readdirSync("../design/assets/themes")) cpSync(`../design/assets/themes/${f}`, `${out}/themes/${f.replace("_tall", "")}`);
 
 const { metafile } = await build({ ...common, entryPoints: ["src/main.tsx", "src/style.css"], outdir: out, format: "esm", jsx: "automatic", jsxImportSource: "preact", metafile: true });
 const own = (file: string): string => hash(readFileSync(`${out}/${file}`));

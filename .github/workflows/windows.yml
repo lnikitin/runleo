@@ -2,7 +2,7 @@ name: windows
 on:
   push:
     branches: ["claude/**"]
-    paths: ["rust/**", "installer/**", "server/app/sync.py", ".github/workflows/windows.yml"]
+    paths: ["rust/**", "installer/**", "design/**", "server/app/sync.py", ".github/workflows/windows.yml"]
   workflow_call:
   workflow_dispatch:
 permissions:

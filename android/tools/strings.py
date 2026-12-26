@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Makes Texts.kt and the string resources of the Android app.
 
-Most translations come from client/lib/i18n.dart and ios/tools/strings.py, so that all apps use the same words. Texts
+Most translations come from design/texts.json and ios/tools/strings.py, so that all apps use the same words. Texts
 that exist only on Android are below. Run it after changing a text; with --check it only reports what is missing.
 """
 import re
@@ -72,7 +72,7 @@ def used() -> set:
 
 
 def main() -> int:
-    known = {**ios.dart(), **ios.OWN, **OWN}
+    known = {**ios.shared(), **ios.OWN, **OWN}
     keys = used()
     quote = lambda s: '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("$", "\\$").replace("\n", "\\n") + '"'
     rows = "\n".join(f"    {quote(k)} to ({quote(known[k][0])} to {quote(known[k][1])})," for k in sorted(keys & known.keys()))
@@ -92,7 +92,7 @@ internal val texts = mapOf(
         print("Not translated:", k)
     for k in sorted(OWN.keys() - keys):
         print("Not used:", k)
-    for k in sorted(OWN.keys() & {**ios.dart(), **ios.OWN}.keys()):
+    for k in sorted(OWN.keys() & {**ios.shared(), **ios.OWN}.keys()):
         print("Already in another table:", k)
     old = [p for p, text in files.items() if not p.exists() or p.read_text(encoding="utf-8") != text]
     if "--check" in sys.argv:

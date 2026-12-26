@@ -5,7 +5,7 @@ import java.security.MessageDigest
 import java.util.UUID
 
 object Identifiers {
-    /** Names of the next occurrences and of the built-in views. The same value is in client/lib/store.dart. */
+    /** Names of the next occurrences and of the built-in views. The same value is in every app. */
     private const val OWN = "b3c1a7de-52a4-4c0e-8a52-3f7f5a0c9e14"
 
     fun random() = UUID.randomUUID().toString()

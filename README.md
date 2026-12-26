@@ -102,17 +102,19 @@ docker compose exec runleo python -m app.manage delete NAME     # delete on requ
 
 ## 2. Apps
 
-> **Windows:** the app in `client` was written before the encryption and does not work with a server of version 1.3 or later. A native app that replaces it is in progress.
-
 Released versions are in the [Releases](https://github.com/lnikitin/runleo/releases) section: `RunLeo-Setup.exe` and `RunLeo.apk`. Until the first release is published, download the files from the bottom of the latest successful run page under [Actions](https://github.com/lnikitin/runleo/actions) (you must be signed in to GitHub). On first launch, enter the server address (for example `todo.example.com` or `http://192.168.1.10:8080`; HTTPS is used if you omit `http://`) and choose how to sign in: Google, Microsoft or a password. Google and Microsoft open in the browser, and the app never sees that password.
+
+Every app is written for its system and nothing else runs underneath, so they open at once and need little: on Windows and on the Mac about 40 and 30 MB of memory.
 
 The files are not signed with a publisher certificate, so Windows SmartScreen and Android will show a warning.
 
-**iPhone.** The app needs iOS 26 or later. Apple allows installing apps only through the App Store or TestFlight; how to put it there is in [store/ios.md](store/ios.md).
+**iPhone and Mac.** The apps need iOS 26 and macOS 26 or later. Apple allows installing apps on an iPhone only through the App Store or TestFlight; how to put it there is in [store/ios.md](store/ios.md).
+
+**Browser.** The web version can be installed from the menu of the browser and works without a connection, see [web/README.md](web/README.md).
 
 **Sync.** An app that is open sends every change at once, and the other open devices show it almost at once. Without a connection everything keeps working, and the changes are sent as soon as the connection is back. If two devices change different fields of the same task, both changes stay; notes are joined line by line. The devices do this themselves, because the server cannot read the tasks.
 
-**Reminders.** On Android the system shows them even when the app is closed. A reminder created on another device reaches the phone through background sync, roughly every 15 minutes, or less often when battery saving is on. Some phones require you to turn off battery optimization for RunLeo. On Windows the app itself shows reminders, so it has to be running: the close button minimizes it to the notification area. On iPhone the system shows them even when the app is closed, but iOS itself decides how often the app may sync in the background, so a reminder set on another device can arrive late if you have not opened RunLeo for a while.
+**Reminders.** On Android the system shows them even when the app is closed. A reminder created on another device reaches the phone through background sync, roughly every 15 minutes, or less often when battery saving is on. Some phones require you to turn off battery optimization for RunLeo. On Windows and on the Mac the system shows them too, even after you have closed the app; only a reminder that you set on another device needs the app to be running or to have been opened since. On Windows you can let it start together with the system: it then stays near the clock. On iPhone the system shows them even when the app is closed, but iOS itself decides how often the app may sync in the background, so a reminder set on another device can arrive late if you have not opened RunLeo for a while.
 
 ## 3. Moving from Microsoft To Do
 
@@ -144,15 +146,37 @@ python import_ms_todo.py --token --server http://192.168.1.10:8080 --user lev
 
 On Windows, run `pip install tzdata` first if you use `--timezone`.
 
+## 4. Claude and ChatGPT
+
+The apps for Windows and the Mac can let Claude or ChatGPT on the same computer work with your tasks: "what is due this week", "add steps to the presentation", "move everything about the trip to Friday". It is off until you turn it on.
+
+1. In RunLeo open Settings → **Claude, ChatGPT** and turn the connection on. Below, choose the lists that they may see; they learn nothing about the others.
+2. **Claude:** press **Add to Claude** and confirm the installation in the window that Claude opens.
+3. **ChatGPT and other programs** that support MCP servers on the computer: press **Copy the command** and paste it where the program asks for the command of an MCP server.
+
+The connector is the app itself, started a second time without a window, so the key never leaves your computer and the server learns nothing. But what the assistant reads, it reads: those tasks go to Anthropic or OpenAI as a part of your conversation. It can read, add and change tasks and add lists. It cannot delete anything.
+
 ## Development
 
-Interface texts are in `client/lib/i18n.dart`: the English string is the key, followed by its Russian and Uzbek translations. A test checks that no text is missing. The app in `client` is made with Flutter and is built for Windows.
+| Folder | |
+| --- | --- |
+| `server`, `cloud` | the own server (Python, SQLite) and the public one ([Cloudflare](cloud/README.md)) |
+| `rust` | the core (`rust/core`) and the app for Windows (`rust/windows`: Rust, [Slint](https://slint.dev)) |
+| `ios` | the apps for iPhone and Mac (Swift, SwiftUI) |
+| `android` | the app for Android (Kotlin, Compose) |
+| `web` | the [web version](web/README.md) (TypeScript, Preact) |
+| `design` | what all apps share: texts and pictures |
+| `tests` | the rules that every app has to follow |
+
+Interface texts are in `design/texts.json`: the English text is the key, followed by its Russian and Uzbek translations. Texts of a single app are in its `tools` folder. After changing one, run `ios/tools/strings.py`, `android/tools/strings.py`, `rust/windows/tools/strings.py` and `web/tools/shared.py`; the builds check that nothing is missing.
 
 **Sync and encryption.** `server/app/sync.py` describes the requests: the server keeps encrypted rows and only makes sure that nobody overwrites a version they have not seen. `server/tools/runleo.py` has everything that a device does: the keys, the encryption and the rules for joining changes. The apps have the same rules in their own languages. `server/tests/test_model.py` tries them out on random histories in which requests get lost, clocks are wrong, apps crash and the server is restored from a copy; for thousands of them, run `RUNLEO_TEST_RUNS=10000 python -m pytest tests/test_model.py`. `tests/rules.json` and `tests/histories.json` check that the apps follow the same rules, down to the encrypted bytes. After changing a rule, change it everywhere and run `python server/tests/make_rules.py` and `python server/tests/make_histories.py`. `server/tests/chaos.py` is a server behind a bad connection for the tests of the apps.
 
-The Android app in `android` is written in Kotlin with Jetpack Compose and Material 3. Open the folder in Android Studio, or run `gradle assembleRelease` there. Its texts come from `client/lib/i18n.dart` too: after changing one, run `android/tools/strings.py`. The `android` workflow builds the app and walks through it on emulators with Android 10, 16 and 17; `android/uitest` holds that test. The font is Google Sans (SIL Open Font License, see `android/app/src/main/assets/GoogleSans-OFL.txt`).
+The Android app in `android` is written in Kotlin with Jetpack Compose and Material 3. Open the folder in Android Studio, or run `gradle assembleRelease` there. The `android` workflow builds the app and walks through it on emulators with Android 10, 16 and 17; `android/uitest` holds that test. The font is Google Sans (SIL Open Font License, see `android/app/src/main/assets/GoogleSans-OFL.txt`).
 
-The iPhone app in `ios` is written in Swift and has its own interface; `ios/Core` holds the data, the sync and the rules and also builds on Linux. On a Mac with Xcode, run `brew install xcodegen && cd ios && xcodegen` and open `RunLeo.xcodeproj`. Its texts come from `client/lib/i18n.dart` too: after changing one, run `ios/tools/strings.py`. The `ios` workflow builds the app and walks through it in a simulator.
+The apps for iPhone and Mac in `ios` are written in Swift; `ios/Core` holds the data, the sync and the rules and also builds on Linux. On a Mac with Xcode, run `brew install xcodegen && cd ios && xcodegen` and open `RunLeo.xcodeproj`. The `ios` workflow builds the apps and walks through them in a simulator and on a Mac.
+
+The app for Windows in `rust` needs no Visual Studio project: `cargo build --release -p runleo` makes `RunLeo.exe`. `cargo test -p runleo` walks through its screens on any system and draws them into the folder `RUNLEO_SHOTS`; the `windows` workflow also tries out the finished program and the installer on Windows.
 
 Every push to `main` runs the tests and builds the apps for Windows and Android; the files are at the bottom of the run page under Actions. To publish a version, create a release on GitHub with a new tag such as `v1.0.1`: in about 10 minutes the build attaches the installers to it.
 

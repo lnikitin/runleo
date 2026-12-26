@@ -7,8 +7,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-env:
-  FLUTTER_VERSION: 3.50.4
 defaults:
   run:
     shell: bash
@@ -27,38 +25,6 @@ jobs:
           docker run --rm -v "$PWD/server/tests:/srv/tests" -v "$PWD/tests:/tests" runleo sh -c 'pip install -q pytest httpx && python -m pytest -q tests'
       - if: failure()
         run: tail -c 2500 /tmp/log.txt | python3 -c "import sys;print('::error title=log::'+sys.stdin.read().replace('%','%25').replace('\n','%0A'))"
-  test:
-    # The Flutter app speaks the way of syncing that was used before the encryption. A native app for Windows replaces it.
-    if: ${{ !startsWith(github.ref, 'refs/heads/claude/') }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: subosito/flutter-action@v2
-        with: {flutter-version: "${{ env.FLUTTER_VERSION }}", channel: stable, cache: true}
-      - name: Analyze and test
-        id: t
-        working-directory: client
-        run: |
-          sudo apt-get -qq update && sudo apt-get -qq install -y libgtk-3-dev libxi-dev > /dev/null
-          docker build -q -t runleo -f ../server/Dockerfile ..
-          docker run -d --name runleo -p 18080:8080 -e RUNLEO_USER=test -e RUNLEO_PASSWORD=test-password runleo
-          for i in $(seq 20); do curl -sf localhost:18080/api/health && break; sleep 1; done
-          export RUNLEO_TEST_SERVER=http://127.0.0.1:18080
-          docker run -d --name sso -p 18081:8080 -e PUBLIC_PORT=18081 -v "$PWD/../server/tests:/srv/tests" runleo python tests/fake_sso_server.py
-          for i in $(seq 20); do curl -sf localhost:18081/api/health && break; sleep 1; done
-          export RUNLEO_TEST_SSO_SERVER=http://127.0.0.1:18081
-          set +e
-          export FLUTTER_ROOT=$(dirname $(dirname $(readlink -f $(which flutter))))
-          { flutter pub get && flutter analyze --no-fatal-infos; } > analyze.txt 2>&1; a=$?
-          SHOTS=1 timeout 300 flutter test --timeout 60s --update-goldens > test.txt 2>&1; t=$?
-          cat analyze.txt test.txt
-          exit $((a + t))
-      - name: Report for the development branch
-        if: always() && startsWith(github.ref, 'refs/heads/claude/')
-        run: |
-          mkdir -p /tmp/r && cp -r client/*.txt client/pubspec.lock client/test/shots client/test/failures /tmp/r/ 2>/dev/null || true
-          cd /tmp/r && git init -q && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm report
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-report
   android:
     # On development branches the workflow starts by itself when something of the app has changed.
     if: ${{ !startsWith(github.ref, 'refs/heads/claude/') }}
@@ -66,64 +32,11 @@ jobs:
     secrets: inherit
   windows:
     if: ${{ !startsWith(github.ref, 'refs/heads/claude/') }}
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: subosito/flutter-action@v2
-        with: {flutter-version: "${{ env.FLUTTER_VERSION }}", channel: stable, cache: true}
-      - name: Build
-        working-directory: client
-        run: |
-          set -o pipefail
-          flutter build windows --release --dart-define=RUNLEO_SERVER=${{ vars.RUNLEO_SERVER }} --build-number=${{ github.run_number }} 2>&1 | tee ../log.txt
-      - name: Smoke test
-        shell: pwsh
-        run: |
-          $p = Start-Process client/build/windows/x64/runner/Release/runleo.exe -PassThru
-          Start-Sleep 15
-          if ($p.HasExited) { "::error::The app exited with code $($p.ExitCode)"; exit 1 }
-          "::notice title=window::$((Get-Process -Id $p.Id).MainWindowTitle)"
-          function Show-Memory($when) {
-            $x = Get-Process -Id $p.Id
-            "::notice title=memory::$when" + ": {0:n0} MB in use, {1:n0} MB private, {2:n1} s of processor time" -f ($x.WorkingSet64 / 1MB), ($x.PrivateMemorySize64 / 1MB), $x.TotalProcessorTime.TotalSeconds
-          }
-          Show-Memory "open window"
-          "::notice title=size::{0:n0} MB installed" -f ((Get-ChildItem client/build/windows/x64/runner/Release -Recurse | Measure-Object Length -Sum).Sum / 1MB)
-          $q = Start-Process client/build/windows/x64/runner/Release/runleo.exe -PassThru
-          Start-Sleep 5
-          if (-not $q.HasExited) { "::error::The second instance did not exit"; exit 1 }
-          Stop-Process -Id $p.Id
-          # Reminder due in 30 seconds, app started minimized
-          $dir = Get-ChildItem $env:APPDATA -Directory -Filter "io.github.lnikitin*" | Select-Object -First 1
-          $dir = Join-Path $dir.FullName (Get-ChildItem $dir.FullName -Directory | Select-Object -First 1).Name
-          $at = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() + 30
-          cmd /c "python .github\seed.py $at > `"$dir\runleo.json`""
-          $p = Start-Process client/build/windows/x64/runner/Release/runleo.exe -ArgumentList "--minimized" -PassThru
-          Start-Sleep 50
-          $d = Get-Content "$dir\runleo.json" -Raw -Encoding utf8 | ConvertFrom-Json
-          "::notice title=reminder::$($d.settings | ConvertTo-Json -Compress)"
-          Get-Process -Id $p.Id | Out-Null
-          Show-Memory "in the notification area"
-          if (-not ($d.settings.reminders_until -ge $at * 1000) -or $d.settings.reminder_error) { "::error::The reminder did not fire"; exit 1 }
-          Stop-Process -Id $p.Id
-      - name: Installer
-        run: |
-          set -o pipefail
-          ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
-          [ -f "$ISCC" ] || choco install innosetup -y --no-progress
-          V=$(grep '^version:' client/pubspec.yaml | sed 's/version: *//;s/+.*//')
-          MSYS_NO_PATHCONV=1 "$ISCC" "/DAppVersion=$V" installer/runleo.iss 2>&1 | tee log.txt
-      - uses: actions/upload-artifact@v4
-        with: {name: windows, path: dist/RunLeo-Setup.exe}
-      - if: failure()
-        shell: python
-        run: |
-          s = open('log.txt', encoding='utf-8', errors='replace').read()[-3500:]
-          import sys; sys.stdout.reconfigure(encoding='utf-8')
-          print('::error title=log::' + s.replace('%', '%25').replace('\n', '%0A'))
+    uses: ./.github/workflows/windows.yml
+    secrets: inherit
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [server, test, android, windows]
+    needs: [server, android, windows]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -131,6 +44,6 @@ jobs:
       - run: |
           gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 ||
             gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "RunLeo $GITHUB_REF_NAME" --generate-notes
-          rm -f dist/*.aab dist/uitest.apk # only for the Play Console and for the tests
+          rm -rf dist/*.aab dist/uitest.apk dist/*.png # only for the Play Console and for the tests
           gh release upload "$GITHUB_REF_NAME" dist/* --clobber --repo "$GITHUB_REPOSITORY"
         env: {GH_TOKEN: "${{ github.token }}"}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the picture themes as SVG and renders them to client/assets/themes.
+"""Draws the picture themes as SVG and renders them to design/assets/themes.
 
 Every scene is drawn twice, tall for phones and wide for computers. Task cards cover the upper part of the screen, so
 the interesting things stand in the lower third, and the sky stays dark enough for white text.
@@ -841,7 +841,7 @@ SCENES = {f.__name__: f for f in (philippines, uzbekistan, russia, mountains, fo
 
 
 def main():
-    out = ROOT / "client/assets/themes"
+    out = ROOT / "design/assets/themes"
     out.mkdir(parents=True, exist_ok=True)
     for name, scene in SCENES.items():
         if len(sys.argv) > 1 and name not in sys.argv[1:]:
@@ -852,18 +852,21 @@ def main():
             tmp.with_suffix(".svg").write_text(svg)
             subprocess.run(["rsvg-convert", "-w", str(w), tmp.with_suffix(".svg"), "-o", tmp.with_suffix(".png")], check=True)
             subprocess.run(["convert", tmp.with_suffix(".png"), "-quality", "86", out / f"{name}_{shape}.webp"], check=True)
-        # The iPhone shows only the tall picture; the samples in the theme panel and the widgets use the small one.
+        # The iPhone shows only the tall picture and the Mac the wide one; the samples in the theme panel and the widgets use the small one.
         tall = f"/tmp/{name}_tall.png"
-        asset(name, [tall, "-quality", "84"])
+        asset(name, [tall, "-quality", "84"], [f"/tmp/{name}_wide.png", "-resize", "1920x", "-quality", "84"])
         asset(f"{name}_small", [tall, "-gravity", "south", "-crop", "1080x720+0+230", "+repage", "-resize", "510x340", "-quality", "84"])
 
 
-def asset(name, args):
+def asset(name, args, mac=None):
     """A picture for Xcode."""
     folder = ROOT / f"ios/Shared/Themes.xcassets/{name}.imageset"
     folder.mkdir(parents=True, exist_ok=True)
     subprocess.run(["convert", *args, folder / "picture.jpg"], check=True)
     images = [{"filename": "picture.jpg", "idiom": "universal"}]
+    if mac:
+        subprocess.run(["convert", *mac, folder / "wide.jpg"], check=True)
+        images.append({"filename": "wide.jpg", "idiom": "mac"})
     (folder / "Contents.json").write_text(json.dumps({"images": images, "info": XCODE}, indent=2) + "\n")
 
 

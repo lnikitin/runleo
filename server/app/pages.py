@@ -95,6 +95,13 @@ your account to nobody unless the law requires it.</p>
 <h2>Import from Microsoft To Do</h2>
 <p>If you import your tasks, your device asks Microsoft for them directly. We receive neither the tasks nor the permission to
 read them, and the app forgets that permission right after the import.</p>
+<h2>Claude, ChatGPT and other assistants</h2>
+<p>The apps for the computer can let an assistant on the same computer work with your tasks. This is off until you turn it on,
+and you choose the lists. What the assistant reads goes from your computer to the company behind it, for example Anthropic or
+OpenAI, and their rules apply to it. We receive nothing of this.</p>
+<h2>In the browser</h2>
+<p>The web version uses no cookies for tracking. It keeps your tasks, encrypted, and the key in your browser, until you sign
+out.</p>
 <h2>How long we keep it</h2>
 <p>As long as you have an account. A task you delete is erased from the server at the next sync. To delete
 the account with everything in it, open Settings in the app and choose Delete account: this takes effect

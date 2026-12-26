@@ -33,7 +33,7 @@ macro_rules! picture {
             name: $name,
             tint: $tint,
             light: None,
-            picture: Some((include_bytes!(concat!("../themes/", $id, ".jpg")), include_bytes!(concat!("../../../client/assets/themes/", $id, "_wide.webp")))),
+            picture: Some((include_bytes!(concat!("../themes/", $id, ".jpg")), include_bytes!(concat!("../../../design/assets/themes/", $id, "_wide.webp")))),
         }
     };
 }

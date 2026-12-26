@@ -68,7 +68,7 @@ data class ListTheme(
         private fun color(id: String, name: String, tint: Long) = ListTheme(id, name, Color(tint))
         private fun light(id: String, name: String, tint: Long, light: Long) = ListTheme(id, name, Color(tint), Color(light))
 
-        // Keys and colors are the same as in ios/Shared/Themes.swift and client/lib/ui/themes.dart.
+        // Keys and colors are the same as in ios/Shared/Themes.swift.
         val all = listOf(
             picture("philippines", "Philippines", 0xFFB4452F),
             picture("uzbekistan", "Uzbekistan", 0xFF0F7280),

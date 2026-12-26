@@ -2,7 +2,7 @@ name: web
 on:
   push:
     branches: [main, "claude/**"]
-    paths: ["web/**", "tests/**", "server/**", "rust/windows/themes/**", ".github/workflows/web.yml"]
+    paths: ["web/**", "tests/**", "server/**", "rust/windows/themes/**", "design/**", ".github/workflows/web.yml"]
   workflow_dispatch:
 permissions:
   contents: write
