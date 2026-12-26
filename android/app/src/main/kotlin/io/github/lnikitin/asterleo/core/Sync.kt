@@ -15,36 +15,70 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /** Sends local changes and takes in those from other devices. */
 class Syncer(private val storage: Storage) {
+    val sharing = Sharing(this, storage)
+
+    internal var standIn: StandIn? = null
+
     @Volatile
     private var api: Api? = null
 
     /** Breaks off a sync that is running, for example because the phone has moved to another network. */
     fun abort() { api?.abort() }
 
-    private fun api(server: String) = Api(server).also { api = it }
+    internal fun api(server: String = storage.db.server) = Api(server, standIn).also { api = it }
 
     /**
      * Returns when both sides have the same data. It may be broken off at any point and started again.
      * With [check] the checksums are compared as well, and if they differ, all rows are compared one by one.
+     *
+     * First the rows of the account, because they tell which shared lists there are, and then those of each shared list. A list
+     * that makes trouble does not keep the others from going on.
      */
     @Synchronized
     fun sync(check: Boolean = false) {
-        var reading = false // from the beginning: first find out what the server has, then send only what it lacks
+        var first = true
+        while (true) {
+            if (!exchange(null, check && first)) return
+            storage.edit { openSpaces() }
+            sharing.passOnLeaving()
+            var trouble: ApiException? = null
+            val synced = storage.db.shared.keys.filter { list ->
+                try { sharing.sync(list, check && first) } catch (e: ApiException) {
+                    if (e is ApiException.Offline || e is ApiException.Unauthorized) throw e
+                    trouble = e
+                    false
+                }
+            }
+            val again = storage.edit {
+                synced.forEach(::follow)
+                joinLate()
+                isWaiting(null) || synced.any(::isWaiting)
+            }
+            storage.save()
+            if (!again) trouble?.let { throw it }
+            if (!again) return
+            first = false
+        }
+    }
+
+    /** The same for the rows of the account, or those of the shared list [place]. False if they are not here any more. */
+    internal fun exchange(place: String?, check: Boolean): Boolean {
         var checked = !check
         var refusals = 0
         while (true) {
             val start = storage.db
-            if (!start.signedIn) return
-            val keys = storage.keys ?: makeKey(start)
-            if (start.cursor.isEmpty()) reading = true
-            val sent = if (reading) emptyMap() else start.outgoing()
+            val rows = start.store(place)
+            if (!start.signedIn || rows == null) return false
+            val keys = if (place != null) start.shared.getValue(place).keys else storage.keys ?: makeKey(start)
+            val sent = start.outgoing(place)
             val asked = start.time()
             val reply = try {
-                api(start.server).sync(keys, start.cursor, sent, start.token, !checked && sent.isEmpty())
+                api(start.server).sync(place, keys, rows.cursor, sent, Who.Token(start.token), !checked && sent.isEmpty())
             } catch (e: ApiException.Unauthorized) {
                 storage.edit { if (token == start.token) expire() }
                 throw e
             } catch (e: ApiException.NeedsKey) {
+                if (place != null) throw e
                 if (++refusals > 3) throw ApiException.Server(409) // it says one thing and then another
                 val known = api(start.server).key(start.token)
                 if (known == keys.check) continue
@@ -53,26 +87,29 @@ class Syncer(private val storage: Storage) {
                 if (storage.keys === keys) storage.keep(null)
                 throw e
             }
-            if (reply.more && reply.cursor == start.cursor) throw ApiException.NotAsterleo() // this would never end
+            if (reply.more && reply.cursor == rows.cursor) throw ApiException.NotAsterleo() // this would never end
+            var here = true
             val done = storage.edit {
                 // Signed out in the meantime: the answer belongs to nobody.
-                if (token != start.token || storage.keys !== keys) return@edit true
-                merge(reply, sent, keys)
+                here = token == start.token && if (place == null) storage.keys === keys else shared[place]?.keys === keys
+                if (!here) return@edit true
+                merge(place, reply, sent, keys)
                 setClock(reply.now, asked)
-                reading = reply.more && (reading || reply.reset)
                 // An edit in the meantime changes the sum, so only quiet moments count.
-                if (reply.more || cursor.isEmpty() || isWaiting) return@edit false
-                settle()
-                if (isWaiting) return@edit false
+                if (reply.more || isWaiting(place)) return@edit false
+                if (place == null) settle()
+                if (isWaiting(place)) return@edit false
+                val store = store(place)!!
                 if (reply.digest != null) {
                     checked = true
-                    forgetDeletions(keys)
-                    if (reply.digest != digest(keys)) startOver()
+                    store.forgetDeletions(keys, time())
+                    if (reply.digest != store.digest(keys)) store.startOver()
+                    touched = true
                 }
-                checked && cursor.isNotEmpty()
+                checked && store.cursor.isNotEmpty()
             }
             storage.save()
-            if (done) return
+            if (done) return here
         }
     }
 
@@ -95,7 +132,8 @@ class Syncer(private val storage: Storage) {
         if ((api(db.server).key(db.token) ?: api(db.server).key(db.token, keys.check)) != keys.check) return false
         storage.keep(keys)
         storage.edit {
-            startOver()
+            main.startOver()
+            touched = true
             set(CODE_SAVED, true)
         }
         return true
@@ -109,7 +147,8 @@ class Syncer(private val storage: Storage) {
         val keys = Keys.new()
         storage.keep(keys)
         storage.edit {
-            startOver()
+            main.startOver()
+            touched = true
             set(CODE_SAVED, false)
         }
         if (api(db.server).key(db.token, keys.check, old) != keys.check) throw ApiException.NeedsKey()
@@ -186,9 +225,9 @@ class Live(private val storage: Storage, private val syncer: Syncer, private val
             try {
                 inBackground(line::close) { line.open() }
                 while (true) {
-                    val latest = inBackground(line::close) { line.next() }
+                    val news = inBackground(line::close) { line.next() }
                     failures = 0
-                    if (latest > storage.db.revision) nudge()
+                    if (storage.db.isNews(news)) nudge()
                 }
             } catch (_: ApiException) {
                 // If only this connection does not work, a sync at growing intervals takes its place.

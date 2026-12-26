@@ -14,8 +14,8 @@ import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 
 /**
- * An open connection to the server, a WebSocket. The server sends the revision of the last change over it, right away and
- * after every change. All calls block; [close] from another thread breaks them off.
+ * An open connection to the server, a WebSocket. The server sends the revisions of the last changes over it, of the account and
+ * of the shared lists, right away and after every change. All calls block; [close] from another thread breaks them off.
  */
 internal class Line(server: String, private val keys: Keys, private val token: String) : Closeable {
     private val address = URI(server)
@@ -53,8 +53,8 @@ internal class Line(server: String, private val keys: Keys, private val token: S
         }
     }
 
-    /** The next revision that the server names. In between it makes sure that the connection is still alive. */
-    fun next(): Long = guarded {
+    /** The next message about changes. In between it makes sure that the connection is still alive. */
+    fun next(): Row = guarded {
         while (true) {
             socket.soTimeout = QUIET
             val message = try { frame(input.readUnsignedByte()) } catch (_: SocketTimeoutException) {
@@ -62,9 +62,9 @@ internal class Line(server: String, private val keys: Keys, private val token: S
                 socket.soTimeout = PATIENCE
                 frame(input.readUnsignedByte())
             }
-            message?.let { parseObject(it)?.get("rev").long }?.let { return@guarded it }
+            message?.let(::parseObject)?.let { return@guarded it }
         }
-        @Suppress("UNREACHABLE_CODE") 0
+        @Suppress("UNREACHABLE_CODE") emptyMap()
     }
 
     /** The text of a message, or null if it is one of the service messages. */

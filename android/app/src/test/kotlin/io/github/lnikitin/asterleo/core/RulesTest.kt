@@ -9,9 +9,13 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
+internal fun shared(name: String) = generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, "tests/$name") }.first { it.exists() }.readText()
+
+/** Without the order of the keys and of the stamps. 1 and 1.0 are the same. */
+internal fun plain(r: Row): Map<String, JsonElement> = r.mapValues { (_, v) -> v.obj?.let { json(plain(it)) } ?: v.double?.let(::json) ?: v }.toSortedMap()
+
 /** Rules that the server and all apps share: tests/rules.json. */
 class RulesTest {
-    private fun shared(name: String) = generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, "tests/$name") }.first { it.exists() }.readText()
     private val rules = parseObject(shared("rules.json"))!!
 
     private fun cases(key: String) = rules[key].array!!.map { it.obj!! }
@@ -56,9 +60,6 @@ class RulesTest {
         assertEquals(Brought(1, 0, 17, 0), db.bring(data.rows, restore = true))
         assertEquals(first.title, db.task(first.id)!!.title)
     }
-
-    /** Without the order of the keys and of the stamps. */
-    private fun plain(r: Row): Map<String, JsonElement> = r.toSortedMap()
 
     @Test
     fun recoveryCode() {
@@ -111,8 +112,8 @@ class RulesTest {
         val c = rules["digest"].obj!!
         val db = Database()
         val keys = Keys.new()
-        db.merge(Reply("1.1.x", damaged = c["items"].array!!.associate { it.obj!!["id"].string!! to it.obj!!["rev"].long!! }), emptyMap(), keys)
-        assertEquals(c["sum"].string, db.digest(keys))
+        db.merge(null, Reply("1.1.x", damaged = c["items"].array!!.associate { it.obj!!["id"].string!! to it.obj!!["rev"].long!! }), emptyMap(), keys)
+        assertEquals(c["sum"].string, db.main.digest(keys))
     }
 
     @Test
@@ -123,9 +124,9 @@ class RulesTest {
     fun anOldVersionDoesNotComeBack() {
         val known = rules["rollback"].obj!!["known"].obj!!
         val db = Database()
-        db.merge(Reply("5.5.x", items = listOf(Table.TASKS to known + row("rev" to 5))), emptyMap())
+        db.merge(null, Reply("5.5.x", items = listOf(Table.TASKS to known + row("rev" to 5))), emptyMap(), anyKeys)
         assertEquals(0, db.pending)
-        db.merge(Reply("6.6.x", items = listOf(Table.TASKS to rules["rollback"].obj!!["older"].obj!! + row("rev" to 6))), emptyMap())
+        db.merge(null, Reply("6.6.x", items = listOf(Table.TASKS to rules["rollback"].obj!!["older"].obj!! + row("rev" to 6))), emptyMap(), anyKeys)
         val now = db.tasks.single().row
         assertEquals(plain(known), plain(now.wire()))
         assertEquals(listOf(6L, 1L), listOf(now.rev, db.pending.toLong()))
@@ -140,35 +141,32 @@ class RulesTest {
         for (history in parseObject("{\"all\":${shared("histories.json")}}")!!["all"].array!!.map { it.obj!! }) {
             val db = Database().apply { signedIn("s", "u", "t") }
             val sent = HashMap<Int, Changes>()
-            var reading = false
             history["steps"].array!!.map { it.obj!! }.forEachIndexed { i, step ->
                 val place = "history ${history["seed"]}, step $i"
                 val fields = step["fields"].obj.orEmpty()
                 db.time = { step["at"].long!! }
-                step["add"].array?.let { (t, id) -> db.add(table(t), id.string!!, fields) }
+                step["add"].array?.let { (t, id) -> db.add(null, table(t), id.string!!, fields) }
                 step["edit"].array?.let { (t, id) -> db.edit(table(t), id.string!!, *fields.toList().toTypedArray()) }
                 step["note"].string?.let { db.setNote(it, step["text"].string!!, step["start"].string!!) }
                 step["send"].obj?.let { request ->
-                    assertEquals(place, request["cursor"].string, db.cursor)
-                    if (db.cursor.isEmpty()) reading = true
-                    val mine = if (reading) emptyMap() else db.outgoing()
+                    assertEquals(place, request["cursor"].string, db.main.cursor)
+                    val mine = db.outgoing(null)
                     sent[i] = mine
                     val expected = request["items"].array!!.map { it.array!! }.associate { (t, rev, r) -> (table(t) to r.obj!!["id"].string) to (rev.long to plain(r.obj!!)) }
                     assertEquals(place, expected, mine.flatMap { (t, rows) -> rows.map { (t to it["id"].string) to (maxOf(it.rev, 0) to plain(it.wire())) } }.toMap())
                 }
                 step["take"].long?.let { number ->
                     val r = step["reply"].obj!!
-                    db.merge(Reply(
+                    db.merge(null, Reply(
                         r["cursor"].string!!, r["more"].bool!!, r["reset"].bool!!, r["now"].long!!, r["copy"].long!!,
                         r["accepted"].array!!.associate { it.array!!.let { (t, id, rev) -> RowId(table(t), id.string!!) to rev.long!! } },
                         r["items"].array!!.map { it.array!!.let { (t, rev, row) -> table(t) to row.obj!! + row("rev" to rev) } },
-                    ), sent.getValue(number.toInt()))
+                    ), sent.getValue(number.toInt()), anyKeys)
                     db.setClock(r["now"].long!!, history["steps"].array!![number.toInt()].obj!!["at"].long!!)
-                    reading = r["more"].bool!! && (reading || r["reset"].bool!!)
                 }
                 if ("settle" in step) db.settle()
                 for ((t, rows) in step["rows"].obj.orEmpty()) for ((id, expected) in rows.obj!!) {
-                    assertEquals("$place, $t $id", plain(expected.obj!!), plain(db.row(table(json(t)), id)!!))
+                    assertEquals("$place, $t $id", plain(expected.obj!!), plain(db.main.row(table(json(t)), id)!!))
                 }
                 step["pending"].long?.let { assertEquals(place, it, db.pending.toLong()) }
             }

@@ -17,7 +17,7 @@ private val service = setOf("id", "updated_at", "stamps", "was") + local
 private val silent = setOf("deleted", "position", "created_at")
 
 /** Deleted means deleted: nothing of this is kept. */
-private val texts = setOf("title", "name", "note", "was")
+private val texts = setOf("title", "name", "note", "was", "secret", "private")
 internal const val MAX_NOTE = 100_000
 private const val MAX_WAS = 100
 
@@ -37,7 +37,7 @@ internal fun Row.wire(): Row = this - (if (deleted) local + texts else local)
 internal fun Row.noteBase(): Row = row("note" to this["note"].string.orEmpty(), "at" to stamp("note"))
 
 internal fun pack(id: String, values: Row, stamps: Map<String, Long>, was: List<String>): Row {
-    val updated = stamps.values.max()
+    val updated = stamps.values.maxOrNull() ?: 0
     val older = stamps.filterValues { it != updated }
     return values + row("id" to id, "updated_at" to updated) + (if (older.isEmpty()) emptyMap() else row("stamps" to older)) +
         if (was.isEmpty()) emptyMap() else row("was" to was)
@@ -47,6 +47,17 @@ internal val Row.fields get() = this - service
 internal val Row.stamps get() = fields.mapValues { stamp(it.key) }
 internal val Row.kept get() = filterKeys { it in local }
 internal fun Row.with(field: String, value: Any?, at: Long) = pack(this["id"].string!!, fields + row(field to value), stamps + (field to at), was) + kept
+
+/** The row with the stamps that it had, but not with these fields and not with what is only known on this device */
+internal fun Row.without(names: Set<String>): Row {
+    val stamps = this["stamps"].obj.orEmpty() - names
+    return this - local - names - "stamps" + if (stamps.isEmpty()) emptyMap() else row("stamps" to stamps)
+}
+
+internal fun Row.only(names: Set<String>): Row = filterKeys { it in names }.let { known -> pack(this["id"].string!!, known, known.mapValues { stamp(it.key) }, emptyList()) }
+
+/** The fields with these names, and the others */
+internal fun Row.split(names: Set<String>): Pair<Row, Row> = filterKeys { it in names } to this - names
 
 private fun newest(marks: List<String>) = marks.asReversed().distinct().take(MAX_WAS).asReversed()
 
