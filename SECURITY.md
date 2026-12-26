@@ -19,9 +19,9 @@ Fixes go into the newest version.
 
 ## What is not protected
 
-- **An unlocked device.** Whoever uses it as you sees your tasks. The key lies in the Keychain, the Android Keystore, the Windows Credential Manager or a browser key that cannot be exported. The tasks themselves lie on the disk of a computer without encryption of their own: turn on BitLocker or FileVault.
+- **An unlocked device.** Whoever uses it as you sees your tasks. The key lies in the Keychain (and through iCloud Keychain on your other Apple devices), the Android Keystore, the Windows Credential Manager or a browser key that cannot be exported. The tasks themselves lie on the disk of a computer without encryption of their own: turn on BitLocker or FileVault.
 - **The recovery code.** Whoever has it and can sign in to your account can read everything.
-- **The web version trusts the site that it comes from.** Whoever controls that site could replace the program itself. The public one therefore lives on a different site than the server with the data. The installed programs do not have this weakness.
+- **The web version trusts the site that it comes from.** Whoever controls that site could replace the program itself. The public service therefore keeps it on a different site than the data. The installed programs do not have this weakness.
 - **What you hand over yourself.** Tasks that Claude or ChatGPT reads go to Anthropic or OpenAI. The backup that `import_ms_todo.py` saves is not encrypted.
 - **Text in tasks can try to mislead an assistant.** The connector tells it to treat titles and notes as data, but no such rule is certain. It therefore has no tool for deleting.
 

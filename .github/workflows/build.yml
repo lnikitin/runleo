@@ -21,8 +21,10 @@ jobs:
           docker build -t runleo -f server/Dockerfile .
           docker run -d --name runleo --read-only --tmpfs /tmp --cap-drop ALL --cap-add CHOWN --cap-add DAC_READ_SEARCH --cap-add SETGID --cap-add SETUID --cap-add SETPCAP --security-opt no-new-privileges:true -p 18080:8080 -e RUNLEO_USER=test -e RUNLEO_PASSWORD=test-password runleo
           for i in $(seq 20); do curl -sf localhost:18080/api/health && break; sleep 1; done
-          [ "$(docker exec runleo sh -c 'stat -c %U /proc/1 /data/runleo.db | sort -u')" = runleo ] # without the rights of root
-          docker exec runleo python -m app.manage stats | grep -q 'Users: 1'
+          # The server has given up the rights of root, and its files belong to nobody else.
+          docker exec runleo sh -c 'grep -E "^(Uid|Gid|Groups|Cap|NoNew)" /proc/1/status; ls -lan /data'
+          [ "$(docker exec runleo sh -c "awk '/^Uid/{print \$2,\$3,\$4,\$5} /^CapEff/{print \$2}' /proc/1/status; stat -c %u /data/runleo.db" | xargs)" = "10001 10001 10001 10001 0000000000000000 10001" ]
+          docker exec runleo python -m app.manage stats | tee /dev/stderr | grep -q 'Users: 1'
           curl -sf -D - -o /dev/null localhost:18080/app/ | grep -qi "content-security-policy: default-src 'none'"
           curl -sf localhost:18080/api/login -H 'content-type: application/json' -d '{"username":"test","password":"test-password"}' | grep -q token
           docker run --rm -v "$PWD/server/tests:/srv/tests" -v "$PWD/tests:/tests" runleo sh -c 'pip install -q pytest httpx && python -m pytest -q tests'

@@ -20,7 +20,7 @@ The server listens on port 8080. To check it, open `http://ADDRESS:8080/api/heal
 
 **Access away from home.** The simplest and safest option is to install [Tailscale](https://tailscale.com) on the server, the computer and the phone, and to use the server's Tailscale address in the apps. If you need access from the open internet, point a domain at the server, set it as `RUNLEO_DOMAIN`, set `RUNLEO_PORT=127.0.0.1:8080` and run `docker compose --profile https up -d --build`: Caddy obtains the certificate by itself. Without the `127.0.0.1:` part, port 8080 is open to the internet without encryption; `ufw` does not close it, because Docker bypasses that firewall. The apps refuse to send a password to such an address: without `https://` they talk only to a server in your own network or VPN.
 
-**Behind a proxy of your own.** The server believes a proxy in a private network about the address of a visitor, because the limits for wrong passwords depend on it. If yours has a public address, add it to `FORWARDED_ALLOW_IPS` in `docker-compose.yml`.
+**Behind a proxy of your own.** The server believes a proxy in a private network about the address of a visitor, because the limits for wrong passwords depend on it. If yours has a public address, set `FORWARDED_ALLOW_IPS` in `.env` to that address.
 
 **In the browser.** With HTTPS the server also shows the web version at `https://YOUR_DOMAIN/app/`. How it protects the tasks is described in [web/README.md](web/README.md).
 

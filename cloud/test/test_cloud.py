@@ -204,8 +204,9 @@ def test_too_much(base, user):
 
 
 def test_sign_ins_from_one_network_are_limited(base, user):
-    answers = [call(f"{base}/api/oauth/start/google", CF_Connecting_IP=f"2001:db8:ffff:1::{n:x}")[0] for n in range(130)]
-    assert answers.count(400) == 100 and answers[-1] == 429
+    # The count starts anew with every minute, so one of the first 201 is refused for certain.
+    answers = [call(f"{base}/api/oauth/start/google", CF_Connecting_IP=f"2001:db8:ffff:1::{n:x}")[0] for n in range(201)]
+    assert 100 <= answers.count(400) < 201 and set(answers) == {400, 429}
     assert call(f"{base}/api/oauth/start/google", CF_Connecting_IP="2001:db8:ffff:2::1")[0] == 400
     # Others who sign in with this name from elsewhere are not locked out.
     assert [call(f"{base}/api/login", {"username": user, "password": "wrong"}, CF_Connecting_IP="203.0.113.1")[0] for _ in range(11)][-1] == 429
