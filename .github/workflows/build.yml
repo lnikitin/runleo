@@ -19,9 +19,10 @@ jobs:
       - uses: actions/checkout@v5
       - run: |
           exec > >(tee /tmp/log.txt) 2>&1
-          docker build -t runleo server
+          docker build -t runleo -f server/Dockerfile .
           docker run -d --name runleo -p 18080:8080 -e RUNLEO_USER=test -e RUNLEO_PASSWORD=test-password runleo
           for i in $(seq 20); do curl -sf localhost:18080/api/health && break; sleep 1; done
+          curl -sf -D - -o /dev/null localhost:18080/app/ | grep -qi "content-security-policy: default-src 'none'"
           curl -sf localhost:18080/api/login -H 'content-type: application/json' -d '{"username":"test","password":"test-password"}' | grep -q token
           docker run --rm -v "$PWD/server/tests:/srv/tests" -v "$PWD/tests:/tests" runleo sh -c 'pip install -q pytest httpx && python -m pytest -q tests'
       - if: failure()
@@ -39,7 +40,7 @@ jobs:
         working-directory: client
         run: |
           sudo apt-get -qq update && sudo apt-get -qq install -y libgtk-3-dev libxi-dev > /dev/null
-          docker build -q -t runleo ../server
+          docker build -q -t runleo -f ../server/Dockerfile ..
           docker run -d --name runleo -p 18080:8080 -e RUNLEO_USER=test -e RUNLEO_PASSWORD=test-password runleo
           for i in $(seq 20); do curl -sf localhost:18080/api/health && break; sleep 1; done
           export RUNLEO_TEST_SERVER=http://127.0.0.1:18080

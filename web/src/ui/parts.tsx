@@ -9,7 +9,7 @@ export const useApp = (): App => useContext(AppContext);
 
 export type IconName = keyof typeof ICONS;
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
-  return <svg class="icon" viewBox="0 0 20 20" width={size} height={size} aria-hidden="true"><path d={ICONS[name]} /></svg>;
+  return <svg class="icon" viewBox={name === "done" ? "0 0 12 12" : "0 0 20 20"} width={size} height={size} aria-hidden="true"><path d={ICONS[name]} /></svg>;
 }
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { "data-first"?: boolean };
@@ -27,7 +27,7 @@ export function Button({ kind = "", icon, children, ...rest }: ButtonProps & { k
 export function Check({ done, onChange }: { done: boolean; onChange: () => void }) {
   return (
     <button type="button" class={done ? "check done" : "check"} role="checkbox" aria-checked={done} aria-label={done ? tr("Mark as not completed") : tr("Mark as completed")}
-      onClick={(e) => (e.stopPropagation(), onChange())}><Icon name={done ? "done" : "check"} size={done ? 22 : 12} /></button>
+      onClick={(e) => (e.stopPropagation(), onChange())}><Icon name="done" size={12} /></button>
   );
 }
 

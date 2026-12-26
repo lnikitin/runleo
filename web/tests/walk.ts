@@ -1,0 +1,435 @@
+/** Walks through the web version in a real browser against the real server: node tests/walk.ts
+ *
+ * RUNLEO_BROWSER   chromium (the default), firefox or webkit
+ * RUNLEO_CHROME    the program to start instead of the one that Playwright brings
+ * RUNLEO_SHOTS     a folder for pictures */
+
+import assert from "node:assert/strict";
+import { type ChildProcess, execFileSync, spawn } from "node:child_process";
+import { createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { type Browser, type BrowserContext, type Locator, type Page, chromium, firefox, webkit } from "playwright-core";
+import { Api } from "../src/core/api.ts";
+import { today } from "../src/core/day.ts";
+import type { KeptKeys } from "../src/core/keys.ts";
+import { every } from "../src/core/recurrence.ts";
+import { type Safe, type Shelf, Store } from "../src/core/store.ts";
+import { Syncer, oneByOne } from "../src/core/sync.ts";
+import { setLanguage, tr } from "../src/words.ts";
+
+const kind = process.env.RUNLEO_BROWSER ?? "chromium", shots = process.env.RUNLEO_SHOTS, folder = `${tmpdir()}/runleo-web`;
+const SERVER = 18710, MICROSOFT = 18711, SSO = 18712, PAGE = 18713, at = (port: number): string => `http://127.0.0.1:${port}`;
+const sleep = (ms: number): Promise<void> => new Promise((go) => setTimeout(go, ms)), running: ChildProcess[] = [], problems: string[] = [];
+const chaos = async (query: string): Promise<void> => void (await (await fetch(`${at(SERVER)}/chaos?${query}`)).text());
+let version = "a";
+setLanguage("ru");
+
+async function until(what: string, done: () => unknown, seconds = 15): Promise<number> {
+  const start = performance.now();
+  while (!(await done())) {
+    assert(performance.now() - start < seconds * 1000, what);
+    await sleep(5);
+  }
+  return Math.round(performance.now() - start);
+}
+
+function python(port: number, file: string, env: Record<string, string>): void {
+  running.push(spawn(process.env.PYTHON ?? "python3", [`tests/${file}`, String(port)], { cwd: "../server", env: { ...process.env, PORT: String(port), ...env }, stdio: ["ignore", "ignore", "inherit"] }));
+}
+
+/** What a host for files does, with the headers that the build asks for */
+function host(port: number, name: () => string): void {
+  const types: Record<string, string> = { html: "text/html", js: "text/javascript", css: "text/css", png: "image/png", webp: "image/webp", webmanifest: "application/manifest+json" };
+  createServer((q, r) => {
+    const path = new URL(q.url!, at(port)).pathname, file = `${folder}/${name()}${path === "/" ? "/index.html" : path}`;
+    if (path.includes("..") || !existsSync(file)) return void r.writeHead(404).end();
+    r.writeHead(200, { ...(JSON.parse(readFileSync(`${folder}/${name()}/headers.json`, "utf8")) as Record<string, string>), "Strict-Transport-Security": "", "Content-Type": types[file.split(".").at(-1)!] ?? "", "Cache-Control": "no-cache" });
+    createReadStream(file).pipe(r);
+  }).listen(port, "127.0.0.1").unref();
+}
+
+function build(name: string, server: string): void {
+  execFileSync("node", ["build.ts"], { env: { ...process.env, RUNLEO_OUT: `${folder}/${name}`, RUNLEO_SERVER: server, RUNLEO_MICROSOFT: at(MICROSOFT) }, stdio: "inherit" });
+}
+
+/** Another device of the user */
+class Phone {
+  syncer!: Syncer;
+  static async open(name: string, code: string): Promise<Phone> {
+    const phone = new Phone(), gate = oneByOne(), keys = new Map<string, KeptKeys | null>(), codes = new Map<string, string | null>();
+    let file: { stamp: number; text: string } | null = null;
+    const shelf: Shelf = { lock: oneByOne(), read: async () => file, write: async (stamp, text) => void (file = { stamp, text }) };
+    const safe: Safe = { token: null, setToken(t) { (this as { token: string | null }).token = t; }, keys: (a) => keys.get(a) ?? null, setKeys: (a, k) => void keys.set(a, k), code: (a) => codes.get(a) ?? null, setCode: (a, c) => void codes.set(a, c) };
+    phone.syncer = new Syncer(await Store.open(shelf), safe, gate);
+    phone.syncer.signIn(await new Api(at(SERVER)).login(name, "test-password", "phone"));
+    assert.equal(await phone.syncer.unlock(code), true);
+    await phone.sync();
+    return phone;
+  }
+  get db() { return this.syncer.store.db; }
+  sync(): Promise<unknown> { return this.syncer.sync(); }
+  async edit(body: (db: Phone["db"]) => void): Promise<void> {
+    this.syncer.store.edit(body);
+    await this.sync();
+  }
+  task(title: string) { return this.db.tasks.find((t) => t.title === title); }
+}
+
+/** How long it takes until the phone knows something */
+const reaches = (what: string, done: () => unknown, seconds = 15): Promise<number> => until(what, async () => {
+  await phone.sync();
+  return (await done()) || void (await sleep(60)); // The server limits how often one may ask.
+}, seconds);
+
+/** The account from the design drafts */
+function fill(db: Phone["db"]): void {
+  const now = today(), [trip, islands, work] = ["Поездка в Ташкент", "Отпуск на островах", "Работа"].map((n) => db.addList(n, null)), own = db.addGroup("Личное");
+  const [home, sport, shopping] = ["Дом", "Тренировки", "Покупки"].map((n) => db.addList(n, own));
+  for (const [list, theme] of [[trip, "uzbekistan"], [islands, "philippines"], [work, "city"], [home, "autumn"], [sport, "forest"], [shopping, "pink"], [db.defaultList!.id, "ocean"]]) db.setTheme(`list:${list}`, theme);
+  db.setTheme("myday", "mountains");
+  const plain = { list: null as string | null, important: false, myDay: false, due: null as number | null, reminder: null as number | null, rule: null as ReturnType<typeof every> | null };
+  const add = (title: string, more: Partial<typeof plain>): string => db.addTask({ title, ...plain, ...more })!;
+  add("Собрать чемодан 🧳", { list: trip });
+  add("Обменять деньги", { list: trip, due: now + 3 });
+  add("Купить билеты в Ташкент", { list: trip, myDay: true });
+  add("Регистрация на рейс", { list: trip, important: true, due: now + 4, reminder: new Date().setHours(9, 30, 0, 0) + 4 * 86_400_000 });
+  for (const title of ["Продлить паспорт", "Выбрать даты"]) db.setDone(add(title, { list: trip }), true);
+  add("Забронировать билеты в музей", { list: islands, due: now + 6 });
+  db.edit("tasks", add("Оплатить аренду", { list: home, myDay: true, due: now - 1, rule: every("monthly") }), { note: "Квитанция приходит на почту" });
+  add("Генеральная уборка", { list: home, due: now + 1, rule: every("weekly", 2) });
+  add("Собрать сумку на тренировку", { list: sport });
+  add("Выбрать подарки", { list: shopping, due: now + 1 });
+  add("Забрать посылку", { due: now });
+  db.setDone(add("Записаться к врачу", { myDay: true }), true);
+  const talk = add("Подготовить презентацию", { list: work, important: true, myDay: true, due: now });
+  db.edit("tasks", talk, { note: "Начать с выводов, таблицы убрать в приложение. Уложиться в 10 слайдов." });
+  db.edit("steps", db.addStep("Собрать цифры за квартал", talk)!, { is_completed: true });
+  db.addStep("Сделать слайды", talk);
+}
+
+class Walk {
+  page!: Page;
+  readonly context: BrowserContext;
+  readonly name: string;
+  constructor(context: BrowserContext, name: string) { [this.context, this.name] = [context, name]; }
+
+  static async open(browser: Browser, name: string, address: string, options: Parameters<Browser["newContext"]>[0] = {}): Promise<Walk> {
+    const w = new Walk(await browser.newContext({ locale: "ru-RU", timezoneId: "Asia/Manila", viewport: { width: 1180, height: 760 }, ...options }), name);
+    w.page = await w.window(address);
+    return w;
+  }
+
+  async window(address: string): Promise<Page> {
+    const page = await this.context.newPage();
+    page.on("pageerror", (e) => problems.push(`${this.name}: ${e.stack ?? e.message}`));
+    page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|ERR_|NetworkError|Cross-Origin Request|access control|due to/.test(m.text())) problems.push(`${this.name}: ${m.text()}`); });
+    page.on("response", (r) => { if (r.status() >= 400 && ![409, 429].includes(r.status())) problems.push(`${this.name}: ${r.status()} ${r.url()}`); });
+    page.setDefaultTimeout(15_000);
+    await page.goto(address);
+    return page;
+  }
+
+  async shot(name: string): Promise<void> {
+    if (!shots) return;
+    await sleep(250);
+    await this.page.screenshot({ path: `${shots}/${name}.png` });
+  }
+  button(name: string | RegExp): Locator { return this.page.getByRole("button", { name, exact: true }); }
+  async click(name: string | RegExp): Promise<void> { await this.button(name).last().click(); }
+  item(name: string): Locator { return this.page.getByRole("menuitem", { name }); }
+  task(title: string): Locator { return this.page.locator(".tasks .task", { has: this.page.getByText(title, { exact: true }) }); }
+  text(text: string): Locator { return this.page.getByText(text, { exact: true }).first(); }
+}
+
+async function main(): Promise<void> {
+  mkdirSync(folder, { recursive: true });
+  if (shots) mkdirSync(shots, { recursive: true });
+  build("a", at(SERVER));
+  build("sso", ""); // for the server that has the web version itself
+  python(SERVER, "chaos.py", { RUNLEO_WEB_URL: at(PAGE), MICROSOFT_IMPORT_CLIENT_ID: "test-client" });
+  python(MICROSOFT, "fake_microsoft.py", {});
+  python(SSO, "fake_sso_server.py", { RUNLEO_WEB_FILES: `${folder}/sso`, ALL_BUTTONS: "1", RUNLEO_DB: `${folder}/sso-${Date.now()}.db` });
+  host(PAGE, () => version);
+  for (const port of [SERVER, SSO]) await until(`The server ${port} does not start`, () => fetch(`${at(port)}/api/health`).then((r) => r.ok, () => false), 30);
+
+  const engine = { chromium, firefox, webkit }[kind]!;
+  const browser = await engine.launch({ executablePath: process.env.RUNLEO_CHROME, args: kind === "chromium" ? ["--force-color-profile=srgb"] : [] });
+  try {
+    for (const part of [google, desktop, small]) {
+      const begin = performance.now();
+      await part(browser);
+      console.log(`${kind}: ${part.name} in ${((performance.now() - begin) / 1000).toFixed(1)} s`);
+    }
+    assert.deepEqual(problems, []);
+  } catch (e) {
+    let n = 0;
+    for (const c of browser.contexts()) for (const p of c.pages()) if (shots) await p.screenshot({ path: `${shots}/failure-${n++}.png` }).catch(() => {});
+    console.log(problems.join("\n"));
+    throw e;
+  } finally {
+    await browser.close();
+  }
+}
+
+/** The web version on an own server, and signing in with a page of Google that takes its place for a moment */
+async function google(browser: Browser): Promise<void> {
+  const w = await Walk.open(browser, "google", `${at(SSO)}/app/`);
+  await w.button(tr("Continue with Google")).waitFor();
+  await w.shot("01-sign-in");
+  await w.click(tr("Continue with Google"));
+  await w.text(tr("Save your recovery code")).waitFor();
+  assert.equal(new URL(w.page.url()).search, "", "the one-time code stays in the address");
+  await w.click(tr("I have saved the code"));
+  await w.text(tr("Plan your day")).waitFor();
+  await w.context.close();
+}
+
+const user = `w${Date.now() % 1_000_000_000}`;
+let phone: Phone, code = "";
+
+async function desktop(browser: Browser): Promise<void> {
+  await chaos(`rate=0&user=${user}`);
+  const w = await Walk.open(browser, "desktop", at(PAGE)), { page } = w;
+
+  // Signing in, the recovery code
+  await page.getByPlaceholder(tr("Username")).fill(user);
+  await page.getByPlaceholder(tr("Password")).fill("test-password");
+  await w.shot("02-password");
+  await page.keyboard.press("Enter");
+  await w.text(tr("Save your recovery code")).waitFor();
+  code = (await page.locator("output").textContent())!;
+  assert.match(code, /^([0-9A-Z]{4}-){6}[0-9A-Z]{4}$/);
+  await w.shot("03-code");
+  await page.keyboard.press("Escape");
+  await w.click(tr("I have saved the code"));
+  await w.text(tr("Plan your day")).waitFor();
+  await w.shot("04-empty");
+  phone = await Phone.open(user, code);
+  await phone.edit(fill);
+  await w.task("Подготовить презентацию").waitFor();
+  await sleep(700);
+  await w.shot("05-my-day");
+
+  // How fast a change of another device is on the screen, and the other way round
+  const times: number[] = [], back: number[] = [];
+  for (let i = 0; i < 10; i++) {
+    await page.evaluate((title) => {
+      const look = globalThis as unknown as { seen: Promise<number> };
+      look.seen = new Promise((done) => new MutationObserver((_, o) => { if (document.body.innerText.includes(title)) (o.disconnect(), done(Date.now())); }).observe(document.body, { childList: true, subtree: true, characterData: true }));
+    }, `Билеты ${i}`);
+    const id = phone.db.tasks.find((t) => t.title.startsWith("Билеты") || t.title === "Купить билеты в Ташкент")!.id, begin = Date.now();
+    await phone.edit((db) => db.edit("tasks", id, { title: `Билеты ${i}` }));
+    times.push((await page.evaluate(() => (globalThis as unknown as { seen: Promise<number> }).seen)) - begin);
+  }
+  await phone.edit((db) => db.edit("tasks", phone.task("Билеты 9")!.id, { title: "Купить билеты в Ташкент" }));
+  console.log(`another device is on the screen after ${times.sort((a, b) => a - b)[5]} ms, at most ${times.at(-1)} ms`);
+
+  // A new task with the keyboard
+  await page.keyboard.press("n");
+  await page.keyboard.type("Позвонить маме");
+  await page.getByRole("button", { name: tr("Due date") }).click();
+  await w.shot("06-new-task");
+  await w.item(tr("Tomorrow")).click();
+  await page.getByRole("button", { name: tr("Repeat"), exact: true }).click();
+  await w.item(tr("Weekly")).click();
+  await page.locator("#new-task").press("Enter");
+  back.push(await reaches("The new task does not reach the phone", () => phone.task("Позвонить маме")));
+  assert.equal(phone.task("Позвонить маме")!.due, today() + 1);
+  assert.equal(phone.task("Позвонить маме")!.rule?.frequency, "weekly");
+  await page.keyboard.press("Escape");
+  await w.task("Позвонить маме").getByRole("checkbox").click();
+  back.push(await reaches("The phone does not see that the task is done", () => phone.db.tasks.filter((t) => t.title === "Позвонить маме").map((t) => t.isDone).sort().join() === "false,true")); // and there is the next one
+  console.log(`an edit is on the phone after ${back} ms`);
+
+  const finished = page.locator(".tasks .task", { has: page.getByRole("checkbox", { checked: true }) }).locator(".title");
+  assert.deepEqual(await finished.evaluateAll((all) => all.map((x) => getComputedStyle(x).textDecorationLine)), ["line-through", "line-through"]);
+  await w.shot("06b-done");
+  // Details: steps, a note, dates
+  await w.task("Подготовить презентацию").click();
+  await page.locator(".details").waitFor();
+  await page.locator(".new-step input").fill("Отправить коллегам");
+  await page.keyboard.press("Enter");
+  await w.shot("07-details");
+  const title = page.locator(".details textarea.title");
+  await title.fill("Подготовить презентацию к среде");
+  await reaches("The title does not reach the phone", () => phone.task("Подготовить презентацию к среде"));
+  // The other device writes into the same note while the user is writing.
+  const talk = phone.task("Подготовить презентацию к среде")!.id, note = page.locator(".details textarea").last();
+  await phone.edit((db) => db.edit("tasks", talk, { note: "Начать с выводов.\n\nУложиться в 10 слайдов." }));
+  await until("The note does not change", async () => (await note.inputValue()).startsWith("Начать с выводов.\n"));
+  await note.click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type(" Показать Анне.", { delay: 15 });
+  await phone.edit((db) => db.edit("tasks", talk, { note: `Важно!\n${phone.db.task(talk)!.note}` }));
+  await reaches("Both changes of the note are not there", async () => /^Важно!\n[^]* Показать Анне\.$/.test(phone.db.task(talk)!.note) && (await note.inputValue()) === phone.db.task(talk)!.note);
+  await title.fill("Подготовить презентацию");
+  await page.locator(".details").getByRole("button", { name: /Повтор/ }).first().click();
+  await w.item(tr("Custom")).click();
+  await w.text(tr("Repeat every")).waitFor();
+  await w.shot("08-repeat");
+  await page.keyboard.press("Escape");
+  await page.locator(".details").getByRole("button", { name: /Напомин/ }).first().click();
+  await w.shot("09-reminder-menu");
+  await w.item(tr("Pick a date and time")).click();
+  await w.shot("10-calendar");
+  await page.keyboard.press("Escape");
+  await page.locator("body").press("Escape");
+
+  // Lists, search, themes
+  await page.keyboard.press("3");
+  await w.shot("11-planned");
+  await page.getByRole("link", { name: /Поездка в Ташкент/ }).click();
+  await w.shot("12-list");
+  await w.task("Обменять деньги").click({ button: "right" });
+  await w.shot("13-menu");
+  await page.keyboard.press("Escape");
+  const [from, to] = [w.task("Собрать чемодан 🧳"), w.task("Регистрация на рейс")].map((x) => x.boundingBox()), [a, b] = [(await from)!, (await to)!];
+  await page.mouse.move(a.x + 200, a.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(a.x + 200, a.y - 20, { steps: 4 });
+  await page.mouse.move(b.x + 200, b.y + 6, { steps: 8 });
+  await w.shot("14-drag");
+  await page.mouse.up();
+  assert.match((await page.locator(".tasks .task").first().textContent())!, /Собрать чемодан/);
+  await page.keyboard.press("/");
+  await page.keyboard.type("билет");
+  await w.task("Забронировать билеты в музей").waitFor();
+  await w.shot("15-search");
+  await page.keyboard.press("Escape");
+  await w.click(tr("Theme"));
+  await w.shot("16-themes");
+  await page.getByRole("button", { name: tr("Autumn") }).or(page.locator(".picture").nth(3)).first().click();
+  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: /Мой день/ }).click();
+  await w.click(tr("Suggestions"));
+  await w.shot("17-suggestions");
+  await page.keyboard.press("Escape");
+  await w.click(tr("Settings"));
+  await w.shot("18-settings");
+  await page.keyboard.press("Escape");
+
+  // Import: the page of Microsoft takes the place of this one
+  await w.click(tr("Settings"));
+  await w.click(tr("Import"));
+  await w.shot("19-import");
+  await w.click(tr("Continue with Microsoft"));
+  await w.text(tr("Import finished")).waitFor({ timeout: 40_000 });
+  await w.shot("20-imported");
+  await w.click(tr("Done"));
+  await reaches("The imported tasks do not reach the phone", () => phone.db.tasks.length > 200, 30);
+
+  // The program is there without a connection, and what is done then is not lost.
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await w.context.setOffline(true);
+  const second = await w.window(at(PAGE));
+  await second.locator(".tasks .task").first().waitFor();
+  await second.locator("#new-task").fill("Без связи");
+  await second.keyboard.press("Enter");
+  await page.locator(".tasks .task", { hasText: "Без связи" }).waitFor(); // in the first window as well
+  await second.getByText(tr("Cannot reach the server")).waitFor({ timeout: 15_000 });
+  await second.close();
+  await w.context.setOffline(false);
+  const time = await reaches("What was done offline does not reach the phone", () => phone.task("Без связи"), 30);
+  console.log(`back online: sent after ${time} ms`);
+
+  // Two windows: each sees at once what the other one does.
+  const other = await w.window(at(PAGE));
+  await other.locator(".tasks .task", { hasText: "Без связи" }).click();
+  await other.locator(".details textarea.title").fill("Снова на связи");
+  await page.locator(".tasks .task", { hasText: "Снова на связи" }).waitFor();
+  await page.locator(".tasks .task", { hasText: "Снова на связи" }).getByRole("checkbox").click();
+  await other.locator(".details .check.done").first().waitFor();
+  await reaches("A change of the second window does not reach the phone", () => phone.task("Снова на связи")?.isDone);
+  await other.close();
+
+  // A new version is offered and takes over as a whole.
+  build("b", at(SERVER));
+  const page2 = `${folder}/b/index.html`, sw = `${folder}/b/sw.js`;
+  writeFileSync(page2, readFileSync(page2, "utf8").replace(/(runleo-version" content=")[^"]*/, "$19.9.9"));
+  const { createHash } = await import("node:crypto"), sum = `sha384-${createHash("sha384").update(readFileSync(page2)).digest("base64")}`;
+  writeFileSync(sw, readFileSync(sw, "utf8").replace(/("\.\/":\s*")sha384-[^"]*/, `$1${sum}`).replace(/"[0-9a-f]{12}"/, '"0123456789ab"').replace(/runleo-[0-9a-f]{12}/, "runleo-0123456789ab"));
+  version = "b";
+  await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r!.update()).then(() => undefined));
+  await page.getByText(tr("A new version is ready")).waitFor();
+  await page.getByText(tr("A new version is ready")).click();
+  await page.waitForFunction(() => document.querySelector<HTMLMetaElement>('meta[name="runleo-version"]')?.content === "9.9.9");
+  await w.task("Подготовить презентацию").waitFor();
+
+  // What the browser keeps can be read by nobody without the keys, and the keys do not come out.
+  const kept = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((done) => { const r = indexedDB.open("runleo"); r.onsuccess = () => done(r.result); });
+    const all = (store: string) => new Promise<unknown[]>((done) => { const r = db.transaction(store).objectStore(store).getAll(); r.onsuccess = () => done(r.result as unknown[]); });
+    const [file] = (await all("file")) as { data: ArrayBuffer }[], text = new TextDecoder("utf-8", { fatal: false }).decode(file.data), found: string[] = [];
+    let out = 0, keys = 0;
+    const look = async (x: unknown): Promise<void> => {
+      if (x instanceof CryptoKey) {
+        keys++;
+        await crypto.subtle.exportKey("raw", x).then(() => out++, () => {});
+      } else if (typeof x === "string") found.push(x);
+      else if (x && typeof x === "object") for (const y of Object.values(x)) await look(y);
+    };
+    for (const x of await all("safe")) await look(x);
+    db.close();
+    return { readable: text.includes("title") || text.includes("Подготовить"), out, keys, found, storage: localStorage.length + sessionStorage.length };
+  });
+  assert.deepEqual({ ...kept, found: kept.found.some((x) => x.replaceAll("-", "") === code.replaceAll("-", "")), storage: kept.storage }, { readable: false, out: 0, keys: kept.keys, found: false, storage: 0 });
+  assert(kept.keys >= 3, `${kept.keys} keys`);
+
+  // Signing out leaves nothing.
+  await w.click(tr("Settings"));
+  await w.click(tr("Sign out"));
+  await w.shot("21-sign-out");
+  await w.click(tr("Sign out"));
+  await page.getByPlaceholder(tr("Username")).waitFor();
+  await w.context.close();
+}
+
+/** A phone with a dark screen. It has to ask for the code. */
+async function small(browser: Browser): Promise<void> {
+  const w = await Walk.open(browser, "phone", at(PAGE), { viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, hasTouch: true, ...(kind === "firefox" ? {} : { isMobile: true }), colorScheme: "dark" }), { page } = w;
+  await page.getByPlaceholder(tr("Username")).fill(user);
+  await page.getByPlaceholder(tr("Password")).fill("test-password");
+  await page.keyboard.press("Enter");
+  await page.locator("#recovery-code").fill(code.replace(/.$/, (c) => (c === "0" ? "1" : "0")));
+  await w.click(tr("Continue"));
+  await page.getByText(tr("There is a mistake in the code. Check the characters.")).waitFor();
+  await w.shot("30-wrong-code");
+  await page.locator("#recovery-code").fill(code.toLowerCase().replaceAll("-", " "));
+  await w.click(tr("Continue"));
+  await page.locator(".side", { hasText: tr("My Day") }).waitFor({ timeout: 20_000 });
+  await w.shot("31-lists");
+  await page.locator(".side", { hasText: tr("My Day") }).tap();
+  await w.task("Подготовить презентацию").waitFor();
+  await w.shot("32-my-day");
+  await page.locator("#new-task").tap();
+  await page.keyboard.type("С телефона");
+  await w.shot("33-new-task");
+  await page.locator(".new .button").tap();
+  await w.task("С телефона").waitFor();
+  await page.locator("#new-task").blur();
+  await w.task("Подготовить презентацию").getByText("Подготовить презентацию").tap();
+  await page.locator(".details").waitFor();
+  await w.shot("34-details");
+  await page.goBack();
+  await page.locator(".details").waitFor({ state: "detached" });
+  await page.goBack();
+  await page.locator(".side", { hasText: "Поездка в Ташкент" }).tap();
+  await w.shot("35-list");
+  await w.click(tr("Lists"));
+  await w.click(tr("Settings"));
+  await w.shot("36-settings");
+  await page.getByRole("radio", { name: "English" }).tap();
+  await w.click("Close");
+  await page.locator(".side", { hasText: "Planned" }).tap();
+  await w.shot("37-english");
+  await w.context.close();
+}
+
+try {
+  await main();
+  console.log("passed");
+} finally {
+  for (const p of running) p.kill();
+}
+process.exit(0);

@@ -1,6 +1,6 @@
 # RunLeo
 
-A to-do list in the spirit of Microsoft To Do with end-to-end encryption. It consists of a server (Docker), your own or a public one, and apps for Windows, Android and iPhone. The apps work offline and sync their changes once a connection is available. The interface is available in Russian, English and Uzbek: it follows the system language by default, and you can change it in the settings.
+A to-do list in the spirit of Microsoft To Do with end-to-end encryption. It consists of a server (Docker), your own or a public one, and apps for Windows, Mac, Android, iPhone and the browser. The apps work offline and sync their changes once a connection is available. The interface is available in Russian, English and Uzbek: it follows the system language by default, and you can change it in the settings.
 
 It has My Day with suggestions, Important, Planned, All and Completed views, lists and groups, steps, notes, due dates, reminders, recurring tasks, sorting, search, a dark theme, and a theme for every list and view: colors, light shades and pictures (drawn by `design/themes/draw.py`). There are no shared lists, attachments or Outlook integration.
 
@@ -19,6 +19,8 @@ docker compose up -d --build
 The server listens on port 8080. To check it, open `http://ADDRESS:8080/api/health`.
 
 **Access away from home.** The simplest and safest option is to install [Tailscale](https://tailscale.com) on the server, the computer and the phone, and to use the server's Tailscale address in the apps. If you need access from the open internet, point a domain at the server, set it as `RUNLEO_DOMAIN`, set `RUNLEO_PORT=127.0.0.1:8080` and run `docker compose --profile https up -d --build`: Caddy obtains the certificate by itself. Without the `127.0.0.1:` part, port 8080 is open to the internet and your password can travel in plain text; `ufw` does not close it, because Docker bypasses that firewall.
+
+**In the browser.** With HTTPS the server also shows the web version at `https://YOUR_DOMAIN/app/`. How it protects the tasks is described in [web/README.md](web/README.md).
 
 **Backup.** The server makes a copy of the database every day and keeps the last 7 in `data/backups`. They are on the same disk, so also copy that folder somewhere else, or turn on backups at your hosting provider. To restore, stop the server, replace `data/runleo.db` with a copy, delete `data/runleo.db-wal` and `data/runleo.db-shm`, and start the server again. The apps notice it and bring back by themselves what is newer than the copy.
 
@@ -123,7 +125,8 @@ You can repeat the import, for example if you use both apps for a while. There a
 1. In the [Microsoft Entra admin center](https://entra.microsoft.com), open the app registration that you use for sign-in, or create one that allows any organization and personal Microsoft accounts.
 2. Under **Authentication**, add the platform **Mobile and desktop applications** with the custom redirect URI `runleo://import`.
 3. Under **API permissions**, add the delegated Microsoft Graph permission `Tasks.Read`.
-4. If you do not offer sign-in with Microsoft, put the application (client) ID into `MICROSOFT_IMPORT_CLIENT_ID` and run `docker compose up -d`. Otherwise nothing else is needed.
+4. For the web version, add the platform **Single-page application** with its address, for example `https://YOUR_DOMAIN/app/`.
+5. If you do not offer sign-in with Microsoft, put the application (client) ID into `MICROSOFT_IMPORT_CLIENT_ID` and run `docker compose up -d`. Otherwise nothing else is needed.
 
 Some organizations let their employees use an app only after an administrator approves it.
 

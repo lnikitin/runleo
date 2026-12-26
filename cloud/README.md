@@ -35,6 +35,7 @@ You need a Cloudflare account and a domain that is managed there. The free plan 
 | --- | --- |
 | `CLOUDFLARE_ACCOUNT_ID` | shown on the overview page of Cloudflare |
 | `RUNLEO_DOMAIN` | the address of the server without `https://`, for example `api.example.com` |
+| `RUNLEO_WEB_DOMAIN` | the address of [the web version](../web/README.md) without `https://`, for example `app.example.com`; leave it out if you do not offer one |
 | `RUNLEO_OPERATOR`, `RUNLEO_CONTACT` | your name and an email address for the privacy policy and the terms |
 | `RUNLEO_ALLOWED` | who may sign up: `*` for everybody (the default), or email addresses and `@domains` separated by commas |
 | `GOOGLE_CLIENT_ID`, `MICROSOFT_CLIENT_ID`, `MICROSOFT_TENANT`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_SERVICE_ID` | from the same registrations; a service without its values is not offered |

@@ -1,14 +1,14 @@
 :root {
   color-scheme: light;
   --window: #f3f3f3; --layer: #fbfbfb; --panel: #ffffff; --text: #1b1b1b; --weak: #5c5c5c; --faint: #757575; --line: #e2e2e2; --hover: #0000000b; --chosen: #00000012;
-  --field: #ffffff; --brand: #0f766e; --on-brand: #ffffff; --red: #c42b1c; --card: #ffffff; --shade: #00000052; --on-back: #ffffff;
+  --field: #ffffff; --brand: #0f766e; --on-brand: #ffffff; --red: #c42b1c; --card: #ffffff; --shade: #00000052; --on-back: #ffffff; --on-check: #ffffff;
   --round: 8px;
   font: 14px/1.35 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --window: #202020; --layer: #2b2b2b; --panel: #333333; --text: #ffffff; --weak: #c8c8c8; --faint: #a0a0a0; --line: #414141; --hover: #ffffff12; --chosen: #ffffff1f;
-  --field: #1e1e1e; --brand: #4cc2b4; --on-brand: #00201c; --red: #ff9a92; --card: #2c2c2c; --shade: #00000085;
+  --field: #1e1e1e; --brand: #4cc2b4; --on-brand: #00201c; --red: #ff9a92; --card: #2c2c2c; --shade: #00000085; --on-check: #1b1b1b;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; overscroll-behavior: none; }
@@ -49,9 +49,11 @@ input:focus-visible, textarea:focus-visible { outline: none; }
 .mono { font-family: ui-monospace, "Cascadia Mono", Menlo, monospace; }
 
 .check { width: 32px; height: 32px; flex: none; display: grid; place-items: center; color: var(--accent, var(--brand)); position: relative; }
-.check:not(.done)::before { content: ""; position: absolute; width: 18px; height: 18px; border: 1.5px solid currentColor; border-radius: 50%; }
-.check:not(.done) .icon { opacity: 0; }
-@media (hover: hover) { .check:not(.done):hover .icon { opacity: 1; } }
+.check::before { content: ""; position: absolute; width: 20px; height: 20px; border: 1.5px solid currentColor; border-radius: 50%; }
+.check .icon { opacity: 0; position: relative; }
+.check.done::before { background: currentColor; }
+.check.done .icon { opacity: 1; color: var(--on-check); }
+@media (hover: hover) { .check:hover .icon { opacity: 1; } }
 .star { width: 36px; height: 36px; flex: none; display: grid; place-items: center; color: var(--weak); border-radius: 6px; }
 .star:hover, .star.on { color: var(--accent, var(--brand)); }
 
@@ -91,13 +93,13 @@ button.notice:hover { background: var(--hover); }
 .tasks { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding-top: env(safe-area-inset-top); color: var(--on-back); }
 .pictured .tasks { background: linear-gradient(rgb(0 0 0 / .36), transparent 34%); }
 [data-theme="dark"] .pictured .tasks { background: linear-gradient(rgb(0 0 0 / .6), rgb(0 0 0 / .45) 34%); }
-.tasks > header { display: flex; align-items: flex-start; gap: 2px; padding: 16px 14px 12px 20px; }
+.tasks > header { display: flex; align-items: flex-start; gap: 2px; padding: 16px 14px 8px 20px; }
 .tasks > header .icon-button:hover { background: color-mix(in srgb, var(--on-back), transparent 82%); }
 .titles { flex: 1; min-width: 0; }
 .titles h1 { font-size: 26px; line-height: 36px; font-weight: 700; overflow-wrap: anywhere; }
 .sorted { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; margin-top: 4px; }
 .to-lists { display: none; margin-left: -10px; }
-.scroll { flex: 1; overflow-y: auto; padding: 0 16px 8px; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, currentColor, transparent 50%) transparent; }
+.scroll { flex: 1; overflow-y: auto; padding: 4px 16px 8px; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, currentColor, transparent 50%) transparent; }
 .task { position: relative; display: flex; align-items: center; gap: 4px; min-height: 48px; margin-bottom: 3px; padding: 0 6px 0 8px; border-radius: 7px; background: var(--card); color: var(--text); cursor: default;
   content-visibility: auto; contain-intrinsic-size: auto 48px; user-select: none; -webkit-touch-callout: none; }
 .task.above, .task.below { content-visibility: visible; overflow: visible; }
@@ -106,7 +108,8 @@ button.notice:hover { background: var(--hover); }
 .task.chosen { box-shadow: inset 0 0 0 2px var(--accent); }
 .task .open { flex: 1; min-width: 0; padding: 7px 4px; border-radius: 4px; outline-offset: -2px; }
 .task .title { display: block; overflow-wrap: anywhere; }
-.is-done .title, .is-done.live { color: var(--weak); text-decoration: line-through; }
+/* The class is on the text itself: Chrome forgets the texts inside a row that moves and changes its class at once. */
+.title.is-done, .live.is-done { color: var(--weak); text-decoration: line-through; }
 .about { display: flex; flex-wrap: wrap; font-size: 12px; color: var(--weak); overflow-wrap: anywhere; }
 .about > span { display: inline-flex; align-items: center; gap: 4px; }
 .about > span:not(:last-child)::after { content: "·"; margin: 0 6px 0 2px; }

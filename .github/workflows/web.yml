@@ -2,10 +2,10 @@ name: web
 on:
   push:
     branches: [main, "claude/**"]
-    paths: ["web/**", "tests/**", "server/**", ".github/workflows/web.yml"]
+    paths: ["web/**", "tests/**", "server/**", "rust/windows/themes/**", ".github/workflows/web.yml"]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   core:
     runs-on: ubuntu-latest
@@ -21,3 +21,55 @@ jobs:
           (cd server && nohup python3 tests/chaos.py 18080 > /tmp/chaos.txt 2>&1 &)
           for i in $(seq 60); do grep -q ready /tmp/chaos.txt && break; sleep 1; done
           cd web && npm ci && npm run check && RUNLEO_TEST_SERVER=http://127.0.0.1:18080 RUNLEO_TEST_SEED=${{ github.run_number }} npm test
+  walk:
+    strategy:
+      fail-fast: false
+      matrix: {browser: [chromium, firefox, webkit]} # webkit is the engine of Safari
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.13"}
+      - uses: actions/setup-node@v5
+        with: {node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json}
+      - name: Walk through the program in ${{ matrix.browser }}
+        working-directory: web
+        env: {RUNLEO_BROWSER: "${{ matrix.browser }}", RUNLEO_SHOTS: /tmp/shots}
+        run: |
+          pip install -q -r ../server/requirements.txt
+          npm ci && npx playwright-core install --with-deps ${{ matrix.browser }} > /dev/null
+          mkdir -p /tmp/shots
+          timeout 600 node tests/walk.ts 2>&1 | tee /tmp/shots/log.txt; s=${PIPESTATUS[0]}
+          grep -E "after [0-9]" /tmp/shots/log.txt | while read -r x; do echo "::notice title=${{ matrix.browser }}::$x"; done
+          exit $s
+      - name: Report for the development branch
+        if: always() && startsWith(github.ref, 'refs/heads/claude/')
+        run: |
+          cd /tmp/shots && git init -q && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm report
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-web-${{ matrix.browser }}
+  # Runs once RUNLEO_WEB_DOMAIN is among the variables, see web/README.md.
+  deploy:
+    needs: [core, walk]
+    if: github.ref == 'refs/heads/main' && vars.RUNLEO_WEB_DOMAIN != ''
+    runs-on: ubuntu-latest
+    concurrency: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: {node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json}
+      - name: Build and publish
+        working-directory: web
+        env:
+          RUNLEO_SERVER: https://${{ vars.RUNLEO_DOMAIN }}
+          DOMAIN: ${{ vars.RUNLEO_WEB_DOMAIN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          npm ci --no-audit --no-fund && npm run build
+          (cd ../cloud && npm ci --no-audit --no-fund)
+          ../cloud/node_modules/.bin/wrangler deploy --domain "$DOMAIN"
+          # What is published has to be exactly what was built here.
+          for i in $(seq 30); do curl -sf "https://$DOMAIN/" -o /tmp/index.html && cmp -s /tmp/index.html dist/index.html && break; sleep 10; done
+          for f in index.html:"" main.js:main.js style.css:style.css sw.js:sw.js; do curl -sf "https://$DOMAIN/${f#*:}" | cmp - "dist/${f%%:*}"; done

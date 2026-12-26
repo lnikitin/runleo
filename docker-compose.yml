@@ -1,6 +1,6 @@
 services:
   runleo:
-    build: ./server
+    build: {context: ., dockerfile: server/Dockerfile}
     image: runleo
     restart: unless-stopped
     environment:
@@ -8,6 +8,7 @@ services:
       RUNLEO_PASSWORD: ${RUNLEO_PASSWORD:-}
       RUNLEO_DOMAIN: ${RUNLEO_DOMAIN:-}
       RUNLEO_PUBLIC_URL: ${RUNLEO_PUBLIC_URL:-}
+      RUNLEO_WEB_URL: ${RUNLEO_WEB_URL:-}
       RUNLEO_ALLOWED: ${RUNLEO_ALLOWED:-}
       RUNLEO_OPERATOR: ${RUNLEO_OPERATOR:-}
       RUNLEO_CONTACT: ${RUNLEO_CONTACT:-}

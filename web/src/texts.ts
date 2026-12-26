@@ -1,5 +1,6 @@
 /** Made by tools/shared.py: English, then Russian and Uzbek. */
 export const TEXTS: Record<string, readonly [string, string]> = {
+  "A browser encrypts only on pages with HTTPS. Open this page with https:// or use an app.": ["Браузер шифрует только на страницах с HTTPS. Откройте эту страницу через https:// или воспользуйтесь приложением.", "Brauzer faqat HTTPS sahifalarda shifrlaydi. Bu sahifani https:// orqali oching yoki ilovadan foydalaning."],
   "A new version is ready": ["Готова новая версия", "Yangi versiya tayyor"],
   "Add": ["Добавить", "Qo‘shish"],
   "Add a task": ["Добавить задачу", "Vazifa qo‘shish"],

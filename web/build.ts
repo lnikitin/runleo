@@ -1,25 +1,27 @@
 /** Makes the folder dist: node build.ts
  *
  * RUNLEO_SERVER      address of the sync server; without it the page talks to the server that it comes from
- * RUNLEO_MICROSOFT   a stand-in for Microsoft in the tests */
+ * RUNLEO_MICROSOFT   a stand-in for Microsoft in the tests
+ * RUNLEO_OUT         another folder instead of dist */
 
 import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { type BuildOptions, build } from "esbuild";
 
 const server = process.env.RUNLEO_SERVER ?? "", microsoft = process.env.RUNLEO_MICROSOFT ?? "";
+const out = process.env.RUNLEO_OUT ?? "dist";
 const version = `${(JSON.parse(readFileSync("package.json", "utf8")) as { version: string }).version}`;
 const common: BuildOptions = { bundle: true, minify: true, target: ["chrome122", "firefox125", "safari17.4"], legalComments: "none", logLevel: "warning" };
 const hash = (data: string | Uint8Array): string => `sha384-${createHash("sha384").update(data).digest("base64")}`;
 
-rmSync("dist", { recursive: true, force: true });
-mkdirSync("dist/themes", { recursive: true });
-cpSync("public", "dist", { recursive: true });
-for (const f of readdirSync("../rust/windows/themes")) cpSync(`../rust/windows/themes/${f}`, `dist/themes/${f}`);
-for (const f of readdirSync("../client/assets/themes")) cpSync(`../client/assets/themes/${f}`, `dist/themes/${f.replace("_tall", "")}`);
+rmSync(out, { recursive: true, force: true });
+mkdirSync(`${out}/themes`, { recursive: true });
+cpSync("public", out, { recursive: true });
+for (const f of readdirSync("../rust/windows/themes")) cpSync(`../rust/windows/themes/${f}`, `${out}/themes/${f}`);
+for (const f of readdirSync("../client/assets/themes")) cpSync(`../client/assets/themes/${f}`, `${out}/themes/${f.replace("_tall", "")}`);
 
-const { metafile } = await build({ ...common, entryPoints: ["src/main.tsx", "src/style.css"], outdir: "dist", format: "esm", jsx: "automatic", jsxImportSource: "preact", metafile: true });
-const own = (file: string): string => hash(readFileSync(`dist/${file}`));
+const { metafile } = await build({ ...common, entryPoints: ["src/main.tsx", "src/style.css"], outdir: out, format: "esm", jsx: "automatic", jsxImportSource: "preact", metafile: true });
+const own = (file: string): string => hash(readFileSync(`${out}/${file}`));
 
 const origins = (address: string): string => (address ? ` ${new URL(address).origin}` : "");
 const policy = [
@@ -32,7 +34,7 @@ const headers = {
   "X-Content-Type-Options": "nosniff", "Strict-Transport-Security": "max-age=31536000", "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()",
 };
 
-writeFileSync("dist/index.html", `<!doctype html>
+writeFileSync(`${out}/index.html`, `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="${policy.replace(/; frame-ancestors 'none'/, "")}">
@@ -52,13 +54,13 @@ writeFileSync("dist/index.html", `<!doctype html>
 </html>
 `);
 
-const files = readdirSync("dist", { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => `${f.parentPath}/${f.name}`.replaceAll("\\", "/").replace("dist/", ""));
+const files = readdirSync(out, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => `${f.parentPath}/${f.name}`.replaceAll("\\", "/").replace(`${out}/`, ""));
 const FILES = Object.fromEntries(files.sort().map((f) => [f === "index.html" ? "./" : f, own(f)]));
 const id = createHash("sha256").update(JSON.stringify(FILES)).digest("hex").slice(0, 12);
-await build({ ...common, entryPoints: ["src/sw.ts"], outfile: "dist/sw.js", format: "iife", define: { FILES: JSON.stringify(FILES), VERSION: JSON.stringify(id) } });
+await build({ ...common, entryPoints: ["src/sw.ts"], outfile: `${out}/sw.js`, format: "iife", define: { FILES: JSON.stringify(FILES), VERSION: JSON.stringify(id) } });
 
 // For Cloudflare and for our own server
-writeFileSync("dist/_headers", `/*\n${Object.entries(headers).map(([k, v]) => `  ${k}: ${v}\n`).join("")}`);
-writeFileSync("dist/headers.json", JSON.stringify(headers, null, 2));
+writeFileSync(`${out}/_headers`, `/*\n${Object.entries(headers).map(([k, v]) => `  ${k}: ${v}\n`).join("")}`);
+writeFileSync(`${out}/headers.json`, JSON.stringify(headers, null, 2));
 const size = Object.values(metafile!.outputs).reduce((n, o) => n + o.bytes, 0);
 console.log(`RunLeo ${version}, ${id}: ${(size / 1024).toFixed(0)} KB of program and style`);

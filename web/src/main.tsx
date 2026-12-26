@@ -22,7 +22,7 @@ function Root({ app }: { app: App }) {
   const task = state.task ? db.task(state.task) : null;
   return (
     <AppContext.Provider value={app}>
-      <div class={`app${image ? " pictured" : ""}${light ? " light" : ""}${stage === "ready" ? "" : " single"}${state.lists ? " at-lists" : ""}${task ? " with-task" : ""}`} style={back}>
+      <div class={`app${image ? " pictured" : ""}${light ? " light" : ""}${stage === "ready" || stage === "save-code" ? "" : " single"}${state.lists ? " at-lists" : ""}${task ? " with-task" : ""}`} style={back}>
         {stage === "sign-in" && <SignIn />}
         {(stage === "first-sync" || stage === "enter-code") && <FirstSync />}
         {(stage === "ready" || stage === "save-code") && <><Sidebar under={under} /><Tasks onDrag={setUnder} />{task && <Details key="details" task={task} />}</>}
@@ -86,6 +86,10 @@ async function worker(app: App): Promise<void> {
 async function main(): Promise<void> {
   const root = document.getElementById("root")!;
   setLanguage(null);
+  if (!isSecureContext) {
+    root.textContent = tr("A browser encrypts only on pages with HTTPS. Open this page with https:// or use an app.");
+    return;
+  }
   if (!navigator.locks || !globalThis.BroadcastChannel || !Map.groupBy || !crypto.subtle) {
     root.textContent = tr("This browser is too old for RunLeo. Please update it.");
     return;

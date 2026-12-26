@@ -15,7 +15,7 @@ export let language: Language = "en";
 export function setLanguage(wanted: string | null): void {
   const all = [wanted, ...navigator.languages].map((l) => l?.split("-")[0].toLowerCase());
   language = all.map((l) => LANGUAGES.find(([code]) => code === l)?.[0]).find(Boolean) ?? "en";
-  document.documentElement.lang = language;
+  if (globalThis.document) document.documentElement.lang = language; // The tests have none.
 }
 
 /** Fills in {0} and {1}. */

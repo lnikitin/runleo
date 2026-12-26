@@ -148,7 +148,7 @@ export function Tasks({ onDrag }: { onDrag: (list: string) => void }) {
             }
             const t = l.task, place = query ? i : open.indexOf(t), own = query ? lines.slice(0, i).filter((x) => "task" in x).length : place;
             return (
-              <li key={t.id} class={`task${t.isDone ? " is-done" : ""}${state.task === t.id ? " chosen" : ""}${drag.mark(own)}`} data-place={t.isDone ? undefined : own}
+              <li key={t.id} class={`task${state.task === t.id ? " chosen" : ""}${drag.mark(own)}`} data-place={t.isDone ? undefined : own}
                 onPointerDown={t.isDone ? undefined : (e) => drag.start(e as PointerEvent, own)} onClick={() => app.openTask(t.id)} onContextMenu={(e) => (e.preventDefault(), document.body.classList.contains("moving") || app.menu({ x: e.clientX, y: e.clientY }, taskMenu(app, t)))}>
                 <Check done={t.isDone} onChange={() => app.edit((d) => d.setDone(t.id, !t.isDone))} />
                 <span class="open" role="button" tabIndex={0} onKeyDown={(e) => {
@@ -157,7 +157,7 @@ export function Tasks({ onDrag }: { onDrag: (list: string) => void }) {
                   else if (e.key === "Delete") app.deleteTask(t.id);
                   else return;
                   e.preventDefault();
-                }}><span class="title">{t.title}</span><About task={t} view={query ? null : view} steps={steps.get(t.id)} inside={l.inside} /></span>
+                }}><span class={t.isDone ? "title is-done" : "title"}>{t.title}</span><About task={t} view={query ? null : view} steps={steps.get(t.id)} inside={l.inside} /></span>
                 <Star on={t.isImportant} onChange={() => app.edit((d) => d.edit("tasks", t.id, { is_important: !t.isImportant }))} />
               </li>
             );

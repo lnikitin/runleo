@@ -188,7 +188,7 @@ export function EnterCode({ first = false }: { first?: boolean }) {
 export function FirstSync() {
   const app = useApp();
   return (
-    <div class="wait" role="status"><span class="spinner" /><p>{tr("Loading your tasks…")}</p><Problem />
+    <div class="wait" role="status"><span class="spinner" /><p>{tr("Loading your tasks…")}</p>{app.stage === "first-sync" && <Problem />}
       {app.error ? <Buttons><Button onClick={() => app.leave("here")}>{tr("Sign out")}</Button><Button kind="main" onClick={() => app.syncNow()}>{tr("Try again")}</Button></Buttons> : null}
     </div>
   );

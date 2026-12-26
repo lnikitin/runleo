@@ -88,6 +88,8 @@ class Microsoft(BaseHTTPRequestHandler):
         self.send_response(status)
         for k, v in headers.items():
             self.send_header(k.replace("_", "-"), v)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Headers", "authorization, prefer, content-type")
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
@@ -124,12 +126,15 @@ class Microsoft(BaseHTTPRequestHandler):
             return self.answer(400, {"error": {"code": "invalidRequest"}})
         self.page([t if "$expand" in query else {k: v for k, v in t.items() if k != "checklistItems"} for t in tasks], url.path, query, 10)
 
+    def do_OPTIONS(self):
+        self.answer(204)
+
     def do_POST(self):
         form = parse_qs(self.rfile.read(int(self.headers["Content-Length"])).decode())
         digest = base64.urlsafe_b64encode(hashlib.sha256(form["code_verifier"][0].encode()).digest()).decode().rstrip("=")
         if digest != self.challenge and self.challenge or form["code"][0] not in ("expand", "plain") or not form["redirect_uri"][0].startswith(REDIRECTS):
             return self.answer(400, {"error": "invalid_grant"})
-        self.answer(200, {"access_token": form["code"][0], "token_type": "Bearer", "expires_in": 3600}, Access_Control_Allow_Origin="*")
+        self.answer(200, {"access_token": form["code"][0], "token_type": "Bearer", "expires_in": 3600})
 
 
 if __name__ == "__main__":

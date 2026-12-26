@@ -74,7 +74,7 @@ def base():
     threading.Thread(target=google.serve_forever, daemon=True).start()
     port = free_port()
     settings = {"ADMIN_TOKEN": ADMIN, "GOOGLE_CLIENT_ID": "g", "GOOGLE_CLIENT_SECRET": "gs", "TEST_GOOGLE": f"http://127.0.0.1:{google.server_port}", "RUNLEO_ALLOWED": "*",
-                "RUNLEO_MAX_ITEMS": "2500", "MICROSOFT_IMPORT_CLIENT_ID": "m"}
+                "RUNLEO_MAX_ITEMS": "2500", "MICROSOFT_IMPORT_CLIENT_ID": "m", "RUNLEO_WEB_URL": "https://app.example.com"}
     command = ["npx", "wrangler", "dev", "--ip", "127.0.0.1", "--port", str(port), "--inspector-port", str(free_port()), "--persist-to", tempfile.mkdtemp(), "--log-level", "warn",
                "--show-interactive-dev-session", "false", *(x for k, v in settings.items() for x in ("--var", f"{k}:{v}"))]
     (ROOT / "cloud/public").mkdir(exist_ok=True)
@@ -297,6 +297,17 @@ def test_sign_in_with_google(base):
     assert admin(base, action="stats")[1]["accounts"] == count + 1
     new = exchange(base, *browse(base, {"sub": "7", "email": "anna@gmail.com"}))
     assert poster(base, new["token"])("key", {}) == {"check": None}
+
+
+def test_web_version(base, user):
+    """Its pages may talk to the server from their own site; nobody else's may."""
+    page, headers = {"Origin": "https://app.example.com"}, lambda r: r[1].get("Access-Control-Allow-Origin")
+    request = urllib.request.Request(f"{base}/api/sync", method="OPTIONS", headers=page | {"Access-Control-Request-Method": "POST"})
+    with opener.open(request) as r:
+        assert r.status == 204 and "authorization" in r.headers["Access-Control-Allow-Headers"] and r.headers["Access-Control-Allow-Origin"] == page["Origin"]
+    assert headers(call(f"{base}/api/health", **page)) == headers(call(f"{base}/api/sync", {}, "x", **page)) == page["Origin"]
+    assert headers(call(f"{base}/api/health", Origin="https://evil.example.com")) is None
+    assert exchange(base, *browse(base, {"sub": "9", "email": "web@gmail.com"}, "https://app.example.com/"))["username"] == "web@gmail.com"
 
 
 def test_strangers(base):

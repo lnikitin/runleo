@@ -47,6 +47,7 @@ OWN = {
     "A new version is ready": ("Готова новая версия", "Yangi versiya tayyor"),
     "Update": ("Обновить", "Yangilash"),
     "The browser has no room left for your tasks. Free some space.": ("В браузере не осталось места для задач. Освободите его.", "Brauzerda vazifalar uchun joy qolmadi. Joy bo‘shating."),
+    "A browser encrypts only on pages with HTTPS. Open this page with https:// or use an app.": ("Браузер шифрует только на страницах с HTTPS. Откройте эту страницу через https:// или воспользуйтесь приложением.", "Brauzer faqat HTTPS sahifalarda shifrlaydi. Bu sahifani https:// orqali oching yoki ilovadan foydalaning."),
     "This browser is too old for RunLeo. Please update it.": ("Этот браузер слишком старый для RunLeo. Обновите его.", "Bu brauzer RunLeo uchun juda eski. Uni yangilang."),
 }
 
