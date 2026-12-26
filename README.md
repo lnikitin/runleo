@@ -24,17 +24,15 @@ The server listens on port 8080. To check it, open `http://ADDRESS:8080/api/heal
 
 **In the browser.** With HTTPS the server also shows the web version at `https://YOUR_DOMAIN/app/`. How it protects the tasks is described in [web/README.md](web/README.md).
 
-**Backup.** The server makes a copy of the database every day and keeps the last 7 in `data/backups`. They are on the same disk, so also copy that folder somewhere else, or turn on backups at your hosting provider. To restore, stop the server, replace `data/runleo.db` with a copy, delete `data/runleo.db-wal` and `data/runleo.db-shm`, and start the server again. The apps notice it and bring back by themselves what is newer than the copy.
-
-**Updating from a version before 1.3.** Those versions stored the tasks without encryption. Update the server and the apps: each device sends its tasks again, encrypted. When every user has opened the new version, delete the old tables with `docker compose exec runleo python -m app.manage drop-plain`, and also the old copies in `data/backups`.
+**Backup.** The server makes a copy of the database every day and keeps the last 7 in `data/backups`. `docker compose exec runleo runleo copy /data/backups/now.db` makes one at once. They are on the same disk, so also copy that folder somewhere else, or turn on backups at your hosting provider. To restore, stop the server, replace `data/runleo.db` with a copy, delete `data/runleo.db-wal` and `data/runleo.db-shm`, and start the server again. The apps notice it and bring back by themselves what is newer than the copy.
 
 **Users.** The password in `.env` is used only when the user is first created. After that:
 
 ```bash
-docker compose exec runleo python -m app.manage list
-docker compose exec runleo python -m app.manage adduser anna
-docker compose exec runleo python -m app.manage passwd lev
-docker compose exec runleo python -m app.manage disable anna    # signs out everywhere, keeps the tasks
+docker compose exec runleo runleo list
+docker compose exec runleo runleo adduser anna
+docker compose exec runleo runleo passwd lev
+docker compose exec runleo runleo disable anna    # signs out everywhere, keeps the tasks
 ```
 
 ### Sign-in with Google, Microsoft or Apple
@@ -69,7 +67,7 @@ Then run `docker compose --profile https up -d --build`. If something is missing
 **Existing users.** To let a user with a password sign in with Google or Microsoft and keep their tasks, give them an address **before** their first such sign-in:
 
 ```bash
-docker compose exec runleo python -m app.manage email lev lev@company.com
+docker compose exec runleo runleo email lev lev@company.com
 ```
 
 **When someone leaves**, run `disable`. Blocking their Google or Microsoft account prevents new sign-ins, but devices that are already signed in keep working until then.
@@ -87,7 +85,7 @@ RUNLEO_OPERATOR=Your name or company
 RUNLEO_CONTACT=support@YOUR_DOMAIN
 ```
 
-The server then shows a home page, a privacy policy (`/privacy`) and terms of service (`/terms`) at your domain. The texts are in `server/app/pages.py` and describe what the program does. **Read them before launch and have a lawyer check them**: you are the one responsible for people's data.
+The server then shows a home page, a privacy policy (`/privacy`) and terms of service (`/terms`) at your domain. The texts are in `server/pages` and describe what the program does. **Read them before launch and have a lawyer check them**: you are the one responsible for people's data.
 
 1. **Google.** Choose the **External** audience and publish the app. On the **Branding** page, enter the addresses of the home page, the privacy policy and the terms, confirm that you own the domain, and submit the app for brand verification.
 2. **Microsoft.** When registering the app, choose accounts in any organization and personal Microsoft accounts. On **Branding & properties**, enter the same addresses. Some organizations let their employees sign in only after an administrator approves the app.
@@ -97,9 +95,9 @@ The server then shows a home page, a privacy policy (`/privacy`) and terms of se
 Each user may have up to 100,000 entries (`RUNLEO_MAX_ITEMS`; lists, tasks, steps and marks of deleted ones) and 100 MB (`RUNLEO_MAX_MB`). Users can delete their account in the app settings. Accounts that use the same address through Google and Microsoft are joined only when the provider runs that mailbox; otherwise they stay separate, for safety.
 
 ```bash
-docker compose exec runleo python -m app.manage stats
-docker compose exec runleo python -m app.manage disable NAME    # block an abuser
-docker compose exec runleo python -m app.manage delete NAME     # delete on request
+docker compose exec runleo runleo stats
+docker compose exec runleo runleo disable NAME    # block an abuser
+docker compose exec runleo runleo delete NAME     # delete on request
 ```
 
 ## 2. Apps
@@ -162,8 +160,8 @@ The connector is the app itself, started a second time without a window, so the 
 
 | Folder | |
 | --- | --- |
-| `server`, `cloud` | the own server (Python, SQLite) and the public one ([Cloudflare](cloud/README.md)) |
-| `rust` | the core (`rust/core`) and the app for Windows (`rust/windows`: Rust, [Slint](https://slint.dev)) |
+| `server`, `cloud` | tools, tests and the image of the own server, and the public one ([Cloudflare](cloud/README.md)) |
+| `rust` | the own server (`rust/server`: Rust, SQLite), the core (`rust/core`) and the app for Windows (`rust/windows`: Rust, [Slint](https://slint.dev)) |
 | `ios` | the apps for iPhone and Mac (Swift, SwiftUI) |
 | `android` | the app for Android (Kotlin, Compose) |
 | `web` | the [web version](web/README.md) (TypeScript, Preact) |
@@ -172,7 +170,14 @@ The connector is the app itself, started a second time without a window, so the 
 
 Interface texts are in `design/texts.json`: the English text is the key, followed by its Russian and Uzbek translations. Texts of a single app are in its `tools` folder. After changing one, run `ios/tools/strings.py`, `android/tools/strings.py`, `rust/windows/tools/strings.py` and `web/tools/shared.py`; the builds check that nothing is missing.
 
-**Sync and encryption.** `server/app/sync.py` describes the requests: the server keeps encrypted rows and only makes sure that nobody overwrites a version they have not seen. `server/tools/runleo.py` has everything that a device does: the keys, the encryption and the rules for joining changes. The apps have the same rules in their own languages. `server/tests/test_model.py` tries them out on random histories in which requests get lost, clocks are wrong, apps crash and the server is restored from a copy; for thousands of them, run `RUNLEO_TEST_RUNS=10000 python -m pytest tests/test_model.py`. `tests/rules.json` and `tests/histories.json` check that the apps follow the same rules, down to the encrypted bytes. After changing a rule, change it everywhere and run `python server/tests/make_rules.py` and `python server/tests/make_histories.py`. `server/tests/chaos.py` is a server behind a bad connection for the tests of the apps.
+**The own server** is one program without anything around it. Without Docker: `cd rust && cargo run --profile server -p runleo-server`; it listens on port 8080 and keeps its data in the folder `data`. `runleo-server help` shows the commands. Its tests start the real program:
+
+```bash
+cd rust && cargo build --profile server -p runleo-server --bins --examples && cargo test -p runleo-server
+pip install -r ../server/tests/requirements.txt && cd ../server && python -m pytest tests
+```
+
+**Sync and encryption.** `rust/server/src/sync.rs` describes the requests: the server keeps encrypted rows and only makes sure that nobody overwrites a version they have not seen. `server/tools/runleo.py` has everything that a device does: the keys, the encryption and the rules for joining changes. The apps have the same rules in their own languages. `server/tests/test_model.py` tries them out on random histories in which requests get lost, clocks are wrong, apps crash and the server is restored from a copy; for thousands of them, run `RUNLEO_TEST_RUNS=10000 python -m pytest tests/test_model.py` in `server`. `tests/rules.json` and `tests/histories.json` check that the apps follow the same rules, down to the encrypted bytes. After changing a rule, change it everywhere and run `python server/tests/make_rules.py` and `python server/tests/make_histories.py`. `server/tests/chaos.py` is a server behind a bad connection for the tests of the apps.
 
 The Android app in `android` is written in Kotlin with Jetpack Compose and Material 3. Open the folder in Android Studio, or run `gradle assembleRelease` there. The `android` workflow builds the app and walks through it on emulators with Android 10, 16 and 17; `android/uitest` holds that test. The font is Google Sans (SIL Open Font License, see `android/app/src/main/assets/GoogleSans-OFL.txt`).
 

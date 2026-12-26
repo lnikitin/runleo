@@ -4,44 +4,44 @@ Requests and answers get lost, arrive twice or late, clocks are wrong, and the s
 At the end all devices must have the same data and every edit.
 """
 
+import atexit
 import copy
 import json
 import os
 import random
-import sqlite3
-import sys
-from pathlib import Path
+import subprocess
 
-import pytest
+from service import program
 
-sys.path.insert(0, str(Path(__file__).parents[1] / "tools"))
-
-import runleo  # noqa: E402
-from runleo import Device, merge_rows, named, wire  # noqa: E402
-
-from app import db, sync as sync_mod  # noqa: E402
+import runleo
+from runleo import Device, merge_rows, named, wire
 
 FIRST = int(os.environ.get("RUNLEO_TEST_SEED") or 1)
 RUNS = int(os.environ.get("RUNLEO_TEST_RUNS") or 150)
 HOME = named("default list")
 
 
-def database() -> sqlite3.Connection:
-    conn = sqlite3.connect(":memory:", isolation_level=None)
-    conn.row_factory = sqlite3.Row
-    db._migrate(conn)
-    return conn
+class Model:
+    """The rules of the server without a network and with a clock of our own: rust/server/examples/model.rs."""
+
+    process: subprocess.Popen | None = None
+
+    def ask(self, do: str, **more) -> dict:
+        if Model.process is None:
+            Model.process = subprocess.Popen([program("examples/model")], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
+            atexit.register(Model.process.kill)
+        Model.process.stdin.write(json.dumps({"do": do} | more) + "\n")
+        Model.process.stdin.flush()
+        return json.loads(Model.process.stdout.readline())
 
 
 class World:
-    def __init__(self, seed: int, monkeypatch):
+    def __init__(self, seed: int):
         self.rnd = random.Random(seed)
         self.time = 1_800_000_000_000
-        monkeypatch.setattr(sync_mod, "now_ms", lambda: self.time)
-        self.conn = database()
-        self.conn.execute("INSERT INTO users (id, username, password_hash, created_at) VALUES (1, 'u', '', 0)")
-        sync_mod.key(self.conn, 1, "k", None)
-        self.copy = None
+        self.server = Model()
+        self.server.ask("new", page=self.rnd.choice((2, 5, 1000)))
+        self.copied = False
         self.devices = [Device(lambda skew=skew: self.time + skew) for skew in (0, 40 * 60_000, -3 * 3_600_000, 700)]
         self.road: list[tuple[Device, dict, list]] = []  # requests on their way
         self.log: list[str] = []
@@ -52,7 +52,7 @@ class World:
         return request, [(f"{t}/{id}", max(r.get("rev", 0), 0), json.dumps(wire(r))) for (t, id), r in request["sent"].items()]
 
     def serve(self, request: dict, items: list) -> dict:
-        reply = sync_mod.sync(self.conn, 1, "k", request["cursor"], items)[0]
+        reply = self.server.ask("sync", cursor=request["cursor"], items=items, now=self.time)
         assert not reply["rejected"]
         return reply | {"accepted": {tuple(k.split("/")): v for k, v in reply["accepted"].items()},
                         "items": [(r["id"].split("/")[0], r["rev"], json.loads(r["data"])) for r in reply["items"]]}
@@ -77,30 +77,16 @@ class World:
         raise AssertionError("the sync does not come to an end")
 
     def backup(self) -> None:
-        self.copy = sqlite3.connect(":memory:")
-        db.copy_to(self.conn, self.copy)
+        self.server.ask("backup")
+        self.copied = True
 
     def restore(self) -> None:
-        if self.rnd.random() < .3:
-            self.copy.execute("DELETE FROM marks WHERE name = 'copy'")  # made by other means: it does not know that it is a copy
-            self.copy.commit()
-        self.copy.backup(self.conn)
-        db._migrate(self.conn)
+        self.server.ask("restore", marked=self.rnd.random() >= .3)  # otherwise the copy was made by other means and does not know that it is one
 
 
-def run(seed: int, monkeypatch, steps: int = 120) -> None:
-    w = World(seed, monkeypatch)
-    try:
-        play(w, seed, monkeypatch, steps)
-    finally:
-        for conn in (w.conn, w.copy):
-            if conn:
-                conn.close()
-
-
-def play(w: World, seed: int, monkeypatch, steps: int) -> None:
+def run(seed: int, steps: int = 120) -> None:
+    w = World(seed)
     rnd = w.rnd
-    monkeypatch.setattr(sync_mod, "PAGE", rnd.choice((2, 5, 1000)))
     for d in w.devices:
         w.sync(d)
     lines: dict[str, set[str]] = {}
@@ -150,7 +136,7 @@ def play(w: World, seed: int, monkeypatch, steps: int) -> None:
         if step in backups:
             w.backup()
             w.log.append("--- copy")
-        if step in restores and w.copy:
+        if step in restores and w.copied:
             w.restore()
             w.log.append("--- restore")
         if kind == "new" and len(tasks) < 3:
@@ -274,9 +260,8 @@ def play(w: World, seed: int, monkeypatch, steps: int) -> None:
             assert final[id]["title"], f"seed {seed}: {id} came back without its title\n{story}"
 
 
-def test_nothing_is_lost(monkeypatch):
+def test_nothing_is_lost():
     for seed in range(FIRST, FIRST + RUNS):
-        with monkeypatch.context() as patch:
-            run(seed, patch)
+        run(seed)
 
 

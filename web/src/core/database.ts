@@ -10,7 +10,7 @@ import { mergeText } from "./notes.ts";
 import { type Recurrence, anchored, encodeRule, nextDay } from "./recurrence.ts";
 import { type Json, type Row, type Table, TABLES, continues, edited, intOf, isDeleted, merge, noteBase, revOf, same, shortNote, stamp, textOf, updated, version, wire, withField } from "./rows.ts";
 
-/** An answer of the server, see server/app/sync.py. */
+/** An answer of the server, see rust/server/src/sync.rs. */
 export interface Reply {
   cursor: string;
   more: boolean;

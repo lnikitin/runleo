@@ -25,7 +25,7 @@ Tasks, lists and notes are end-to-end encrypted: nobody but the user can read th
 ## App review
 
 - Category: Productivity. Privacy policy: `https://YOUR_DOMAIN/privacy`.
-- Sign-in for the reviewer: create a user with `docker compose exec runleo python -m app.manage adduser apple-review`, enter the username and the password, and add this note: "On the first screen tap Sign in with a password, then enter the recovery code." Sign in with this user yourself first and add the recovery code that the app shows.
+- Sign-in for the reviewer: create a user with `docker compose exec runleo runleo adduser apple-review`, enter the username and the password, and add this note: "On the first screen tap Sign in with a password, then enter the recovery code." Sign in with this user yourself first and add the recovery code that the app shows.
 - Account deletion: Lists → Settings → Delete account.
 - Export compliance: the app uses only the encryption that iOS provides (CryptoKit, HTTPS), so `ITSAppUsesNonExemptEncryption` is false.
 - The store page can use the texts from `en-US` and `ru-RU`. App Store Connect has no Uzbek store page, but the app itself is in Uzbek too.

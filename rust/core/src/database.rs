@@ -28,7 +28,7 @@ impl Table {
 /// Names a row on this device.
 pub type RowId = (Table, String);
 
-/// An answer of the server, see server/app/sync.py.
+/// An answer of the server, see rust/server/src/sync.rs.
 #[derive(Default, Debug)]
 pub struct Reply {
     pub cursor: String,

@@ -6,16 +6,12 @@ a change of the rules:  python tests/make_histories.py
 
 import copy
 import json
-import sys
 from pathlib import Path
+from unittest import mock
 
-from _pytest.monkeypatch import MonkeyPatch
-
-sys.path.insert(0, str(Path(__file__).parents[1]))
-
-import test_model  # noqa: E402
-from test_model import World, wire  # noqa: E402
-from runleo import Device  # noqa: E402
+import test_model
+from runleo import Device
+from test_model import World, wire
 
 FILE = Path(__file__).parents[2] / "tests/histories.json"
 
@@ -97,16 +93,12 @@ def main() -> None:
     histories, seen = [], dict[str, int]()
     begin = World.__init__
     for seed in range(1, 1500):
-        patch = MonkeyPatch()
-        patch.setattr(test_model, "Device", Recorder)
         worlds = []
-        patch.setattr(World, "__init__", lambda w, *a: (begin(w, *a), worlds.append(w))[0])
-        try:
-            test_model.run(seed, patch, 70)
-        except (AssertionError, KeyError):
-            pass  # it expects the next tasks that are left out here
-        finally:
-            patch.undo()
+        with mock.patch.object(test_model, "Device", Recorder), mock.patch.object(World, "__init__", lambda w, *a: (begin(w, *a), worlds.append(w))[0]):
+            try:
+                test_model.run(seed, 70)
+            except (AssertionError, KeyError):
+                pass  # it expects the next tasks that are left out here
         if any("CRASH" in line for line in worlds[0].log):
             continue
         for d in worlds[0].devices:

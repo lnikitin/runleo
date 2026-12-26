@@ -7,7 +7,7 @@ updates:
     cooldown: {default-days: 7}
     groups: {all: {patterns: ["*"]}}
   - package-ecosystem: pip
-    directory: /server
+    directory: /server/tests
     schedule: {interval: monthly}
     cooldown: {default-days: 7}
     groups: {all: {patterns: ["*"]}}

@@ -16,18 +16,30 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: {persist-credentials: false}
+      - uses: ./.github/actions/server
       - run: |
           exec > >(tee /tmp/log.txt) 2>&1
+          (cd rust && cargo test --locked -q -p runleo-server --lib)
+          pip install -q --require-hashes -r server/tests/requirements.txt
+          (cd server && python3 -m pytest -q tests)
+          # The same with the program from the image, which has other libraries below it, and as root, who can give up rights.
           docker build -t runleo -f server/Dockerfile .
-          docker run -d --name runleo --read-only --tmpfs /tmp --cap-drop ALL --cap-add CHOWN --cap-add DAC_READ_SEARCH --cap-add SETGID --cap-add SETUID --cap-add SETPCAP --security-opt no-new-privileges:true -p 18080:8080 -e RUNLEO_USER=test -e RUNLEO_PASSWORD=test-password runleo
+          mkdir -p /tmp/image/examples && docker create --name parts runleo && docker cp parts:/bin/runleo /tmp/image/runleo-server && cp rust/target/server/examples/model /tmp/image/examples/
+          (cd server && sudo env RUNLEO_PROGRAMS=/tmp/image PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$(python3 -c 'import site; print(site.getusersitepackages())')" "$(command -v python3)" -m pytest -q -p no:cacheprovider tests)
+          echo "::notice title=image::$(docker image inspect -f '{{.Size}}' runleo | numfmt --to=si)B, program $(stat -c %s /tmp/image/runleo-server | numfmt --to=si)B"
+          mkdir /tmp/data && docker run -d --name runleo --read-only --tmpfs /tmp --cap-drop ALL --cap-add CHOWN --cap-add DAC_READ_SEARCH --cap-add SETGID --cap-add SETUID --cap-add SETPCAP --security-opt no-new-privileges:true \
+            -v /tmp/data:/data -p 18080:8080 -e RUNLEO_USER=test -e RUNLEO_PASSWORD=test-password runleo
           for i in $(seq 20); do curl -sf localhost:18080/api/health && break; sleep 1; done
           # The server has given up the rights of root, and its files belong to nobody else.
-          docker exec runleo sh -c 'grep -E "^(Uid|Gid|Groups|Cap|NoNew)" /proc/1/status; ls -lan /data'
-          [ "$(docker exec runleo sh -c "awk '/^Uid/{print \$2,\$3,\$4,\$5} /^CapEff/{print \$2}' /proc/1/status; stat -c %u /data/runleo.db" | xargs)" = "10001 10001 10001 10001 0000000000000000 10001" ]
-          docker exec runleo python -m app.manage stats | tee /dev/stderr | grep -q 'Users: 1'
+          PID=$(docker inspect -f '{{.State.Pid}}' runleo)
+          sudo grep -E "^(Uid|Gid|Groups|Cap|NoNew)" /proc/$PID/status; sudo ls -lan /tmp/data
+          [ "$(sudo awk '/^Uid/{print $2,$3,$4,$5} /^CapEff|^CapBnd/{print $2}' /proc/$PID/status | xargs) $(sudo stat -c %u /tmp/data/runleo.db)" = "10001 10001 10001 10001 0000000000000000 0000000000000000 10001" ]
+          docker exec runleo runleo stats | tee /dev/stderr | grep -q 'Users: 1'
+          docker exec runleo runleo health
           curl -sf -D - -o /dev/null localhost:18080/app/ | grep -qi "content-security-policy: default-src 'none'"
           curl -sf localhost:18080/api/login -H 'content-type: application/json' -d '{"username":"test","password":"test-password"}' | grep -q token
-          docker run --rm -v "$PWD/server/tests:/srv/tests" -v "$PWD/tests:/tests" runleo sh -c 'pip install -q pytest httpx && python -m pytest -q tests'
+          echo "::notice title=memory::$(sudo awk '/^VmRSS/{print $2}' /proc/$PID/status) KB"
+          docker stop -t 8 runleo && [ "$(docker inspect -f '{{.State.ExitCode}}' runleo)" = 0 ]
       - if: failure()
         run: tail -c 2500 /tmp/log.txt | python3 -c "import sys;print('::error title=log::'+sys.stdin.read().replace('%','%25').replace('\n','%0A'))"
   android:

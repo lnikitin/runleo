@@ -21,18 +21,16 @@ import random
 import shutil
 import signal
 import socket
-import sqlite3
 import subprocess
 import sys
 import tempfile
 import traceback
 import urllib.request
+from collections.abc import Callable
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-sys.path.insert(0, str(Path(__file__).parents[1]))
-from app.auth import create_user  # noqa: E402
-from app.db import copy_to  # noqa: E402
+from service import program
 
 CLOUD = Path(__file__).parents[2] / "cloud" if "cloud" in sys.argv else None
 ADMIN = "only-for-the-tests-0123456789"
@@ -41,6 +39,8 @@ DB, COPY = FOLDER / "runleo.db", FOLDER / "copy.db"
 rate = 0.0
 polite = False
 process: subprocess.Popen | None = None
+# Paths that are answered here: they get the query and the body, and return the whole answer.
+own: dict[str, Callable[[str, bytes], bytes]] = {}
 
 
 def free_port() -> int:
@@ -52,15 +52,16 @@ def free_port() -> int:
 INNER = free_port()
 
 
+def environment() -> dict[str, str]:
+    return {**os.environ, "RUNLEO_DB": str(DB), "RUNLEO_LISTEN": f"127.0.0.1:{INNER}", "RUNLEO_USER": "test", "RUNLEO_PASSWORD": "test-password"}
+
+
 def add_user(name: str) -> None:
     if CLOUD:
         body = json.dumps({"action": "add", "name": name, "password": "test-password"}).encode()
         urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{INNER}/api/admin", body, {"Authorization": f"Bearer {ADMIN}"}))
         return
-    conn = sqlite3.connect(DB, timeout=20)
-    create_user(conn, name, "test-password")
-    conn.commit()
-    conn.close()
+    subprocess.run([program(), "adduser", name], env=environment(), input="test-password\n", text=True, check=True, stdout=subprocess.DEVNULL)
 
 
 def stop() -> None:
@@ -73,14 +74,13 @@ def stop() -> None:
 
 async def start() -> None:
     global process
-    env = {**os.environ, "RUNLEO_DB": str(DB), "RUNLEO_USER": "test", "RUNLEO_PASSWORD": "test-password"}
-    command = [sys.executable, "-m", "uvicorn", "app.main:app", "--port", str(INNER), "--log-level", "warning"]
+    env, command = environment(), [] if CLOUD else [program()]
     if CLOUD:
         (CLOUD / "public").mkdir(exist_ok=True)
         env |= {"WRANGLER_SEND_METRICS": "false", "CI": "1"}
         command = ["npx", "wrangler", "dev", "--ip", "127.0.0.1", "--port", str(INNER), "--inspector-port", str(free_port()), "--persist-to", str(DB), "--var", f"ADMIN_TOKEN:{ADMIN}",
                    "--log-level", "warn", "--show-interactive-dev-session", "false"]
-    process = subprocess.Popen(command, cwd=CLOUD or Path(__file__).parents[1], env=env, start_new_session=True)
+    process = subprocess.Popen(command, cwd=CLOUD, env=env, start_new_session=True)
     for _ in range(300):
         await asyncio.sleep(0.1)
         try:
@@ -107,10 +107,8 @@ async def control(query: str) -> None:
         shutil.copytree(DB, COPY)
         await start()
     elif "copy" in q:
-        source, target = sqlite3.connect(DB), sqlite3.connect(COPY)
-        copy_to(source, target)
-        source.close()
-        target.close()
+        COPY.unlink(missing_ok=True)
+        await asyncio.to_thread(subprocess.run, [program(), "copy", str(COPY)], env=environment(), check=True)
     if "restore" in q:
         stop()
         if CLOUD:
@@ -187,6 +185,9 @@ async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> 
             tunneled = True
             return await tunnel(head, reader, writer, *inner)
         body = await reader.readexactly(int(headers.get(b"content-length", b"0")))
+        if path.path in own:
+            answer = own[path.path](path.query, body)
+            return
         kept = [x for x in lines[1:] if x and not x.lower().startswith((b"connection", b"expect"))]
         request = b"\r\n".join([lines[0], *kept, b"Connection: close", b"", body])
         trouble = random.choice(("refuse", "lose", "cut", "error", "slow", "late", "twice")) if random.random() < rate else ""
@@ -217,20 +218,24 @@ async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> 
             pass
 
 
-async def main() -> None:
+async def main(port: int) -> None:
     if sys.platform != "win32":
         asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, asyncio.current_task().cancel)
     await start()
     try:
-        server = await asyncio.start_server(handle, "0.0.0.0", int(sys.argv[1]), limit=1 << 20)
+        server = await asyncio.start_server(handle, "0.0.0.0", port, limit=1 << 20)
         print("ready", flush=True)
         await server.serve_forever()
     finally:
         stop()
 
 
-if __name__ == "__main__":
+def run(port: int) -> None:
     try:
-        asyncio.run(main())
+        asyncio.run(main(port))
     except asyncio.CancelledError:
         pass
+
+
+if __name__ == "__main__":
+    run(int(sys.argv[1]))

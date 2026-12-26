@@ -1,0 +1,4 @@
+# For the tests only. After a change: uv pip compile --universal --generate-hashes --python-version 3.10 requirements.in -o requirements.txt
+cryptography>=43
+pytest>=8
+websockets>=13

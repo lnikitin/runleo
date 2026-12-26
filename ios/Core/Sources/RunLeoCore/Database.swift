@@ -5,7 +5,7 @@ public enum DataTable: String, CaseIterable, Sendable { case groups, lists, task
 /// Names a row on this device.
 struct RowID: Hashable, Sendable { var table: DataTable, id: String }
 
-/// An answer of the server, see server/app/sync.py.
+/// An answer of the server, see rust/server/src/sync.rs.
 struct Reply {
     var cursor: String, more = false, reset = false, now: Int64 = 0
     /// The last revision that the device may have seen before the server was restored from a copy.

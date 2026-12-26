@@ -2,17 +2,15 @@
 
 import json
 import random
-import sqlite3
-import threading
 import time
 from pathlib import Path
 
 import pytest
-from starlette.testclient import WebSocketDenialResponse
-from test_server import SECRET, add, client, device, login, status, titles  # noqa: F401
+from test_server import SECRET, add, device, login, status, titles
+from websockets.exceptions import ConnectionClosed, InvalidStatus
+from websockets.sync.client import connect
 
 import runleo
-from app import db, main, sync as sync_mod
 from runleo import Keys, merge_rows, merge_text, read_code, recovery_code
 
 RULES = json.loads((Path(__file__).parents[2] / "tests/rules.json").read_text(encoding="utf-8"))
@@ -95,15 +93,14 @@ def test_texts():
 
 
 def sync(c, h, cursor="", items=(), check=False, key=KEY.check):
-    r = c.post("/api/sync", headers=h, json={"protocol": 3, "key": key, "cursor": cursor, "check": check,
-                                             "items": [{"id": f"{i:032x}", "rev": rev, "data": data} for i, rev, data in items]})
-    assert r.status_code == 200, r.text
+    r = c.post("/api/sync", {"protocol": 3, "key": key, "cursor": cursor, "check": check, "items": [{"id": f"{i:032x}", "rev": rev, "data": data} for i, rev, data in items]}, h)
+    assert r.status == 200, r.text
     return r.json()
 
 
 def start(c):
     h = login(c)
-    assert c.post("/api/key", headers=h, json={"check": KEY.check}).json() == {"check": KEY.check}
+    assert c.post("/api/key", {"check": KEY.check}, h).json() == {"check": KEY.check}
     return h
 
 
@@ -111,7 +108,7 @@ def names(reply):
     return [int(x["id"], 16) for x in reply["items"]]
 
 
-def test_nobody_overwrites_what_they_have_not_seen(client):  # noqa: F811
+def test_nobody_overwrites_what_they_have_not_seen(client):
     h = start(client)
     first = sync(client, h, items=[(1, 0, "a")])
     rev = first["accepted"][f"{1:032x}"]
@@ -125,33 +122,33 @@ def test_nobody_overwrites_what_they_have_not_seen(client):  # noqa: F811
     assert sync(client, h, second["cursor"])["items"] == []
 
 
-def test_the_server_cannot_read_anything(client):  # noqa: F811
+def test_the_server_cannot_read_anything(client):
     app = device(client, login(client))
     add(app, "Паспорт", "passport-task")
     app.set_note("passport-task", "серия 1234", "")
     app.edit("tasks", "passport-task", due_date="2027-01-09")
     app.sync()
     assert titles(device(client, login(client))) == ["Паспорт"]
-    db.connect().execute("PRAGMA wal_checkpoint(TRUNCATE)")
-    stored = db.DB_PATH.read_bytes()
+    client.stop()  # everything is in the file then
+    stored = b"".join(f.read_bytes() for f in client.db.parent.rglob("*") if f.is_file())
     for text in ("Паспорт", "серия", "2027-01-09", "passport-task", "tasks", SECRET.hex(), recovery_code(SECRET)):
         assert text.encode() not in stored
     assert KEY.check.encode() in stored
 
 
-def test_wrong_key_and_starting_over(client):  # noqa: F811
+def test_wrong_key_and_starting_over(client):
     a = device(client, login(client))
     add(a)
     h = login(client)
-    post = lambda path, **body: client.post(f"/api/{path}", headers=h, json=body)
+    post = lambda path, **body: client.post(f"/api/{path}", body, h)
     lost = Keys(bytes(16))
-    assert post("key", check=lost.check).json() == {"check": KEY.check}  # there is a key already
+    assert post("key").json() == post("key", check=lost.check).json() == {"check": KEY.check}  # there is a key already
     assert runleo.connect(lambda: 0, lambda p, b: post(p, **b).json(), bytes(16)) is None
-    assert post("sync", protocol=3, key=lost.check).status_code == 409
+    assert post("sync", protocol=3, key=lost.check).status == 409
     assert post("key", check=lost.check, replaces="0" * 32).json() == {"check": KEY.check}
     # The user has lost the code and starts over. The old data is gone, and the other devices ask for the new code.
     assert post("key", check=lost.check, replaces=KEY.check).json() == {"check": lost.check}
-    assert db.connect().execute("SELECT count(*) FROM items").fetchone()[0] == 0
+    assert client.sql("SELECT count(*) FROM items") == [(0,)] and client.sql("SELECT row_count, byte_count FROM users") == [(0, 0)]
     assert status(client, h) == 409
     b = device(client, h, bytes(16))
     assert titles(b) == []
@@ -163,11 +160,13 @@ def test_wrong_key_and_starting_over(client):  # noqa: F811
     assert titles(b) == ["Task"] and len(b.live("lists")) == 1
 
 
-def test_old_apps_are_asked_to_update(client):  # noqa: F811
-    assert client.post("/api/sync", headers=start(client), json={"protocol": 2, "cursor": "", "changes": {}}).status_code == 426
+def test_old_apps_are_asked_to_update(client):
+    h = start(client)
+    for old in ({"protocol": 2, "cursor": "", "changes": {}}, {"protocol": 2, "items": {"tasks": []}}, {"cursor": 5}):
+        assert client.post("/api/sync", old, h).status == 426
 
 
-def test_two_devices(client):  # noqa: F811
+def test_two_devices(client):
     a, b = (device(client, login(client)) for _ in range(2))
     assert a.live("lists") == b.live("lists") and a.home()["name"] == "Tasks"
     add(a)
@@ -183,15 +182,13 @@ def test_two_devices(client):  # noqa: F811
         assert (t["title"], t["is_important"], t["note"]) == ("renamed", True, "milk\ntea")
 
 
-def test_damaged_rows(client):  # noqa: F811
+def test_damaged_rows(client):
     """A row that cannot be read does not stop anything, and a device that has it mends it."""
     a = device(client, login(client))
     add(a, "one", "t1")
     add(a, "two", "t2")
-    conn = db.connect()
-    conn.execute("UPDATE items SET data = 'x', rev = 100 WHERE id = ?", (KEY.name("tasks", "t1"),))
-    conn.execute("UPDATE users SET rev = 100")
-    db.next_rev(conn, 1)
+    client.sql("UPDATE items SET data = 'x', rev = 100 WHERE id = ?", KEY.name("tasks", "t1"))
+    client.sql("UPDATE users SET rev = 101")
     b = device(client, login(client))
     assert titles(b) == ["two"] and list(b.others.values()) == [100]
     a.sync(check=True)
@@ -199,20 +196,20 @@ def test_damaged_rows(client):  # noqa: F811
     assert sorted(titles(b)) == ["one", "two"] and not b.others
 
 
-def test_too_large_and_too_many(client, monkeypatch):  # noqa: F811
+def test_too_large_and_too_many(make):
+    client = make(RUNLEO_TEST="data=10 bytes=12")
     h = start(client)
-    monkeypatch.setattr(sync_mod, "MAX_DATA", 10)
-    monkeypatch.setattr(sync_mod, "MAX_BYTES", 12)
     r = sync(client, h, items=[(1, 0, "x" * 11), (2, 0, "x" * 10), (3, 0, "xxx"), (4, 0, "xx")])
     assert [r["rejected"][f"{i:032x}"] for i in (1, 3)] == ["too large", "limit"] and len(r["accepted"]) == 2
     rev = r["accepted"][f"{2:032x}"]
     assert sync(client, h, r["cursor"], [(2, rev, "short"), (3, 0, "xxx")])["rejected"] == {}  # smaller is always possible
+    assert client.sql("SELECT row_count, byte_count FROM users") == client.sql("SELECT count(*), sum(length(data)) FROM items") == [(3, 10)]
     for bad in ({"id": "t1", "rev": 0, "data": "x"}, {"id": "0" * 32, "rev": -1, "data": "x"}, {"id": "0" * 32, "rev": 0}):
-        assert client.post("/api/sync", headers=h, json={"protocol": 3, "key": KEY.check, "items": [bad]}).status_code == 422
+        assert client.post("/api/sync", {"protocol": 3, "key": KEY.check, "items": [bad]}, h).status == 422
 
 
-def test_pages(client, monkeypatch):  # noqa: F811
-    monkeypatch.setattr(sync_mod, "PAGE", 10)
+def test_pages(make):
+    client = make(RUNLEO_TEST="page=10")
     h = start(client)
     sync(client, h, items=[(i, 0, "x") for i in range(35)])
     seen, cursor, pages = [], "", 0
@@ -226,14 +223,17 @@ def test_pages(client, monkeypatch):  # noqa: F811
     assert sorted(seen) == list(range(35)) and pages == 4
 
 
-def test_restored_from_a_copy(client):  # noqa: F811
+def test_restored_from_a_copy(client):
     h = start(client)
     sync(client, h, items=[(1, 0, "a")])
-    copy, conn = sqlite3.connect(":memory:"), db.connect()
-    db.copy_to(conn, copy)
+    copy = client.folder / "copy.db"
+    client.manage("copy", str(copy))
     r = sync(client, h, items=[(2, 0, "b"), (1, 2, "a2")])
-    copy.backup(conn)
-    db._migrate(conn)
+    client.stop(hard=True)
+    for f in client.db.parent.glob("runleo.db*"):
+        f.unlink()
+    client.db.write_bytes(copy.read_bytes())
+    client.start()
     # The same numbers are given out again to other changes.
     sync(client, h, items=[(3, 0, "c"), (4, 0, "d")])
     again = sync(client, h, r["cursor"], [(1, 3, "a3")])
@@ -243,27 +243,35 @@ def test_restored_from_a_copy(client):  # noqa: F811
     assert sync(client, h, "nonsense")["reset"]
 
 
-def test_copy_made_by_other_means(client):  # noqa: F811
+def test_an_accepted_change_survives_a_crash(client):
+    h, rev = start(client), 0
+    for n in range(5):
+        rev = sync(client, h, items=[(1, rev, f"x{n}")])["accepted"][f"{1:032x}"]
+        client.stop(hard=True)
+        client.start()
+        assert sync(client, h)["items"] == [{"id": f"{1:032x}", "rev": rev, "data": f"x{n}"}]
+
+
+def test_copy_made_by_other_means(client):
     h = start(client)
     sync(client, h, items=[(1, 0, "a")])
-    conn = db.connect()
-    conn.execute("UPDATE heads SET tag = 'other'")
+    client.sql("UPDATE heads SET tag = 'other'")
     assert sync(client, h, "1.1.12345678")["copy"] == 0
     # A device that has not been here for half a year is not a reason to think so.
-    conn.execute("UPDATE users SET copy = NULL")
-    conn.execute("DELETE FROM heads WHERE rev = 1")
+    client.sql("UPDATE users SET copy = NULL")
+    client.sql("DELETE FROM heads WHERE rev = 1")
     r = sync(client, h, "1.1.12345678")
-    assert r["reset"] and r["copy"] == 2 and conn.execute("SELECT copy FROM users").fetchone()[0] is None
+    assert r["reset"] and r["copy"] == 2 and client.sql("SELECT copy FROM users") == [(None,)]
 
 
-def test_digest(client):  # noqa: F811
+def test_digest(client):
     case = RULES["digest"]
     h = start(client)
-    conn = db.connect()
-    conn.executemany("INSERT INTO items (user_id, id, rev, data) VALUES (1, ?, ?, '')", [(x["id"], x["rev"]) for x in case["items"]])
+    for x in case["items"]:
+        client.sql("INSERT INTO items (user_id, id, rev, data) VALUES (1, ?, ?, '')", x["id"], x["rev"])
     assert sync(client, h, check=True)["digest"] == case["sum"]
     # A device that has missed something finds out and reads everything again.
-    conn.execute("DELETE FROM items")
+    client.sql("DELETE FROM items")
     app = device(client, h)
     add(app)
     del app.rows["tasks"]["t1"]
@@ -273,34 +281,70 @@ def test_digest(client):  # noqa: F811
     assert titles(app) == ["Task"]
 
 
-def test_open_devices_hear_of_a_change_at_once(client):  # noqa: F811
+def live(c, h=None, key=KEY.check, **more):
+    return connect(f"ws://127.0.0.1:{c.port}/api/live?key={key}", additional_headers=h or {}, open_timeout=5, **more)
+
+
+def test_open_devices_hear_of_a_change_at_once(client):
     a, b = start(client), login(client)
     rev = int(sync(client, a)["cursor"].split(".")[0])
-    address = f"/api/live?key={KEY.check}"
-
-    def forgotten() -> bool:
-        """The server has let go of the closed connection."""
-        for _ in range(100):
-            if not main.hub._waiting:
-                return True
-            time.sleep(0.02)
-        return False
-    with client.websocket_connect(address, headers=b) as ws:
-        assert ws.receive_json() == {"rev": rev}
-        ws.send_text("ping")
-        assert ws.receive_text() == "pong"
+    with live(client, b) as ws:
+        assert json.loads(ws.recv(5)) == {"rev": rev}
+        ws.send("ping")
+        assert ws.recv(5) == "pong"
         sent = time.monotonic()
         new = int(sync(client, a, items=[(1, 0, "a")])["cursor"].split(".")[0])
-        assert ws.receive_json() == {"rev": new} and time.monotonic() - sent < 0.5
+        assert json.loads(ws.recv(5)) == {"rev": new} and time.monotonic() - sent < 0.5
         client.post("/api/logout/all", headers=a)
-        assert ws.receive()["type"] == "websocket.close" and forgotten()
+        with pytest.raises(ConnectionClosed) as e:
+            ws.recv(5)
+        assert e.value.rcvd.code == 4401
     # A browser sends the token in another way.
-    token = login(client)["Authorization"].split()[1]
-    with client.websocket_connect(address, subprotocols=["runleo", token]) as ws:
-        assert ws.accepted_subprotocol == "runleo" and ws.receive_json() == {"rev": new}
-        ws.close()
-        assert forgotten()
-    for wrong, status in ((dict(url=address), 401), (dict(url=f"/api/live?key={'0' * 32}", headers=login(client)), 409)):
-        with pytest.raises(WebSocketDenialResponse) as e, client.websocket_connect(**wrong):
+    a, b = login(client), login(client)
+    with live(client, subprotocols=["runleo", b["Authorization"].split()[1]]) as ws, live(client, a) as other:
+        assert ws.subprotocol == "runleo" and json.loads(ws.recv(5)) == json.loads(other.recv(5)) == {"rev": new}
+        client.post("/api/logout", headers=a)
+        with pytest.raises(ConnectionClosed):
+            other.recv(5)
+        sync(client, b, items=[(2, 0, "a")])  # the others stay
+        assert json.loads(ws.recv(5))["rev"] >= new
+    for h, key, status in ((None, KEY.check, 401), ({"Authorization": "Bearer x"}, KEY.check, 401), (b, "0" * 32, 409)):
+        with pytest.raises(InvalidStatus) as e:
+            live(client, h, key)
+        assert e.value.response.status_code == status
+
+
+def test_starting_over_closes_the_live_connections(client):
+    a, b = start(client), login(client)
+    with live(client, b) as ws:
+        ws.recv(5)
+        assert client.post("/api/key", {"check": "f" * 32, "replaces": KEY.check}, a).status == 200
+        with pytest.raises(ConnectionClosed):
+            ws.recv(5)
+
+
+def test_a_closed_connection_is_forgotten(make):
+    client = make(RUNLEO_TEST="connections=2")
+    h = start(client)
+    for _ in range(3):
+        with live(client, h) as one, live(client, h) as two:
+            assert one.recv(5) == two.recv(5)
+            with pytest.raises(InvalidStatus) as e:
+                live(client, h)
+            assert e.value.response.status_code == 429
+        time.sleep(0.2)
+
+
+def test_many_changes_at_the_same_time(client):
+    """Several devices send as fast as they can: every change gets a number of its own, and all of them arrive."""
+    from concurrent.futures import ThreadPoolExecutor
+    start(client)
+    devices = [login(client) for _ in range(4)]
+    with live(client, devices[0]) as ws, ThreadPoolExecutor(8) as pool:
+        replies = list(pool.map(lambda n: sync(client, devices[n % 4], items=[(n, 0, "x" * (n % 7 + 1))]), range(200)))
+        revs = [rev for r in replies for rev in r["accepted"].values()]
+        assert sorted(revs) == list(range(2, 202))
+        while json.loads(ws.recv(5))["rev"] < 201:
             pass
-        assert e.value.status_code == status
+    assert client.sql("SELECT rev, row_count, byte_count FROM users") == [(201, 200, sum(n % 7 + 1 for n in range(200)))]
+    assert sorted(names(sync(client, devices[1]))) == list(range(200))

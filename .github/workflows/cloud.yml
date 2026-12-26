@@ -2,7 +2,7 @@ name: cloud
 on:
   push:
     branches: [main, "claude/**"]
-    paths: ["cloud/**", "server/app/pages.py", "server/tests/chaos.py", "tests/**", ".github/workflows/cloud.yml"]
+    paths: ["cloud/**", "server/pages/**", "server/tests/chaos.py", "tests/**", ".github/workflows/cloud.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,7 +24,7 @@ jobs:
       - name: Types, sign-in, sync, limits
         working-directory: cloud
         run: |
-          pip install -q -r ../server/requirements.txt && pip install -q pytest
+          pip install -q --require-hashes -r ../server/tests/requirements.txt
           npm ci --no-audit --no-fund && python3 pages.py && npx wrangler types > /dev/null && npm run check
           python3 -m pytest -q test 2>&1 | tee /tmp/log.txt; exit ${PIPESTATUS[0]}
       - name: The core of the Android app against it, with a good and a bad connection
@@ -56,8 +56,7 @@ jobs:
       - name: Pages and tools
         working-directory: cloud
         run: |
-          python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q -r ../server/requirements.txt
-          /tmp/venv/bin/python pages.py
+          python3 pages.py
           npm ci --no-audit --no-fund
       - name: Deploy
         working-directory: cloud

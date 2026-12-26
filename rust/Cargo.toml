@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["core", "windows"]
+members = ["core", "server", "windows"]
 
 [workspace.package]
 version = "1.3.0"
@@ -18,3 +18,9 @@ strip = true
 [profile.dev.package."*"]
 opt-level = 2
 debug = false
+
+# The server: a mistake in one request must not stop it for everybody else.
+[profile.server]
+inherits = "release"
+opt-level = 3
+panic = "unwind"

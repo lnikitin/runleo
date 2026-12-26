@@ -340,7 +340,7 @@ def named(name: str) -> str:
 
 
 class Device:
-    """The rows on a device and what it does with the answers of the server. See server/app/sync.py for the requests.
+    """The rows on a device and what it does with the answers of the server. See rust/server/src/sync.rs for the requests.
 
     Here `data` is still open: whoever carries the requests seals and opens it.
     """

@@ -10,7 +10,7 @@ typealias Changes = Map<Table, List<Row>>
 /** Names a row on this device. */
 data class RowId(val table: Table, val id: String)
 
-/** An answer of the server, see server/app/sync.py. */
+/** An answer of the server, see rust/server/src/sync.rs. */
 class Reply(
     val cursor: String, val more: Boolean = false, val reset: Boolean = false, val now: Long = 0,
     /** The last revision that the device may have seen before the server was restored from a copy. */

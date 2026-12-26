@@ -1,4 +1,4 @@
-// Compares the rules of sso.ts with those of server/app/sso.py: tests/identities.json is made by server/tests/make_rules.py.
+// Compares the rules of sso.ts with those of rust/server/src/sso.rs, which passes the same tests/identities.json.
 import { deepStrictEqual } from "node:assert";
 import { readFileSync } from "node:fs";
 import { type Person, SsoError, identify } from "../src/sso";

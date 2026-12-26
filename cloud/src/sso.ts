@@ -2,7 +2,7 @@ import { createCipheriv, createDecipheriv, createPrivateKey, randomBytes, sign, 
 import { type Settings, random, s256, sha256, webUrl } from "./tools";
 
 /**
- * Sign-in with Google, Microsoft and Apple. The rules and their reasons are in server/app/sso.py: change them together.
+ * Sign-in with Google, Microsoft and Apple. The rules and their reasons are in rust/server/src/sso.rs: change them together.
  *
  * The difference: nothing is kept between the steps. What has to survive is sealed with a secret of the server and travels
  * in a cookie of the browser or in the one-time code for the app.

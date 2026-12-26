@@ -6,37 +6,22 @@ import sqlite3
 import sys
 import threading
 import time
-from datetime import date
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import pytest
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, utils
-from fastapi.testclient import TestClient
+from service import Service
 
-sys.path[:0] = [str(Path(__file__).parents[1]), str(Path(__file__).parents[1] / "tools")]
-import fake_microsoft  # noqa: E402
-import import_ms_todo as imp  # noqa: E402
-import runleo  # noqa: E402
-from app import auth, db, main, maintenance, sso, sync as sync_mod  # noqa: E402
-
-
-
-@pytest.fixture
-def client(tmp_path, monkeypatch):
-    db.set_db_path(tmp_path / "t.db")
-    monkeypatch.setenv("RUNLEO_USER", "lev")
-    monkeypatch.setenv("RUNLEO_PASSWORD", "correct horse")
-    main.throttle = auth.LoginThrottle()
-    main.address_throttle = auth.LoginThrottle(max_failures=100)
-    with TestClient(main.app) as c:
-        yield c
+import fake_microsoft
+import import_ms_todo as imp
+import runleo
 
 
 def login(c, user="lev", password="correct horse"):
-    r = c.post("/api/login", json={"username": user, "password": password})
-    assert r.status_code == 200, r.text
+    r = c.post("/api/login", {"username": user, "password": password})
+    assert r.status == 200, r.text
     return {"Authorization": "Bearer " + r.json()["token"]}
 
 
@@ -45,8 +30,8 @@ SECRET = bytes(range(16))
 
 def device(c, h, secret=SECRET):
     def post(path, body):
-        r = c.post(f"/api/{path}", headers=h, json=body)
-        assert r.status_code == 200, r.text
+        r = c.post(f"/api/{path}", body, h)
+        assert r.status == 200, r.text
         return r.json()
 
     app = runleo.connect(lambda: int(time.time() * 1000), post, secret)
@@ -64,17 +49,17 @@ def titles(app):
 
 
 def status(c, h):
-    return c.post("/api/sync", headers=h, json={"protocol": 3, "key": runleo.Keys(SECRET).check}).status_code
+    return c.post("/api/sync", {"protocol": 3, "key": runleo.Keys(SECRET).check}, h).status
 
 
 def test_auth(client):
     assert status(client, {}) == 401
     h = login(client)
-    assert client.post("/api/logout", headers=h).status_code == 200
+    assert client.post("/api/logout", headers=h).status == 200
     assert status(client, h) == 401
     for _ in range(10):
-        assert client.post("/api/login", json={"username": "lev", "password": "x"}).status_code == 401
-    assert client.post("/api/login", json={"username": "lev", "password": "x"}).status_code == 429
+        assert client.post("/api/login", {"username": "lev", "password": "x"}).status == 401
+    assert client.post("/api/login", {"username": "lev", "password": "x"}).status == 429
 
 
 def test_import(client):
@@ -103,13 +88,13 @@ def test_import(client):
     other.set_note(got[0]["id"], "text\nmore", "text")
     other.edit("lists", data["lists"][0]["id"], name="House")
     other.sync()
-    before = db.connect().execute("SELECT max(rev) FROM items").fetchone()[0]
+    before = client.sql("SELECT max(rev) FROM items")[0][0]
     app.sync()
     assert app.bring(data)["same"] == 1
     app.sync()
     assert (titles(app), app.live("tasks")[0]["note"]) == (["Rent and water"], "text\nmore")
     assert [x["name"] for x in app.live("lists")] == ["Tasks", "House"]
-    assert db.connect().execute("SELECT max(rev) FROM items").fetchone()[0] == before
+    assert client.sql("SELECT max(rev) FROM items")[0][0] == before
 
 
 @pytest.mark.parametrize("token", ["expand", "plain"])
@@ -145,25 +130,26 @@ def test_import_again(client):
 
 TENANT = "11111111-2222-3333-4444-555555555555"
 OTHER = "99999999-2222-3333-4444-555555555555"
+PERSONAL = "9188040d-6c67-4c5b-b112-36a304b66dad"  # the tenant of all personal Microsoft accounts
 VERIFIER = "v" * 50
 LOOPBACK = "http://127.0.0.1:5555/"
+SSO = {"RUNLEO_PUBLIC_URL": "https://testserver", "RUNLEO_ALLOWED": "company.com, friend@gmail.com", "GOOGLE_CLIENT_ID": "g", "GOOGLE_CLIENT_SECRET": "gs",
+       "MICROSOFT_CLIENT_ID": "m", "MICROSOFT_CLIENT_SECRET": "ms", "MICROSOFT_TENANT": TENANT}
+PUBLIC = SSO | {"RUNLEO_ALLOWED": "*", "MICROSOFT_TENANT": "common", "RUNLEO_OPERATOR": "Lev <b>", "RUNLEO_CONTACT": "hi@example.com"}
+
+
+def s256(value):
+    return base64.urlsafe_b64encode(hashlib.sha256(value.encode()).digest()).decode().rstrip("=")
 
 
 @pytest.fixture
-def sso_env(monkeypatch):
-    for k, v in {
-        "RUNLEO_PUBLIC_URL": "https://testserver", "RUNLEO_ALLOWED": "company.com, friend@gmail.com",
-        "GOOGLE_CLIENT_ID": "g", "GOOGLE_CLIENT_SECRET": "gs",
-        "MICROSOFT_CLIENT_ID": "m", "MICROSOFT_CLIENT_SECRET": "ms", "MICROSOFT_TENANT": TENANT,
-    }.items():
-        monkeypatch.setenv(k, v)
+def web(make, stand_in):
+    return make(**SSO, RUNLEO_TEST=stand_in.setting)
 
 
 @pytest.fixture
-def web(sso_env, client):
-    client.base_url = "https://testserver"
-    client.follow_redirects = False
-    return client
+def public(make, stand_in):
+    return make(**PUBLIC, RUNLEO_TEST=stand_in.setting)
 
 
 def google(**kw):
@@ -177,213 +163,223 @@ def microsoft(tid=TENANT, **kw):
 
 
 def begin(c, provider="google", redirect=LOOPBACK):
-    r = c.get(f"/api/oauth/start/{provider}", params={
-        "redirect": redirect, "state": "s" * 20, "challenge": sso.s256(VERIFIER), "lang": "ru"})
-    assert r.status_code == 302, r.text
-    return {k: v[0] for k, v in parse_qs(urlsplit(r.headers["location"]).query).items()}
+    r = c.get(f"/api/oauth/start/{provider}", redirect=redirect, state="s" * 20, challenge=s256(VERIFIER), lang="ru")
+    assert r.status == 302, r.text
+    assert "HttpOnly" in r.headers["Set-Cookie"] and "Secure" in r.headers["Set-Cookie"] and r.headers["Cache-Control"] == "no-store"
+    return {k: v[0] for k, v in parse_qs(urlsplit(r.headers["Location"]).query).items()}
 
 
-def go(c, monkeypatch, claims, provider="google", redirect=LOOPBACK):
+def go(c, stand_in, claims, provider="google", redirect=LOOPBACK):
     """Walk through the browser part and return what the app receives."""
     sent = begin(c, provider, redirect)
-
-    def token_endpoint(url, form):
-        assert sso.s256(form["code_verifier"]) == sent["code_challenge"]
-        assert form["redirect_uri"] == sent["redirect_uri"] == f"https://testserver/api/oauth/callback/{provider}"
-        body = base64.urlsafe_b64encode(json.dumps({"nonce": sent["nonce"], **claims}).encode()).decode().rstrip("=")
-        return {"id_token": f"h.{body}.s"}
-
-    monkeypatch.setattr(sso, "_post_form", token_endpoint)
-    r = c.get(f"/api/oauth/callback/{provider}", params={"state": sent["state"], "code": "c"})
-    assert r.status_code == 302, r.text
-    assert r.headers["location"].startswith(LOOPBACK)
-    got = {k: v[0] for k, v in parse_qs(urlsplit(r.headers["location"]).query).items()}
+    stand_in.claims = {"nonce": sent["nonce"], **claims}
+    r = c.get(f"/api/oauth/callback/{provider}", state=sent["state"], code="c")
+    assert r.status == 302, r.text
+    form = stand_in.sent[-1][1]
+    assert s256(form["code_verifier"]) == sent["code_challenge"] and form["client_secret"] == ("gs" if provider == "google" else "ms")
+    assert form["redirect_uri"] == sent["redirect_uri"] == f"https://testserver/api/oauth/callback/{provider}"
+    assert r.headers["Location"].startswith(LOOPBACK)
+    got = {k: v[0] for k, v in parse_qs(urlsplit(r.headers["Location"]).query).items()}
     assert got.pop("state") == "s" * 20
     return got
 
 
 def exchange(c, code, verifier=VERIFIER):
-    return c.post("/api/oauth/token", json={"code": code, "verifier": verifier})
+    return c.post("/api/oauth/token", {"code": code, "verifier": verifier})
 
 
-def test_sso_creates_a_user_once(web, monkeypatch):
-    assert web.get("/api/auth").json() == {"providers": ["google", "microsoft"], "apple": False, "terms": False,
-                                           "todo": {"client": "m", "tenant": TENANT}}
+def users(c):
+    return c.sql("SELECT count(*) FROM users")[0][0]
+
+
+def test_sso_creates_a_user_once(web, stand_in):
+    assert web.get("/api/auth").json() == {"providers": ["google", "microsoft"], "apple": False, "terms": False, "todo": {"client": "m", "tenant": TENANT}}
     for _ in range(2):
-        got = go(web, monkeypatch, google())
+        got = go(web, stand_in, google())
         r = exchange(web, got["code"]).json()
         assert r["username"] == "anna@company.com"
-        assert exchange(web, got["code"]).status_code == 401  # the code works once
+        assert exchange(web, got["code"]).status == 401  # the code works once
     device(web, {"Authorization": "Bearer " + r["token"]})
     # The same person through Microsoft gets the same tasks; a changed address does not break the link.
-    r = exchange(web, go(web, monkeypatch, microsoft(), "microsoft")["code"]).json()
+    r = exchange(web, go(web, stand_in, microsoft(), "microsoft")["code"]).json()
     assert r["username"] == "anna@company.com"
-    r = exchange(web, go(web, monkeypatch, google(email="anna.new@company.com"))["code"]).json()
+    r = exchange(web, go(web, stand_in, google(email="anna.new@company.com"))["code"]).json()
     assert r["username"] == "anna@company.com"
-    assert db.connect().execute("SELECT count(*) FROM users").fetchone()[0] == 2
+    assert users(web) == 2
     # There is no password to guess.
-    assert web.post("/api/login", json={"username": "anna@company.com", "password": ""}).status_code == 401
-    assert web.post("/api/login", json={"username": "anna@company.com", "password": "dummy"}).status_code == 401
+    for password in ("", "dummy"):
+        assert web.post("/api/login", {"username": "anna@company.com", "password": password}).status == 401
 
 
-@pytest.mark.parametrize("provider, claims, error", [
-    ("google", google(email="x@gmail.com", hd=None), "not_allowed"),
-    ("google", google(hd=None), "not_allowed"),  # personal account with a company address
-    ("google", google(email_verified=False), "no_email"),
-    ("google", google(aud="other"), "failed"),
-    ("google", google(iss="https://evil"), "failed"),
-    ("google", google(nonce="other"), "failed"),
-    ("google", google(exp=1), "failed"),
-    ("microsoft", microsoft(OTHER), "not_allowed"),
-    ("microsoft", microsoft(iss=f"https://login.microsoftonline.com/{OTHER}/v2.0"), "failed"),
-])
-def test_sso_refusals(web, monkeypatch, provider, claims, error):
-    assert go(web, monkeypatch, claims, provider) == {"error": error}
-    assert db.connect().execute("SELECT count(*) FROM users").fetchone()[0] == 1
+def test_sso_refusals(web, stand_in):
+    for provider, claims, error in [
+        ("google", google(email="x@gmail.com", hd=None), "not_allowed"),
+        ("google", google(hd=None), "not_allowed"),  # personal account with a company address
+        ("google", google(email_verified=False), "no_email"),
+        ("google", google(aud="other"), "failed"),
+        ("google", google(iss="https://evil"), "failed"),
+        ("google", google(nonce="other"), "failed"),
+        ("google", google(exp=1), "failed"),
+        ("microsoft", microsoft(OTHER), "not_allowed"),
+        ("microsoft", microsoft(iss=f"https://login.microsoftonline.com/{OTHER}/v2.0"), "failed"),
+    ]:
+        assert go(web, stand_in, claims, provider) == {"error": error}, claims
+        assert users(web) == 1
+    assert "google sign-in refused (not_allowed): x@gmail.com is not on the RUNLEO_ALLOWED list" in web.log("x@gmail.com")
+    stand_in.server.shutdown()
+    stand_in.server.server_close()
+    sent = begin(web)
+    assert "error=failed" in web.get("/api/oauth/callback/google", state=sent["state"], code="c").headers["Location"]
 
 
-def test_sso_microsoft_multitenant(web, monkeypatch):
-    monkeypatch.setenv("MICROSOFT_TENANT", "common")
+def test_sso_microsoft_multitenant(make, stand_in):
+    web = make(**SSO | {"MICROSOFT_TENANT": "common"}, RUNLEO_TEST=stand_in.setting)
     # Another organization can claim any address, ours included.
-    assert go(web, monkeypatch, microsoft(OTHER), "microsoft") == {"error": "no_email"}
-    assert "code" in go(web, monkeypatch, microsoft(OTHER, xms_edov=True), "microsoft")
+    assert go(web, stand_in, microsoft(OTHER), "microsoft") == {"error": "no_email"}
+    assert "code" in go(web, stand_in, microsoft(OTHER, xms_edov=True), "microsoft")
     # A personal account may carry a company address, so only an exact rule lets it in.
-    assert go(web, monkeypatch, microsoft(sso.PERSONAL_TENANT), "microsoft") == {"error": "not_allowed"}
-    assert "code" in go(web, monkeypatch, microsoft(sso.PERSONAL_TENANT, email="Friend@gmail.com"), "microsoft")
+    assert go(web, stand_in, microsoft(PERSONAL), "microsoft") == {"error": "not_allowed"}
+    assert "code" in go(web, stand_in, microsoft(PERSONAL, email="Friend@gmail.com"), "microsoft")
 
 
-def test_sso_flow_protection(web, monkeypatch):
-    bad = {"state": "s" * 20, "challenge": sso.s256(VERIFIER)}
+def test_sso_flow_protection(web, stand_in):
+    bad = {"state": "s" * 20, "challenge": s256(VERIFIER)}
     for redirect in ["https://evil.com/", "http://127.0.0.1:80@evil.com/", "http://127.0.0.1:5555/x", "javascript:1"]:
-        assert web.get("/api/oauth/start/google", params={**bad, "redirect": redirect}).status_code == 400
+        assert web.get("/api/oauth/start/google", **bad, redirect=redirect).status == 400
+    assert web.get("/api/oauth/start/github", **bad, redirect=LOOPBACK).status == 404
     sent = begin(web)
     web.cookies.clear()  # someone else's browser
-    assert web.get("/api/oauth/callback/google", params={"state": sent["state"], "code": "c"}).status_code == 400
-    assert web.get("/api/oauth/callback/google", params={"state": "x", "code": "c"}).status_code == 400
-    got = go(web, monkeypatch, google())
-    assert exchange(web, got["code"], "w" * 50).status_code == 401  # intercepted code without the secret
+    r = web.get("/api/oauth/callback/google", {"Accept-Language": "ru-RU,ru;q=0.9"}, state=sent["state"], code="c")
+    assert r.status == 400 and "Ссылка для входа устарела" in r.text
+    assert web.get("/api/oauth/callback/google", state="x", code="c").status == 400
     sent = begin(web)
-    r = web.get("/api/oauth/callback/google", params={"state": sent["state"], "error": "access_denied"})
-    assert "error=cancelled" in r.headers["location"]
+    assert web.get("/api/oauth/callback/microsoft", state=sent["state"], code="c").status == 400  # begun with another one
+    got = go(web, stand_in, google())
+    assert exchange(web, got["code"], "w" * 50).status == 401  # intercepted code without the secret
+    sent = begin(web)
+    r = web.get("/api/oauth/callback/google", state=sent["state"], error="access_denied")
+    assert "error=cancelled" in r.headers["Location"] and not web.cookies.keys() & {f"runleo_{sent['state'][:16]}"}
     # Android gets a page with a button.
     sent = begin(web, redirect="runleo://auth")
-    r = web.get("/api/oauth/callback/google", params={"state": sent["state"], "error": "access_denied"})
-    assert r.status_code == 200 and "runleo://auth?error=cancelled&amp;state=" in r.text and "Открыть RunLeo" in r.text
+    r = web.get("/api/oauth/callback/google", state=sent["state"], error="access_denied")
+    assert r.status == 200 and "runleo://auth?error=cancelled&amp;state=" in r.text and "Открыть RunLeo" in r.text
 
 
-def test_sso_links_existing_user_and_disable(web, monkeypatch):
+def test_sso_links_existing_user_and_disable(web, stand_in):
     h = login(web)
     add(device(web, h))
-    conn = db.connect()
-    conn.execute("UPDATE users SET email = 'anna@company.com' WHERE username = 'lev'")
-    r = exchange(web, go(web, monkeypatch, google())["code"]).json()
+    web.manage("adduser", "boris", keys="correct horse\n")
+    web.manage("email", "lev", "Anna@Company.com")
+    with pytest.raises(RuntimeError, match="Another user"):
+        web.manage("email", "boris", "anna@company.com")
+    r = exchange(web, go(web, stand_in, google())["code"]).json()
     assert r["username"] == "lev"
     h2 = {"Authorization": "Bearer " + r["token"]}
     assert titles(device(web, h2)) == ["Task"]
-    auth.set_disabled(conn, auth.find_user(conn, "lev")["id"], True)
+    web.manage("disable", "LEV")
     assert status(web, h2) == 401
-    assert web.post("/api/login", json={"username": "lev", "password": "correct horse"}).status_code == 401
-    assert go(web, monkeypatch, google()) == {"error": "disabled"}
+    assert web.post("/api/login", {"username": "lev", "password": "correct horse"}).status == 401
+    assert go(web, stand_in, google()) == {"error": "disabled"}
+    assert "lev  email: anna@company.com  sign-in: password, google  last seen: never  DISABLED" in web.manage("list")
+    web.manage("enable", "lev")
+    assert "code" in go(web, stand_in, google()) and titles(device(web, login(web))) == ["Task"]
 
 
-def test_sso_config(sso_env, monkeypatch):
-    sso.check_config()
-    for name, value in [("RUNLEO_ALLOWED", ""), ("MICROSOFT_TENANT", "company.com"), ("GOOGLE_CLIENT_SECRET", ""),
-                        ("RUNLEO_PUBLIC_URL", "")]:
-        with monkeypatch.context() as m:
-            m.setenv(name, value)
-            with pytest.raises(RuntimeError):
-                sso.check_config()
+def test_a_wrong_setting_stops_the_start(tmp_path):
+    for name, value, why in [("RUNLEO_ALLOWED", "", "Set RUNLEO_ALLOWED"), ("RUNLEO_ALLOWED", "*", "Open registration needs"), ("RUNLEO_PASSWORD", "short", "at least 8 characters")]:
+        with pytest.raises(RuntimeError, match=why):
+            Service(tmp_path, **SSO | {name: value}).start()
 
 
 def test_throttle_is_per_user(client):
     for _ in range(10):
-        client.post("/api/login", json={"username": "other", "password": "x"})
+        client.post("/api/login", {"username": "other", "password": "x"})
     login(client)
 
 
-def test_old_database_is_upgraded(tmp_path):
-    path = tmp_path / "old.db"
-    old = sqlite3.connect(path)
-    old.execute("""CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE COLLATE NOCASE,
-                   password_hash TEXT NOT NULL, created_at INTEGER NOT NULL)""")
-    old.execute("INSERT INTO users (username, password_hash, created_at) VALUES ('lev', 'h', 1)")
-    old.execute("CREATE TABLE tasks (id TEXT, title TEXT)")
-    old.execute("INSERT INTO tasks VALUES ('t', 'Not encrypted')")
-    old.commit()
-    old.close()
-    db.set_db_path(path)
-    conn = db.connect()
-    row = conn.execute("SELECT * FROM users").fetchone()
-    assert (row["username"], row["email"], row["disabled"], row["key_check"]) == ("lev", None, 0, None)
-    assert db.plain_rows(conn) == 1
-    db.drop_plain(conn)
-    assert db.plain_rows(conn) == 0 and b"Not encrypted" not in path.read_bytes()
+def test_a_database_of_the_first_server(make):
+    """It was written in Python and did not count the rows of an account."""
+    c = make()
+    add(device(c, login(c)))
+    c.stop()
+    before = c.sql("SELECT row_count, byte_count FROM users")
+    c.sql("ALTER TABLE users DROP COLUMN row_count")
+    c.sql("ALTER TABLE users DROP COLUMN byte_count")
+    c.start()
+    assert c.sql("SELECT row_count, byte_count FROM users") == before and before[0][0] == 2
+    assert titles(device(c, login(c))) == ["Task"]
+
+
+# ---------- Administration ----------
+
+
+def test_commands(client):
+    client.manage("adduser", "anna", keys="correct horse\n")
+    h = login(client, "anna")
+    assert "Users: 2" in (stats := client.manage("stats")) and "Devices: 1" in stats and "active in 1 d: 1" in stats
+    for args, keys, why in [(("adduser", "ANNA"), "correct horse\n", "already exists"), (("adduser", "x"), "short\n", "at least 8"), (("passwd", "nobody"), "", "not found"),
+                            (("delete", "anna"), "no\n", "Cancelled"), (("email", "anna", "x"), "", "The RunLeo server"), (("nonsense",), "", "The RunLeo server")]:
+        with pytest.raises(RuntimeError, match=why):
+            client.manage(*args, keys=keys)
+    client.manage("passwd", "anna", keys="another horse\n")
+    assert status(client, h) == 401 and login(client, "anna", "another horse")
+    client.manage("delete", "anna", keys="yes\n")
+    assert users(client) == 1
+    client.settings["RUNLEO_LISTEN"] = f"127.0.0.1:{client.port}"
+    client.manage("health")
+    client.stop()
+    with pytest.raises(RuntimeError):
+        client.manage("health")
 
 
 # ---------- Public service ----------
 
 
-@pytest.fixture
-def public(web, monkeypatch):
-    for k, v in {"RUNLEO_ALLOWED": "*", "MICROSOFT_TENANT": "common", "RUNLEO_OPERATOR": "Lev <b>",
-                 "RUNLEO_CONTACT": "hi@example.com"}.items():
-        monkeypatch.setenv(k, v)
-    sso.check_config()
-    main.sync_limit = auth.RateLimit(120, 60)
-    main.start_limit = auth.RateLimit(100, 600)
-    return web
+def name(c, stand_in, claims, provider="google"):
+    return exchange(c, go(c, stand_in, claims, provider)["code"]).json()["username"]
 
 
-def name(c, monkeypatch, claims, provider="google"):
-    return exchange(c, go(c, monkeypatch, claims, provider)["code"]).json()["username"]
-
-
-def test_anyone_can_register(public, monkeypatch):
-    assert name(public, monkeypatch, google(sub="41", email="new@gmail.com", hd=None)) == "new@gmail.com"
+def test_anyone_can_register(public, stand_in):
+    assert name(public, stand_in, google(sub="41", email="new@gmail.com", hd=None)) == "new@gmail.com"
     # Same mailbox owner through both providers: one account.
-    assert name(public, monkeypatch, microsoft(sso.PERSONAL_TENANT, email="me@outlook.com"), "microsoft") == "me@outlook.com"
+    assert name(public, stand_in, microsoft(PERSONAL, email="me@outlook.com"), "microsoft") == "me@outlook.com"
     # An address the provider does not run never reaches the account of the person it names.
-    owner = name(public, monkeypatch, google())
+    owner = name(public, stand_in, google())
     assert owner == "anna@company.com"
-    assert name(public, monkeypatch, microsoft(OTHER), "microsoft") == "anna@company.com (Microsoft)"
-    assert name(public, monkeypatch, microsoft(OTHER, oid="o2"), "microsoft") == "anna@company.com (Microsoft) 2"
-    assert name(public, monkeypatch, microsoft(OTHER, oid="o2"), "microsoft") == "anna@company.com (Microsoft) 2"
-    assert name(public, monkeypatch, google(sub="7", hd=None)) == "anna@company.com (Google)"
-    assert name(public, monkeypatch, microsoft(OTHER, oid="o3", email=""), "microsoft") == "account (Microsoft)"
+    assert name(public, stand_in, microsoft(OTHER), "microsoft") == "anna@company.com (Microsoft)"
+    assert name(public, stand_in, microsoft(OTHER, oid="o2"), "microsoft") == "anna@company.com (Microsoft) 2"
+    assert name(public, stand_in, microsoft(OTHER, oid="o2"), "microsoft") == "anna@company.com (Microsoft) 2"
+    assert name(public, stand_in, google(sub="7", hd=None)) == "anna@company.com (Google)"
+    assert name(public, stand_in, microsoft(OTHER, oid="o3", email=""), "microsoft") == "account (Microsoft)"
     # The other way round: a squatter who came first does not receive the real owner's tasks.
-    assert name(public, monkeypatch, microsoft(OTHER, oid="o4", email="late@gmail.com"), "microsoft") == "late@gmail.com (Microsoft)"
-    assert name(public, monkeypatch, google(sub="8", email="late@gmail.com", hd=None)) == "late@gmail.com"
+    assert name(public, stand_in, microsoft(OTHER, oid="o4", email="late@gmail.com"), "microsoft") == "late@gmail.com (Microsoft)"
+    assert name(public, stand_in, google(sub="8", email="late@gmail.com", hd=None)) == "late@gmail.com"
 
 
-def test_public_pages(public, monkeypatch):
-    assert public.get("/api/auth").json()["terms"] is True
+def test_public_pages(public, client):
+    assert public.get("/api/auth").json()["terms"] is True and client.get("/api/auth").json()["terms"] is False
     for path in ["/", "/privacy", "/terms", "/delete-account"]:
         r = public.get(path)
-        assert r.status_code == 200 and "Lev &lt;b&gt;" in r.text and "hi@example.com" in r.text
-    monkeypatch.setenv("RUNLEO_CONTACT", "")
-    assert public.get("/privacy").status_code == 404
-    with pytest.raises(RuntimeError):
-        sso.check_config()
+        assert r.status == 200 and "Lev &lt;b&gt;" in r.text and "hi@example.com" in r.text
+        assert client.get(path).status == 404
 
 
 def test_delete_account_and_sign_out_everywhere(client):
     a, b = login(client), login(client)
     add(device(client, a))
-    assert client.post("/api/logout/all", headers=a).status_code == 200
+    assert client.post("/api/logout/all", headers=a).status == 200
     assert status(client, b) == 401
     h = login(client)
-    assert client.post("/api/account/delete", headers=h).status_code == 200
+    assert client.post("/api/account/delete", headers=h).status == 200
     assert status(client, h) == 401
     for table in ["users", "tokens", "identities", "items", "heads"]:
-        assert db.connect().execute(f"SELECT count(*) FROM {table}").fetchone()[0] == 0
+        assert client.sql(f"SELECT count(*) FROM {table}")[0][0] == 0
 
 
-def test_limits(client, monkeypatch):
-    main.sync_limit = auth.RateLimit(120, 60)
+def test_limits(make):
+    client = make(RUNLEO_MAX_ITEMS="3")  # the default list is one of them
     h = login(client)
     app = device(client, h)
-    monkeypatch.setattr(sync_mod, "MAX_ITEMS", 3)  # the default list is one of them
     add(app, "one", "t1")
     add(app, "two", "t2")
     add(app, "three", "t3")
@@ -391,109 +387,125 @@ def test_limits(client, monkeypatch):
     app.sync()
     assert app.pending() == 1 and app.refused == {("tasks", "t3"): app.rows["tasks"]["t3"]["updated_at"]}
     assert sorted(titles(device(client, h))) == ["edited", "two"]
-    big = client.post("/api/sync", headers={**h, "content-length": str(10**9)}, content=b"{}")
-    assert big.status_code == 413
-    main.sync_limit = auth.RateLimit(2, 60)
+    client.restart(RUNLEO_TEST="requests=2")
     assert [status(client, h) for _ in range(3)] == [200, 200, 429]
-    main.sync_limit = auth.RateLimit(120, 60)
+    assert status(client, login(client)) == 429  # it is the limit of the user, not of the device
 
 
-def test_backups(client, monkeypatch):
+def test_backups(make):
+    client = make(RUNLEO_BACKUPS="0")
     add(device(client, login(client)))
-    monkeypatch.setenv("RUNLEO_BACKUPS", "2")
-    for day in range(1, 5):
-        maintenance.run_once(date(2099, 1, day))
-    files = sorted((db.DB_PATH.parent / "backups").glob("*"))
-    assert [f.name for f in files] == ["runleo-2099-01-03.db", "runleo-2099-01-04.db"]
-    assert sqlite3.connect(files[1]).execute("SELECT count(*) FROM items").fetchone()[0] == 2
+    folder = client.db.parent / "backups"
+    assert not folder.exists()
+    folder.mkdir()
+    for day in range(1, 4):
+        (folder / f"runleo-2020-01-0{day}.db").write_text("old")
+    (folder / "mine.db").write_text("somebody else's file")
+    client.restart(RUNLEO_BACKUPS="2")
+    for _ in range(200):
+        files = sorted(f.name for f in folder.glob("runleo-*"))
+        if len(files) == 2 and files[1].endswith(".db"):
+            break
+        time.sleep(0.02)
+    assert files[0] == "runleo-2020-01-03.db" and files[1] > "runleo-2026" and (folder / "mine.db").exists()
+    copy = sqlite3.connect(folder / files[1])
+    assert copy.execute("SELECT count(*) FROM items").fetchone()[0] == 2 and copy.execute("SELECT name FROM marks").fetchall() == [("copy",)]
+    copy.close()
+    if sys.platform != "win32":
+        assert (folder / files[1]).stat().st_mode & 0o077 == 0  # for nobody else to read
 
 
 # ---------- Apple ----------
 
 
 @pytest.fixture
-def apple(sso_env, monkeypatch, client):
+def apple(make, stand_in):
     """A server with Apple sign-in, and everything it sends to Apple."""
     key = ec.generate_private_key(ec.SECP256R1())
     pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
-    for k, v in {"APPLE_TEAM_ID": "TEAM", "APPLE_KEY_ID": "KEY", "APPLE_SERVICE_ID": "io.example.web",
-                 "APPLE_PRIVATE_KEY": pem.decode(), "RUNLEO_ALLOWED": "*", "RUNLEO_OPERATOR": "Lev",
-                 "RUNLEO_CONTACT": "lev@example.com"}.items():
-        monkeypatch.setenv(k, v)
-    sso.check_config()
-    sent = []
-    claims = {"iss": sso.APPLE, "sub": "001.a", "exp": time.time() + 60, "email": "x1@privaterelay.appleid.com",
-              "email_verified": "true"}
+    c = make(**PUBLIC, RUNLEO_TEST=stand_in.setting, APPLE_TEAM_ID="TEAM", APPLE_KEY_ID="KEY", APPLE_SERVICE_ID="io.example.web", APPLE_PRIVATE_KEY=pem.decode().replace("\n", "\\n"))
+    stand_in.claims = {"iss": "https://appleid.apple.com", "sub": "001.a", "exp": time.time() + 60, "email": "x1@privaterelay.appleid.com", "email_verified": "true"}
 
-    def endpoint(url, form):
+    def answer(form):
         head, body, signature = form["client_secret"].split(".")
         raw = base64.urlsafe_b64decode(signature + "==")
         der = utils.encode_dss_signature(int.from_bytes(raw[:32], "big"), int.from_bytes(raw[32:], "big"))
         key.public_key().verify(der, f"{head}.{body}".encode(), ec.ECDSA(hashes.SHA256()))
-        assert json.loads(base64.urlsafe_b64decode(body + "=="))["sub"] == form["client_id"]
-        sent.append((url, form))
-        token = base64.urlsafe_b64encode(json.dumps({"aud": form["client_id"], **claims}).encode()).decode()
-        return {"id_token": f"h.{token}.s", "refresh_token": f"refresh-{form['client_id']}"}
+        head, body = (json.loads(base64.urlsafe_b64decode(x + "==")) for x in (head, body))
+        assert head == {"alg": "ES256", "kid": "KEY"} and body["iss"] == "TEAM" and body["aud"] == "https://appleid.apple.com" and body["exp"] > time.time()
+        assert body["sub"] == form["client_id"]
+        return {"refresh_token": f"refresh-{form['client_id']}"}
 
-    monkeypatch.setattr(sso, "_post_form", endpoint)
-    c = TestClient(main.app, base_url="https://testserver", follow_redirects=False)
-    return c, claims, sent
+    stand_in.answer = answer
+    return c
 
 
-def test_apple_on_iphone(apple):
-    c, claims, sent = apple
-    assert c.get("/api/auth").json() == {"providers": ["google", "microsoft", "apple"], "apple": True, "terms": True,
-                                         "todo": {"client": "m", "tenant": TENANT}}
+APP = "io.github.lnikitin.runleo"
+
+
+def test_apple_on_iphone(apple, stand_in):
+    assert apple.get("/api/auth").json() == {"providers": ["google", "microsoft", "apple"], "apple": True, "terms": True, "todo": {"client": "m", "tenant": "common"}}
     nonce = "n" * 32
-    claims["nonce"] = hashlib.sha256(nonce.encode()).hexdigest()
-    r = c.post("/api/oauth/apple", json={"code": "c1", "nonce": nonce, "device_name": "iPhone"}).json()
+    stand_in.claims["nonce"] = hashlib.sha256(nonce.encode()).hexdigest()
+    r = apple.post("/api/oauth/apple", {"code": "c1", "nonce": nonce, "device_name": "iPhone"}).json()
     assert r["username"] == "x1@privaterelay.appleid.com"
-    assert sent[0][1]["client_id"] == sso.APPLE_APP and "redirect_uri" not in sent[0][1]
-    assert c.post("/api/oauth/apple", json={"code": "c1", "nonce": "o" * 32}).json() == {"detail": "failed"}
+    assert stand_in.sent[0][1]["client_id"] == APP and "redirect_uri" not in stand_in.sent[0][1]
+    r2 = apple.post("/api/oauth/apple", {"code": "c1", "nonce": "o" * 32})
+    assert (r2.status, r2.json()) == (403, {"detail": "failed"}) and apple.post("/api/oauth/apple", {"code": "c1", "nonce": "short"}).status == 422
     h = {"Authorization": "Bearer " + r["token"]}
-    device(c, h)
+    device(apple, h)
     # Deleting the account withdraws the access to the Apple account.
-    assert c.post("/api/account/delete", headers=h).json() == {"ok": True}
-    url, form = sent[-1]
-    assert url == "https://appleid.apple.com/auth/revoke" and form["token"] == f"refresh-{sso.APPLE_APP}"
+    assert apple.post("/api/account/delete", headers=h).json() == {"ok": True}
+    for _ in range(200):
+        path, form = stand_in.sent[-1]
+        if path.endswith("/revoke"):
+            break
+        time.sleep(0.01)
+    assert path == "/fake/revoke" and form["token"] == f"refresh-{APP}" and form["token_type_hint"] == "refresh_token"
 
 
-def test_apple_in_a_browser(apple):
-    c, claims, sent = apple
-    ask = begin(c, "apple", "runleo://auth")
+def test_apple_in_a_browser(apple, stand_in):
+    ask = begin(apple, "apple", "runleo://auth")
     assert ask["response_mode"] == "form_post" and "code_challenge" not in ask
-    claims["nonce"] = ask["nonce"]
-    r = c.post("/api/oauth/callback/apple", data={"state": ask["state"], "code": "c2"})
+    stand_in.claims["nonce"] = ask["nonce"]
+    form = {"Content-Type": "application/x-www-form-urlencoded"}
+    r = apple.post("/api/oauth/callback/apple", content=urlencode({"state": ask["state"], "code": "c2"}), headers=form)
     code = parse_qs(html.unescape(r.text).split("runleo://auth?")[1].split('"')[0])["code"][0]
-    assert exchange(c, code).json()["username"] == "x1@privaterelay.appleid.com"
-    assert sent[-1][1]["client_id"] == "io.example.web"
-    ask = begin(c, "apple")
-    r = c.post("/api/oauth/callback/apple", data={"state": ask["state"], "error": "user_cancelled_authorize"})
-    assert "error=cancelled" in r.headers["location"]
+    assert exchange(apple, code).json()["username"] == "x1@privaterelay.appleid.com"
+    assert stand_in.sent[-1][1]["client_id"] == "io.example.web"
+    ask = begin(apple, "apple")
+    r = apple.post("/api/oauth/callback/apple", content=urlencode({"state": ask["state"], "error": "user_cancelled_authorize"}), headers=form)
+    assert "error=cancelled" in r.headers["Location"]
 
 
 def test_apple_is_off_by_default(client):
-    assert client.post("/api/oauth/apple", json={"code": "c", "nonce": "n" * 32}).status_code == 404
+    assert client.post("/api/oauth/apple", {"code": "c", "nonce": "n" * 32}).status == 404
 
 
-def test_web_version(client, monkeypatch, tmp_path):
+def test_web_version(make, tmp_path):
     """Its pages may talk to the server from their own site; nobody else's may."""
     page = {"Origin": "https://app.example.com"}
-    assert "access-control-allow-origin" not in client.get("/api/health", headers=page).headers
-    monkeypatch.setenv("RUNLEO_WEB_URL", "https://app.example.com")
-    ask = client.options("/api/sync", headers=page | {"Access-Control-Request-Method": "POST"})
-    assert ask.status_code == 204 and "authorization" in ask.headers["access-control-allow-headers"]
-    for r in (client.get("/api/health", headers=page), client.post("/api/login", headers=page, json={"username": "x", "password": "y"})):
-        assert r.headers["access-control-allow-origin"] == "https://app.example.com"
-    assert "access-control-allow-origin" not in client.get("/api/health", headers={"Origin": "https://evil.example.com"}).headers
+    c = make()
+    assert "Access-Control-Allow-Origin" not in c.get("/api/health", page).headers
+    c.restart(RUNLEO_WEB_URL="https://app.example.com")
+    ask = c.request("OPTIONS", "/api/sync", headers=page | {"Access-Control-Request-Method": "POST"})
+    assert ask.status == 204 and "authorization" in ask.headers["Access-Control-Allow-Headers"]
+    for r in (c.get("/api/health", page), c.post("/api/login", {"username": "x", "password": "y"}, page), c.post("/api/login", content="x" * 100_000, headers=page)):
+        assert r.headers["Access-Control-Allow-Origin"] == "https://app.example.com"
+    assert "Access-Control-Allow-Origin" not in c.get("/api/health", {"Origin": "https://evil.example.com"}).headers
+    assert c.get("/app/").status == 404
     # Without a site of its own it comes from this server, if the files are there.
-    monkeypatch.delenv("RUNLEO_WEB_URL")
-    monkeypatch.setenv("RUNLEO_WEB_FILES", str(tmp_path / "web"))
-    assert client.get("/app/").status_code == 404
     (tmp_path / "web").mkdir()
     (tmp_path / "secret").write_text("no")
     for name, content in {"index.html": "<p>RunLeo", "main.js": "1", "headers.json": '{"Content-Security-Policy": "default-src \'none\'"}'}.items():
         (tmp_path / "web" / name).write_text(content)
-    assert client.get("/app/").text == "<p>RunLeo" and client.get("/app/").headers["content-security-policy"] == "default-src 'none'"
-    assert client.get("/app/main.js").headers["content-type"].startswith("text/javascript")
-    assert client.get("/app/..%2Fsecret").status_code == client.get("/app/headers.json").status_code == 404
+    c = make(RUNLEO_WEB_FILES=str(tmp_path / "web"))
+    r = c.get("/app/")
+    assert r.text == "<p>RunLeo" and r.headers["Content-Security-Policy"] == "default-src 'none'" and r.headers["Cache-Control"] == "no-cache"
+    again = c.get("/app/", {"If-None-Match": r.headers["ETag"]})
+    assert (again.status, again.text) == (304, "") and c.get("/app/", {"If-None-Match": '"other"'}).status == 200
+    assert c.get("/app/main.js").headers["Content-Type"].startswith("text/javascript")
+    for path in ("..%2Fsecret", "%2e%2e/secret", "headers.json", "", "nothing.js", "%00", "%2Fetc%2Fpasswd"):
+        assert c.get(f"/app/{path}").status == (200 if path == "" else 404), path
+    r = c.get("/app")
+    assert (r.status, r.headers["Location"]) == (308, "/app/")

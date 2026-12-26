@@ -1,10 +1,12 @@
 *
-!server/app
-!server/tools
-!server/requirements.txt
+!server/pages
 !web
+!rust/Cargo.toml
+!rust/Cargo.lock
+!rust/*/Cargo.toml
+!rust/server
 !rust/windows/themes
 !design/assets/themes
 **/node_modules
 **/dist
-**/__pycache__
+**/target

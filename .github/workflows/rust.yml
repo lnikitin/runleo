@@ -2,7 +2,7 @@ name: rust
 on:
   push:
     branches: [main, "claude/**"]
-    paths: ["rust/core/**", "rust/Cargo.*", "server/**", "tests/**", ".github/workflows/rust.yml"]
+    paths: ["rust/core/**", "rust/server/**", "rust/Cargo.*", "server/**", "tests/**", ".github/workflows/rust.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,9 +16,9 @@ jobs:
         with: {python-version: "3.13"}
       - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with: {path: "~/.cargo/registry\nrust/target", key: "rust-core-${{ hashFiles('rust/Cargo.lock') }}"}
+      - uses: ./.github/actions/server
       - name: Rules, encryption, sync over a good and a bad connection
         run: |
-          pip install -q -r server/requirements.txt
           (cd server && nohup python3 tests/chaos.py 18080 > /tmp/chaos.txt 2>&1 &)
           for i in $(seq 60); do grep -q ready /tmp/chaos.txt && break; sleep 1; done
           cd rust && RUNLEO_TEST_SERVER=http://127.0.0.1:18080 RUNLEO_TEST_SEED=${{ github.run_number }} cargo test -p runleo-core -- --nocapture 2>&1 | tee /tmp/log.txt; s=${PIPESTATUS[0]}

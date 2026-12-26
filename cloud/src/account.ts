@@ -22,7 +22,7 @@ type State = {
 
 /**
  * One user: the encrypted rows, the devices and their open connections. The rules of the sync are described in
- * server/app/sync.py, and both servers pass the same tests.
+ * rust/server/src/sync.rs, and both servers pass the same tests.
  *
  * Cloudflare charges for written rows, so everything that changes with every request is in the single row `account`.
  */
