@@ -30,7 +30,7 @@ jobs:
           sudo apt-get -qq update && sudo apt-get -qq install -y libfontconfig1-dev fonts-inter > /dev/null
           (cd server && nohup python3 tests/chaos.py 18080 > /tmp/chaos.txt 2>&1 &)
           for i in $(seq 60); do grep -q ready /tmp/chaos.txt && break; sleep 1; done
-          mkdir -p /tmp/shots && cd rust && RUNLEO_TEST_SERVER=http://127.0.0.1:18080 RUNLEO_SHOTS=/tmp/shots cargo test -p runleo -- --nocapture
+          mkdir -p /tmp/shots && cd rust && ASTERLEO_TEST_SERVER=http://127.0.0.1:18080 ASTERLEO_SHOTS=/tmp/shots cargo test -p asterleo -- --nocapture
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with: {name: windows-pictures, path: /tmp/shots}
@@ -46,18 +46,18 @@ jobs:
       - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with: {path: "~/.cargo/registry\nrust/target", key: "rust-windows-${{ hashFiles('rust/Cargo.lock') }}"}
       - name: Build
-        env: {RUNLEO_SERVER: "${{ vars.RUNLEO_SERVER }}", RUSTFLAGS: "-C target-feature=+crt-static"}
+        env: {ASTERLEO_SERVER: "${{ vars.ASTERLEO_SERVER }}", RUSTFLAGS: "-C target-feature=+crt-static"}
         run: |
-          mkdir -p /tmp/r && cd rust && cargo build --release -p runleo 2>&1 | tee /tmp/r/build.txt | tail -5; test ${PIPESTATUS[0]} = 0
-          echo "::notice title=size::$(($(stat -c %s target/release/RunLeo.exe) / 1000000)) MB"
+          mkdir -p /tmp/r && cd rust && cargo build --release -p asterleo 2>&1 | tee /tmp/r/build.txt | tail -5; test ${PIPESTATUS[0]} = 0
+          echo "::notice title=size::$(($(stat -c %s target/release/Asterleo.exe) / 1000000)) MB"
       - uses: ./.github/actions/server
       - name: The real program
         env: {RUSTFLAGS: "-C target-feature=+crt-static"}
         run: |
           (cd server && python tests/chaos.py 18080 > /tmp/r/chaos.txt 2>&1 &)
           for i in $(seq 60); do grep -q ready /tmp/r/chaos.txt && break; sleep 1; done
-          cd rust && RUNLEO_TEST_SERVER=http://127.0.0.1:18080 RUNLEO_SHOTS=$(cygpath -w /tmp/r) RUNLEO_EXE=$(cygpath -w $PWD/target/release/RunLeo.exe) \
-            timeout 900 cargo test -p runleo --test real -- --nocapture 2>&1 | tee /tmp/r/real.txt; s=${PIPESTATUS[0]}
+          cd rust && ASTERLEO_TEST_SERVER=http://127.0.0.1:18080 ASTERLEO_SHOTS=$(cygpath -w /tmp/r) ASTERLEO_EXE=$(cygpath -w $PWD/target/release/Asterleo.exe) \
+            timeout 900 cargo test -p asterleo --test real -- --nocapture 2>&1 | tee /tmp/r/real.txt; s=${PIPESTATUS[0]}
           grep "^RESULT" /tmp/r/real.txt | while read -r _ x; do echo "::notice title=windows::${x:0:300}"; done
           exit $s
       - name: Installer
@@ -65,25 +65,25 @@ jobs:
           ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
           [ -f "$ISCC" ] || choco install innosetup -y --no-progress
           V=$(grep -m1 '^version' rust/Cargo.toml | cut -d'"' -f2)
-          MSYS_NO_PATHCONV=1 "$ISCC" /Q "/DAppVersion=$V" installer/runleo.iss 2>&1 | tee /tmp/r/installer.txt; test ${PIPESTATUS[0]} = 0
+          MSYS_NO_PATHCONV=1 "$ISCC" /Q "/DAppVersion=$V" installer/asterleo.iss 2>&1 | tee /tmp/r/installer.txt; test ${PIPESTATUS[0]} = 0
       - name: Install, start, remove
         shell: pwsh
         run: |
-          Start-Process dist/RunLeo-Setup.exe -ArgumentList "/VERYSILENT", "/TASKS=autostart" -Wait
-          $exe = "$env:LOCALAPPDATA\Programs\RunLeo\RunLeo.exe"
+          Start-Process dist/Asterleo-Setup.exe -ArgumentList "/VERYSILENT", "/TASKS=autostart" -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\Asterleo\Asterleo.exe"
           $p = Start-Process $exe -PassThru
           Start-Sleep 5
           if ($p.HasExited) { "::error::The program exited with code $($p.ExitCode)"; exit 1 }
-          "::notice title=install::window: $((Get-Process -Id $p.Id).MainWindowTitle), link: $((Get-Item 'HKCU:\Software\Classes\runleo\shell\open\command').GetValue(''))"
-          Start-Process dist/RunLeo-Setup.exe -ArgumentList "/VERYSILENT" -Wait # over the running program
+          "::notice title=install::window: $((Get-Process -Id $p.Id).MainWindowTitle), link: $((Get-Item 'HKCU:\Software\Classes\asterleo\shell\open\command').GetValue(''))"
+          Start-Process dist/Asterleo-Setup.exe -ArgumentList "/VERYSILENT" -Wait # over the running program
           if (-not $p.HasExited) { "::error::The old program still runs"; exit 1 }
           $p = Start-Process $exe -PassThru
           Start-Sleep 3
-          Start-Process "$env:LOCALAPPDATA\Programs\RunLeo\unins000.exe" -ArgumentList "/VERYSILENT" -Wait
+          Start-Process "$env:LOCALAPPDATA\Programs\Asterleo\unins000.exe" -ArgumentList "/VERYSILENT" -Wait
           Start-Sleep 3
-          if ((Test-Path $exe) -or (Test-Path 'HKCU:\Software\Classes\runleo') -or -not $p.HasExited) { "::error::Something is left"; exit 1 }
+          if ((Test-Path $exe) -or (Test-Path 'HKCU:\Software\Classes\asterleo') -or -not $p.HasExited) { "::error::Something is left"; exit 1 }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with: {name: windows, path: dist/RunLeo-Setup.exe}
+        with: {name: windows, path: dist/Asterleo-Setup.exe}
       - name: Report for the development branch
         if: always() && startsWith(github.ref, 'refs/heads/claude/')
         run: |

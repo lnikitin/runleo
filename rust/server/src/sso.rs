@@ -1,7 +1,7 @@
 //! Sign-in with Google, Microsoft and Apple (OpenID Connect, authorization code flow).
 //!
 //! The app opens /api/oauth/start/<provider> in the system browser. After the provider returns the user
-//! to /api/oauth/callback/<provider>, the server hands the app a one-time code through the runleo:// scheme, a
+//! to /api/oauth/callback/<provider>, the server hands the app a one-time code through the asterleo:// scheme, a
 //! loopback address or, to the web version, its own page. The app exchanges it for a device token together with the
 //! secret whose hash it sent at the start, so an intercepted code is useless.
 //!
@@ -26,7 +26,7 @@ const GOOGLE_MAIL: &[&str] = &["gmail.com", "googlemail.com"];
 const MICROSOFT_MAIL: &[&str] = &["outlook.com", "hotmail.com", "live.com", "msn.com"];
 const APPLE_MAIL: &[&str] = &["icloud.com", "me.com", "mac.com", "privaterelay.appleid.com"];
 const APPLE: &str = "https://appleid.apple.com";
-pub const APPLE_APP: &str = "io.github.lnikitin.runleo"; // bundle ID of the iPhone app
+pub const APPLE_APP: &str = "io.github.lnikitin.asterleo"; // bundle ID of the iPhone app
 pub const FLOW_SECONDS: u64 = 600;
 const CODE_SECONDS: u64 = 300;
 const MAX_PENDING: usize = 50_000;
@@ -140,7 +140,7 @@ fn check_allowed(person: &Person, allowed: &[String]) -> Result<(), Refused> {
     }
     // An address at the company domain is not enough: anyone may attach one to a personal account.
     let fits = |rule: &String| *rule == person.email || !rule.contains('@') && rule == domain(&person.email) && person.owns_domain;
-    if allowed.iter().any(fits) { Ok(()) } else { Err(refuse("not_allowed", format!("{} is not on the RUNLEO_ALLOWED list", person.email))) }
+    if allowed.iter().any(fits) { Ok(()) } else { Err(refuse("not_allowed", format!("{} is not on the ASTERLEO_ALLOWED list", person.email))) }
 }
 
 // ---------- Identity tokens ----------
@@ -237,7 +237,7 @@ fn label(conn: &Connection, provider: &str, email: &str) -> rusqlite::Result<Str
     Ok(name)
 }
 
-/// Finds or creates the RunLeo user. The allow list is checked at every sign-in.
+/// Finds or creates the Asterleo user. The allow list is checked at every sign-in.
 pub fn sign_in(conn: &Connection, provider: &str, person: &Person, allowed: &[String]) -> Result<i64, Refused> {
     check_allowed(person, allowed)?;
     let user = |r: &rusqlite::Row| Ok((r.get::<_, i64>(0)?, r.get::<_, bool>(1)?));
@@ -366,7 +366,7 @@ pub fn encode(values: &[(&str, &str)]) -> String {
 
 fn is_app(redirect: &str, config: &Config) -> bool {
     let loopback = redirect.strip_prefix("http://127.0.0.1:").and_then(|x| x.strip_suffix('/')).is_some_and(|port| (1..=5).contains(&port.len()) && port.bytes().all(|b| b.is_ascii_digit()));
-    loopback || redirect == "runleo://auth" || !redirect.is_empty() && redirect == config.web_url
+    loopback || redirect == "asterleo://auth" || !redirect.is_empty() && redirect == config.web_url
 }
 
 fn is_word(text: &str, length: std::ops::RangeInclusive<usize>) -> bool {
@@ -472,10 +472,10 @@ mod tests {
 
     #[test]
     fn addresses_of_apps() {
-        let config = Config::new(|n| (n == "RUNLEO_WEB_URL").then(|| "https://app.example.com".into())).unwrap();
+        let config = Config::new(|n| (n == "ASTERLEO_WEB_URL").then(|| "https://app.example.com".into())).unwrap();
         for (redirect, good) in [
-            ("http://127.0.0.1:5555/", true), ("runleo://auth", true), ("https://app.example.com/", true), ("", false), ("https://evil.com/", false), ("http://127.0.0.1:80@evil.com/", false),
-            ("http://127.0.0.1:5555/x", false), ("http://127.0.0.1:/", false), ("http://127.0.0.1:555555/", false), ("javascript:1", false), ("runleo://auth/x", false), ("https://app.example.com/x", false),
+            ("http://127.0.0.1:5555/", true), ("asterleo://auth", true), ("https://app.example.com/", true), ("", false), ("https://evil.com/", false), ("http://127.0.0.1:80@evil.com/", false),
+            ("http://127.0.0.1:5555/x", false), ("http://127.0.0.1:/", false), ("http://127.0.0.1:555555/", false), ("javascript:1", false), ("asterleo://auth/x", false), ("https://app.example.com/x", false),
         ] {
             assert_eq!(is_app(redirect, &config), good, "{redirect}");
         }

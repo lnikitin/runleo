@@ -16,7 +16,7 @@ from service import Service
 
 import fake_microsoft
 import import_ms_todo as imp
-import runleo
+import asterleo
 
 
 def login(c, user="lev", password="correct horse"):
@@ -34,7 +34,7 @@ def device(c, h, secret=SECRET):
         assert r.status == 200, r.text
         return r.json()
 
-    app = runleo.connect(lambda: int(time.time() * 1000), post, secret)
+    app = asterleo.connect(lambda: int(time.time() * 1000), post, secret)
     app.sync(check=True)
     return app
 
@@ -49,7 +49,7 @@ def titles(app):
 
 
 def status(c, h):
-    return c.post("/api/sync", {"protocol": 3, "key": runleo.Keys(SECRET).check}, h).status
+    return c.post("/api/sync", {"protocol": 3, "key": asterleo.Keys(SECRET).check}, h).status
 
 
 def test_auth(client):
@@ -83,7 +83,7 @@ def test_import(client):
     assert (got[0]["due_date"], got[0]["note"], got[0]["list_id"]) == ("2026-03-01", "text", default)
     assert json.loads(got[0]["recurrence"]) == {"freq": "monthly", "interval": 1, "day": 1}
     assert other.live("steps")[0]["is_completed"] is True
-    # Imported again: what has been changed in RunLeo stays.
+    # Imported again: what has been changed in Asterleo stays.
     other.edit("tasks", got[0]["id"], title="Rent and water")
     other.set_note(got[0]["id"], "text\nmore", "text")
     other.edit("lists", data["lists"][0]["id"], name="House")
@@ -133,9 +133,9 @@ OTHER = "99999999-2222-3333-4444-555555555555"
 PERSONAL = "9188040d-6c67-4c5b-b112-36a304b66dad"  # the tenant of all personal Microsoft accounts
 VERIFIER = "v" * 50
 LOOPBACK = "http://127.0.0.1:5555/"
-SSO = {"RUNLEO_PUBLIC_URL": "https://testserver", "RUNLEO_ALLOWED": "company.com, friend@gmail.com", "GOOGLE_CLIENT_ID": "g", "GOOGLE_CLIENT_SECRET": "gs",
+SSO = {"ASTERLEO_PUBLIC_URL": "https://testserver", "ASTERLEO_ALLOWED": "company.com, friend@gmail.com", "GOOGLE_CLIENT_ID": "g", "GOOGLE_CLIENT_SECRET": "gs",
        "MICROSOFT_CLIENT_ID": "m", "MICROSOFT_CLIENT_SECRET": "ms", "MICROSOFT_TENANT": TENANT}
-PUBLIC = SSO | {"RUNLEO_ALLOWED": "*", "MICROSOFT_TENANT": "common", "RUNLEO_OPERATOR": "Lev <b>", "RUNLEO_CONTACT": "hi@example.com"}
+PUBLIC = SSO | {"ASTERLEO_ALLOWED": "*", "MICROSOFT_TENANT": "common", "ASTERLEO_OPERATOR": "Lev <b>", "ASTERLEO_CONTACT": "hi@example.com"}
 
 
 def s256(value):
@@ -144,12 +144,12 @@ def s256(value):
 
 @pytest.fixture
 def web(make, stand_in):
-    return make(**SSO, RUNLEO_TEST=stand_in.setting)
+    return make(**SSO, ASTERLEO_TEST=stand_in.setting)
 
 
 @pytest.fixture
 def public(make, stand_in):
-    return make(**PUBLIC, RUNLEO_TEST=stand_in.setting)
+    return make(**PUBLIC, ASTERLEO_TEST=stand_in.setting)
 
 
 def google(**kw):
@@ -225,7 +225,7 @@ def test_sso_refusals(web, stand_in):
     ]:
         assert go(web, stand_in, claims, provider) == {"error": error}, claims
         assert users(web) == 1
-    assert "google sign-in refused (not_allowed): x@gmail.com is not on the RUNLEO_ALLOWED list" in web.log("x@gmail.com")
+    assert "google sign-in refused (not_allowed): x@gmail.com is not on the ASTERLEO_ALLOWED list" in web.log("x@gmail.com")
     stand_in.server.shutdown()
     stand_in.server.server_close()
     sent = begin(web)
@@ -233,7 +233,7 @@ def test_sso_refusals(web, stand_in):
 
 
 def test_sso_microsoft_multitenant(make, stand_in):
-    web = make(**SSO | {"MICROSOFT_TENANT": "common"}, RUNLEO_TEST=stand_in.setting)
+    web = make(**SSO | {"MICROSOFT_TENANT": "common"}, ASTERLEO_TEST=stand_in.setting)
     # Another organization can claim any address, ours included.
     assert go(web, stand_in, microsoft(OTHER), "microsoft") == {"error": "no_email"}
     assert "code" in go(web, stand_in, microsoft(OTHER, xms_edov=True), "microsoft")
@@ -258,11 +258,11 @@ def test_sso_flow_protection(web, stand_in):
     assert exchange(web, got["code"], "w" * 50).status == 401  # intercepted code without the secret
     sent = begin(web)
     r = web.get("/api/oauth/callback/google", state=sent["state"], error="access_denied")
-    assert "error=cancelled" in r.headers["Location"] and not web.cookies.keys() & {f"runleo_{sent['state'][:16]}"}
+    assert "error=cancelled" in r.headers["Location"] and not web.cookies.keys() & {f"asterleo_{sent['state'][:16]}"}
     # Android gets a page with a button.
-    sent = begin(web, redirect="runleo://auth")
+    sent = begin(web, redirect="asterleo://auth")
     r = web.get("/api/oauth/callback/google", state=sent["state"], error="access_denied")
-    assert r.status == 200 and "runleo://auth?error=cancelled&amp;state=" in r.text and "Открыть RunLeo" in r.text
+    assert r.status == 200 and "asterleo://auth?error=cancelled&amp;state=" in r.text and "Открыть Asterleo" in r.text
 
 
 def test_sso_links_existing_user_and_disable(web, stand_in):
@@ -286,7 +286,7 @@ def test_sso_links_existing_user_and_disable(web, stand_in):
 
 
 def test_a_wrong_setting_stops_the_start(tmp_path):
-    for name, value, why in [("RUNLEO_ALLOWED", "", "Set RUNLEO_ALLOWED"), ("RUNLEO_ALLOWED", "*", "Open registration needs"), ("RUNLEO_PASSWORD", "short", "at least 8 characters")]:
+    for name, value, why in [("ASTERLEO_ALLOWED", "", "Set ASTERLEO_ALLOWED"), ("ASTERLEO_ALLOWED", "*", "Open registration needs"), ("ASTERLEO_PASSWORD", "short", "at least 8 characters")]:
         with pytest.raises(RuntimeError, match=why):
             Service(tmp_path, **SSO | {name: value}).start()
 
@@ -318,14 +318,14 @@ def test_commands(client):
     h = login(client, "anna")
     assert "Users: 2" in (stats := client.manage("stats")) and "Devices: 1" in stats and "active in 1 d: 1" in stats
     for args, keys, why in [(("adduser", "ANNA"), "correct horse\n", "already exists"), (("adduser", "x"), "short\n", "at least 8"), (("passwd", "nobody"), "", "not found"),
-                            (("delete", "anna"), "no\n", "Cancelled"), (("email", "anna", "x"), "", "The RunLeo server"), (("nonsense",), "", "The RunLeo server")]:
+                            (("delete", "anna"), "no\n", "Cancelled"), (("email", "anna", "x"), "", "The Asterleo server"), (("nonsense",), "", "The Asterleo server")]:
         with pytest.raises(RuntimeError, match=why):
             client.manage(*args, keys=keys)
     client.manage("passwd", "anna", keys="another horse\n")
     assert status(client, h) == 401 and login(client, "anna", "another horse")
     client.manage("delete", "anna", keys="yes\n")
     assert users(client) == 1
-    client.settings["RUNLEO_LISTEN"] = f"127.0.0.1:{client.port}"
+    client.settings["ASTERLEO_LISTEN"] = f"127.0.0.1:{client.port}"
     client.manage("health")
     client.stop()
     with pytest.raises(RuntimeError):
@@ -377,7 +377,7 @@ def test_delete_account_and_sign_out_everywhere(client):
 
 
 def test_limits(make):
-    client = make(RUNLEO_MAX_ITEMS="3")  # the default list is one of them
+    client = make(ASTERLEO_MAX_ITEMS="3")  # the default list is one of them
     h = login(client)
     app = device(client, h)
     add(app, "one", "t1")
@@ -387,27 +387,27 @@ def test_limits(make):
     app.sync()
     assert app.pending() == 1 and app.refused == {("tasks", "t3"): app.rows["tasks"]["t3"]["updated_at"]}
     assert sorted(titles(device(client, h))) == ["edited", "two"]
-    client.restart(RUNLEO_TEST="requests=2")
+    client.restart(ASTERLEO_TEST="requests=2")
     assert [status(client, h) for _ in range(3)] == [200, 200, 429]
     assert status(client, login(client)) == 429  # it is the limit of the user, not of the device
 
 
 def test_backups(make):
-    client = make(RUNLEO_BACKUPS="0")
+    client = make(ASTERLEO_BACKUPS="0")
     add(device(client, login(client)))
     folder = client.db.parent / "backups"
     assert not folder.exists()
     folder.mkdir()
     for day in range(1, 4):
-        (folder / f"runleo-2020-01-0{day}.db").write_text("old")
+        (folder / f"asterleo-2020-01-0{day}.db").write_text("old")
     (folder / "mine.db").write_text("somebody else's file")
-    client.restart(RUNLEO_BACKUPS="2")
+    client.restart(ASTERLEO_BACKUPS="2")
     for _ in range(200):
-        files = sorted(f.name for f in folder.glob("runleo-*"))
+        files = sorted(f.name for f in folder.glob("asterleo-*"))
         if len(files) == 2 and files[1].endswith(".db"):
             break
         time.sleep(0.02)
-    assert files[0] == "runleo-2020-01-03.db" and files[1] > "runleo-2026" and (folder / "mine.db").exists()
+    assert files[0] == "asterleo-2020-01-03.db" and files[1] > "asterleo-2026" and (folder / "mine.db").exists()
     copy = sqlite3.connect(folder / files[1])
     assert copy.execute("SELECT count(*) FROM items").fetchone()[0] == 2 and copy.execute("SELECT name FROM marks").fetchall() == [("copy",)]
     copy.close()
@@ -423,7 +423,7 @@ def apple(make, stand_in):
     """A server with Apple sign-in, and everything it sends to Apple."""
     key = ec.generate_private_key(ec.SECP256R1())
     pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
-    c = make(**PUBLIC, RUNLEO_TEST=stand_in.setting, APPLE_TEAM_ID="TEAM", APPLE_KEY_ID="KEY", APPLE_SERVICE_ID="io.example.web", APPLE_PRIVATE_KEY=pem.decode().replace("\n", "\\n"))
+    c = make(**PUBLIC, ASTERLEO_TEST=stand_in.setting, APPLE_TEAM_ID="TEAM", APPLE_KEY_ID="KEY", APPLE_SERVICE_ID="io.example.web", APPLE_PRIVATE_KEY=pem.decode().replace("\n", "\\n"))
     stand_in.claims = {"iss": "https://appleid.apple.com", "sub": "001.a", "exp": time.time() + 60, "email": "x1@privaterelay.appleid.com", "email_verified": "true"}
 
     def answer(form):
@@ -440,7 +440,7 @@ def apple(make, stand_in):
     return c
 
 
-APP = "io.github.lnikitin.runleo"
+APP = "io.github.lnikitin.asterleo"
 
 
 def test_apple_on_iphone(apple, stand_in):
@@ -465,12 +465,12 @@ def test_apple_on_iphone(apple, stand_in):
 
 
 def test_apple_in_a_browser(apple, stand_in):
-    ask = begin(apple, "apple", "runleo://auth")
+    ask = begin(apple, "apple", "asterleo://auth")
     assert ask["response_mode"] == "form_post" and "code_challenge" not in ask
     stand_in.claims["nonce"] = ask["nonce"]
     form = {"Content-Type": "application/x-www-form-urlencoded"}
     r = apple.post("/api/oauth/callback/apple", content=urlencode({"state": ask["state"], "code": "c2"}), headers=form)
-    code = parse_qs(html.unescape(r.text).split("runleo://auth?")[1].split('"')[0])["code"][0]
+    code = parse_qs(html.unescape(r.text).split("asterleo://auth?")[1].split('"')[0])["code"][0]
     assert exchange(apple, code).json()["username"] == "x1@privaterelay.appleid.com"
     assert stand_in.sent[-1][1]["client_id"] == "io.example.web"
     ask = begin(apple, "apple")
@@ -487,7 +487,7 @@ def test_web_version(make, tmp_path):
     page = {"Origin": "https://app.example.com"}
     c = make()
     assert "Access-Control-Allow-Origin" not in c.get("/api/health", page).headers
-    c.restart(RUNLEO_WEB_URL="https://app.example.com")
+    c.restart(ASTERLEO_WEB_URL="https://app.example.com")
     ask = c.request("OPTIONS", "/api/sync", headers=page | {"Access-Control-Request-Method": "POST"})
     assert ask.status == 204 and "authorization" in ask.headers["Access-Control-Allow-Headers"]
     for r in (c.get("/api/health", page), c.post("/api/login", {"username": "x", "password": "y"}, page), c.post("/api/login", content="x" * 100_000, headers=page)):
@@ -497,11 +497,11 @@ def test_web_version(make, tmp_path):
     # Without a site of its own it comes from this server, if the files are there.
     (tmp_path / "web").mkdir()
     (tmp_path / "secret").write_text("no")
-    for name, content in {"index.html": "<p>RunLeo", "main.js": "1", "headers.json": '{"Content-Security-Policy": "default-src \'none\'"}'}.items():
+    for name, content in {"index.html": "<p>Asterleo", "main.js": "1", "headers.json": '{"Content-Security-Policy": "default-src \'none\'"}'}.items():
         (tmp_path / "web" / name).write_text(content)
-    c = make(RUNLEO_WEB_FILES=str(tmp_path / "web"))
+    c = make(ASTERLEO_WEB_FILES=str(tmp_path / "web"))
     r = c.get("/app/")
-    assert r.text == "<p>RunLeo" and r.headers["Content-Security-Policy"] == "default-src 'none'" and r.headers["Cache-Control"] == "no-cache"
+    assert r.text == "<p>Asterleo" and r.headers["Content-Security-Policy"] == "default-src 'none'" and r.headers["Cache-Control"] == "no-cache"
     again = c.get("/app/", {"If-None-Match": r.headers["ETag"]})
     assert (again.status, again.text) == (304, "") and c.get("/app/", {"If-None-Match": '"other"'}).status == 200
     assert c.get("/app/main.js").headers["Content-Type"].startswith("text/javascript")

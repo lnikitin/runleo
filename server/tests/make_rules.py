@@ -1,4 +1,4 @@
-"""Writes the parts of tests/rules.json that tools/runleo.py computes: keys, encryption, joined rows and notes.
+"""Writes the parts of tests/rules.json that tools/asterleo.py computes: keys, encryption, joined rows and notes.
 
 Run it after a change of the rules, read the difference, and only then change the apps:  python tests/make_rules.py
 """
@@ -11,15 +11,15 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).parents[1] / "tools"), str(Path(__file__).parents[1])]
 
 import import_ms_todo  # noqa: E402
-import runleo  # noqa: E402
+import asterleo  # noqa: E402
 from fake_microsoft import account  # noqa: E402
-from runleo import Keys, merge_rows  # noqa: E402
+from asterleo import Keys, merge_rows  # noqa: E402
 
 FILE = Path(__file__).parents[2] / "tests/rules.json"
 
 
 def note(text: str, at: int) -> str:
-    return runleo.version({"note": text, "updated_at": at})
+    return asterleo.version({"note": text, "updated_at": at})
 
 
 def row(updated: int, rev: int = 0, stamps: dict | None = None, **fields) -> dict:
@@ -82,10 +82,10 @@ def todo() -> dict:
     lists = [x for x in account() if x["id"] in ("AAA=", "BBB+/=", "CCC", "MAIL")]
     rows, look = import_ms_todo.convert(lists, "home", import_ms_todo.ZoneInfo("Asia/Manila"))
     before = next(t for t in rows["tasks"] if t["title"] == "Оплатить аренду")
-    old = {"deleted": False, "todo": runleo.import_marks("tasks", before)} | before
+    old = {"deleted": False, "todo": asterleo.import_marks("tasks", before)} | before
     at = before["updated_at"]
     later = at + 5000
-    here = lambda time=at + 1000, **fields: runleo.edited(old, fields, time)
+    here = lambda time=at + 1000, **fields: asterleo.edited(old, fields, time)
     there = lambda **fields: before | {"updated_at": later} | fields
     cases = [
         ("nothing new", old, before),
@@ -100,7 +100,7 @@ def todo() -> dict:
         ("a task without marks", {k: v for k, v in here(later + 1000, title="Здесь").items() if k != "todo"}, there(reminder_at=None)),
     ]
     return {"home": "home", "zone": "Asia/Manila", "lists": lists, "rows": rows, "look": look, "marks": old["todo"],
-            "again": [{"name": n, "old": o, "new": new, "fields": runleo.imported("tasks", o, new)} for n, o, new in cases]}
+            "again": [{"name": n, "old": o, "new": new, "fields": asterleo.imported("tasks", o, new)} for n, o, new in cases]}
 
 
 ADDRESSES = [
@@ -119,7 +119,7 @@ ROLLBACK = (
 def main() -> None:
     rules = json.loads(FILE.read_text(encoding="utf-8"))
     keys = Keys(SECRETS[0])
-    codes = [{"secret": s.hex(), "code": runleo.recovery_code(s)} for s in SECRETS]
+    codes = [{"secret": s.hex(), "code": asterleo.recovery_code(s)} for s in SECRETS]
     task = {"id": "d076ef4e-375b-5577-99c7-945e7fe00ab3", "updated_at": 1798131600000, "stamps": {"title": 1798131500000}, "was": ["AAECAwQF"],
             "title": "Купить билеты 🎫", "note": "Паспорт\n\"кавычки\"", "is_completed": False, "due_date": None, "position": -1.5, "deleted": False}
     rows = [("tasks", task), ("lists", {"id": "l", "updated_at": 1, "deleted": True}), ("tasks", {"id": "long", "updated_at": 2, "note": "много строк\n" * 90, "deleted": False})]
@@ -133,15 +133,15 @@ def main() -> None:
     merge = [{"name": n, **how, "local": a, "remote": b, "result": merge_rows(a, b, how.get("linear", False), how.get("copied", False))} for n, how, a, b in MERGE]
     items = [{"id": keys.name("tasks", i), "rev": r} for i, r in (("t1", 1), ("t2", 2), ("t3", 1234567))]
     rules = {k: rules[k] for k in ("about", "identifiers", "recurrence")} | {
-        "codes": codes, "wrong_codes": ["", codes[0]["code"][:-1], codes[0]["code"][:-1] + "0", codes[0]["code"] + "0", codes[0]["code"].replace("4", "U"), "RUNLEO"],
+        "codes": codes, "wrong_codes": ["", codes[0]["code"][:-1], codes[0]["code"][:-1] + "0", codes[0]["code"] + "0", codes[0]["code"].replace("4", "U"), "ASTERLEO"],
         "encryption": {"secret": SECRETS[0].hex(), "check": keys.check, "rows": sealed, "foreign": foreign},
         "merge": merge,
-        "notes": [{"base": b, "ours": o, "theirs": t, "result": runleo.merge_text(b, o, t)} for b, o, t in NOTES],
-        "joined": [{"a": a, "b": b, "result": runleo.join_text(a, b)} for a, b in JOINED],
+        "notes": [{"base": b, "ours": o, "theirs": t, "result": asterleo.merge_text(b, o, t)} for b, o, t in NOTES],
+        "joined": [{"a": a, "b": b, "result": asterleo.join_text(a, b)} for a, b in JOINED],
         "versions": [{"note": n, "at": at, "mark": note(n, at)} for n, at in (("", 0), ("a\nб", 1798131600000))],
         "digest": {"items": items, "sum": _digest(items)},
         "todo": todo(),
-        "protected": [[a, runleo.protected(a)] for a in ADDRESSES],
+        "protected": [[a, asterleo.protected(a)] for a in ADDRESSES],
         # A device that knows the first version gets the second one from the server as a newer one.
         "rollback": {"known": ROLLBACK[0], "older": ROLLBACK[1]},
     }
@@ -150,7 +150,7 @@ def main() -> None:
 
 
 def _digest(items: list[dict]) -> str:
-    app = runleo.App(lambda: 0, Keys(SECRETS[0]), None)
+    app = asterleo.App(lambda: 0, Keys(SECRETS[0]), None)
     app.others = {x["id"]: x["rev"] for x in items}
     return app.digest()
 

@@ -1,4 +1,4 @@
-import RunLeoCore
+import AsterleoCore
 import SwiftUI
 
 /// Asks for the name of a list or a group.

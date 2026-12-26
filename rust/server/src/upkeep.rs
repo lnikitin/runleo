@@ -37,14 +37,14 @@ pub fn back_up(path: &Path, day: &str, keep: usize) -> std::result::Result<(), B
     }
     let folder = path.parent().unwrap_or(Path::new(".")).join("backups");
     std::fs::create_dir_all(&folder)?;
-    let target = folder.join(format!("runleo-{day}.db"));
+    let target = folder.join(format!("asterleo-{day}.db"));
     if !target.exists() {
         let partial = target.with_extension("tmp");
         let _ = std::fs::remove_file(&partial);
         db::copy_to(&db::open(path)?, &partial)?;
         std::fs::rename(&partial, &target)?;
     }
-    let is_copy = |name: &str| name.starts_with("runleo-") && name.ends_with(".db");
+    let is_copy = |name: &str| name.starts_with("asterleo-") && name.ends_with(".db");
     let mut copies: Vec<_> = std::fs::read_dir(&folder)?.filter_map(|f| Some(f.ok()?.path())).filter(|f| f.file_name().and_then(|n| n.to_str()).is_some_and(is_copy)).collect();
     copies.sort();
     for old in &copies[..copies.len().saturating_sub(keep)] {

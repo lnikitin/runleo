@@ -1,4 +1,4 @@
-RunLeo is a simple to-do list that keeps your tasks in sync between your Android phone and your Windows computer.
+Asterleo is a simple to-do list that keeps your tasks in sync between your Android phone and your Windows computer.
 
 PLAN YOUR DAY
 Start each morning with a clean My Day list. Add what matters today, or pick from suggestions: tasks that are due, left over from earlier or added recently.
@@ -13,12 +13,12 @@ KEEP EVERYTHING IN ORDER
 • Light and dark themes
 
 WORKS OFFLINE
-You can add and complete tasks without a connection. RunLeo sends the changes when you are back online.
+You can add and complete tasks without a connection. Asterleo sends the changes when you are back online.
 
 SIGN IN WITH ONE TAP
-Use your Google or Microsoft account. RunLeo receives only your account ID and email address. It has no access to your mail, files or calendar.
+Use your Google or Microsoft account. Asterleo receives only your account ID and email address. It has no access to your mail, files or calendar.
 
 YOUR DATA STAYS YOURS
 Your tasks are end-to-end encrypted: they are locked on your phone before they are sent, and only your devices have the key. Nobody else can read them, not even we. No ads and no tracking. You can delete your account with all your tasks in the settings at any time.
 
-RunLeo is free and open source. The app is available in English, Russian and Uzbek. The Windows version is on our website.
+Asterleo is free and open source. The app is available in English, Russian and Uzbek. The Windows version is on our website.

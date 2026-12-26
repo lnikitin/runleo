@@ -1,4 +1,4 @@
-import RunLeoCore
+import AsterleoCore
 import SwiftUI
 
 /// Everything with a due date, day by day, under a strip with weeks.

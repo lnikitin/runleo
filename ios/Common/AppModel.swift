@@ -1,6 +1,6 @@
 import Network
 import Observation
-import RunLeoCore
+import AsterleoCore
 import SwiftUI
 import WidgetKit
 #if os(iOS)
@@ -27,11 +27,11 @@ final class AppModel {
     @ObservationIgnored private var path: NWPath?
     @ObservationIgnored private var live: Live!
     #if os(iOS)
-    nonisolated static let refreshTask = "io.github.lnikitin.runleo.refresh"
+    nonisolated static let refreshTask = "io.github.lnikitin.asterleo.refresh"
     @ObservationIgnored private var background = UIBackgroundTaskIdentifier.invalid
     #else
     /// The connector for Claude and ChatGPT runs in a process of its own and tells the app about its changes.
-    nonisolated static let changed = Notification.Name("io.github.lnikitin.runleo.changed")
+    nonisolated static let changed = Notification.Name("io.github.lnikitin.asterleo.changed")
     #endif
 
     init() {
@@ -202,7 +202,7 @@ final class AppModel {
     /// Automated tests ask a stand-in for Microsoft.
     static func microsoft(_ access: TodoAccess) -> MicrosoftToDo {
         #if DEBUG
-        if let address = ProcessInfo.processInfo.environment["RUNLEO_TEST_MICROSOFT"] { return MicrosoftToDo(access, login: address, graph: address + "/v1.0") }
+        if let address = ProcessInfo.processInfo.environment["ASTERLEO_TEST_MICROSOFT"] { return MicrosoftToDo(access, login: address, graph: address + "/v1.0") }
         #endif
         return MicrosoftToDo(access)
     }
@@ -245,15 +245,15 @@ final class AppModel {
     // MARK: Account
 
     #if DEBUG
-    /// Automated tests start with an account: RUNLEO_TEST_ACCOUNT="server username password", or without one: RUNLEO_TEST_SIGNED_OUT.
+    /// Automated tests start with an account: ASTERLEO_TEST_ACCOUNT="server username password", or without one: ASTERLEO_TEST_SIGNED_OUT.
     func signInForTests() async {
-        if ProcessInfo.processInfo.environment["RUNLEO_TEST_SIGNED_OUT"] != nil, signedIn { return forget() }
-        guard let account = ProcessInfo.processInfo.environment["RUNLEO_TEST_ACCOUNT"]?.split(separator: " ").map(String.init), account.count == 3,
+        if ProcessInfo.processInfo.environment["ASTERLEO_TEST_SIGNED_OUT"] != nil, signedIn { return forget() }
+        guard let account = ProcessInfo.processInfo.environment["ASTERLEO_TEST_ACCOUNT"]?.split(separator: " ").map(String.init), account.count == 3,
               !signedIn || db.server != account[0] || db.username != account[1] else { return }
         forget()
         if let s = try? await API(server: account[0]).login(username: account[1], password: account[2], device: "Test") {
             Shared.syncer.signIn(s)
-            if let code = ProcessInfo.processInfo.environment["RUNLEO_TEST_CODE"], let keys = Keys(code: code) { _ = try? await unlock(keys) } else { await signIn(s) }
+            if let code = ProcessInfo.processInfo.environment["ASTERLEO_TEST_CODE"], let keys = Keys(code: code) { _ = try? await unlock(keys) } else { await signIn(s) }
         }
     }
     #endif
@@ -311,7 +311,7 @@ extension APIError {
     var text: String {
         switch self {
         case .offline: tr("Cannot reach the server")
-        case .notRunLeo: tr("There is no RunLeo server at this address")
+        case .notAsterleo: tr("There is no Asterleo server at this address")
         case .notProtected: tr("Without https:// your password could be read on its way. Only a server in your own network may do without it.")
         case .oldServer: tr("The server needs an update to sync with this version of the app")
         case .oldApp: tr("Update the app to keep syncing")

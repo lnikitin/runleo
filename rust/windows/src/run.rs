@@ -3,7 +3,7 @@
 use crate::program::{Program, on_screen};
 use crate::system::{self, Heard};
 use crate::MainWindow;
-use runleo_core::{Storage, Syncer};
+use asterleo_core::{Storage, Syncer};
 use serde_json::{Value, json};
 use slint::{CloseRequestResponse, ComponentHandle, PhysicalPosition, PhysicalSize, Timer, TimerMode};
 use std::io::{stdin, stdout};
@@ -18,12 +18,12 @@ pub fn run(args: &[String]) {
     let _ = STARTED.set(Instant::now());
     let folder = system::folder();
     // Any page may open a link. Whatever comes with it is a part of the link and not an option for the program.
-    let link = args.first().filter(|a| a.starts_with("runleo:"));
+    let link = args.first().filter(|a| a.starts_with("asterleo:"));
     let has = |name: &str| link.is_none() && args.iter().any(|a| a == name);
     if has("--mcp") {
         // Only the program itself makes a new key: the user has to write the recovery code down.
         let syncer = Syncer::new(Storage::new(&folder), system::tokens(&folder), false);
-        return runleo_core::serve(&syncer, stdin().lock(), stdout().lock(), || {
+        return asterleo_core::serve(&syncer, stdin().lock(), stdout().lock(), || {
             system::tell(&folder, "changed");
         });
     }
@@ -54,7 +54,7 @@ pub fn run(args: &[String]) {
     program.connect_window(&ui);
     system::listen(&folder, |what| on_screen(move |p| p.hear(&what)));
     // The buttons of a reminder do their work without a window.
-    let quiet = link.is_some_and(|l| ["done/", "later/", "tomorrow/"].iter().any(|x| l.starts_with(&format!("runleo://{x}"))));
+    let quiet = link.is_some_and(|l| ["done/", "later/", "tomorrow/"].iter().any(|x| l.starts_with(&format!("asterleo://{x}"))));
     if quiet && !system::autostart() {
         program.leave_when_sent();
     } else if quiet || hidden {
@@ -76,7 +76,7 @@ impl Program {
             Heard::Show => self.show_window(),
             Heard::Link(link) => {
                 self.open_link(link);
-                if ["task/", "list/", "auth", "import", "myday", "planned", "add"].iter().any(|x| link.starts_with(&format!("runleo://{x}"))) {
+                if ["task/", "list/", "auth", "import", "myday", "planned", "add"].iter().any(|x| link.starts_with(&format!("asterleo://{x}"))) {
                     self.show_window();
                 }
             }
@@ -154,7 +154,7 @@ impl Program {
         let Some(ui) = self.ui.upgrade() else { return };
         system::window_shown(system::handle(&ui.window().window_handle()));
         system::set_dark_title(self.is_dark());
-        if std::env::var_os("RUNLEO_MEASURE").is_some() {
+        if std::env::var_os("ASTERLEO_MEASURE").is_some() {
             println!("window after {} ms", STARTED.get().map_or(0, |t| t.elapsed().as_millis()));
         }
     }

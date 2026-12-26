@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The icon of RunLeo: the constellation Leo at night. The brightest star, Regulus, is a task that is done.
+"""The icon of Asterleo: the constellation Leo at night. The brightest star, Regulus, is a task that is done.
 
 Draws it once and puts it into every program in the form that each system wants:
     python3 design/icon.py            needs rsvg-convert (librsvg) and Pillow

@@ -3,5 +3,5 @@
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    runleo_app::run(&args);
+    asterleo_app::run(&args);
 }

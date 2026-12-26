@@ -24,9 +24,9 @@ jobs:
     timeout-minutes: 60
     permissions: {contents: write} # for the report
     env:
-      RUNLEO_TEST_SERVER: http://127.0.0.1:18080
-      RUNLEO_TEST_SSO_SERVER: http://127.0.0.1:18081
-      RUNLEO_TEST_MICROSOFT: http://127.0.0.1:18083
+      ASTERLEO_TEST_SERVER: http://127.0.0.1:18080
+      ASTERLEO_TEST_SSO_SERVER: http://127.0.0.1:18081
+      ASTERLEO_TEST_MICROSOFT: http://127.0.0.1:18083
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: {persist-credentials: false}
@@ -36,7 +36,7 @@ jobs:
         working-directory: server
         run: |
           nohup python3 tests/chaos.py 18080 > /tmp/server.txt 2>&1 &
-          PORT=18081 ALL_BUTTONS=1 RUNLEO_OPERATOR=Test RUNLEO_CONTACT=test@example.com \
+          PORT=18081 ALL_BUTTONS=1 ASTERLEO_OPERATOR=Test ASTERLEO_CONTACT=test@example.com \
             nohup python3 tests/fake_sso_server.py > /tmp/sso.txt 2>&1 &
           nohup python3 tests/fake_microsoft.py 18083 > /tmp/microsoft.txt 2>&1 &
           for p in 18080 18081; do for i in $(seq 30); do curl -sf localhost:$p/api/health && break; sleep 1; done; done
@@ -62,21 +62,21 @@ jobs:
           echo "SIMULATOR=$id" >> $GITHUB_ENV
           xcrun simctl boot $id
           set -o pipefail
-          xcodebuild build-for-testing -project RunLeo.xcodeproj -scheme RunLeo -destination "id=$id" -derivedDataPath /tmp/dd -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGN_IDENTITY=- > /tmp/build.txt 2>&1 ||
+          xcodebuild build-for-testing -project Asterleo.xcodeproj -scheme Asterleo -destination "id=$id" -derivedDataPath /tmp/dd -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGN_IDENTITY=- > /tmp/build.txt 2>&1 ||
             { grep -E "error:|warning: .*ios/" /tmp/build.txt | sort -u | head -80; tail -15 /tmp/build.txt; exit 1; }
           grep "warning:" /tmp/build.txt | grep "/ios/" | sort -u | head -40 || true
-          ls /tmp/dd/Build/Products/Debug-iphonesimulator/RunLeo.app /tmp/dd/Build/Products/Debug-iphonesimulator/RunLeo.app/PlugIns/*
+          ls /tmp/dd/Build/Products/Debug-iphonesimulator/Asterleo.app /tmp/dd/Build/Products/Debug-iphonesimulator/Asterleo.app/PlugIns/*
       - name: Test in the simulator
         working-directory: ios
         run: |
           run() {
-            xcodebuild test-without-building -project RunLeo.xcodeproj -scheme RunLeo -destination "id=$SIMULATOR" -derivedDataPath /tmp/dd "$@" >> /tmp/test.txt 2>&1
+            xcodebuild test-without-building -project Asterleo.xcodeproj -scheme Asterleo -destination "id=$SIMULATOR" -derivedDataPath /tmp/dd "$@" >> /tmp/test.txt 2>&1
           }
           ok=0
           xcrun simctl ui $SIMULATOR appearance light
           # The first test makes the key of a new account, so it can run only once. The others get another try: the simulator
           # sometimes cannot stop an app or loses a touch. What failed is reported even if the second try passes.
-          t=RunLeoUITests/RunLeoUITests again="-retry-tests-on-failure -test-iterations 3"
+          t=AsterleoUITests/AsterleoUITests again="-retry-tests-on-failure -test-iterations 3"
           run -only-testing:$t/test1SignInWithGoogle || ok=1
           run -skip-testing:$t/test1SignInWithGoogle -skip-testing:$t/test6Dark $again || ok=1
           xcrun simctl ui $SIMULATOR appearance dark
@@ -88,16 +88,16 @@ jobs:
         if: matrix.runner == 'xcode-27' && !cancelled()
         working-directory: ios
         run: |
-          xcodebuild build -project RunLeo.xcodeproj -scheme RunLeo -configuration Release -destination generic/platform=iOS -derivedDataPath /tmp/dr \
-            CODE_SIGNING_ALLOWED=NO RUNLEO_SERVER=https://example.com > /tmp/release.txt 2>&1 || { grep "error:" /tmp/release.txt | sort -u; exit 1; }
-          app=/tmp/dr/Build/Products/Release-iphoneos/RunLeo.app
+          xcodebuild build -project Asterleo.xcodeproj -scheme Asterleo -configuration Release -destination generic/platform=iOS -derivedDataPath /tmp/dr \
+            CODE_SIGNING_ALLOWED=NO ASTERLEO_SERVER=https://example.com > /tmp/release.txt 2>&1 || { grep "error:" /tmp/release.txt | sort -u; exit 1; }
+          app=/tmp/dr/Build/Products/Release-iphoneos/Asterleo.app
           { du -sh $app; ls -d $app/*.lproj $app/PlugIns/*.appex/*.lproj; plutil -p $app/Info.plist; } | tee /tmp/app.txt
-          [ "$(plutil -extract RunLeoServer raw $app/Info.plist)" = https://example.com ]
+          [ "$(plutil -extract AsterleoServer raw $app/Info.plist)" = https://example.com ]
           for p in $app $app/PlugIns/*.appex; do [ "$(plutil -extract UIDeviceFamily json -o - $p/Info.plist)" = "[1]" ]; done
       - name: Report for the development branch
         if: always() && startsWith(github.ref, 'refs/heads/claude/')
         run: |
-          xcrun simctl spawn $SIMULATOR log show --last 25m --style compact --predicate 'eventMessage CONTAINS "RunLeo: "' > /tmp/app-log.txt 2>&1 || true
+          xcrun simctl spawn $SIMULATOR log show --last 25m --style compact --predicate 'eventMessage CONTAINS "Asterleo: "' > /tmp/app-log.txt 2>&1 || true
           mkdir -p /tmp/r && cp -r /tmp/ios-shots /tmp/*.txt /tmp/r/ 2>/dev/null || true
           cd /tmp/r && for f in ios-shots/*.png; do sips -Z 1400 "$f" > /dev/null; done
           git init -q && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm report
@@ -106,7 +106,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 45
     permissions: {contents: write} # for the report
-    env: {RUNLEO_TEST_SERVER: "http://127.0.0.1:18080"}
+    env: {ASTERLEO_TEST_SERVER: "http://127.0.0.1:18080"}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: {persist-credentials: false}
@@ -124,17 +124,17 @@ jobs:
           sw_vers -productVersion; xcodebuild -version
           for c in Debug Release; do
             what=$([ $c = Debug ] && echo build-for-testing || echo build)
-            xcodebuild $what -project RunLeo.xcodeproj -scheme RunLeoMac -configuration $c -destination "platform=macOS,arch=arm64" -derivedDataPath /tmp/dd \
+            xcodebuild $what -project Asterleo.xcodeproj -scheme AsterleoMac -configuration $c -destination "platform=macOS,arch=arm64" -derivedDataPath /tmp/dd \
               -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGN_IDENTITY=- CODE_SIGN_ENTITLEMENTS=Mac/Debug.entitlements > /tmp/build-$c.txt 2>&1 ||
               { grep -E "error:" /tmp/build-$c.txt | sort -u | head -80; tail -5 /tmp/build-$c.txt; exit 1; }
           done
           grep -h "warning:" /tmp/build-*.txt | grep "/ios/" | sort -u | head -40 || true
-          du -sh /tmp/dd/Build/Products/Release/RunLeo.app
+          du -sh /tmp/dd/Build/Products/Release/Asterleo.app
       - name: Speed and memory
         run: |
-          app=/tmp/dd/Build/Products/Release/RunLeo.app
+          app=/tmp/dd/Build/Products/Release/Asterleo.app
           for i in 1 2 3; do
-            RUNLEO_MEASURE=1 $app/Contents/MacOS/RunLeo > /tmp/run-$i.txt 2>&1 &
+            ASTERLEO_MEASURE=1 $app/Contents/MacOS/Asterleo > /tmp/run-$i.txt 2>&1 &
             sleep 8
             { grep -h "window after" /tmp/run-$i.txt; footprint -p $! | grep -i "phys_footprint\|Footprint:"; } | tee -a /tmp/measure.txt
             kill $!; wait $! 2>/dev/null || true
@@ -142,7 +142,7 @@ jobs:
           while read -r x; do echo "::notice title=mac::$x"; done < /tmp/measure.txt
           # The same program as the connector for Claude and ChatGPT
           printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' |
-            $app/Contents/MacOS/RunLeo --mcp > /tmp/mcp.txt
+            $app/Contents/MacOS/Asterleo --mcp > /tmp/mcp.txt
           [ $(wc -l < /tmp/mcp.txt) = 2 ] && grep -q '"add_task"' /tmp/mcp.txt
       - name: Walk through the program
         working-directory: ios
@@ -150,7 +150,7 @@ jobs:
           # The core makes the key of the test account
           (cd Core && swift test --filter ServerTests > /tmp/core.txt 2>&1 || tail -5 /tmp/core.txt)
           ok=0
-          xcodebuild test-without-building -project RunLeo.xcodeproj -scheme RunLeoMac -destination "platform=macOS,arch=arm64" -derivedDataPath /tmp/dd -resultBundlePath /tmp/mac.xcresult > /tmp/test.txt 2>&1 || ok=1
+          xcodebuild test-without-building -project Asterleo.xcodeproj -scheme AsterleoMac -destination "platform=macOS,arch=arm64" -derivedDataPath /tmp/dd -resultBundlePath /tmp/mac.xcresult > /tmp/test.txt 2>&1 || ok=1
           grep -E "error:|Test Case.*(passed|failed)" /tmp/test.txt | head -40
           exit $ok
       - name: Report for the development branch
@@ -176,7 +176,7 @@ jobs:
           KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
           ISSUER: ${{ secrets.APPSTORE_ISSUER_ID }}
           TEAM: ${{ vars.APPLE_TEAM_ID }}
-          SERVER: ${{ vars.RUNLEO_SERVER }}
+          SERVER: ${{ vars.ASTERLEO_SERVER }}
         run: |
           [ -n "$KEY" ] && [ -n "$KEY_ID" ] && [ -n "$ISSUER" ] && [ -n "$TEAM" ] || { echo "::error::Add the App Store Connect key, see store/ios.md"; exit 1; }
           umask 077; printf '%s\n' "$KEY" > "$RUNNER_TEMP/key.p8"
@@ -184,10 +184,10 @@ jobs:
           brew install -q xcodegen > /dev/null
           xcodegen -q
           # Xcode creates the certificate and the profiles itself and keeps the certificate at Apple.
-          xcodebuild archive -quiet -project RunLeo.xcodeproj -scheme RunLeo -destination generic/platform=iOS -archivePath /tmp/RunLeo.xcarchive \
-            "${auth[@]}" RUNLEO_TEAM="$TEAM" RUNLEO_SERVER="$SERVER" CURRENT_PROJECT_VERSION=${{ github.run_number }}
+          xcodebuild archive -quiet -project Asterleo.xcodeproj -scheme Asterleo -destination generic/platform=iOS -archivePath /tmp/Asterleo.xcarchive \
+            "${auth[@]}" ASTERLEO_TEAM="$TEAM" ASTERLEO_SERVER="$SERVER" CURRENT_PROJECT_VERSION=${{ github.run_number }}
           plutil -create xml1 /tmp/export.plist
           for x in "method app-store-connect" "destination upload" "teamID $TEAM"; do plutil -insert ${x% *} -string ${x#* } /tmp/export.plist; done
-          xcodebuild -exportArchive -archivePath /tmp/RunLeo.xcarchive -exportOptionsPlist /tmp/export.plist -exportPath /tmp/export "${auth[@]}"
+          xcodebuild -exportArchive -archivePath /tmp/Asterleo.xcarchive -exportOptionsPlist /tmp/export.plist -exportPath /tmp/export "${auth[@]}"
       - if: always()
         run: rm -f "$RUNNER_TEMP/key.p8"

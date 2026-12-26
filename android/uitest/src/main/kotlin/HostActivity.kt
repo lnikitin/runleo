@@ -1,4 +1,4 @@
-package io.github.lnikitin.runleo.uitest
+package io.github.lnikitin.asterleo.uitest
 
 import android.app.Activity
 import android.appwidget.AppWidgetHost
@@ -22,7 +22,7 @@ class HostActivity : Activity() {
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(0, (60 * density).toInt(), 0, 0) }
         fun widget(name: String, width: Int, height: Int): FrameLayout {
             val id = host.allocateAppWidgetId()
-            val provider = ComponentName("io.github.lnikitin.runleo", "io.github.lnikitin.runleo.$name")
+            val provider = ComponentName("io.github.lnikitin.asterleo", "io.github.lnikitin.asterleo.$name")
             check(manager.bindAppWidgetIdIfAllowed(id, provider)) { "not allowed to show $name" }
             manager.updateAppWidgetOptions(id, Bundle().apply {
                 for (k in listOf(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH)) putInt(k, width)

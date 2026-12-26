@@ -1,0 +1,109 @@
+package io.github.lnikitin.asterleo
+
+import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import io.github.lnikitin.asterleo.core.ViewRef
+import java.time.LocalDate
+
+sealed interface Screen {
+    /** The three sections of the bar. */
+    enum class Home : Screen { MY_DAY, PLANS, LISTS }
+    data class List(val view: ViewRef) : Screen
+    data class Task(val id: String) : Screen
+    data object Search : Screen
+    data object Settings : Screen
+    /** Signing in again when the server no longer accepts the device. */
+    data object SignIn : Screen
+    /** Shows the recovery code of the account. */
+    data object Code : Screen
+    /** Entering the code after another device has started over with a new key. */
+    data object EnterCode : Screen
+    /** From Microsoft To Do. */
+    data object Import : Screen
+}
+
+/** A new task takes its first settings from the screen the user is on. */
+data class Draft(val list: String? = null, val myDay: Boolean = false, val important: Boolean = false, val due: LocalDate? = null)
+
+/** What is open. */
+class Router {
+    val stack = mutableStateListOf<Screen>(Screen.Home.MY_DAY)
+    var draft by mutableStateOf<Draft?>(null)
+    /** Day chosen in Plans: a new task gets it as its due date. */
+    var plansDay: LocalDate by mutableStateOf(LocalDate.now())
+    /** Result of a sign-in in the browser. */
+    var signIn by mutableStateOf<Uri?>(null)
+    /** Answer of Microsoft to the request to read the tasks. */
+    var import by mutableStateOf<Uri?>(null)
+
+    val home get() = stack.last { it is Screen.Home } as Screen.Home
+    val top get() = stack.last()
+
+    fun go(home: Screen.Home) {
+        draft = null
+        // Back leads from Plans and Lists to My Day.
+        val new = if (home == Screen.Home.MY_DAY) listOf(home) else listOf(Screen.Home.MY_DAY, home)
+        while (stack.size > new.size) stack.removeAt(stack.lastIndex)
+        new.forEachIndexed { i, s -> if (i < stack.size) { if (stack[i] != s) stack[i] = s } else stack.add(s) }
+    }
+
+    fun open(screen: Screen) {
+        draft = null
+        if (screen is Screen.Task) stack.removeAll { it is Screen.Task }
+        if (top != screen) stack.add(screen)
+    }
+
+    fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
+    fun close(screen: Screen) { if (stack.size > 1) stack.remove(screen) }
+
+    fun add(today: LocalDate) {
+        draft = when (val s = stack.last { it !is Screen.Task }) {
+            is Screen.List -> Draft(list = s.view.listId, important = s.view == ViewRef.Important)
+            Screen.Home.MY_DAY -> Draft(myDay = true)
+            Screen.Home.PLANS -> Draft(due = maxOf(plansDay, today))
+            else -> Draft()
+        }
+    }
+
+    /** asterleo://myday, planned, add, task/ID, list/ID and the results of a sign-in: auth, import. */
+    fun follow(link: Uri) {
+        val id = link.lastPathSegment.orEmpty()
+        when (link.host) {
+            "auth" -> signIn = link
+            "import" -> { import = link; open(Screen.Import) }
+            "myday" -> go(Screen.Home.MY_DAY)
+            "planned" -> go(Screen.Home.PLANS)
+            "list" -> { go(Screen.Home.LISTS); open(Screen.List(ViewRef.Of(id))) }
+            "task" -> open(Screen.Task(id))
+            "add" -> { go(Screen.Home.MY_DAY); add(LocalDate.now()) }
+        }
+    }
+
+    // Android may close the app while it is in the background and open it again later.
+
+    fun save() = ArrayList(stack.map { s ->
+        when (s) {
+            is Screen.Home -> s.name
+            is Screen.List -> "list ${s.view.listId ?: s.view.kind}"
+            is Screen.Task -> "task ${s.id}"
+            else -> s.toString()
+        }
+    })
+
+    fun restore(saved: List<String>) {
+        val screens = saved.mapNotNull { s ->
+            Screen.Home.entries.find { it.name == s } ?: when {
+                s.startsWith("list ") -> Screen.List(ViewRef.parse(s.drop(5)))
+                s.startsWith("task ") -> Screen.Task(s.drop(5))
+                else -> listOf(Screen.Search, Screen.Settings, Screen.SignIn, Screen.EnterCode, Screen.Import).find { it.toString() == s }
+            }
+        }
+        if (screens.firstOrNull() is Screen.Home) {
+            stack.clear()
+            stack.addAll(screens)
+        }
+    }
+}

@@ -1,0 +1,68 @@
+package io.github.lnikitin.asterleo.core
+
+import java.time.LocalDate
+
+/** Unfinished tasks of a view in the order in which it shows them. */
+fun Database.open(view: ViewRef, today: LocalDate = LocalDate.now()): List<TaskItem> {
+    // Sorting keeps the user's own order between equals.
+    val open = tasks.filter { !it.isDone }
+    return when (view) {
+        ViewRef.MyDay -> open.filter { it.myDay == today }
+        ViewRef.Important -> open.filter { it.isImportant }
+        ViewRef.Planned -> open.filter { it.due != null }.sortedBy { it.due }
+        ViewRef.All -> {
+            val order = lists.withIndex().associate { (i, l) -> l.id to i }
+            open.sortedBy { order[it.listId] ?: 0 }
+        }
+        ViewRef.Completed -> emptyList()
+        is ViewRef.Of -> sorted(open.filter { it.listId == view.list }, list(view.list)?.sort)
+    }
+}
+
+/** Finished tasks of a view, the latest first. */
+fun Database.done(view: ViewRef, today: LocalDate = LocalDate.now()): List<TaskItem> = tasks.filter {
+    it.isDone && when (view) {
+        ViewRef.MyDay -> it.myDay == today
+        ViewRef.Important, ViewRef.Planned -> false
+        ViewRef.All, ViewRef.Completed -> true
+        is ViewRef.Of -> it.listId == view.list
+    }
+}.sortedWith(compareBy<TaskItem> { -it.completed }.thenBy { it.id })
+
+private fun sorted(tasks: List<TaskItem>, by: TaskSort?): List<TaskItem> = when (by) {
+    TaskSort.IMPORTANT -> tasks.sortedByDescending { it.isImportant }
+    TaskSort.DUE -> tasks.sortedWith(compareBy(nullsLast()) { it.due })
+    TaskSort.MY_DAY -> tasks.sortedByDescending { it.myDay }
+    TaskSort.TITLE -> tasks.sortedBy { it.title.lowercase() }
+    TaskSort.CREATED -> tasks.sortedByDescending { it.created }
+    null -> tasks
+}
+
+class Suggestions(val due: List<TaskItem>, val earlier: List<TaskItem>, val recent: List<TaskItem>) {
+    val isEmpty get() = due.isEmpty() && earlier.isEmpty() && recent.isEmpty()
+}
+
+/** Tasks that may be worth adding to My Day. */
+fun Database.suggestions(today: LocalDate = LocalDate.now()): Suggestions {
+    val (due, other) = tasks.filter { !it.isDone && it.myDay != today }.partition { it.due != null && it.due <= today }
+    val (earlier, recent) = other.partition { it.myDay != null }
+    return Suggestions(due, earlier.sortedByDescending { it.myDay }.take(10), recent.sortedByDescending { it.created }.take(10))
+}
+
+/** @property inside tasks where only a step or the note matches, with the matching text */
+class Found(val tasks: List<TaskItem> = emptyList(), val inside: List<Pair<TaskItem, String>> = emptyList())
+
+fun Database.search(query: String): Found {
+    val needle = query.trim().lowercase()
+    if (needle.isEmpty()) return Found()
+    val steps = steps.groupBy { it.taskId }
+    val (titles, others) = tasks.sortedBy { it.isDone }.partition { needle in it.title.lowercase() }
+    return Found(titles, others.mapNotNull { t ->
+        val texts = steps[t.id].orEmpty().map { it.title } + t.note.lines()
+        texts.find { needle in it.lowercase() }?.let { t to it.trim() }
+    })
+}
+
+/** Reminders of unfinished tasks after [after], the nearest first. */
+fun Database.reminders(after: Long, until: Long = Long.MAX_VALUE): List<TaskItem> =
+    tasks.filter { !it.isDone && it.reminder != null && it.reminder > after && it.reminder <= until }.sortedWith(compareBy({ it.reminder }, { it.id }))

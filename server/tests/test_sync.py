@@ -10,8 +10,8 @@ from test_server import SECRET, add, device, login, status, titles
 from websockets.exceptions import ConnectionClosed, InvalidStatus
 from websockets.sync.client import connect
 
-import runleo
-from runleo import Keys, merge_rows, merge_text, read_code, recovery_code
+import asterleo
+from asterleo import Keys, merge_rows, merge_text, read_code, recovery_code
 
 RULES = json.loads((Path(__file__).parents[2] / "tests/rules.json").read_text(encoding="utf-8"))
 KEY = Keys(SECRET)
@@ -25,7 +25,7 @@ def test_recovery_code():
         assert recovery_code(bytes.fromhex(case["secret"])) == case["code"]
         assert read_code(case["code"]).hex() == case["secret"]
     code = RULES["codes"][0]["code"]
-    assert read_code(runleo.QR + code.replace("-", "")) == read_code(f" {code.lower().replace('0', 'o').replace('1', 'l')}\n") == read_code(code)
+    assert read_code(asterleo.QR + code.replace("-", "")) == read_code(f" {code.lower().replace('0', 'o').replace('1', 'l')}\n") == read_code(code)
     for wrong in RULES["wrong_codes"]:
         assert read_code(wrong) is None
     # One wrong character or two that have changed places are noticed.
@@ -33,7 +33,7 @@ def test_recovery_code():
     missed = 0
     for _ in range(3000):
         i = rnd.randrange(28)
-        missed += read_code(plain[:i] + rnd.choice([c for c in runleo.LETTERS if c != plain[i]]) + plain[i + 1:]) is not None
+        missed += read_code(plain[:i] + rnd.choice([c for c in asterleo.LETTERS if c != plain[i]]) + plain[i + 1:]) is not None
     assert missed < 10
 
 
@@ -64,18 +64,18 @@ def test_merge(case):
 
 
 def test_addresses():
-    assert all(runleo.protected(address) == ok for address, ok in RULES["protected"])
+    assert all(asterleo.protected(address) == ok for address, ok in RULES["protected"])
 
 
 def test_an_old_version_does_not_come_back():
     """Even a server that means harm cannot undo what a device has seen."""
     known, older = RULES["rollback"]["known"], RULES["rollback"]["older"]
-    device = runleo.Device(lambda: 1798131700000)
+    device = asterleo.Device(lambda: 1798131700000)
     reply = {"reset": False, "accepted": {}, "more": False, "copy": 0, "now": 9e18}
     device.take({"cursor": "", "sent": {}, "at": 0}, reply | {"cursor": "a", "items": [("tasks", 5, known)]})
     device.take({"cursor": "a", "sent": {}, "at": 0}, reply | {"cursor": "b", "items": [("tasks", 6, older)]})
-    assert runleo.wire(device.rows["tasks"]["r1"]) == known and device.rows["tasks"]["r1"]["rev"] == 6 and device.pending() == 1
-    assert device.now() + device.ahead == runleo.LATEST
+    assert asterleo.wire(device.rows["tasks"]["r1"]) == known and device.rows["tasks"]["r1"]["rev"] == 6 and device.pending() == 1
+    assert device.now() + device.ahead == asterleo.LATEST
 
 
 def test_texts():
@@ -84,9 +84,9 @@ def test_texts():
         assert merged == case["result"]
         assert merge_text(case["base"], merged, case["theirs"]) == merged
     for case in RULES["joined"]:
-        assert runleo.join_text(case["a"], case["b"]) == case["result"]
+        assert asterleo.join_text(case["a"], case["b"]) == case["result"]
     for case in RULES["versions"]:
-        assert runleo.version({"note": case["note"], "updated_at": case["at"]}) == case["mark"]
+        assert asterleo.version({"note": case["note"], "updated_at": case["at"]}) == case["mark"]
 
 
 # ---------- Server ----------
@@ -143,7 +143,7 @@ def test_wrong_key_and_starting_over(client):
     post = lambda path, **body: client.post(f"/api/{path}", body, h)
     lost = Keys(bytes(16))
     assert post("key").json() == post("key", check=lost.check).json() == {"check": KEY.check}  # there is a key already
-    assert runleo.connect(lambda: 0, lambda p, b: post(p, **b).json(), bytes(16)) is None
+    assert asterleo.connect(lambda: 0, lambda p, b: post(p, **b).json(), bytes(16)) is None
     assert post("sync", protocol=3, key=lost.check).status == 409
     assert post("key", check=lost.check, replaces="0" * 32).json() == {"check": KEY.check}
     # The user has lost the code and starts over. The old data is gone, and the other devices ask for the new code.
@@ -197,7 +197,7 @@ def test_damaged_rows(client):
 
 
 def test_too_large_and_too_many(make):
-    client = make(RUNLEO_TEST="data=10 bytes=12")
+    client = make(ASTERLEO_TEST="data=10 bytes=12")
     h = start(client)
     r = sync(client, h, items=[(1, 0, "x" * 11), (2, 0, "x" * 10), (3, 0, "xxx"), (4, 0, "xx")])
     assert [r["rejected"][f"{i:032x}"] for i in (1, 3)] == ["too large", "limit"] and len(r["accepted"]) == 2
@@ -209,7 +209,7 @@ def test_too_large_and_too_many(make):
 
 
 def test_pages(make):
-    client = make(RUNLEO_TEST="page=10")
+    client = make(ASTERLEO_TEST="page=10")
     h = start(client)
     sync(client, h, items=[(i, 0, "x") for i in range(35)])
     seen, cursor, pages = [], "", 0
@@ -230,7 +230,7 @@ def test_restored_from_a_copy(client):
     client.manage("copy", str(copy))
     r = sync(client, h, items=[(2, 0, "b"), (1, 2, "a2")])
     client.stop(hard=True)
-    for f in client.db.parent.glob("runleo.db*"):
+    for f in client.db.parent.glob("asterleo.db*"):
         f.unlink()
     client.db.write_bytes(copy.read_bytes())
     client.start()
@@ -301,8 +301,8 @@ def test_open_devices_hear_of_a_change_at_once(client):
         assert e.value.rcvd.code == 4401
     # A browser sends the token in another way.
     a, b = login(client), login(client)
-    with live(client, subprotocols=["runleo", b["Authorization"].split()[1]]) as ws, live(client, a) as other:
-        assert ws.subprotocol == "runleo" and json.loads(ws.recv(5)) == json.loads(other.recv(5)) == {"rev": new}
+    with live(client, subprotocols=["asterleo", b["Authorization"].split()[1]]) as ws, live(client, a) as other:
+        assert ws.subprotocol == "asterleo" and json.loads(ws.recv(5)) == json.loads(other.recv(5)) == {"rev": new}
         client.post("/api/logout", headers=a)
         with pytest.raises(ConnectionClosed):
             other.recv(5)
@@ -324,7 +324,7 @@ def test_starting_over_closes_the_live_connections(client):
 
 
 def test_a_closed_connection_is_forgotten(make):
-    client = make(RUNLEO_TEST="connections=2")
+    client = make(ASTERLEO_TEST="connections=2")
     h = start(client)
     for _ in range(3):
         with live(client, h) as one, live(client, h) as two:

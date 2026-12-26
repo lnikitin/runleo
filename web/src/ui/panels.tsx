@@ -145,7 +145,7 @@ function Suggestions() {
 /** `first`: the code has just been made, and the user has to decide */
 export function Code({ first = false }: { first?: boolean }) {
   const app = useApp(), { code } = app.syncer, [copied, setCopied] = useState(false);
-  if (!code) return <Dialog title={tr("Recovery code")}><p>{tr("The browser keeps the key and gives it to nobody, not even to this page. You will find the code in RunLeo on your phone or computer.")}</p></Dialog>;
+  if (!code) return <Dialog title={tr("Recovery code")}><p>{tr("The browser keeps the key and gives it to nobody, not even to this page. You will find the code in Asterleo on your phone or computer.")}</p></Dialog>;
   const dark = qrCode(qrText(code)), path = dark.flatMap((row, y) => row.map((on, x) => (on ? `M${x} ${y}h1v1h-1z` : ""))).join("");
   const copy = (): void => void navigator.clipboard.writeText(code).then(() => setCopied(true));
   return (
@@ -212,8 +212,8 @@ function Import() {
     return (
       <Dialog title={tr("Import finished")} wide={500}>
         <p class="result"><strong>{tr("Tasks added: {0}", r.added)}</strong>{r.changed > 0 && <span>{tr("Tasks updated: {0}", r.changed)}</span>}{r.same > 0 && <span>{tr("Already up to date: {0}", r.same)}</span>}
-          {r.deleted > 0 && <span>{tr("Deleted in RunLeo and not brought back: {0}", r.deleted)} <Button onClick={() => app.bringBack()}>{tr("Bring back")}</Button></span>}</p>
-        {look(tr("Check the recurrence of these tasks: RunLeo repeats them in a simpler way."), i.data!.recurrence)}{look(tr("The files attached to these tasks stay in Microsoft To Do."), i.data!.attachments)}
+          {r.deleted > 0 && <span>{tr("Deleted in Asterleo and not brought back: {0}", r.deleted)} <Button onClick={() => app.bringBack()}>{tr("Bring back")}</Button></span>}</p>
+        {look(tr("Check the recurrence of these tasks: Asterleo repeats them in a simpler way."), i.data!.recurrence)}{look(tr("The files attached to these tasks stay in Microsoft To Do."), i.data!.attachments)}
         <Buttons><Button kind="main" data-first onClick={() => app.close()}>{tr("Done")}</Button></Buttons>
       </Dialog>
     );
@@ -221,8 +221,8 @@ function Import() {
   return (
     <Dialog title={tr("Import from Microsoft To Do")} wide={500}>
       <p>{tr("Lists, tasks, steps, notes, due dates, reminders and recurrences are copied. Nothing changes in Microsoft To Do.")}</p>
-      <p>{tr("This device gets the tasks directly from Microsoft and encrypts them. The RunLeo server sees neither the tasks nor the permission to read them.")}</p>
-      <p>{tr("You can repeat the import at any time: there will be no duplicates, and what you have changed in RunLeo stays.")}</p>
+      <p>{tr("This device gets the tasks directly from Microsoft and encrypts them. The Asterleo server sees neither the tasks nor the permission to read them.")}</p>
+      <p>{tr("You can repeat the import at any time: there will be no duplicates, and what you have changed in Asterleo stays.")}</p>
       <p class="small">{tr("Groups of lists, My Day, themes and attached files are not copied.")}</p>
       {i.missing && !problem && <p class="problem">{tr("This server is not set up for the import. Its administrator can turn it on.")}</p>}<Problem />
       <Buttons><Button kind="main" disabled={busy || !i.access} onClick={() => app.startImport()}>{tr("Continue with Microsoft")}</Button></Buttons>
@@ -252,15 +252,15 @@ function Settings() {
       <section class="box">
         {setting(tr("Language"), "", several(tr("Language"), [tr("System"), ...LANGUAGES.map((l) => l[1])], LANGUAGES.findIndex((l) => l[0] === lang) + 1, (i) => set("lang", i ? LANGUAGES[i - 1][0] : null)))}
         {setting(tr("Appearance"), "", several(tr("Appearance"), [tr("System"), tr("Light"), tr("Dark")], typeof mode === "number" ? mode : 0, (i) => set("mode", i || null)))}
-        {has && setting(tr("Reminders"), tr("They appear while RunLeo is open in this browser."), <Switch title={tr("Reminders")} on={!!db.settings.reminders && Notification.permission === "granted"} onChange={(on) => void app.allowReminders(on)} />)}
-        {state.install && setting(tr("Install the app"), tr("RunLeo opens in its own window and works without a connection."), <Button kind="main" onClick={state.install}>{tr("Install")}</Button>)}
+        {has && setting(tr("Reminders"), tr("They appear while Asterleo is open in this browser."), <Switch title={tr("Reminders")} on={!!db.settings.reminders && Notification.permission === "granted"} onChange={(on) => void app.allowReminders(on)} />)}
+        {state.install && setting(tr("Install the app"), tr("Asterleo opens in its own window and works without a connection."), <Button kind="main" onClick={state.install}>{tr("Install")}</Button>)}
       </section>
       <div class="links">
         {terms === true && <><a href={`${db.server}/privacy`} target="_blank" rel="noreferrer">{tr("Privacy policy")}</a><a href={`${db.server}/terms`} target="_blank" rel="noreferrer">{tr("Terms of service")}</a></>}
         <a href="https://github.com/lnikitin/runleo" target="_blank" rel="noreferrer">{tr("Source code")}</a>
       </div>
       <Buttons><Button onClick={() => app.leave("everywhere")}>{tr("Sign out on all devices")}</Button><Button kind="danger" onClick={() => app.leave("delete")}>{tr("Delete account")}</Button></Buttons>
-      <p class="small">RunLeo {VERSION}</p>
+      <p class="small">Asterleo {VERSION}</p>
     </Dialog>
   );
 }

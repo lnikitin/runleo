@@ -1,9 +1,9 @@
 //! The real program on real Windows: it starts, shows its window, talks to a server, to other processes and to Windows.
-//! RUNLEO_TEST_SERVER is the address of server/tests/chaos.py, RUNLEO_EXE the program (the one built for tests without it).
+//! ASTERLEO_TEST_SERVER is the address of server/tests/chaos.py, ASTERLEO_EXE the program (the one built for tests without it).
 #![cfg(windows)]
 
-use runleo_app::system;
-use runleo_core::*;
+use asterleo_app::system;
+use asterleo_core::*;
 use serde_json::{Value, json};
 use std::ffi::c_void;
 use std::io::{BufRead, BufReader, Write};
@@ -21,8 +21,8 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::BOOL;
 
 fn program(folder: &Path) -> Command {
-    let mut c = Command::new(std::env::var_os("RUNLEO_EXE").unwrap_or(env!("CARGO_BIN_EXE_RunLeo").into()));
-    c.env("RUNLEO_FOLDER", folder).env("RUNLEO_MEASURE", "1");
+    let mut c = Command::new(std::env::var_os("ASTERLEO_EXE").unwrap_or(env!("CARGO_BIN_EXE_Asterleo").into()));
+    c.env("ASTERLEO_FOLDER", folder).env("ASTERLEO_MEASURE", "1");
     c
 }
 
@@ -44,7 +44,7 @@ fn window_of(process: u32) -> Option<HWND> {
             GetWindowThreadProcessId(window, Some(&mut owner));
             let mut title = [0; 16];
             let length = GetWindowTextW(window, &mut title) as usize;
-            if owner == *process && IsWindowVisible(window).as_bool() && String::from_utf16_lossy(&title[..length]) == "RunLeo" {
+            if owner == *process && IsWindowVisible(window).as_bool() && String::from_utf16_lossy(&title[..length]) == "Asterleo" {
                 *result = Some(window);
             }
             BOOL::from(result.is_none())
@@ -79,7 +79,7 @@ fn busy_time(process: u32) -> Duration {
 }
 
 fn picture(window: HWND, name: &str) {
-    let Some(folder) = std::env::var_os("RUNLEO_SHOTS").map(PathBuf::from) else { return };
+    let Some(folder) = std::env::var_os("ASTERLEO_SHOTS").map(PathBuf::from) else { return };
     unsafe {
         let mut r = RECT::default();
         GetWindowRect(window, &mut r).unwrap();
@@ -114,7 +114,7 @@ fn start(folder: &Path, args: &[&str]) -> Running {
 }
 
 fn second(server: &str, name: &str, keys: &Keys) -> Syncer {
-    let folder = std::env::temp_dir().join(format!("runleo-{}", random_id()));
+    let folder = std::env::temp_dir().join(format!("asterleo-{}", random_id()));
     let phone = Syncer::new(Storage::new(&folder), system::tokens(&folder), true);
     phone.sign_in(&phone.api(server).login(name, "test-password", "phone").unwrap());
     assert!(phone.unlock(keys).unwrap());
@@ -123,8 +123,8 @@ fn second(server: &str, name: &str, keys: &Keys) -> Syncer {
 
 #[test]
 fn real() {
-    let Ok(server) = std::env::var("RUNLEO_TEST_SERVER") else { return };
-    let (name, folder) = (format!("r{}", now() % 1_000_000_000), std::env::temp_dir().join(format!("runleo-{}", random_id())));
+    let Ok(server) = std::env::var("ASTERLEO_TEST_SERVER") else { return };
+    let (name, folder) = (format!("r{}", now() % 1_000_000_000), std::env::temp_dir().join(format!("asterleo-{}", random_id())));
     let agent = ureq::Agent::new_with_defaults();
     agent.get(format!("{server}/chaos?rate=0&user={name}")).call().unwrap();
 
@@ -206,11 +206,11 @@ fn real() {
     // A second start passes the link on and ends.
     let begin = Instant::now();
     let list = data.read().lists().iter().find(|l| !l.is_default()).unwrap().id().to_string();
-    assert!(start(&folder, &[&format!("runleo://list/{list}")]).0.wait().unwrap().success());
+    assert!(start(&folder, &[&format!("asterleo://list/{list}")]).0.wait().unwrap().success());
     println!("RESULT a second start took {} ms", begin.elapsed().as_millis());
     sleep(Duration::from_millis(700));
     picture(window, "real-2-list");
-    start(&folder, &[&format!("runleo://done/{id}")]).0.wait().unwrap();
+    start(&folder, &[&format!("asterleo://done/{id}")]).0.wait().unwrap();
     until("The button of the reminder does nothing", 5, || data.read().task(&id).unwrap().is_done());
     until("The other device does not see it", 10, || phone.sync(false).is_ok() && phone.storage.read().task(&id).unwrap().is_done());
 
@@ -230,7 +230,7 @@ fn real() {
     println!("RESULT a task of the connector is on another device after {} ms", time.as_millis());
     drop(input);
     assert!(connector.wait().unwrap().success());
-    start(&folder, &["runleo://myday"]).0.wait().unwrap();
+    start(&folder, &["asterleo://myday"]).0.wait().unwrap();
     sleep(Duration::from_millis(700));
     picture(window, "real-3-connector");
 
@@ -265,7 +265,7 @@ fn real() {
     phone.sync(false).unwrap();
     syncer.sync(false).unwrap();
     let begin = Instant::now();
-    start(&folder, &[&format!("runleo://done/{id}")]).0.wait().unwrap();
+    start(&folder, &[&format!("asterleo://done/{id}")]).0.wait().unwrap();
     println!("RESULT the button of a reminder took {} ms", begin.elapsed().as_millis());
     phone.sync(false).unwrap();
     assert!(phone.storage.read().task(&id).unwrap().is_done());

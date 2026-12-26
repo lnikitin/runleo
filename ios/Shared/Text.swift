@@ -1,5 +1,5 @@
 import Foundation
-import RunLeoCore
+import AsterleoCore
 
 /// Translates an English text and fills in {0}, {1}. Translations are made by ios/tools/strings.py.
 func tr(_ key: String, _ args: any CustomStringConvertible...) -> String {
@@ -86,7 +86,7 @@ extension ViewRef {
 
     /// Links used by the widgets.
     var url: URL {
-        URL(string: listID.map { "runleo://list/\($0)" } ?? "runleo://\(kind)")!
+        URL(string: listID.map { "asterleo://list/\($0)" } ?? "asterleo://\(kind)")!
     }
 }
 

@@ -1,6 +1,6 @@
 import CoreImage.CIFilterBuiltins
 import LocalAuthentication
-import RunLeoCore
+import AsterleoCore
 import SwiftUI
 #if os(iOS)
 import VisionKit
@@ -44,7 +44,7 @@ struct CodeScreen: View {
                         copySecret(keys.recoveryCode)
                         copied = true
                     }
-                    ShareLink(item: "RunLeo (\(model.db.username)): \(keys.recoveryCode)") { Label(tr("Save to…"), systemImage: "square.and.arrow.up") }
+                    ShareLink(item: "Asterleo (\(model.db.username)): \(keys.recoveryCode)") { Label(tr("Save to…"), systemImage: "square.and.arrow.up") }
                 } footer: { Text(tr("Do not show this code to anyone: it opens all your tasks.")) }
                 Section {
                     Text(tr("If you lose all your devices, only this code brings your tasks back. Keep it in a password manager or on paper."))

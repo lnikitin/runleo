@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 import test_model
-from runleo import Device
+from asterleo import Device
 from test_model import World, wire
 
 FILE = Path(__file__).parents[2] / "tests/histories.json"

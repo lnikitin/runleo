@@ -10,7 +10,7 @@ export function SignIn() {
   const withPassword = !!options && (typing || !providers.length);
   return (
     <main class="sign-in">
-      <h1>RunLeo</h1><p>{tr("Tasks, lists and reminders on your phone and computer")}</p>
+      <h1>Asterleo</h1><p>{tr("Tasks, lists and reminders on your phone and computer")}</p>
       <div class="card">
         <Problem />
         {!options && (busy ? <span class="spinner" role="status" aria-label={tr("Connecting…")} /> : <Button kind="main" onClick={() => void app.loadOptions()}>{tr("Try again")}</Button>)}

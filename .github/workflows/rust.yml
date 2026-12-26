@@ -21,6 +21,6 @@ jobs:
         run: |
           (cd server && nohup python3 tests/chaos.py 18080 > /tmp/chaos.txt 2>&1 &)
           for i in $(seq 60); do grep -q ready /tmp/chaos.txt && break; sleep 1; done
-          cd rust && RUNLEO_TEST_SERVER=http://127.0.0.1:18080 RUNLEO_TEST_SEED=${{ github.run_number }} cargo test -p runleo-core -- --nocapture 2>&1 | tee /tmp/log.txt; s=${PIPESTATUS[0]}
+          cd rust && ASTERLEO_TEST_SERVER=http://127.0.0.1:18080 ASTERLEO_TEST_SEED=${{ github.run_number }} cargo test -p asterleo-core -- --nocapture 2>&1 | tee /tmp/log.txt; s=${PIPESTATUS[0]}
           grep -E "actions,|^another|^on a bad" /tmp/log.txt | while read -r x; do echo "::notice title=rust::$x"; done
           exit $s

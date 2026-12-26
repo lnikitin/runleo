@@ -3,7 +3,7 @@
 
 use crate::words::key;
 use image::{DynamicImage, ImageFormat, imageops::FilterType};
-use runleo_core::{Database, View};
+use asterleo_core::{Database, View};
 use serde_json::Value;
 use slint::{Color, Rgb8Pixel, SharedPixelBuffer};
 use std::path::{Path, PathBuf};

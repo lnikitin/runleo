@@ -1,4 +1,4 @@
-import RunLeoCore
+import AsterleoCore
 import SwiftUI
 
 struct SettingsScreen: View {
@@ -44,7 +44,7 @@ struct SettingsScreen: View {
                             } icon: { Image(systemName: "bell.slash").foregroundStyle(.red) }
                         }
                     }
-                } footer: { Text(tr("Reminders set on another device reach this iPhone when RunLeo syncs. iOS decides how often that happens in the background.")) }
+                } footer: { Text(tr("Reminders set on another device reach this iPhone when Asterleo syncs. iOS decides how often that happens in the background.")) }
                 Section {
                     if model.db.settings["terms"]?.bool == true {
                         row(tr("Privacy policy"), "hand.raised") { page("privacy") }
@@ -61,7 +61,7 @@ struct SettingsScreen: View {
                         }
                     }
                 } footer: {
-                    Text("RunLeo \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")").frame(maxWidth: .infinity)
+                    Text("Asterleo \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")").frame(maxWidth: .infinity)
                 }
             }
             .navigationTitle(tr("Settings"))

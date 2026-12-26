@@ -35,9 +35,9 @@ OWN = {
     "Import": ("Импортировать", "Ko‘chirish"),
     "System": ("Как в системе", "Tizimdagidek"),
     "Start with Windows": ("Запускать вместе с Windows", "Windows bilan birga ishga tushirish"),
-    "Reminders set on another device appear on this computer only while RunLeo is running.": (
-        "Напоминания с других устройств появляются на этом компьютере, только пока RunLeo запущен.",
-        "Boshqa qurilmalardagi eslatmalar bu kompyuterda faqat RunLeo ishlab turganda chiqadi."),
+    "Reminders set on another device appear on this computer only while Asterleo is running.": (
+        "Напоминания с других устройств появляются на этом компьютере, только пока Asterleo запущен.",
+        "Boshqa qurilmalardagi eslatmalar bu kompyuterda faqat Asterleo ishlab turganda chiqadi."),
     "Move to group": ("Переместить в группу", "Guruhga ko‘chirish"),
     "Appearance": ("Оформление", "Ko‘rinish"),
     "Done": ("Готово", "Tayyor"),

@@ -1,4 +1,4 @@
-import RunLeoCore
+import AsterleoCore
 import SwiftUI
 
 /// Lists on the left, tasks in the middle, the chosen task on the right.

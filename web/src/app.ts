@@ -17,11 +17,11 @@ import { problem as explain, language, listName, setLanguage, tr } from "./words
 
 /** The address of the sync server: the one that this version was built for, or the one that this page comes from. */
 const meta = (name: string): string => document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.content ?? "";
-export const SERVER = meta("runleo-server") || location.origin;
+export const SERVER = meta("asterleo-server") || location.origin;
 /** Where Google and Microsoft send the user back to */
 const HERE = `${location.origin}${location.pathname}`;
-const MICROSOFT = meta("runleo-microsoft"); // a stand-in for the tests
-export const VERSION = meta("runleo-version");
+const MICROSOFT = meta("asterleo-microsoft"); // a stand-in for the tests
+export const VERSION = meta("asterleo-version");
 
 export type Panel = "" | "settings" | "themes" | "suggestions" | "import" | "code" | "enter-code" | "name" | "ask" | "date" | "repeat";
 export type Stage = "sign-in" | "save-code" | "enter-code" | "first-sync" | "ready";
@@ -434,7 +434,7 @@ export class App {
     const task = this.db.task(id);
     if (!task || task.isDone) return;
     // Every window has a timer, and one notice is enough.
-    await navigator.locks.request(`runleo-notice-${id}-${task.reminder}`, { ifAvailable: true }, async (lock) => {
+    await navigator.locks.request(`asterleo-notice-${id}-${task.reminder}`, { ifAvailable: true }, async (lock) => {
       if (!lock) return;
       const page = await navigator.serviceWorker?.ready;
       const options = { body: listName(this.db.list(task.list)), tag: id, icon: "icons/192.png", badge: "icons/badge.png", requireInteraction: true, data: { task: id }, actions: [{ action: "done", title: tr("Done") }] };

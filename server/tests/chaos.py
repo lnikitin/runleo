@@ -35,7 +35,7 @@ from service import program
 CLOUD = Path(__file__).parents[2] / "cloud" if "cloud" in sys.argv else None
 ADMIN = "only-for-the-tests-0123456789"
 FOLDER = Path(tempfile.mkdtemp())
-DB, COPY = FOLDER / "runleo.db", FOLDER / "copy.db"
+DB, COPY = FOLDER / "asterleo.db", FOLDER / "copy.db"
 rate = 0.0
 polite = False
 process: subprocess.Popen | None = None
@@ -53,7 +53,7 @@ INNER = free_port()
 
 
 def environment() -> dict[str, str]:
-    return {**os.environ, "RUNLEO_DB": str(DB), "RUNLEO_LISTEN": f"127.0.0.1:{INNER}", "RUNLEO_USER": "test", "RUNLEO_PASSWORD": "test-password"}
+    return {**os.environ, "ASTERLEO_DB": str(DB), "ASTERLEO_LISTEN": f"127.0.0.1:{INNER}", "ASTERLEO_USER": "test", "ASTERLEO_PASSWORD": "test-password"}
 
 
 def add_user(name: str) -> None:
@@ -115,7 +115,7 @@ async def control(query: str) -> None:
             shutil.rmtree(DB)
             shutil.copytree(COPY, DB)
         else:
-            for f in FOLDER.glob("runleo.db*"):
+            for f in FOLDER.glob("asterleo.db*"):
                 f.unlink()
             DB.write_bytes(COPY.read_bytes())
         await start()

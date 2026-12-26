@@ -13,7 +13,7 @@ server, data_file = sys.argv[1:]
 verifier, state = "v" * 43, "s" * 43
 challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
 browser = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
-query = urllib.parse.urlencode({"redirect": "runleo://auth", "state": state, "challenge": challenge, "lang": "en"})
+query = urllib.parse.urlencode({"redirect": "asterleo://auth", "state": state, "challenge": challenge, "lang": "en"})
 page = browser.open(f"{server}/api/oauth/start/google?{query}").read().decode()
 empty = {t: [] for t in ("groups", "lists", "tasks", "steps")}
 with open(data_file, "w") as f:

@@ -740,25 +740,25 @@
         }
       }
     },
-    "Check the recurrence of these tasks: RunLeo repeats them in a simpler way.": {
+    "Check the recurrence of these tasks: Asterleo repeats them in a simpler way.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check the recurrence of these tasks: RunLeo repeats them in a simpler way."
+            "value": "Check the recurrence of these tasks: Asterleo repeats them in a simpler way."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Проверьте повтор этих задач: в RunLeo он проще."
+            "value": "Проверьте повтор этих задач: в Asterleo он проще."
           }
         },
         "uz": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu vazifalarning takrorlanishini tekshiring: RunLeo’da u soddaroq."
+            "value": "Bu vazifalarning takrorlanishini tekshiring: Asterleo’da u soddaroq."
           }
         }
       }
@@ -1499,25 +1499,25 @@
         }
       }
     },
-    "Deleted in RunLeo and not brought back: {0}": {
+    "Deleted in Asterleo and not brought back: {0}": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deleted in RunLeo and not brought back: {0}"
+            "value": "Deleted in Asterleo and not brought back: {0}"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Удалены в RunLeo и не возвращены: {0}"
+            "value": "Удалены в Asterleo и не возвращены: {0}"
           }
         },
         "uz": {
           "stringUnit": {
             "state": "translated",
-            "value": "RunLeo’da o‘chirilgan va qaytarilmagan: {0}"
+            "value": "Asterleo’da o‘chirilgan va qaytarilmagan: {0}"
           }
         }
       }
@@ -3753,25 +3753,25 @@
         }
       }
     },
-    "Reminders set on another device appear on this Mac only while RunLeo is running.": {
+    "Reminders set on another device appear on this Mac only while Asterleo is running.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reminders set on another device appear on this Mac only while RunLeo is running."
+            "value": "Reminders set on another device appear on this Mac only while Asterleo is running."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Напоминания с других устройств появляются на этом Mac, только пока RunLeo запущен."
+            "value": "Напоминания с других устройств появляются на этом Mac, только пока Asterleo запущен."
           }
         },
         "uz": {
           "stringUnit": {
             "state": "translated",
-            "value": "Boshqa qurilmalardagi eslatmalar bu Mac’da faqat RunLeo ishlab turganda chiqadi."
+            "value": "Boshqa qurilmalardagi eslatmalar bu Mac’da faqat Asterleo ishlab turganda chiqadi."
           }
         }
       }
@@ -5041,25 +5041,25 @@
         }
       }
     },
-    "There is no RunLeo server at this address": {
+    "There is no Asterleo server at this address": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "There is no RunLeo server at this address"
+            "value": "There is no Asterleo server at this address"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "По этому адресу нет сервера RunLeo"
+            "value": "По этому адресу нет сервера Asterleo"
           }
         },
         "uz": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu manzilda RunLeo serveri yo‘q"
+            "value": "Bu manzilda Asterleo serveri yo‘q"
           }
         }
       }
@@ -5110,25 +5110,25 @@
         }
       }
     },
-    "This device gets the tasks directly from Microsoft and encrypts them. The RunLeo server sees neither the tasks nor the permission to read them.": {
+    "This device gets the tasks directly from Microsoft and encrypts them. The Asterleo server sees neither the tasks nor the permission to read them.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This device gets the tasks directly from Microsoft and encrypts them. The RunLeo server sees neither the tasks nor the permission to read them."
+            "value": "This device gets the tasks directly from Microsoft and encrypts them. The Asterleo server sees neither the tasks nor the permission to read them."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Устройство получает задачи прямо от Microsoft и шифрует их. Сервер RunLeo не видит ни задач, ни разрешения на их чтение."
+            "value": "Устройство получает задачи прямо от Microsoft и шифрует их. Сервер Asterleo не видит ни задач, ни разрешения на их чтение."
           }
         },
         "uz": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qurilma vazifalarni to‘g‘ridan-to‘g‘ri Microsoft’dan oladi va shifrlaydi. RunLeo serveri vazifalarni ham, ularni o‘qish ruxsatini ham ko‘rmaydi."
+            "value": "Qurilma vazifalarni to‘g‘ridan-to‘g‘ri Microsoft’dan oladi va shifrlaydi. Asterleo serveri vazifalarni ham, ularni o‘qish ruxsatini ham ko‘rmaydi."
           }
         }
       }
@@ -5662,25 +5662,25 @@
         }
       }
     },
-    "You can repeat the import at any time: there will be no duplicates, and what you have changed in RunLeo stays.": {
+    "You can repeat the import at any time: there will be no duplicates, and what you have changed in Asterleo stays.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You can repeat the import at any time: there will be no duplicates, and what you have changed in RunLeo stays."
+            "value": "You can repeat the import at any time: there will be no duplicates, and what you have changed in Asterleo stays."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Импорт можно повторить в любой момент: дубликатов не будет, а ваши изменения в RunLeo сохранятся."
+            "value": "Импорт можно повторить в любой момент: дубликатов не будет, а ваши изменения в Asterleo сохранятся."
           }
         },
         "uz": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ko‘chirishni istalgan vaqtda takrorlash mumkin: nusxalar ko‘paymaydi, RunLeo’dagi o‘zgarishlaringiz saqlanadi."
+            "value": "Ko‘chirishni istalgan vaqtda takrorlash mumkin: nusxalar ko‘paymaydi, Asterleo’dagi o‘zgarishlaringiz saqlanadi."
           }
         }
       }

@@ -114,7 +114,7 @@ export function problem(e: unknown): string {
   };
   const failed = tr("Sign-in failed. Please try again.");
   return {
-    offline: tr("Cannot reach the server"), notRunLeo: tr("There is no RunLeo server at this address"), oldServer: tr("The server needs an update to sync with this version of the app"),
+    offline: tr("Cannot reach the server"), notAsterleo: tr("There is no Asterleo server at this address"), oldServer: tr("The server needs an update to sync with this version of the app"),
     oldApp: tr("Update the app to keep syncing"), needsKey: tr("The data is encrypted with a new key. Enter the recovery code."), wrongPassword: tr("Wrong username or password"),
     unauthorized: tr("Sign-in required"), limitReached: tr("Your account has reached its limit. Delete tasks you no longer need."), tooManyAttempts: tr("Too many attempts, try again in 15 minutes"),
     tooManyRequests: tr("Too many requests. Try again later."), server: tr("Error {0}", e.detail), refused: refused[e.detail] ?? failed, signInFailed: failed,

@@ -1,7 +1,7 @@
 //! Texts, dates and numbers in the language of the user.
 
 use crate::texts::TEXTS;
-use runleo_core::{ApiError, Database, Day, Frequency, ImportError, Moment, Recurrence, Sort, TaskList, View};
+use asterleo_core::{ApiError, Database, Day, Frequency, ImportError, Moment, Recurrence, Sort, TaskList, View};
 use std::fmt::Display;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -225,7 +225,7 @@ pub fn created(at: Moment, done: Option<Moment>, today: Day) -> String {
 pub fn problem(e: &ApiError) -> String {
     match e {
         ApiError::Offline => tr("Cannot reach the server"),
-        ApiError::NotRunLeo => tr("There is no RunLeo server at this address"),
+        ApiError::NotAsterleo => tr("There is no Asterleo server at this address"),
         ApiError::NotProtected => tr("Without https:// your password could be read on its way. Only a server in your own network may do without it."),
         ApiError::OldServer => tr("The server needs an update to sync with this version of the app"),
         ApiError::OldApp => tr("Update the app to keep syncing"),

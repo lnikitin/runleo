@@ -14,7 +14,7 @@ import chaos
 
 PORT = int(os.environ.get("PORT", "8080"))
 os.environ.update({
-    "RUNLEO_PUBLIC_URL": f"http://127.0.0.1:{PORT}", "RUNLEO_ALLOWED": "example.com", "RUNLEO_TEST": f"sign_in=http://127.0.0.1:{PORT}",
+    "ASTERLEO_PUBLIC_URL": f"http://127.0.0.1:{PORT}", "ASTERLEO_ALLOWED": "example.com", "ASTERLEO_TEST": f"sign_in=http://127.0.0.1:{PORT}",
     "GOOGLE_CLIENT_ID": "test-client", "GOOGLE_CLIENT_SECRET": "test-secret", "MICROSOFT_IMPORT_CLIENT_ID": "test-client",
 })
 if os.environ.get("ALL_BUTTONS"):  # for pictures of the sign-in screen

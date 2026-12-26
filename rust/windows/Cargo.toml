@@ -1,18 +1,18 @@
 [package]
-name = "runleo"
+name = "asterleo"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [lib]
-name = "runleo_app"
+name = "asterleo_app"
 
 [[bin]]
-name = "RunLeo"
+name = "Asterleo"
 path = "src/main.rs"
 
 [dependencies]
-runleo-core = { path = "../core" }
+asterleo-core = { path = "../core" }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 qrcodegen = "1.8"

@@ -19,7 +19,7 @@
         android:dataExtractionRules="@xml/extraction"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
-        android:label="RunLeo"
+        android:label="Asterleo"
         android:localeConfig="@xml/locales"
         android:networkSecurityConfig="@xml/network"
         android:supportsRtl="true"
@@ -38,8 +38,8 @@
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="runleo" android:host="auth"/>
-                <data android:scheme="runleo" android:host="import"/>
+                <data android:scheme="asterleo" android:host="auth"/>
+                <data android:scheme="asterleo" android:host="import"/>
             </intent-filter>
         </activity>
 

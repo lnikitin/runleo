@@ -438,7 +438,7 @@ fn file_of_the_first_version() {
 }
 
 pub(crate) fn folder() -> std::path::PathBuf {
-    std::env::temp_dir().join(format!("runleo-{}", random_id()))
+    std::env::temp_dir().join(format!("asterleo-{}", random_id()))
 }
 
 #[test]
@@ -462,7 +462,7 @@ fn storage_is_shared_between_processes() {
     });
     assert_eq!(app.read().tasks().len(), 41);
     // A damaged file: the previous copy is used.
-    std::fs::write(dir.join("runleo.json"), "{").unwrap();
+    std::fs::write(dir.join("asterleo.json"), "{").unwrap();
     assert!(Storage::new(&dir).read().tasks().len() >= 40);
     std::fs::remove_dir_all(dir).unwrap();
 }

@@ -299,7 +299,7 @@ export component SignInPanel inherits Rectangle {
             spacing: 20px;
             VerticalLayout {
                 spacing: 4px;
-                Text { text: "RunLeo"; font-size: 40px; font-weight: 700; color: white; horizontal-alignment: center; }
+                Text { text: "Asterleo"; font-size: 40px; font-weight: 700; color: white; horizontal-alignment: center; }
                 Text { text: T.t("Tasks, lists and reminders on your phone and computer"); font-size: 16px; color: white; horizontal-alignment: center; wrap: word-wrap; }
             }
             Rectangle {
@@ -426,8 +426,8 @@ component ImportPanel inherits Panel {
     column := Column {
         width: min(root.wide, root.width - 32px);
         if App.import-stage == 0: Words { text: T.t("Lists, tasks, steps, notes, due dates, reminders and recurrences are copied. Nothing changes in Microsoft To Do."); }
-        if App.import-stage == 0: Words { text: T.t("This device gets the tasks directly from Microsoft and encrypts them. The RunLeo server sees neither the tasks nor the permission to read them."); }
-        if App.import-stage == 0: Words { text: T.t("You can repeat the import at any time: there will be no duplicates, and what you have changed in RunLeo stays."); }
+        if App.import-stage == 0: Words { text: T.t("This device gets the tasks directly from Microsoft and encrypts them. The Asterleo server sees neither the tasks nor the permission to read them."); }
+        if App.import-stage == 0: Words { text: T.t("You can repeat the import at any time: there will be no duplicates, and what you have changed in Asterleo stays."); }
         if App.import-stage == 0: Words { text: T.t("Groups of lists, My Day, themes and attached files are not copied."); color: Look.weak; font-size: 12px; }
         if App.import-stage == 0 && App.import-missing: Problem { text: T.t("This server is not set up for the import. Its administrator can turn it on."); }
         if App.import-stage == 0 && App.error != "": Problem { text: App.error; }
@@ -451,7 +451,7 @@ component ImportPanel inherits Panel {
             spacing: 12px;
             for r[i] in App.import-results: Words { text: r; font-weight: i == 0 ? 600 : 400; }
             if App.import-deleted: HorizontalLayout { alignment: start; Button { text: T.t("Bring back"); clicked => { App.bring-back(); } } }
-            if App.import-repeat.length > 0: Tasks { text: T.t("Check the recurrence of these tasks: RunLeo repeats them in a simpler way."); tasks: App.import-repeat; }
+            if App.import-repeat.length > 0: Tasks { text: T.t("Check the recurrence of these tasks: Asterleo repeats them in a simpler way."); tasks: App.import-repeat; }
             if App.import-files.length > 0: Tasks { text: T.t("The files attached to these tasks stay in Microsoft To Do."); tasks: App.import-files; }
             Buttons { Button { text: T.t("Done"); prominent: true; clicked => { App.panel-closed(); } } }
         }
@@ -514,7 +514,7 @@ component SettingsPanel inherits Panel {
                 Rectangle { height: 1px; background: Look.line; }
                 Setting {
                     title: T.t("Start with Windows");
-                    about: T.t("Reminders set on another device appear on this computer only while RunLeo is running.");
+                    about: T.t("Reminders set on another device appear on this computer only while Asterleo is running.");
                     Switch { on: App.autostart; name: T.t("Start with Windows"); toggled => { App.set-autostart(!App.autostart); } }
                 }
             }
@@ -581,7 +581,7 @@ component SettingsPanel inherits Panel {
             Button { text: T.t("Delete account"); dangerous: true; clicked => { App.leave("delete"); } }
         }
         if App.error != "": Problem { text: App.error; }
-        Words { text: "RunLeo " + App.version; font-size: 12px; color: Look.weak; }
+        Words { text: "Asterleo " + App.version; font-size: 12px; color: Look.weak; }
     }
 }
 

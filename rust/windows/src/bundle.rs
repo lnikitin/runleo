@@ -6,24 +6,24 @@ use serde_json::json;
 pub fn bundle(program: &str) -> Vec<u8> {
     let manifest = json!({
         "manifest_version": "0.3",
-        "name": "runleo",
-        "display_name": "RunLeo",
+        "name": "asterleo",
+        "display_name": "Asterleo",
         "version": env!("CARGO_PKG_VERSION"),
-        "description": "Reads, adds and changes your tasks in RunLeo on this computer.",
+        "description": "Reads, adds and changes your tasks in Asterleo on this computer.",
         "author": {"name": "lnikitin", "url": "https://github.com/lnikitin/runleo"},
         "homepage": "https://github.com/lnikitin/runleo",
         "license": "GPL-3.0-only",
         "icon": "icon.png",
         "server": {
             "type": "binary",
-            "entry_point": "RunLeo.cmd",
+            "entry_point": "Asterleo.cmd",
             "mcp_config": {"command": program, "args": ["--mcp"]},
         },
         "tools_generated": true,
         "compatibility": {"platforms": ["win32"]},
     });
     let start = format!("@\"{}\" --mcp\r\n", program.replace('%', "%%"));
-    zip(&[("manifest.json", manifest.to_string().as_bytes()), ("RunLeo.cmd", start.as_bytes()), ("icon.png", include_bytes!("../ui/icon.png"))])
+    zip(&[("manifest.json", manifest.to_string().as_bytes()), ("Asterleo.cmd", start.as_bytes()), ("icon.png", include_bytes!("../ui/icon.png"))])
 }
 
 fn crc(data: &[u8]) -> u32 {
@@ -62,9 +62,9 @@ mod tests {
     #[test]
     fn makes_an_archive() {
         assert_eq!(super::crc(b"123456789"), 0xCBF4_3926);
-        let file = std::env::temp_dir().join("runleo-bundle.mcpb");
-        std::fs::write(&file, super::bundle(r"C:\Users\Лев\RunLeo.exe")).unwrap();
+        let file = std::env::temp_dir().join("asterleo-bundle.mcpb");
+        std::fs::write(&file, super::bundle(r"C:\Users\Лев\Asterleo.exe")).unwrap();
         let Ok(out) = std::process::Command::new("python3").args(["-c", "import sys,zipfile,json; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; print(json.loads(z.read('manifest.json'))['server']['mcp_config']['command'], z.namelist())"]).arg(&file).env("PYTHONIOENCODING", "utf-8").output() else { return };
-        assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), r"C:\Users\Лев\RunLeo.exe ['manifest.json', 'RunLeo.cmd', 'icon.png']", "{}", String::from_utf8_lossy(&out.stderr));
+        assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), r"C:\Users\Лев\Asterleo.exe ['manifest.json', 'Asterleo.cmd', 'icon.png']", "{}", String::from_utf8_lossy(&out.stderr));
     }
 }

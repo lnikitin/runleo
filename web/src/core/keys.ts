@@ -9,7 +9,7 @@ import { base64, hex, random, sha256, unbase64, utf8 } from "./hash.ts";
 import { type Row, type Table, TABLES, textOf, wire } from "./rows.ts";
 
 const LETTERS = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // no I, L, O and U: they are easily misread
-const QR = "RUNLEO:";
+const QR = "ASTERLEO:";
 
 /** What the browser keeps between two visits. */
 export interface KeptKeys { check: string; names: CryptoKey; rows: CryptoKey }
@@ -30,7 +30,7 @@ export class Keys implements KeptKeys {
 
   static async fromSecret(secret: Uint8Array<ArrayBuffer>): Promise<Keys> {
     const main = await crypto.subtle.importKey("raw", secret, "HKDF", false, ["deriveKey", "deriveBits"]);
-    const from = (purpose: string) => ({ name: "HKDF", hash: "SHA-256", salt: utf8("runleo"), info: utf8(purpose) });
+    const from = (purpose: string) => ({ name: "HKDF", hash: "SHA-256", salt: utf8("asterleo"), info: utf8(purpose) });
     const [names, rows, check] = await Promise.all([
       crypto.subtle.deriveKey(from("ids"), main, { name: "HMAC", hash: "SHA-256", length: 256 }, false, ["sign"]),
       crypto.subtle.deriveKey(from("rows"), main, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]),
@@ -63,7 +63,7 @@ export class Keys implements KeptKeys {
     // The length of a title is nobody's business.
     const step = text.length <= 1024 ? 128 : 1024, message = new Uint8Array(Math.ceil(text.length / step) * step).fill(32);
     message.set(text);
-    const iv = random(12), additionalData = utf8(`runleo/1/${this.name(table, textOf(row, "id"))}`);
+    const iv = random(12), additionalData = utf8(`asterleo/1/${this.name(table, textOf(row, "id"))}`);
     const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData }, this.rows, message));
     const all = new Uint8Array(13 + sealed.length);
     all[0] = 1;
@@ -77,7 +77,7 @@ export class Keys implements KeptKeys {
     const raw = unbase64(data);
     if (!raw || raw.length < 29 || raw[0] !== 1) return null;
     try {
-      const text = await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw.subarray(1, 13), additionalData: utf8(`runleo/1/${name}`) }, this.rows, raw.subarray(13));
+      const text = await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw.subarray(1, 13), additionalData: utf8(`asterleo/1/${name}`) }, this.rows, raw.subarray(13));
       const { t, ...row } = JSON.parse(new TextDecoder().decode(text)) as Row, table = TABLES.find((x) => x === t);
       if (!table || typeof row.id !== "string") return null;
       await this.learn([[table, row.id]]);
@@ -91,7 +91,7 @@ export class Keys implements KeptKeys {
 // Recovery code: 128 bits of the secret and 12 of the checksum, five bits in a character
 
 function checksum(secret: Uint8Array): bigint {
-  const text = utf8("runleo code"), all = new Uint8Array(text.length + 16);
+  const text = utf8("asterleo code"), all = new Uint8Array(text.length + 16);
   all.set(text);
   all.set(secret, text.length);
   const hash = sha256(all);

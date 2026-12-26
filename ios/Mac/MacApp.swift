@@ -1,4 +1,4 @@
-import RunLeoCore
+import AsterleoCore
 import SwiftUI
 import UserNotifications
 
@@ -6,7 +6,7 @@ import UserNotifications
 @main
 enum Main {
     @MainActor static func main() {
-        guard CommandLine.arguments.contains("--mcp") else { return RunLeoMac.main() }
+        guard CommandLine.arguments.contains("--mcp") else { return AsterleoMac.main() }
         let syncer = Syncer(storage: Shared.storage, tokens: Shared.tokens, makesKeys: false)
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
         Connector(storage: Shared.storage, folder: Shared.directory, version: version).serve(
@@ -15,11 +15,11 @@ enum Main {
     }
 }
 
-struct RunLeoMac: App {
+struct AsterleoMac: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
 
     var body: some Scene {
-        Window("RunLeo", id: "main") {
+        Window("Asterleo", id: "main") {
             MacRoot()
                 .tint(.brand)
                 .environment(delegate.model)
@@ -51,14 +51,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     }
 
     static func ready() {
-        if ProcessInfo.processInfo.environment["RUNLEO_MEASURE"] != nil { NSLog("RunLeo: window after \(age) ms") }
+        if ProcessInfo.processInfo.environment["ASTERLEO_MEASURE"] != nil { NSLog("Asterleo: window after \(age) ms") }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         UNUserNotificationCenter.current().delegate = self
         Reminders.registerActions()
         #if DEBUG
-        if ProcessInfo.processInfo.environment["RUNLEO_TEST_DARK"] != nil { NSApp.appearance = NSAppearance(named: .darkAqua) }
+        if ProcessInfo.processInfo.environment["ASTERLEO_TEST_DARK"] != nil { NSApp.appearance = NSAppearance(named: .darkAqua) }
         #endif
         model.becameActive()
     }
@@ -93,7 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         await MainActor.run {
             if action == UNNotificationDefaultActionIdentifier {
                 // The link also opens the window if it is closed.
-                if let url = URL(string: "runleo://task/\(id)") { NSWorkspace.shared.open(url) }
+                if let url = URL(string: "asterleo://task/\(id)") { NSWorkspace.shared.open(url) }
             } else {
                 model.edit { Reminders.perform(action, on: id, in: &$0) }
             }
@@ -128,9 +128,9 @@ final class Router {
 
     func show(task id: String) { task = id }
 
-    /// runleo://myday, planned, add, task/ID, list/ID
+    /// asterleo://myday, planned, add, task/ID, list/ID
     func open(_ url: URL) {
-        guard url.scheme == "runleo" else { return }
+        guard url.scheme == "asterleo" else { return }
         let id = url.pathComponents.last ?? ""
         switch url.host() {
         case "myday": view = .myDay

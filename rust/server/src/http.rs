@@ -371,7 +371,7 @@ pub async fn serve(listener: TcpListener, app: Arc<App>, stop: impl Future<Outpu
 // ---------- Pages ----------
 
 async fn health() -> Json<Value> {
-    Json(json!({"app": "runleo", "version": env!("CARGO_PKG_VERSION")}))
+    Json(json!({"app": "asterleo", "version": env!("CARGO_PKG_VERSION")}))
 }
 
 fn html(status: StatusCode, nonce: &str, text: String) -> Response {
@@ -473,7 +473,7 @@ fn redirect(url: &str) -> Response {
 }
 
 fn cookie_name(state: &str) -> String {
-    format!("runleo_{}", state.chars().take(16).collect::<String>())
+    format!("asterleo_{}", state.chars().take(16).collect::<String>())
 }
 
 async fn oauth_start(State(app): Shared, Path(provider): Path<String>, Extension(Visitor(address)): Extension<Visitor>, Query(q): Query<HashMap<String, String>>) -> Answer {
@@ -751,7 +751,7 @@ async fn do_sync(State(app): Shared, headers: HeaderMap, body: Body) -> Answer {
 
 /// Sends {"rev": N}, the revision of the last change, at once and after every change. Answers "ping" with "pong".
 ///
-/// A browser cannot set headers here, so it sends the token as the second subprotocol: "runleo, TOKEN".
+/// A browser cannot set headers here, so it sends the token as the second subprotocol: "asterleo, TOKEN".
 async fn live(State(app): Shared, Query(q): Query<HashMap<String, String>>, headers: HeaderMap, ws: WebSocketUpgrade) -> Answer {
     let protocols = header(&headers, &header::SEC_WEBSOCKET_PROTOCOL);
     let token = match protocols.split_once(',') {
@@ -774,7 +774,7 @@ async fn live(State(app): Shared, Query(q): Query<HashMap<String, String>>, head
     let mut seat = app.hub.join(user, app.config.limits.connections).ok_or_else(|| refuse(StatusCode::TOO_MANY_REQUESTS, "Too many open connections"))?;
     let (_, mut rev) = look(app.clone()).await?;
     // There may be thousands of these connections, and each carries a few bytes.
-    let ws = ws.protocols(["runleo"]).read_buffer_size(1024).write_buffer_size(0).max_write_buffer_size(8 << 10).max_message_size(1024).max_frame_size(1024);
+    let ws = ws.protocols(["asterleo"]).read_buffer_size(1024).write_buffer_size(0).max_write_buffer_size(8 << 10).max_message_size(1024).max_frame_size(1024);
     Ok(ws.on_upgrade(move |mut socket: WebSocket| async move {
         let mut doubts = seat.news.borrow_and_update().doubts;
         let mut news = true;

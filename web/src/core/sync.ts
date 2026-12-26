@@ -68,7 +68,7 @@ export class Syncer {
         if (++refusals > 3) throw e; // it says one thing and then another
         continue;
       }
-      if (reply.more && reply.cursor === cursor) throw new ApiError("notRunLeo"); // this would never end
+      if (reply.more && reply.cursor === cursor) throw new ApiError("notAsterleo"); // this would never end
       const rows = reply.digest || reply.damaged.size ? store.db.names() : [];
       await keys.learn([...rows, ...reply.items.map(([t, r]) => [t, textOf(r, "id")] as const)]);
       const done = store.edit((db): "over" | "again" | "check" | "ready" => {

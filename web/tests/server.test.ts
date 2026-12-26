@@ -1,4 +1,4 @@
-/** Runs against server/tests/chaos.py when RUNLEO_TEST_SERVER is set. */
+/** Runs against server/tests/chaos.py when ASTERLEO_TEST_SERVER is set. */
 
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -13,7 +13,7 @@ import { every } from "../src/core/recurrence.ts";
 import { type Safe, type Shelf, Store } from "../src/core/store.ts";
 import { CODE_SAVED, Syncer, oneByOne } from "../src/core/sync.ts";
 
-const server = process.env.RUNLEO_TEST_SERVER ?? "", CODE = "/tmp/runleo-code";
+const server = process.env.ASTERLEO_TEST_SERVER ?? "", CODE = "/tmp/asterleo-code";
 const sleep = (ms: number): Promise<void> => new Promise((go) => setTimeout(go, ms));
 const chaos = async (query: string): Promise<void> => void (await (await fetch(`${server}/chaos?${query}`)).text());
 
@@ -235,7 +235,7 @@ async function changesArriveAtOnce(): Promise<void> {
 /** Five devices edit the same tasks while requests get lost, programs are closed, clocks are wrong and the server is restored
  * from a copy. At the end everyone must have the same data and every edit. */
 async function nothingIsLost(): Promise<void> {
-  let state = BigInt(process.env.RUNLEO_TEST_SEED ?? 7);
+  let state = BigInt(process.env.ASTERLEO_TEST_SEED ?? 7);
   const mask = (1n << 64n) - 1n;
   const roll = (sides: number): number => {
     state = (state + 0x9e3779b97f4a7c15n) & mask;
@@ -251,7 +251,7 @@ async function nothingIsLost(): Promise<void> {
   for (const d of devices) await d.syncer.sync();
 
   const written = new Map<string, [number, string][]>(), deleted = new Map<string, number>(), edits = new Map<string, number>(), lines = new Map<string, Set<string>>();
-  const removed: [number, Task][] = [], syncs: Promise<unknown>[] = [], began = Date.now(), length = Number(process.env.RUNLEO_TEST_SECONDS ?? 20) * 1000;
+  const removed: [number, Task][] = [], syncs: Promise<unknown>[] = [], began = Date.now(), length = Number(process.env.ASTERLEO_TEST_SECONDS ?? 20) * 1000;
   let [n, copied, restored] = [0, false, false];
   await chaos("rate=0.45");
   while (Date.now() < began + length) {

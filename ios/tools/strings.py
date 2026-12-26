@@ -52,7 +52,7 @@ OWN = {
     "Notifications are off": ("Уведомления выключены", "Bildirishnomalar o‘chirilgan"),
     "Reminders will not appear. Tap to turn notifications on.": (
         "Напоминания не появятся. Нажмите, чтобы включить уведомления.", "Eslatmalar chiqmaydi. Bildirishnomalarni yoqish uchun bosing."),
-    "Reminders set on another device reach this iPhone when RunLeo syncs. iOS decides how often that happens in the background.": (
+    "Reminders set on another device reach this iPhone when Asterleo syncs. iOS decides how often that happens in the background.": (
         "Напоминания с других устройств попадают на этот iPhone при синхронизации. Как часто она идёт в фоне, решает iOS.",
         "Boshqa qurilmalardagi eslatmalar bu iPhone’ga sinxronlash paytida keladi. Fonda u qanchalik tez-tez bo‘lishini iOS hal qiladi."),
     "The server needs an update to sync with this version of the app": (
@@ -74,12 +74,12 @@ OWN = {
     "Lists, tasks, steps, notes, due dates, reminders and recurrences are copied. Nothing changes in Microsoft To Do.": (
         "Копируются списки, задачи, шаги, заметки, сроки, напоминания и повторы. В самом Microsoft To Do ничего не меняется.",
         "Ro‘yxatlar, vazifalar, bosqichlar, izohlar, muddatlar, eslatmalar va takrorlashlar nusxalanadi. Microsoft To Do’da hech narsa o‘zgarmaydi."),
-    "This device gets the tasks directly from Microsoft and encrypts them. The RunLeo server sees neither the tasks nor the permission to read them.": (
-        "Устройство получает задачи прямо от Microsoft и шифрует их. Сервер RunLeo не видит ни задач, ни разрешения на их чтение.",
-        "Qurilma vazifalarni to‘g‘ridan-to‘g‘ri Microsoft’dan oladi va shifrlaydi. RunLeo serveri vazifalarni ham, ularni o‘qish ruxsatini ham ko‘rmaydi."),
-    "You can repeat the import at any time: there will be no duplicates, and what you have changed in RunLeo stays.": (
-        "Импорт можно повторить в любой момент: дубликатов не будет, а ваши изменения в RunLeo сохранятся.",
-        "Ko‘chirishni istalgan vaqtda takrorlash mumkin: nusxalar ko‘paymaydi, RunLeo’dagi o‘zgarishlaringiz saqlanadi."),
+    "This device gets the tasks directly from Microsoft and encrypts them. The Asterleo server sees neither the tasks nor the permission to read them.": (
+        "Устройство получает задачи прямо от Microsoft и шифрует их. Сервер Asterleo не видит ни задач, ни разрешения на их чтение.",
+        "Qurilma vazifalarni to‘g‘ridan-to‘g‘ri Microsoft’dan oladi va shifrlaydi. Asterleo serveri vazifalarni ham, ularni o‘qish ruxsatini ham ko‘rmaydi."),
+    "You can repeat the import at any time: there will be no duplicates, and what you have changed in Asterleo stays.": (
+        "Импорт можно повторить в любой момент: дубликатов не будет, а ваши изменения в Asterleo сохранятся.",
+        "Ko‘chirishni istalgan vaqtda takrorlash mumkin: nusxalar ko‘paymaydi, Asterleo’dagi o‘zgarishlaringiz saqlanadi."),
     "Groups of lists, My Day, themes and attached files are not copied.": (
         "Не копируются группы списков, «Мой день», темы и вложенные файлы.",
         "Ro‘yxatlar guruhlari, «Mening kunim», mavzular va biriktirilgan fayllar nusxalanmaydi."),
@@ -94,10 +94,10 @@ OWN = {
     "Tasks added: {0}": ("Добавлено задач: {0}", "Qo‘shilgan vazifalar: {0}"),
     "Tasks updated: {0}": ("Обновлено задач: {0}", "Yangilangan vazifalar: {0}"),
     "Already up to date: {0}": ("Без изменений: {0}", "O‘zgarishsiz: {0}"),
-    "Deleted in RunLeo and not brought back: {0}": ("Удалены в RunLeo и не возвращены: {0}", "RunLeo’da o‘chirilgan va qaytarilmagan: {0}"),
+    "Deleted in Asterleo and not brought back: {0}": ("Удалены в Asterleo и не возвращены: {0}", "Asterleo’da o‘chirilgan va qaytarilmagan: {0}"),
     "Bring back": ("Вернуть", "Qaytarish"),
-    "Check the recurrence of these tasks: RunLeo repeats them in a simpler way.": (
-        "Проверьте повтор этих задач: в RunLeo он проще.", "Bu vazifalarning takrorlanishini tekshiring: RunLeo’da u soddaroq."),
+    "Check the recurrence of these tasks: Asterleo repeats them in a simpler way.": (
+        "Проверьте повтор этих задач: в Asterleo он проще.", "Bu vazifalarning takrorlanishini tekshiring: Asterleo’da u soddaroq."),
     "The files attached to these tasks stay in Microsoft To Do.": (
         "Файлы, вложенные в эти задачи, остались в Microsoft To Do.", "Bu vazifalarga biriktirilgan fayllar Microsoft To Do’da qoldi."),
     "Cannot reach Microsoft": ("Нет связи с Microsoft", "Microsoft bilan aloqa yo‘q"),
@@ -156,9 +156,9 @@ OWN = {
     "General": ("Основные", "Umumiy"),
     "Show": ("Показать", "Ko‘rsatish"),
     "Open at login": ("Открывать при входе", "Kirishda ochish"),
-    "Reminders set on another device appear on this Mac only while RunLeo is running.": (
-        "Напоминания с других устройств появляются на этом Mac, только пока RunLeo запущен.",
-        "Boshqa qurilmalardagi eslatmalar bu Mac’da faqat RunLeo ishlab turganda chiqadi."),
+    "Reminders set on another device appear on this Mac only while Asterleo is running.": (
+        "Напоминания с других устройств появляются на этом Mac, только пока Asterleo запущен.",
+        "Boshqa qurilmalardagi eslatmalar bu Mac’da faqat Asterleo ishlab turganda chiqadi."),
     "Turn on": ("Включить", "Yoqish"),
     "Confirm that it is you": ("Подтвердите, что это вы", "Bu siz ekaningizni tasdiqlang"),
 }
@@ -171,17 +171,17 @@ PLURALS = {
 
 INFO = {
     "NSCameraUsageDescription": (
-        "RunLeo uses the camera to scan the QR code of your other device.",
-        "RunLeo использует камеру, чтобы отсканировать QR-код с другого вашего устройства.",
-        "RunLeo boshqa qurilmangizdagi QR kodni skanerlash uchun kameradan foydalanadi."),
+        "Asterleo uses the camera to scan the QR code of your other device.",
+        "Asterleo использует камеру, чтобы отсканировать QR-код с другого вашего устройства.",
+        "Asterleo boshqa qurilmangizdagi QR kodni skanerlash uchun kameradan foydalanadi."),
     "NSFaceIDUsageDescription": (
-        "RunLeo checks that it is you before it shows the recovery code.",
-        "RunLeo проверяет, что это вы, перед показом кода восстановления.",
-        "RunLeo tiklash kodini ko‘rsatishdan oldin bu siz ekaningizni tekshiradi."),
+        "Asterleo checks that it is you before it shows the recovery code.",
+        "Asterleo проверяет, что это вы, перед показом кода восстановления.",
+        "Asterleo tiklash kodini ko‘rsatishdan oldin bu siz ekaningizni tekshiradi."),
     "NSLocalNetworkUsageDescription": (
-        "RunLeo connects to your own server if it is on your local network.",
-        "RunLeo подключается к вашему серверу, если он находится в локальной сети.",
-        "Serveringiz mahalliy tarmoqda bo‘lsa, RunLeo unga ulanadi."),
+        "Asterleo connects to your own server if it is on your local network.",
+        "Asterleo подключается к вашему серверу, если он находится в локальной сети.",
+        "Serveringiz mahalliy tarmoqda bo‘lsa, Asterleo unga ulanadi."),
 }
 
 

@@ -46,19 +46,19 @@ async fn start(config: Arc<Config>) -> Result<(), Failure> {
         let known = db.read(move |t| accounts::find_user(t, &c.user)).await?.is_some();
         if !known {
             if config.password.chars().count() < 8 {
-                return Err("RUNLEO_PASSWORD must be at least 8 characters long".into());
+                return Err("ASTERLEO_PASSWORD must be at least 8 characters long".into());
             }
             let c = config.clone();
             db.write(move |t| accounts::create_user(t, &c.user, Some(&c.password), None)).await?;
         }
     }
     if config.testing {
-        log!("RUNLEO_TEST is set: this server is only for tests");
+        log!("ASTERLEO_TEST is set: this server is only for tests");
     }
     let app = Arc::new(App::new(config.clone(), db.clone()));
     tokio::spawn(upkeep::run(db, config.clone()));
     let listener = tokio::net::TcpListener::bind(&config.listen).await.map_err(|e| format!("{}: {e}", config.listen))?;
-    log!("RunLeo {} listens on {}", env!("CARGO_PKG_VERSION"), listener.local_addr()?);
+    log!("Asterleo {} listens on {}", env!("CARGO_PKG_VERSION"), listener.local_addr()?);
     serve(listener, app, stop).await;
     log!("Stopped");
     Ok(())
@@ -83,7 +83,7 @@ mod rights {
     use std::os::unix::fs::{MetadataExt, lchown};
     use std::path::Path;
 
-    /// The container starts as root only to take over a data folder, and goes on without any rights: as the user RUNLEO_UID,
+    /// The container starts as root only to take over a data folder, and goes on without any rights: as the user ASTERLEO_UID,
     /// who gets the folder. The commands of the administrator work as the owner of the folder, because new files next to
     /// the database have to belong to them, too. What the program writes is for nobody else to read.
     pub fn give_up(db: &Path, serving: bool) {
@@ -101,7 +101,7 @@ mod rights {
             }
         }
         let folder = db.parent().filter(|f| !f.as_os_str().is_empty()).unwrap_or(Path::new("."));
-        let wanted = std::env::var("RUNLEO_UID").ok().and_then(|x| x.parse::<u32>().ok()).filter(|_| serving);
+        let wanted = std::env::var("ASTERLEO_UID").ok().and_then(|x| x.parse::<u32>().ok()).filter(|_| serving);
         if let Some(uid) = wanted {
             let _ = std::fs::create_dir_all(folder);
             take_over(folder, uid);

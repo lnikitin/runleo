@@ -39,7 +39,7 @@ fn main() {
                 serde_json::to_value(&reply).unwrap()
             }
             "backup" => {
-                let file = std::env::temp_dir().join(format!("runleo-model-{}.db", std::process::id()));
+                let file = std::env::temp_dir().join(format!("asterleo-model-{}.db", std::process::id()));
                 let _ = std::fs::remove_file(&file);
                 db::copy_to(&conn, &file).unwrap();
                 copy = std::fs::read(&file).unwrap();
@@ -47,7 +47,7 @@ fn main() {
                 json!({})
             }
             "restore" => {
-                let file = std::env::temp_dir().join(format!("runleo-model-{}.db", std::process::id()));
+                let file = std::env::temp_dir().join(format!("asterleo-model-{}.db", std::process::id()));
                 std::fs::write(&file, &copy).unwrap();
                 conn = restore(&file, r["marked"].as_bool().unwrap());
                 std::fs::remove_file(&file).unwrap();

@@ -24,7 +24,7 @@ for (const [name, tint] of Object.entries(tints)) for (const dark of [false, tru
   const half = text.length / 2;
   lines.push(`    "${name}${dark ? '-dark' : ''}" to "${text.slice(0, half)}" +\n        "${text.slice(half)}",`);
 }
-console.log(`package io.github.lnikitin.runleo.ui
+console.log(`package io.github.lnikitin.asterleo.ui
 
 /** Made by android/tools/palettes.mjs: ${roles.length} colors in a row for every theme, light and dark. */
 internal val palettes = mapOf(

@@ -2,16 +2,16 @@ import { createHash, randomBytes } from "node:crypto";
 
 /** What the operator sets: `vars` in wrangler.jsonc and secrets. The names are the same as in .env.example. */
 export interface Settings {
-  RUNLEO_PUBLIC_URL?: string;
+  ASTERLEO_PUBLIC_URL?: string;
   /** Address of the web version, which lives on a site of its own. */
-  RUNLEO_WEB_URL?: string;
-  RUNLEO_ALLOWED?: string;
-  RUNLEO_OPERATOR?: string;
-  RUNLEO_CONTACT?: string;
-  RUNLEO_MAX_ITEMS?: string;
-  RUNLEO_MAX_MB?: string;
+  ASTERLEO_WEB_URL?: string;
+  ASTERLEO_ALLOWED?: string;
+  ASTERLEO_OPERATOR?: string;
+  ASTERLEO_CONTACT?: string;
+  ASTERLEO_MAX_ITEMS?: string;
+  ASTERLEO_MAX_MB?: string;
   /** Rows that an account may write in a day. Cloudflare charges for them. */
-  RUNLEO_MAX_DAILY?: string;
+  ASTERLEO_MAX_DAILY?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   MICROSOFT_CLIENT_ID?: string;
@@ -43,7 +43,7 @@ export const s256 = (text: string): string => sha256(text).toString("base64url")
 export const random = (bytes: number): string => randomBytes(bytes).toString("base64url");
 
 /** With a slash at the end */
-export const webUrl = (env: Settings): string => (env.RUNLEO_WEB_URL ? `${env.RUNLEO_WEB_URL.replace(/\/+$/, "")}/` : "");
+export const webUrl = (env: Settings): string => (env.ASTERLEO_WEB_URL ? `${env.ASTERLEO_WEB_URL.replace(/\/+$/, "")}/` : "");
 
 /** The token of a device: the name of the account, so that a request finds it without any central table, and a secret. */
 export function readToken(token: string): { account: string; secret: string } | null {
@@ -54,7 +54,7 @@ export function readToken(token: string): { account: string; secret: string } | 
 /** From the header of the request, or from the WebSocket subprotocol: a browser cannot set headers there. */
 export function tokenOf(request: Request): string {
   const protocol = request.headers.get("Sec-WebSocket-Protocol")?.split(",").map((x) => x.trim());
-  if (protocol?.[0] === "runleo" && protocol[1]) return protocol[1];
+  if (protocol?.[0] === "asterleo" && protocol[1]) return protocol[1];
   const [scheme, token] = (request.headers.get("Authorization") ?? "").split(" ");
   return scheme.toLowerCase() === "bearer" ? token ?? "" : "";
 }

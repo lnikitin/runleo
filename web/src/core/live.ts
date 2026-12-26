@@ -112,7 +112,7 @@ export class Live {
     const { store, safe } = this.#syncer, keys = this.#syncer.keys(), token = safe.token;
     if (!token || !keys) return Promise.resolve(null);
     return new Promise((over) => {
-      const line = new WebSocket(`${store.db.server.replace(/^http/, "ws")}/api/live?key=${keys.check}`, ["runleo", token]);
+      const line = new WebSocket(`${store.db.server.replace(/^http/, "ws")}/api/live?key=${keys.check}`, ["asterleo", token]);
       let heard = false, asked = true, timer: ReturnType<typeof setTimeout>;
       const end = (): void => {
         clearTimeout(timer);

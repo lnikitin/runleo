@@ -10,7 +10,7 @@ import { type Settings, random, s256, sha256, webUrl } from "./tools";
 
 const PERSONAL_TENANT = "9188040d-6c67-4c5b-b112-36a304b66dad"; // personal Microsoft accounts
 const GUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
-const APP_REDIRECT = /^(http:\/\/127\.0\.0\.1:\d{1,5}\/|runleo:\/\/auth)$/;
+const APP_REDIRECT = /^(http:\/\/127\.0\.0\.1:\d{1,5}\/|asterleo:\/\/auth)$/;
 const GOOGLE_MAIL = ["gmail.com", "googlemail.com"], MICROSOFT_MAIL = ["outlook.com", "hotmail.com", "live.com", "msn.com"];
 const APPLE_MAIL = ["icloud.com", "me.com", "mac.com", "privaterelay.appleid.com"];
 const APPLE = "https://appleid.apple.com";
@@ -41,7 +41,7 @@ const now = () => Math.floor(Date.now() / 1000);
 const domainOf = (email: string) => email.slice(email.lastIndexOf("@") + 1);
 
 export function publicUrl(env: Settings, request: Request): string {
-  return env.RUNLEO_PUBLIC_URL?.replace(/\/+$/, "") || new URL(request.url).origin;
+  return env.ASTERLEO_PUBLIC_URL?.replace(/\/+$/, "") || new URL(request.url).origin;
 }
 
 export const appleReady = (env: Settings): boolean => !!(env.APPLE_TEAM_ID && env.APPLE_KEY_ID && env.APPLE_PRIVATE_KEY);
@@ -77,14 +77,14 @@ export function todoImport(env: Settings): { client: string; tenant: string } | 
   return env.MICROSOFT_CLIENT_ID ? { client: env.MICROSOFT_CLIENT_ID, tenant: (env.MICROSOFT_TENANT || "common").toLowerCase() } : null;
 }
 
-const rules = (env: Settings): string[] => (env.RUNLEO_ALLOWED ?? "").split(/[,;\s]+/).filter(Boolean).map((r) => r.toLowerCase().replace(/^@/, ""));
+const rules = (env: Settings): string[] => (env.ASTERLEO_ALLOWED ?? "").split(/[,;\s]+/).filter(Boolean).map((r) => r.toLowerCase().replace(/^@/, ""));
 
 export function checkAllowed(env: Settings, p: Person): void {
   const list = rules(env);
   if (list.includes("*")) return;
   if (!p.verified) throw new SsoError("no_email", "the email address is not verified");
   // An address at the company domain is not enough: anyone may attach one to a personal account.
-  if (!list.some((r) => r === p.email || (!r.includes("@") && r === domainOf(p.email) && p.ownsDomain))) throw new SsoError("not_allowed", "not on the RUNLEO_ALLOWED list");
+  if (!list.some((r) => r === p.email || (!r.includes("@") && r === domainOf(p.email) && p.ownsDomain))) throw new SsoError("not_allowed", "not on the ASTERLEO_ALLOWED list");
 }
 
 /** Accounts are joined by address only when the address certainly belongs to this person. */
@@ -133,7 +133,7 @@ export function start(env: Settings, secret: Uint8Array, base: string, name: str
   return { url: `${p.authorize}?${new URLSearchParams(query)}`, cookie };
 }
 
-export const cookieName = (state: string): string => `runleo_${state.replace(/[^\w-]/g, "").slice(0, 16)}`;
+export const cookieName = (state: string): string => `asterleo_${state.replace(/[^\w-]/g, "").slice(0, 16)}`;
 
 export function readFlow(secret: Uint8Array, request: Request, provider: string, state: string): Flow | null {
   const name = cookieName(state) + "=", cookie = request.headers.get("Cookie")?.split(";").map((x) => x.trim()).find((x) => x.startsWith(name));
@@ -150,7 +150,7 @@ export function finish(env: Settings, base: string, flow: Flow, code: string): P
 
 /** The iPhone app: Apple puts the SHA-256 of the app's nonce into the token. */
 export const finishNative = (env: Settings, code: string, nonce: string): Promise<Person> =>
-  exchange(apple(env, env.APPLE_BUNDLE_ID || "io.github.lnikitin.runleo"), code, sha256(nonce).toString("hex"), {});
+  exchange(apple(env, env.APPLE_BUNDLE_ID || "io.github.lnikitin.asterleo"), code, sha256(nonce).toString("hex"), {});
 
 async function exchange(p: Provider, code: string, nonce: string, extra: Record<string, string>): Promise<Person> {
   const tokens = await post(p.token, { grant_type: "authorization_code", code, client_id: p.client, client_secret: p.secret(), ...extra });

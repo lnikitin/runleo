@@ -1,7 +1,7 @@
 //! Sync: keep the encrypted rows of a user and hand out what has changed.
 //!
 //! The server cannot read the rows and knows nothing about lists or tasks: it has names and data that only the devices of the
-//! user can open. Joining the changes of two devices is therefore up to the devices, see server/tools/runleo.py. The server only
+//! user can open. Joining the changes of two devices is therefore up to the devices, see server/tools/asterleo.py. The server only
 //! makes sure that nobody overwrites a version that they have not seen.
 //!
 //! A device keeps a cursor, "how far it has read", and sends it with the rows that it has changed:

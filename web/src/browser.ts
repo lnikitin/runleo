@@ -9,7 +9,7 @@ let opened: Promise<IDBDatabase> | null = null;
 
 function open(): Promise<IDBDatabase> {
   return (opened ??= new Promise((done, fail) => {
-    const request = indexedDB.open("runleo", 1);
+    const request = indexedDB.open("asterleo", 1);
     request.onupgradeneeded = () => (["file", "safe", "photos"] as Stores[]).forEach((s) => request.result.createObjectStore(s));
     request.onsuccess = () => {
       request.result.onclose = request.result.onversionchange = () => {
@@ -47,7 +47,7 @@ async function get<T>(store: Stores, key: string): Promise<T | undefined> {
 
 /** Messages between the windows. One does not hear itself. */
 export type Note = "data" | "safe" | "work";
-const channel = new BroadcastChannel("runleo");
+const channel = new BroadcastChannel("asterleo");
 export const tell = (what: Note): void => channel.postMessage(what);
 export const hear = (heard: (what: Note) => void): void => void (channel.onmessage = (m) => heard(m.data as Note));
 
@@ -56,7 +56,7 @@ export class BrowserShelf implements Shelf {
   readonly #key: CryptoKey;
   constructor(key: CryptoKey) { this.#key = key; }
 
-  lock<T>(body: () => Promise<T>): Promise<T> { return navigator.locks.request("runleo-data", body) as Promise<T>; }
+  lock<T>(body: () => Promise<T>): Promise<T> { return navigator.locks.request("asterleo-data", body) as Promise<T>; }
 
   async read(): Promise<{ stamp: number; text: string } | null> {
     const file = await get<{ stamp: number; iv: Uint8Array<ArrayBuffer>; data: ArrayBuffer }>("file", "data");
@@ -100,14 +100,14 @@ export class BrowserSafe implements Safe {
   }
 
   /** Things that concern the key happen in one window at a time, and every window knows what the others have done. */
-  gate = <T>(body: () => Promise<T>): Promise<T> => navigator.locks.request("runleo-key", async () => {
+  gate = <T>(body: () => Promise<T>): Promise<T> => navigator.locks.request("asterleo-key", async () => {
     await this.load();
     try { return await body(); } finally { await this.#writing; }
   }) as Promise<T>;
 
   /** The key of the data file */
   async local(): Promise<CryptoKey> {
-    return await navigator.locks.request("runleo-local", async () => {
+    return await navigator.locks.request("asterleo-local", async () => {
       const known = await get<CryptoKey>("safe", "local");
       if (known) return known;
       const made = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
@@ -147,7 +147,7 @@ export class Leader {
       this.#stop = this.#start();
       return new Promise<never>(() => {});
     };
-    navigator.locks.request("runleo-live", steal ? { steal: true } : { signal: this.#queue!.signal }, until).catch(() => {
+    navigator.locks.request("asterleo-live", steal ? { steal: true } : { signal: this.#queue!.signal }, until).catch(() => {
       if (!this.#stop) return; // it was only waiting
       this.#stop();
       this.#stop = null;

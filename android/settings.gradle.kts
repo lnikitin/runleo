@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "RunLeo"
+rootProject.name = "Asterleo"
 include(":app", ":uitest")

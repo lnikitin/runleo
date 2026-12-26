@@ -1,8 +1,8 @@
 /** Walks through the web version in a real browser against the real server: node tests/walk.ts
  *
- * RUNLEO_BROWSER   chromium (the default), firefox or webkit
- * RUNLEO_CHROME    the program to start instead of the one that Playwright brings
- * RUNLEO_SHOTS     a folder for pictures */
+ * ASTERLEO_BROWSER   chromium (the default), firefox or webkit
+ * ASTERLEO_CHROME    the program to start instead of the one that Playwright brings
+ * ASTERLEO_SHOTS     a folder for pictures */
 
 import assert from "node:assert/strict";
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
@@ -19,7 +19,7 @@ import { type Safe, type Shelf, Store } from "../src/core/store.ts";
 import { Syncer, oneByOne } from "../src/core/sync.ts";
 import { setLanguage, tr } from "../src/words.ts";
 
-const kind = process.env.RUNLEO_BROWSER ?? "chromium", shots = process.env.RUNLEO_SHOTS, folder = `${tmpdir()}/runleo-web`;
+const kind = process.env.ASTERLEO_BROWSER ?? "chromium", shots = process.env.ASTERLEO_SHOTS, folder = `${tmpdir()}/asterleo-web`;
 const SERVER = 18710, LINE = 18715, MICROSOFT = 18711, SSO = 18712, PAGE = 18713, at = (port: number): string => `http://127.0.0.1:${port}`;
 const sleep = (ms: number): Promise<void> => new Promise((go) => setTimeout(go, ms)), running: ChildProcess[] = [], problems: string[] = [];
 const chaos = async (query: string): Promise<void> => void (await (await fetch(`${at(SERVER)}/chaos?${query}`)).text());
@@ -68,7 +68,7 @@ function host(port: number, name: () => string): void {
 }
 
 function build(name: string, server: string): void {
-  execFileSync("node", ["build.ts"], { env: { ...process.env, RUNLEO_OUT: `${folder}/${name}`, RUNLEO_SERVER: server, RUNLEO_MICROSOFT: at(MICROSOFT) }, stdio: "inherit" });
+  execFileSync("node", ["build.ts"], { env: { ...process.env, ASTERLEO_OUT: `${folder}/${name}`, ASTERLEO_SERVER: server, ASTERLEO_MICROSOFT: at(MICROSOFT) }, stdio: "inherit" });
 }
 
 /** Another device of the user */
@@ -166,15 +166,15 @@ async function main(): Promise<void> {
   if (shots) mkdirSync(shots, { recursive: true });
   build("a", at(LINE));
   build("sso", ""); // for the server that has the web version itself
-  python(SERVER, "chaos.py", { RUNLEO_WEB_URL: at(PAGE), MICROSOFT_IMPORT_CLIENT_ID: "test-client" });
+  python(SERVER, "chaos.py", { ASTERLEO_WEB_URL: at(PAGE), MICROSOFT_IMPORT_CLIENT_ID: "test-client" });
   python(MICROSOFT, "fake_microsoft.py", {});
-  python(SSO, "fake_sso_server.py", { RUNLEO_WEB_FILES: `${folder}/sso`, ALL_BUTTONS: "1", RUNLEO_DB: `${folder}/sso-${Date.now()}.db` });
+  python(SSO, "fake_sso_server.py", { ASTERLEO_WEB_FILES: `${folder}/sso`, ALL_BUTTONS: "1", ASTERLEO_DB: `${folder}/sso-${Date.now()}.db` });
   line(LINE, SERVER);
   host(PAGE, () => version);
   for (const port of [SERVER, SSO]) await until(`The server ${port} does not start`, () => fetch(`${at(port)}/api/health`).then((r) => r.ok, () => false), 30);
 
   const engine = { chromium, firefox, webkit }[kind]!;
-  const browser = await engine.launch({ executablePath: process.env.RUNLEO_CHROME, args: kind === "chromium" ? ["--force-color-profile=srgb"] : [] });
+  const browser = await engine.launch({ executablePath: process.env.ASTERLEO_CHROME, args: kind === "chromium" ? ["--force-color-profile=srgb"] : [] });
   try {
     for (const part of [google, desktop, small, attacked]) {
       const begin = performance.now();
@@ -375,19 +375,19 @@ async function desktop(browser: Browser): Promise<void> {
   // A new version is offered and takes over as a whole.
   build("b", at(LINE));
   const page2 = `${folder}/b/index.html`, sw = `${folder}/b/sw.js`;
-  writeFileSync(page2, readFileSync(page2, "utf8").replace(/(runleo-version" content=")[^"]*/, "$19.9.9"));
+  writeFileSync(page2, readFileSync(page2, "utf8").replace(/(asterleo-version" content=")[^"]*/, "$19.9.9"));
   const { createHash } = await import("node:crypto"), sum = `sha384-${createHash("sha384").update(readFileSync(page2)).digest("base64")}`;
-  writeFileSync(sw, readFileSync(sw, "utf8").replace(/("\.\/":\s*")sha384-[^"]*/, `$1${sum}`).replace(/"[0-9a-f]{12}"/, '"0123456789ab"').replace(/runleo-[0-9a-f]{12}/, "runleo-0123456789ab"));
+  writeFileSync(sw, readFileSync(sw, "utf8").replace(/("\.\/":\s*")sha384-[^"]*/, `$1${sum}`).replace(/"[0-9a-f]{12}"/, '"0123456789ab"').replace(/asterleo-[0-9a-f]{12}/, "asterleo-0123456789ab"));
   version = "b";
   await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r!.update()).then(() => undefined));
   await page.getByText(tr("A new version is ready")).waitFor();
   await page.getByText(tr("A new version is ready")).click();
-  await page.waitForFunction(() => document.querySelector<HTMLMetaElement>('meta[name="runleo-version"]')?.content === "9.9.9");
+  await page.waitForFunction(() => document.querySelector<HTMLMetaElement>('meta[name="asterleo-version"]')?.content === "9.9.9");
   await w.task("Подготовить презентацию").waitFor();
 
   // What the browser keeps can be read by nobody without the keys, and the keys do not come out.
   const kept = await page.evaluate(async () => {
-    const db = await new Promise<IDBDatabase>((done) => { const r = indexedDB.open("runleo"); r.onsuccess = () => done(r.result); });
+    const db = await new Promise<IDBDatabase>((done) => { const r = indexedDB.open("asterleo"); r.onsuccess = () => done(r.result); });
     const all = (store: string) => new Promise<unknown[]>((done) => { const r = db.transaction(store).objectStore(store).getAll(); r.onsuccess = () => done(r.result as unknown[]); });
     const [file] = (await all("file")) as { data: ArrayBuffer }[], text = new TextDecoder("utf-8", { fatal: false }).decode(file.data), found: string[] = [];
     let out = 0, keys = 0;

@@ -27,7 +27,7 @@ pub struct Config {
     pub backups: usize,
     pub proxies: Proxies,
     pub limits: Limits,
-    /// RUNLEO_TEST changes the limits and the addresses of Google, Microsoft and Apple.
+    /// ASTERLEO_TEST changes the limits and the addresses of Google, Microsoft and Apple.
     pub testing: bool,
 }
 
@@ -60,11 +60,11 @@ impl Config {
             x => x.parse::<i64>().ok().filter(|n| *n >= 0).ok_or(format!("{name} is not a number")),
         };
         let mut limits = Limits::default();
-        limits.sync.items = number("RUNLEO_MAX_ITEMS", limits.sync.items)?;
-        limits.sync.bytes = number("RUNLEO_MAX_MB", limits.sync.bytes / 1_000_000)?.saturating_mul(1_000_000);
-        let test = env("RUNLEO_TEST");
+        limits.sync.items = number("ASTERLEO_MAX_ITEMS", limits.sync.items)?;
+        limits.sync.bytes = number("ASTERLEO_MAX_MB", limits.sync.bytes / 1_000_000)?.saturating_mul(1_000_000);
+        let test = env("ASTERLEO_TEST");
         for (name, value) in test.split_whitespace().filter_map(|x| x.split_once('=')).filter(|(n, _)| *n != "sign_in") {
-            let n: i64 = value.parse().map_err(|_| format!("RUNLEO_TEST: {name}"))?;
+            let n: i64 = value.parse().map_err(|_| format!("ASTERLEO_TEST: {name}"))?;
             match name {
                 "data" => limits.sync.data = n as usize,
                 "bytes" => limits.sync.bytes = n,
@@ -73,30 +73,30 @@ impl Config {
                 "connections" => limits.connections = n as usize,
                 "heads" => limits.heads = n,
                 "requests" => limits.requests = n as u32,
-                _ => return Err(format!("RUNLEO_TEST: {name}")),
+                _ => return Err(format!("ASTERLEO_TEST: {name}")),
             }
         }
 
         let slash = |x: String| x.trim_end_matches('/').to_owned();
-        let public_url = match (slash(env("RUNLEO_PUBLIC_URL")), env("RUNLEO_DOMAIN")) {
+        let public_url = match (slash(env("ASTERLEO_PUBLIC_URL")), env("ASTERLEO_DOMAIN")) {
             (url, _) if !url.is_empty() => url,
             (_, domain) if !domain.is_empty() => format!("https://{domain}"),
             _ => String::new(),
         };
-        let web_files = match env("RUNLEO_WEB_FILES").as_str() {
+        let web_files = match env("ASTERLEO_WEB_FILES").as_str() {
             "" => std::env::current_exe().ok().and_then(|p| Some(p.parent()?.join("web"))),
             x => Some(PathBuf::from(x)),
         }
         .filter(|f| f.join("index.html").is_file());
-        let web_url = match slash(env("RUNLEO_WEB_URL")) {
+        let web_url = match slash(env("ASTERLEO_WEB_URL")) {
             url if !url.is_empty() => format!("{url}/"),
             _ if !public_url.is_empty() && web_files.is_some() => format!("{public_url}/app/"),
             _ => String::new(),
         };
-        let backups = number("RUNLEO_BACKUPS", 7)? as usize;
+        let backups = number("ASTERLEO_BACKUPS", 7)? as usize;
         let allowed: Vec<String> =
-            env("RUNLEO_ALLOWED").split(|c: char| c == ',' || c == ';' || c.is_whitespace()).map(|x| x.to_lowercase()).map(|x| x.strip_prefix('@').unwrap_or(&x).to_owned()).filter(|x| !x.is_empty()).collect();
-        let (operator, contact) = (env("RUNLEO_OPERATOR"), env("RUNLEO_CONTACT"));
+            env("ASTERLEO_ALLOWED").split(|c: char| c == ',' || c == ';' || c.is_whitespace()).map(|x| x.to_lowercase()).map(|x| x.strip_prefix('@').unwrap_or(&x).to_owned()).filter(|x| !x.is_empty()).collect();
+        let (operator, contact) = (env("ASTERLEO_OPERATOR"), env("ASTERLEO_CONTACT"));
         let tenant = env("MICROSOFT_TENANT").to_lowercase();
 
         let id = |name: &str| env(&format!("{name}_CLIENT_ID"));
@@ -106,7 +106,7 @@ impl Config {
         let (mut providers, mut apple) = (Vec::new(), None);
         if !wanted.is_empty() || wants_apple {
             if public_url.is_empty() {
-                return Err("Set RUNLEO_DOMAIN: Google, Microsoft and Apple sign-in needs a public HTTPS address".into());
+                return Err("Set ASTERLEO_DOMAIN: Google, Microsoft and Apple sign-in needs a public HTTPS address".into());
             }
             for n in &wanted {
                 let secret = env(&format!("{n}_CLIENT_SECRET"));
@@ -130,15 +130,15 @@ impl Config {
                 }
             }
             if allowed.is_empty() {
-                return Err("Set RUNLEO_ALLOWED: the domains and addresses that may sign in, or * for everyone".into());
+                return Err("Set ASTERLEO_ALLOWED: the domains and addresses that may sign in, or * for everyone".into());
             }
             if allowed.iter().any(|x| x == "*") && (operator.is_empty() || !contact.contains('@')) {
-                return Err("Open registration needs RUNLEO_OPERATOR and RUNLEO_CONTACT for the privacy policy".into());
+                return Err("Open registration needs ASTERLEO_OPERATOR and ASTERLEO_CONTACT for the privacy policy".into());
             }
         }
         if let Some(stand_in) = test.split_whitespace().find_map(|x| x.strip_prefix("sign_in=")) {
             // Only a program on this computer may take the place of Google, Microsoft and Apple.
-            let port = stand_in.strip_prefix("http://127.0.0.1:").and_then(|p| p.parse::<u16>().ok()).ok_or("RUNLEO_TEST: sign_in")?;
+            let port = stand_in.strip_prefix("http://127.0.0.1:").and_then(|p| p.parse::<u16>().ok()).ok_or("ASTERLEO_TEST: sign_in")?;
             let local = format!("http://127.0.0.1:{port}/fake");
             for p in &mut providers {
                 p.token_url = format!("{local}/token");
@@ -155,10 +155,10 @@ impl Config {
             _ => None,
         };
         Ok(Config {
-            db: Some(env("RUNLEO_DB")).filter(|x| !x.is_empty()).unwrap_or("data/runleo.db".into()).into(),
-            listen: Some(env("RUNLEO_LISTEN")).filter(|x| !x.is_empty()).unwrap_or("0.0.0.0:8080".into()),
-            user: env("RUNLEO_USER"),
-            password: get("RUNLEO_PASSWORD").unwrap_or_default(),
+            db: Some(env("ASTERLEO_DB")).filter(|x| !x.is_empty()).unwrap_or("data/asterleo.db".into()).into(),
+            listen: Some(env("ASTERLEO_LISTEN")).filter(|x| !x.is_empty()).unwrap_or("0.0.0.0:8080".into()),
+            user: env("ASTERLEO_USER"),
+            password: get("ASTERLEO_PASSWORD").unwrap_or_default(),
             web_url,
             web_files,
             allowed,
@@ -269,7 +269,7 @@ mod tests {
     #[test]
     fn a_wrong_setting_is_named() {
         let good = [
-            ("RUNLEO_PUBLIC_URL", "https://todo.example.com/"), ("RUNLEO_ALLOWED", "@Company.com, friend@gmail.com"), ("GOOGLE_CLIENT_ID", "g"), ("GOOGLE_CLIENT_SECRET", "gs"),
+            ("ASTERLEO_PUBLIC_URL", "https://todo.example.com/"), ("ASTERLEO_ALLOWED", "@Company.com, friend@gmail.com"), ("GOOGLE_CLIENT_ID", "g"), ("GOOGLE_CLIENT_SECRET", "gs"),
             ("MICROSOFT_CLIENT_ID", "m"), ("MICROSOFT_CLIENT_SECRET", "ms"), ("MICROSOFT_TENANT", "11111111-2222-3333-4444-555555555555"),
         ];
         let with = |name: &str, value: &str| {
@@ -278,8 +278,8 @@ mod tests {
         let c = with("", "").ok().unwrap();
         assert_eq!((c.public_url.as_str(), &c.allowed[..], c.providers.len(), c.backups), ("https://todo.example.com", &["company.com".to_owned(), "friend@gmail.com".to_owned()][..], 2, 7));
         for (name, value) in [
-            ("RUNLEO_ALLOWED", ""), ("MICROSOFT_TENANT", "company.com"), ("GOOGLE_CLIENT_SECRET", ""), ("RUNLEO_PUBLIC_URL", ""), ("RUNLEO_ALLOWED", "*"), ("APPLE_KEY_ID", "k"), ("RUNLEO_BACKUPS", "many"),
-            ("RUNLEO_TEST", "sign_in=https://evil.example"), ("RUNLEO_TEST", "sign_in=http://127.0.0.1:80@evil.example"), ("RUNLEO_TEST", "page=x"),
+            ("ASTERLEO_ALLOWED", ""), ("MICROSOFT_TENANT", "company.com"), ("GOOGLE_CLIENT_SECRET", ""), ("ASTERLEO_PUBLIC_URL", ""), ("ASTERLEO_ALLOWED", "*"), ("APPLE_KEY_ID", "k"), ("ASTERLEO_BACKUPS", "many"),
+            ("ASTERLEO_TEST", "sign_in=https://evil.example"), ("ASTERLEO_TEST", "sign_in=http://127.0.0.1:80@evil.example"), ("ASTERLEO_TEST", "page=x"),
         ] {
             assert!(with(name, value).is_err_and(|e| !e.is_empty()), "{name}={value}");
         }

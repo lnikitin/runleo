@@ -1,4 +1,4 @@
-import RunLeoCore
+import AsterleoCore
 import ServiceManagement
 import SwiftUI
 
@@ -69,7 +69,7 @@ private struct GeneralSettings: View {
             Section {
                 Toggle(isOn: $atLogin) {
                     Text(tr("Open at login"))
-                    Text(tr("Reminders set on another device appear on this Mac only while RunLeo is running."))
+                    Text(tr("Reminders set on another device appear on this Mac only while Asterleo is running."))
                 }
                 .onChange(of: atLogin) {
                     try? atLogin ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister()
@@ -141,7 +141,7 @@ private struct ConnectorSettings: View {
 
     /// Claude shows what it is going to install and asks the user.
     private func addToClaude() -> Bool {
-        let file = Shared.directory.appendingPathComponent("RunLeo.mcpb"), icon = NSImage(named: NSImage.applicationIconName)?.tiffRepresentation
+        let file = Shared.directory.appendingPathComponent("Asterleo.mcpb"), icon = NSImage(named: NSImage.applicationIconName)?.tiffRepresentation
         let picture = icon.flatMap(NSBitmapImageRep.init(data:))?.representation(using: .png, properties: [:]) ?? Data()
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
         guard (try? connectorBundle(program: program, version: version, icon: picture).write(to: file)) != nil,

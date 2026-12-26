@@ -1,5 +1,5 @@
-//! Data, encryption, sync and rules of RunLeo without any interface, for the program for Windows and the web version.
-//! server/tools/runleo.py has the same rules and explains them; tests/rules.json and tests/histories.json check that all
+//! Data, encryption, sync and rules of Asterleo without any interface, for the program for Windows and the web version.
+//! server/tools/asterleo.py has the same rules and explains them; tests/rules.json and tests/histories.json check that all
 //! cores agree.
 
 mod api;

@@ -1,19 +1,19 @@
 services:
-  runleo:
+  asterleo:
     build: {context: ., dockerfile: server/Dockerfile}
-    image: runleo
+    image: asterleo
     restart: unless-stopped
     environment:
-      RUNLEO_USER: ${RUNLEO_USER:-}
-      RUNLEO_PASSWORD: ${RUNLEO_PASSWORD:-}
-      RUNLEO_DOMAIN: ${RUNLEO_DOMAIN:-}
-      RUNLEO_PUBLIC_URL: ${RUNLEO_PUBLIC_URL:-}
-      RUNLEO_WEB_URL: ${RUNLEO_WEB_URL:-}
-      RUNLEO_ALLOWED: ${RUNLEO_ALLOWED:-}
-      RUNLEO_OPERATOR: ${RUNLEO_OPERATOR:-}
-      RUNLEO_CONTACT: ${RUNLEO_CONTACT:-}
-      RUNLEO_MAX_ITEMS: ${RUNLEO_MAX_ITEMS:-}
-      RUNLEO_BACKUPS: ${RUNLEO_BACKUPS:-}
+      ASTERLEO_USER: ${ASTERLEO_USER:-}
+      ASTERLEO_PASSWORD: ${ASTERLEO_PASSWORD:-}
+      ASTERLEO_DOMAIN: ${ASTERLEO_DOMAIN:-}
+      ASTERLEO_PUBLIC_URL: ${ASTERLEO_PUBLIC_URL:-}
+      ASTERLEO_WEB_URL: ${ASTERLEO_WEB_URL:-}
+      ASTERLEO_ALLOWED: ${ASTERLEO_ALLOWED:-}
+      ASTERLEO_OPERATOR: ${ASTERLEO_OPERATOR:-}
+      ASTERLEO_CONTACT: ${ASTERLEO_CONTACT:-}
+      ASTERLEO_MAX_ITEMS: ${ASTERLEO_MAX_ITEMS:-}
+      ASTERLEO_BACKUPS: ${ASTERLEO_BACKUPS:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
@@ -38,14 +38,14 @@ services:
       driver: json-file
       options: {max-size: 10m, max-file: "3"}
     ports:
-      - "${RUNLEO_PORT:-8080}:8080"
+      - "${ASTERLEO_PORT:-8080}:8080"
 
   # HTTPS for access from the internet: docker compose --profile https up -d
   caddy:
     image: caddy:2
     profiles: [https]
     restart: unless-stopped
-    command: caddy reverse-proxy --from ${RUNLEO_DOMAIN:-localhost} --to runleo:8080
+    command: caddy reverse-proxy --from ${ASTERLEO_DOMAIN:-localhost} --to asterleo:8080
     logging: *logging
     ports: ["80:80", "443:443"]
     volumes:

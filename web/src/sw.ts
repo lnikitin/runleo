@@ -6,7 +6,7 @@ const worker = self as unknown as ServiceWorkerGlobalScope;
 declare const FILES: Record<string, string>;
 declare const VERSION: string;
 
-const NAME = `runleo-${VERSION}`, page = new URL("./", worker.location.href).href;
+const NAME = `asterleo-${VERSION}`, page = new URL("./", worker.location.href).href;
 
 worker.addEventListener("install", (e) => e.waitUntil((async () => {
   const cache = await caches.open(NAME);
@@ -19,7 +19,7 @@ worker.addEventListener("install", (e) => e.waitUntil((async () => {
 })()));
 
 worker.addEventListener("activate", (e) => e.waitUntil((async () => {
-  for (const name of await caches.keys()) if (name.startsWith("runleo-") && name !== NAME) await caches.delete(name);
+  for (const name of await caches.keys()) if (name.startsWith("asterleo-") && name !== NAME) await caches.delete(name);
   await worker.clients.claim();
 })()));
 

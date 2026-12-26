@@ -7,19 +7,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "RunLeo uses the camera to scan the QR code of your other device."
+            "value": "Asterleo uses the camera to scan the QR code of your other device."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "RunLeo использует камеру, чтобы отсканировать QR-код с другого вашего устройства."
+            "value": "Asterleo использует камеру, чтобы отсканировать QR-код с другого вашего устройства."
           }
         },
         "uz": {
           "stringUnit": {
             "state": "translated",
-            "value": "RunLeo boshqa qurilmangizdagi QR kodni skanerlash uchun kameradan foydalanadi."
+            "value": "Asterleo boshqa qurilmangizdagi QR kodni skanerlash uchun kameradan foydalanadi."
           }
         }
       }
@@ -30,19 +30,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "RunLeo checks that it is you before it shows the recovery code."
+            "value": "Asterleo checks that it is you before it shows the recovery code."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "RunLeo проверяет, что это вы, перед показом кода восстановления."
+            "value": "Asterleo проверяет, что это вы, перед показом кода восстановления."
           }
         },
         "uz": {
           "stringUnit": {
             "state": "translated",
-            "value": "RunLeo tiklash kodini ko‘rsatishdan oldin bu siz ekaningizni tekshiradi."
+            "value": "Asterleo tiklash kodini ko‘rsatishdan oldin bu siz ekaningizni tekshiradi."
           }
         }
       }
@@ -53,19 +53,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "RunLeo connects to your own server if it is on your local network."
+            "value": "Asterleo connects to your own server if it is on your local network."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "RunLeo подключается к вашему серверу, если он находится в локальной сети."
+            "value": "Asterleo подключается к вашему серверу, если он находится в локальной сети."
           }
         },
         "uz": {
           "stringUnit": {
             "state": "translated",
-            "value": "Serveringiz mahalliy tarmoqda bo‘lsa, RunLeo unga ulanadi."
+            "value": "Serveringiz mahalliy tarmoqda bo‘lsa, Asterleo unga ulanadi."
           }
         }
       }

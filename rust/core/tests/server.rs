@@ -1,12 +1,12 @@
-//! Runs against server/tests/chaos.py when RUNLEO_TEST_SERVER is set.
+//! Runs against server/tests/chaos.py when ASTERLEO_TEST_SERVER is set.
 
-use runleo_core::*;
+use asterleo_core::*;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-const CODE: &str = "/tmp/runleo-code";
+const CODE: &str = "/tmp/asterleo-code";
 
 #[derive(Default)]
 struct Memory(Mutex<(Option<String>, HashMap<String, [u8; 16]>)>);
@@ -46,7 +46,7 @@ fn syncer(folder: &std::path::Path, tokens: &Arc<Memory>, skew: i64, makes_keys:
 
 impl Device {
     fn blank(server: &str, name: &str, skew: i64) -> Device {
-        let (folder, tokens) = (std::env::temp_dir().join(format!("runleo-{}", random_id())), Arc::new(Memory::default()));
+        let (folder, tokens) = (std::env::temp_dir().join(format!("asterleo-{}", random_id())), Arc::new(Memory::default()));
         let syncer = syncer(&folder, &tokens, skew, true);
         syncer.sign_in(&syncer.api(server).login(name, "test-password", "rust").unwrap());
         Device { server: server.into(), folder, tokens, skew, syncer }
@@ -113,7 +113,7 @@ fn wipe(d: &Device) {
 /// One after the other: they share the server and its trouble.
 #[test]
 fn against_a_server() {
-    let Ok(server) = std::env::var("RUNLEO_TEST_SERVER") else { return };
+    let Ok(server) = std::env::var("ASTERLEO_TEST_SERVER") else { return };
     chaos(&server, "rate=0");
     errors(&server);
     two_devices(&server);
@@ -255,7 +255,7 @@ fn changes_arrive_at_once(server: &str) {
 /// Five devices edit the same tasks while requests get lost, programs are closed, clocks are wrong and the server is
 /// restored from a copy. At the end everyone must have the same data and every edit.
 fn nothing_is_lost(server: &str) {
-    let mut dice = Dice(number("RUNLEO_TEST_SEED", 7.0) as u64);
+    let mut dice = Dice(number("ASTERLEO_TEST_SEED", 7.0) as u64);
     let mut devices: Vec<Device> = [0, 40 * 60_000, -3 * 3_600_000, 700, -86_400_000].into_iter().map(|skew| Device::new(server, skew)).collect();
     wipe(&devices[0]);
     // Few tasks: the devices often change the same one.
@@ -266,7 +266,7 @@ fn nothing_is_lost(server: &str) {
     let (mut deleted, mut edited) = (HashMap::<String, Moment>::new(), HashMap::<String, Moment>::new());
     let mut lines: HashMap<String, HashSet<String>> = HashMap::new();
     let (mut removed, mut syncs): (Vec<(usize, TaskItem)>, Vec<thread::JoinHandle<()>>) = (Vec::new(), Vec::new());
-    let (began, length) = (now(), (number("RUNLEO_TEST_SECONDS", 20.0) * 1000.0) as i64);
+    let (began, length) = (now(), (number("ASTERLEO_TEST_SECONDS", 20.0) * 1000.0) as i64);
     let (mut n, mut copied, mut restored) = (0, false, false);
     chaos(server, "rate=0.45");
     while now() < began + length {

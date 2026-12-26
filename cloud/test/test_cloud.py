@@ -31,8 +31,8 @@ import websockets
 
 ROOT = Path(__file__).parents[2]
 sys.path.insert(0, str(ROOT / "server/tools"))
-import runleo  # noqa: E402
-from runleo import Keys, new_secret  # noqa: E402
+import asterleo  # noqa: E402
+from asterleo import Keys, new_secret  # noqa: E402
 
 ADMIN = "only-for-the-tests-0123456789"
 person = {}
@@ -74,8 +74,8 @@ def base():
     google = ThreadingHTTPServer(("127.0.0.1", 0), Google)
     threading.Thread(target=google.serve_forever, daemon=True).start()
     port = free_port()
-    settings = {"ADMIN_TOKEN": ADMIN, "GOOGLE_CLIENT_ID": "g", "GOOGLE_CLIENT_SECRET": "gs", "TEST_GOOGLE": f"http://127.0.0.1:{google.server_port}", "RUNLEO_ALLOWED": "*",
-                "RUNLEO_MAX_ITEMS": "2500", "MICROSOFT_IMPORT_CLIENT_ID": "m", "RUNLEO_WEB_URL": "https://app.example.com"}
+    settings = {"ADMIN_TOKEN": ADMIN, "GOOGLE_CLIENT_ID": "g", "GOOGLE_CLIENT_SECRET": "gs", "TEST_GOOGLE": f"http://127.0.0.1:{google.server_port}", "ASTERLEO_ALLOWED": "*",
+                "ASTERLEO_MAX_ITEMS": "2500", "MICROSOFT_IMPORT_CLIENT_ID": "m", "ASTERLEO_WEB_URL": "https://app.example.com"}
     command = ["npx", "wrangler", "dev", "--ip", "127.0.0.1", "--port", str(port), "--inspector-port", str(free_port()), "--persist-to", tempfile.mkdtemp(), "--log-level", "warn",
                "--show-interactive-dev-session", "false", *(x for k, v in settings.items() for x in ("--var", f"{k}:{v}"))]
     (ROOT / "cloud/public").mkdir(exist_ok=True)
@@ -229,7 +229,7 @@ def test_sync(base, user):
     assert sync(base, token, keys, one["cursor"], [(1, 2, "a2")])["accepted"] == {f"{1:032x}": 4}
     late = sync(base, token, keys, one["cursor"], [(1, 2, "mine"), (3, 0, "c")])
     assert late["items"] == [{"id": f"{1:032x}", "rev": 4, "data": "a2"}] and late["accepted"] == {f"{3:032x}": 5}
-    app = runleo.App(lambda: 0, keys, None)
+    app = asterleo.App(lambda: 0, keys, None)
     app.others = {f"{1:032x}": 4, f"{2:032x}": 3, f"{3:032x}": 5}
     assert sync(base, token, keys, late["cursor"], check=True)["digest"] == app.digest()
     # Unknown history
@@ -280,8 +280,8 @@ def test_live(base, user):
         keys, cursor = begin(base, a)
         address = f"{base.replace('http', 'ws')}/api/live?key={keys.check}"
         async with (websockets.connect(address, additional_headers={"Authorization": f"Bearer {a}"}) as one,
-                    websockets.connect(address, subprotocols=["runleo", b]) as two):
-            assert two.subprotocol == "runleo"
+                    websockets.connect(address, subprotocols=["asterleo", b]) as two):
+            assert two.subprotocol == "asterleo"
             assert json.loads(await one.recv()) == json.loads(await two.recv()) == {"rev": 1}
             await two.send("ping")
             assert await two.recv() == "pong"
@@ -302,7 +302,7 @@ def test_live(base, user):
     asyncio.run(run())
 
 
-def browse(base, claims, redirect="runleo://auth"):
+def browse(base, claims, redirect="asterleo://auth"):
     """The part of the sign-in in the browser. Returns the parameters that the app gets, and its secret."""
     person.clear()
     person.update(claims)

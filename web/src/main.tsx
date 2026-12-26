@@ -63,7 +63,7 @@ function keys(app: App, e: KeyboardEvent): void {
 /** The program is kept in the browser: it opens without a connection, and another version replaces it only as a whole. */
 async function worker(app: App): Promise<void> {
   if (!("serviceWorker" in navigator)) return;
-  const policy = (globalThis as any).trustedTypes?.createPolicy("runleo", { createScriptURL: (x: string) => { if (x !== "sw.js") throw new TypeError(x); return x; } });
+  const policy = (globalThis as any).trustedTypes?.createPolicy("asterleo", { createScriptURL: (x: string) => { if (x !== "sw.js") throw new TypeError(x); return x; } });
   const page = await navigator.serviceWorker.register(policy?.createScriptURL("sw.js") ?? "sw.js", { updateViaCache: "none" });
   const offer = (): void => {
     const next = page.waiting;
@@ -91,7 +91,7 @@ async function main(): Promise<void> {
     return;
   }
   if (!navigator.locks || !globalThis.BroadcastChannel || !Map.groupBy || !crypto.subtle) {
-    root.textContent = tr("This browser is too old for RunLeo. Please update it.");
+    root.textContent = tr("This browser is too old for Asterleo. Please update it.");
     return;
   }
   const app = await App.start();

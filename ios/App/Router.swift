@@ -1,4 +1,4 @@
-import RunLeoCore
+import AsterleoCore
 import SwiftUI
 
 enum AppTab: Hashable { case myDay, plans, lists, search }
@@ -38,9 +38,9 @@ final class Router {
         task = OpenTask(id: id)
     }
 
-    /// runleo://myday, planned, add, task/ID, list/ID
+    /// asterleo://myday, planned, add, task/ID, list/ID
     func open(_ url: URL) {
-        guard url.scheme == "runleo" else { return }
+        guard url.scheme == "asterleo" else { return }
         let id = url.pathComponents.last ?? ""
         switch url.host() {
         case "myday": (tab, task) = (.myDay, nil)

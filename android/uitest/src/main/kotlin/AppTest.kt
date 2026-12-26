@@ -1,4 +1,4 @@
-package io.github.lnikitin.runleo.uitest
+package io.github.lnikitin.asterleo.uitest
 
 import android.content.Context
 import android.content.Intent
@@ -19,11 +19,11 @@ import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.GlobalHistogramBinarizer
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
-import io.github.lnikitin.runleo.core.Keys
-import io.github.lnikitin.runleo.core.Table
-import io.github.lnikitin.runleo.core.ViewRef
-import io.github.lnikitin.runleo.core.done
-import io.github.lnikitin.runleo.core.open
+import io.github.lnikitin.asterleo.core.Keys
+import io.github.lnikitin.asterleo.core.Table
+import io.github.lnikitin.asterleo.core.ViewRef
+import io.github.lnikitin.asterleo.core.done
+import io.github.lnikitin.asterleo.core.open
 import java.time.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -39,7 +39,7 @@ import org.junit.runner.Description
 import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
 
-private const val APP = "io.github.lnikitin.runleo"
+private const val APP = "io.github.lnikitin.asterleo"
 
 /** Walks through the app on an emulator against a real server and takes pictures of the screens. */
 @RunWith(AndroidJUnit4::class)
@@ -90,7 +90,7 @@ class AppTest {
 
     private fun launch(link: String? = null) {
         val intent = if (link == null) context.packageManager.getLaunchIntentForPackage(APP)!!
-        else Intent(Intent.ACTION_VIEW, Uri.parse("runleo://$link")).setClassName(APP, "$APP.MainActivity")
+        else Intent(Intent.ACTION_VIEW, Uri.parse("asterleo://$link")).setClassName(APP, "$APP.MainActivity")
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         find(By.pkg(APP).depth(0))
     }
@@ -561,7 +561,7 @@ class AppTest {
         while (!device.hasObject(By.res("tab-my_day")) && SystemClock.uptimeMillis() < end) {
             pause(1000)
             device.findObject(By.res("code-saved"))?.click()
-            device.findObject(By.pkg("com.android.chrome").text(java.util.regex.Pattern.compile(".*(RunLeo|Открыть|Open|Continue|Продолжить|without an account).*")).clickable(true))?.click()
+            device.findObject(By.pkg("com.android.chrome").text(java.util.regex.Pattern.compile(".*(Asterleo|Открыть|Open|Continue|Продолжить|without an account).*")).clickable(true))?.click()
         }
         id("tab-my_day")
         pause()

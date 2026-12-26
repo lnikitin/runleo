@@ -2,7 +2,7 @@
 
 use super::{Heard, Notice};
 use crate::words::tr;
-use runleo_core::{Moment, TokenStore, sha256};
+use asterleo_core::{Moment, TokenStore, sha256};
 use std::ffi::c_void;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
@@ -35,9 +35,9 @@ use windows::core::{BOOL, HSTRING, Interface, PCWSTR, PWSTR, Result, factory, w}
 use windows_future::IAsyncOperation;
 
 /// The name of the program for reminders and the taskbar. The shortcut in the Start menu has the same one.
-const NAME: &str = "LNikitin.RunLeo";
+const NAME: &str = "LNikitin.Asterleo";
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
-const LINKS: &str = r"Software\Classes\runleo";
+const LINKS: &str = r"Software\Classes\asterleo";
 
 /// The window of the program while it is shown
 static WINDOW: AtomicIsize = AtomicIsize::new(0);
@@ -55,7 +55,7 @@ fn program_path() -> String {
 }
 
 pub fn usual_folder() -> PathBuf {
-    Path::new(&variable("LOCALAPPDATA")).join("RunLeo")
+    Path::new(&variable("LOCALAPPDATA")).join("Asterleo")
 }
 
 pub fn language() -> String {
@@ -99,27 +99,27 @@ fn read(key: &str, name: &str) -> Option<String> {
 }
 
 pub fn autostart() -> bool {
-    read(RUN, "RunLeo").is_some()
+    read(RUN, "Asterleo").is_some()
 }
 
 pub fn set_autostart(on: bool) {
     if on {
-        write(RUN, "RunLeo", &format!("\"{}\" --minimized", program_path()));
+        write(RUN, "Asterleo", &format!("\"{}\" --minimized", program_path()));
     } else {
-        unsafe { let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, &HSTRING::from(RUN), w!("RunLeo")); }
+        unsafe { let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, &HSTRING::from(RUN), w!("Asterleo")); }
     }
 }
 
-/// Tells Windows who shows the reminders and who opens the links runleo://
+/// Tells Windows who shows the reminders and who opens the links asterleo://
 pub fn register(folder: &Path) {
     let icon = folder.join("icon.png");
     if !icon.exists() {
         let _ = std::fs::write(&icon, include_bytes!("../ui/icon.png"));
     }
     let about = format!(r"Software\Classes\AppUserModelId\{NAME}");
-    write(&about, "DisplayName", "RunLeo");
+    write(&about, "DisplayName", "Asterleo");
     write(&about, "IconUri", &icon.display().to_string());
-    write(LINKS, "", "URL:RunLeo");
+    write(LINKS, "", "URL:Asterleo");
     write(LINKS, "URL Protocol", "");
     write(&format!(r"{LINKS}\shell\open\command"), "", &format!("\"{}\" \"%1\"", program_path()));
     if autostart() {
@@ -139,7 +139,7 @@ pub fn unregister() {
 
 // One running program. Its hidden window gets the messages of other processes: links and changes of the connector.
 
-const CLASS: PCWSTR = w!("RunLeo.Messages");
+const CLASS: PCWSTR = w!("Asterleo.Messages");
 const TRAY: u32 = WM_APP + 1;
 const TRAY_SHOWN: u32 = WM_APP + 2;
 static MESSAGES: AtomicIsize = AtomicIsize::new(0);
@@ -150,7 +150,7 @@ pub fn alone(folder: &Path) -> bool {
     let name = sha256(&folder.display().to_string().to_lowercase()).iter().take(8).map(|b| format!("{b:02x}")).collect::<String>();
     unsafe {
         // The handle stays open as long as the process lives.
-        let Ok(mutex) = CreateMutexW(None, false, &HSTRING::from(format!("Local\\RunLeo-{name}"))) else { return true };
+        let Ok(mutex) = CreateMutexW(None, false, &HSTRING::from(format!("Local\\Asterleo-{name}"))) else { return true };
         let first = GetLastError() != ERROR_ALREADY_EXISTS;
         if !first {
             let _ = CloseHandle(mutex);
@@ -258,7 +258,7 @@ unsafe fn tray_icon(window: HWND, on: bool) {
             // The icon that build.rs puts into the program
             icon.hIcon = LoadImageW(Some(program.into()), PCWSTR(1 as *const u16), IMAGE_ICON, size, size, LR_SHARED).map_or(HICON::default(), |i| HICON(i.0));
         }
-        icon.szTip[..6].copy_from_slice(&"RunLeo".encode_utf16().collect::<Vec<_>>());
+        icon.szTip[..6].copy_from_slice(&"Asterleo".encode_utf16().collect::<Vec<_>>());
         let _ = Shell_NotifyIconW(if on { NIM_ADD } else { NIM_DELETE }, &icon);
     }
 }
@@ -266,7 +266,7 @@ unsafe fn tray_icon(window: HWND, on: bool) {
 unsafe fn tray_menu(window: HWND) {
     unsafe {
         let (Ok(menu), mut at) = (CreatePopupMenu(), POINT::default()) else { return };
-        let _ = AppendMenuW(menu, MF_STRING, 1, &HSTRING::from(tr("Open RunLeo")));
+        let _ = AppendMenuW(menu, MF_STRING, 1, &HSTRING::from(tr("Open Asterleo")));
         let _ = AppendMenuW(menu, MF_STRING, 2, &HSTRING::from(tr("Quit")));
         let _ = GetCursorPos(&mut at);
         let _ = SetForegroundWindow(window); // Otherwise the menu stays when the user clicks elsewhere.
@@ -406,7 +406,7 @@ pub fn add_to_claude(folder: &Path) -> bool {
         }
         found
     });
-    let file = folder.join("RunLeo.mcpb");
+    let file = folder.join("Asterleo.mcpb");
     if !known || std::fs::write(&file, crate::bundle::bundle(&program_path())).is_err() {
         return false;
     }
@@ -414,7 +414,7 @@ pub fn add_to_claude(folder: &Path) -> bool {
     true
 }
 
-// Reminders. Windows shows them at their time even if the program does not run; the buttons open links runleo://
+// Reminders. Windows shows them at their time even if the program does not run; the buttons open links asterleo://
 
 const GROUP: &str = "reminders";
 
@@ -435,9 +435,9 @@ fn escaped(text: &str) -> String {
 
 fn toast(n: &Notice) -> String {
     let id = escaped(&n.reminder.task);
-    let button = |link: &str, text: &str| format!("<action activationType=\"protocol\" arguments=\"runleo://{link}/{id}\" content=\"{}\"/>", escaped(tr(text)));
+    let button = |link: &str, text: &str| format!("<action activationType=\"protocol\" arguments=\"asterleo://{link}/{id}\" content=\"{}\"/>", escaped(tr(text)));
     format!(
-        "<toast activationType=\"protocol\" launch=\"runleo://task/{id}\" scenario=\"reminder\"><visual><binding template=\"ToastGeneric\"><text>{}</text><text>{}</text></binding></visual>\
+        "<toast activationType=\"protocol\" launch=\"asterleo://task/{id}\" scenario=\"reminder\"><visual><binding template=\"ToastGeneric\"><text>{}</text><text>{}</text></binding></visual>\
          <actions>{}{}{}</actions><audio src=\"ms-winsoundevent:Notification.Reminder\"/></toast>",
         escaped(&n.reminder.title),
         escaped(&n.list),
@@ -559,6 +559,6 @@ impl TokenStore for Protected {
 
 /// Another folder, as in tests, has its own store.
 pub fn tokens(folder: &Path) -> Arc<dyn TokenStore> {
-    let name = if folder == usual_folder() { "RunLeo".into() } else { format!("RunLeo {}", folder.display()) };
+    let name = if folder == usual_folder() { "Asterleo".into() } else { format!("Asterleo {}", folder.display()) };
     Arc::new(Protected(name))
 }

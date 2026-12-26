@@ -1,11 +1,11 @@
 import AuthenticationServices
 import CryptoKit
-import RunLeoCore
+import AsterleoCore
 import SwiftUI
 
 struct SignInScreen: View {
     /// Address of the public service, set when the app is built. Empty in builds for self-hosting.
-    private static let publicServer = (Bundle.main.object(forInfoDictionaryKey: "RunLeoServer") as? String) ?? ""
+    private static let publicServer = (Bundle.main.object(forInfoDictionaryKey: "AsterleoServer") as? String) ?? ""
 
     #if os(iOS)
     private static let height = 54.0
@@ -35,7 +35,7 @@ struct SignInScreen: View {
         ZStack(alignment: place) {
             Backdrop(theme: ListTheme.byID["philippines"]!)
             VStack(spacing: 8) {
-                Text("RunLeo").font(.system(size: 40, weight: .bold))
+                Text("Asterleo").font(.system(size: 40, weight: .bold))
                 Text(tr("Tasks, lists and reminders on your phone and computer")).font(.title3.weight(.medium)).multilineTextAlignment(.center)
             }
             .foregroundStyle(.white)
@@ -189,10 +189,10 @@ struct SignInScreen: View {
         await run {
             let api = API(server: server), state = secret(), verifier = secret()
             let challenge = Data(SHA256.hash(data: Data(verifier.utf8))).urlSafe
-            guard let start = api.startURL(provider: provider, state: state, challenge: challenge, language: appLanguage) else { throw APIError.notRunLeo }
+            guard let start = api.startURL(provider: provider, state: state, challenge: challenge, language: appLanguage) else { throw APIError.notAsterleo }
             let result: URL
             do {
-                result = try await browser.authenticate(using: start, callback: .customScheme("runleo"), additionalHeaderFields: [:])
+                result = try await browser.authenticate(using: start, callback: .customScheme("asterleo"), additionalHeaderFields: [:])
             } catch ASWebAuthenticationSessionError.canceledLogin { return }
             let items = URLComponents(url: result, resolvingAgainstBaseURL: false)?.queryItems ?? []
             func value(_ name: String) -> String? { items.first { $0.name == name }?.value }

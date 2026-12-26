@@ -1,5 +1,5 @@
 import Foundation
-import RunLeoCore
+import AsterleoCore
 
 /// The user's other device: fills the account with tasks and later changes them.
 final class SecondDevice: @unchecked Sendable {
@@ -22,7 +22,7 @@ final class SecondDevice: @unchecked Sendable {
     }
 
     /// What the user has written down: the tests of the core have made the key of this account.
-    static var code: String { (try? String(contentsOfFile: "/tmp/runleo-code", encoding: .utf8)) ?? "" }
+    static var code: String { (try? String(contentsOfFile: "/tmp/asterleo-code", encoding: .utf8)) ?? "" }
 
     func edit(_ change: (inout Database) -> Void) async throws {
         storage.edit(change)

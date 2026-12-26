@@ -1,5 +1,5 @@
 //! Import from Microsoft To Do. The device asks Microsoft itself: neither the permission nor the tasks pass through our
-//! server. The rules are the same as in server/tools/import_ms_todo.py and runleo.py.
+//! server. The rules are the same as in server/tools/import_ms_todo.py and asterleo.py.
 
 use crate::api::fetch;
 use crate::keys::named_in;
@@ -18,12 +18,12 @@ pub struct TodoAccess {
     pub tenant: String,
 }
 
-/// What Microsoft had, as rows of RunLeo, and the tasks that need a look.
+/// What Microsoft had, as rows of Asterleo, and the tasks that need a look.
 #[derive(Default, Clone)]
 pub struct TodoData {
     /// Lists, then tasks, then steps
     pub rows: Vec<(Table, Row)>,
-    /// Tasks that RunLeo repeats in a simpler way.
+    /// Tasks that Asterleo repeats in a simpler way.
     pub recurrence: Vec<String>,
     /// Tasks that had files.
     pub attachments: Vec<String>,
@@ -58,7 +58,7 @@ pub struct MicrosoftToDo {
 }
 
 const SCOPE: &str = "https://graph.microsoft.com/Tasks.Read";
-const REDIRECT: &str = "runleo://import";
+const REDIRECT: &str = "asterleo://import";
 const PAGE: usize = 100;
 const ATTEMPTS: u32 = 6;
 
@@ -73,7 +73,7 @@ fn form(fields: &[(&str, &str)]) -> String {
 impl MicrosoftToDo {
     pub fn new(access: TodoAccess, agent: &ureq::Agent) -> Self {
         // Automated tests ask a stand-in for Microsoft.
-        let test = std::env::var("RUNLEO_TEST_MICROSOFT").ok().filter(|_| cfg!(debug_assertions));
+        let test = std::env::var("ASTERLEO_TEST_MICROSOFT").ok().filter(|_| cfg!(debug_assertions));
         let (login, graph) = test.map_or(("https://login.microsoftonline.com".into(), "https://graph.microsoft.com/v1.0".into()), |t| (t.clone(), t + "/v1.0"));
         MicrosoftToDo { access, login, graph, agent: agent.clone() }
     }
@@ -294,7 +294,7 @@ fn items(row: &Row, field: &str) -> Vec<Row> {
     row.get(field).and_then(Value::as_array).into_iter().flatten().filter_map(|x| x.as_object().cloned()).collect()
 }
 
-/// `home` is the default list of RunLeo.
+/// `home` is the default list of Asterleo.
 pub fn convert<Z: TimeZone>(lists: &[Row], home: &str, local: &Z) -> TodoData {
     let mut data = TodoData::default();
     let (mut all_lists, mut all_tasks, mut all_steps) = (Vec::new(), Vec::new(), Vec::new());

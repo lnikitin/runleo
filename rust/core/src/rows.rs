@@ -1,5 +1,5 @@
 //! Two versions of a row become one: every field has its own time of the last change, a stamp, and the later value wins; a
-//! note is joined line by line. server/tools/runleo.py describes the fields of a row.
+//! note is joined line by line. server/tools/asterleo.py describes the fields of a row.
 
 use crate::{join_text, merge_text, sha256, url_safe};
 use serde_json::{Map, Value, json};

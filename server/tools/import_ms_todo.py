@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Moves lists and tasks from Microsoft To Do to RunLeo. Needs Python 3.10+ and `pip install cryptography`.
+"""Moves lists and tasks from Microsoft To Do to Asterleo. Needs Python 3.10+ and `pip install cryptography`.
 
 Run it on your own computer, not on the server: it asks for your recovery code and encrypts the tasks before sending them.
 
-Safe to run again: no duplicates are created and edits made in RunLeo are kept.
+Safe to run again: no duplicates are created and edits made in Asterleo are kept.
 The Microsoft API does not expose list groups, My Day or list themes; attachments are not moved.
 
 The apps have the same import behind a button; tests/rules.json checks that they agree with `convert`.
@@ -24,7 +24,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from runleo import MAX_NOTE, App, connect, read_code, recovery_code
+from asterleo import MAX_NOTE, App, connect, read_code, recovery_code
 
 GRAPH = "https://graph.microsoft.com/v1.0/me/todo/lists"
 LOGIN = "https://login.microsoftonline.com/common/oauth2/v2.0"
@@ -177,7 +177,7 @@ def to_recurrence(v: dict | None) -> tuple[str | None, bool]:
 
 
 def convert(lists: list[dict], default_list_id: str, local: ZoneInfo | None) -> tuple[dict, dict[str, list[str]]]:
-    """Rows of RunLeo and the ids of the tasks that need a look: with a simplified recurrence or with attachments."""
+    """Rows of Asterleo and the ids of the tasks that need a look: with a simplified recurrence or with attachments."""
     out: dict[str, list] = {"lists": [], "tasks": [], "steps": []}
     look: dict[str, list[str]] = {"recurrence": [], "attachments": []}
     for li, lst in enumerate(lists):
@@ -225,8 +225,8 @@ def main() -> None:
     src.add_argument("--client-id", help="ID of your own Microsoft Entra app (device code sign-in)")
     src.add_argument("--from-backup", metavar="FILE", help="load from a backup saved earlier")
     p.add_argument("--backup", default="ms-todo-backup.json", help="where to save the backup of your To Do data")
-    p.add_argument("--server", help="RunLeo address; without it only the backup is saved")
-    p.add_argument("--user", help="RunLeo username")
+    p.add_argument("--server", help="Asterleo address; without it only the backup is saved")
+    p.add_argument("--user", help="Asterleo username")
     p.add_argument("--timezone", help="time zone, e.g. Asia/Manila (default: the computer's time zone)")
     a = p.parse_args()
 
@@ -241,16 +241,16 @@ def main() -> None:
     if not a.server:
         return
 
-    if not runleo.protected(a.server):
+    if not asterleo.protected(a.server):
         sys.exit("The address of the server has to start with https:// so that nobody can read the password on its way")
     api = a.server.rstrip("/") + "/api"
     token = http(f"{api}/login", body={
-        "username": a.user or input("RunLeo username: "), "password": getpass.getpass("RunLeo password: "),
+        "username": a.user or input("Asterleo username: "), "password": getpass.getpass("Asterleo password: "),
         "device_name": "Import from To Do"})["token"]
     post = lambda path, body: http(f"{api}/{path}", token=token, body=body)
     secret = None
     if post("key", {})["check"]:
-        secret = read_code(input("Recovery code (RunLeo shows it in Settings): "))
+        secret = read_code(input("Recovery code (Asterleo shows it in Settings): "))
         if secret is None:
             sys.exit("There is a mistake in the code")
     app = connect(lambda: ms(datetime.now(timezone.utc)), post, secret)
@@ -265,7 +265,7 @@ def main() -> None:
     post("logout", {})
     print(f"Tasks added: {count['added']}, updated: {count['changed']}, already up to date: {count['same']}")
     if count["deleted"]:
-        print(f"Deleted in RunLeo earlier and not brought back: {count['deleted']}")
+        print(f"Deleted in Asterleo earlier and not brought back: {count['deleted']}")
     title = {t["id"]: t["title"] for t in data["tasks"]}
     for key, text in (("recurrence", "recurrence converted approximately, please check it"), ("attachments", "has attachments, which were not moved")):
         for id in look[key]:

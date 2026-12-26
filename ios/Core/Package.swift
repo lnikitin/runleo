@@ -12,13 +12,13 @@ let library: [Target.Dependency] = []
 #endif
 
 let package = Package(
-    name: "RunLeoCore",
+    name: "AsterleoCore",
     platforms: [.iOS(.v18), .macOS(.v15)],
-    products: [.library(name: "RunLeoCore", targets: ["RunLeoCore"])],
+    products: [.library(name: "AsterleoCore", targets: ["AsterleoCore"])],
     dependencies: crypto,
     targets: [
-        .target(name: "RunLeoCore", dependencies: library),
-        .testTarget(name: "RunLeoCoreTests", dependencies: ["RunLeoCore"]),
+        .target(name: "AsterleoCore", dependencies: library),
+        .testTarget(name: "AsterleoCoreTests", dependencies: ["AsterleoCore"]),
     ],
     swiftLanguageModes: [.v5]
 )

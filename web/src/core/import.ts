@@ -1,5 +1,5 @@
 /** Import from Microsoft To Do. The browser asks Microsoft itself: neither the permission nor the tasks pass through our
- * server. The rules are the same as in server/tools/import_ms_todo.py and runleo.py. */
+ * server. The rules are the same as in server/tools/import_ms_todo.py and asterleo.py. */
 
 import { type Day, type Moment, dayAt, isoDay, parseDay } from "./day.ts";
 import { named, sha256, urlSafe } from "./hash.ts";
@@ -10,11 +10,11 @@ import { type Json, type Row, type Table, intOf, shortNote, stamp, textOf } from
 /** The app registration at Microsoft that the server uses. */
 export interface TodoAccess { client: string; tenant: string }
 
-/** What Microsoft had, as rows of RunLeo, and the tasks that need a look. */
+/** What Microsoft had, as rows of Asterleo, and the tasks that need a look. */
 export interface TodoData {
   /** Lists, then tasks, then steps */
   rows: [Table, Row][];
-  /** Tasks that RunLeo repeats in a simpler way. */
+  /** Tasks that Asterleo repeats in a simpler way. */
   recurrence: string[];
   /** Tasks that had files. */
   attachments: string[];
@@ -184,7 +184,7 @@ function ruleOf(v: Row): [Recurrence | null, boolean] {
   return [{ ...rule, day: day > 0 && kind.startsWith("absolute") ? day : null }, !kind.startsWith("relative") && end === "noEnd"];
 }
 
-/** `home` is the default list of RunLeo. */
+/** `home` is the default list of Asterleo. */
 export function convert(lists: Row[], home: string): TodoData {
   const rows: Record<"lists" | "tasks" | "steps", Row[]> = { lists: [], tasks: [], steps: [] }, look = { recurrence: [] as string[], attachments: [] as string[] };
   lists.forEach((list, i) => {

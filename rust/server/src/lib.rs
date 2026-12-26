@@ -1,4 +1,4 @@
-//! The RunLeo server: keeps the encrypted rows of its users and tells their devices about changes. See `sync` for the rules.
+//! The Asterleo server: keeps the encrypted rows of its users and tells their devices about changes. See `sync` for the rules.
 
 pub mod accounts;
 pub mod config;

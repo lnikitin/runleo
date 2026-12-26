@@ -1,6 +1,6 @@
 {
-  "name": "RunLeo",
-  "short_name": "RunLeo",
+  "name": "Asterleo",
+  "short_name": "Asterleo",
   "description": "Tasks, lists and reminders",
   "start_url": "./",
   "scope": "./",

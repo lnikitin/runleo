@@ -7,7 +7,7 @@ use std::time::Duration;
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum ApiError {
     Offline,
-    NotRunLeo,
+    NotAsterleo,
     /// Passwords and tokens would travel through the internet without protection.
     NotProtected,
     /// The server has to be updated: it does not know this way of syncing yet. `OldApp` is the other way round.
@@ -21,7 +21,7 @@ pub enum ApiError {
     LimitReached,
     TooManyAttempts,
     TooManyRequests,
-    /// The server let the user sign in with the provider but not into RunLeo: not_allowed, no_email, disabled, failed.
+    /// The server let the user sign in with the provider but not into Asterleo: not_allowed, no_email, disabled, failed.
     Refused(String),
     Server(u16),
 }
@@ -104,10 +104,10 @@ impl Api {
 
     fn call(&self, path: &str, body: Option<Value>, token: Option<&str>) -> Result<Row> {
         if !self.server.starts_with("http") {
-            return Err(ApiError::NotRunLeo);
+            return Err(ApiError::NotAsterleo);
         }
         if !Self::is_protected(&self.server) {
-            return Err(if self.server.starts_with("http://") { ApiError::NotProtected } else { ApiError::NotRunLeo });
+            return Err(if self.server.starts_with("http://") { ApiError::NotProtected } else { ApiError::NotAsterleo });
         }
         let bearer = token.map(|t| format!("Bearer {t}"));
         let headers: Vec<(&str, &str)> = bearer.iter().map(|b| ("Authorization", b.as_str())).collect();
@@ -115,7 +115,7 @@ impl Api {
         let (status, _, data) = fetch(&self.agent, &format!("{}/api/{path}", self.server), &headers, text.as_deref().map(|t| ("application/json", t))).ok_or(ApiError::Offline)?;
         let Ok(Value::Object(reply)) = serde_json::from_slice(&data) else {
             // A proxy answers instead of a server that is being restarted.
-            return Err(if (502..=504).contains(&status) { ApiError::Offline } else { ApiError::NotRunLeo });
+            return Err(if (502..=504).contains(&status) { ApiError::Offline } else { ApiError::NotAsterleo });
         };
         Err(match status {
             200 => return Ok(reply),
@@ -136,7 +136,7 @@ impl Api {
             Err(ApiError::Server(404)) => return Ok(AuthOptions::default()), // servers before version 1.1 accept only passwords
             r => r?,
         };
-        let providers = r.get("providers").and_then(Value::as_array).ok_or(ApiError::NotRunLeo)?;
+        let providers = r.get("providers").and_then(Value::as_array).ok_or(ApiError::NotAsterleo)?;
         let todo = r.get("todo").and_then(Value::as_object).map(|t| TodoAccess { client: t.text("client").into(), tenant: t.text("tenant").into() });
         Ok(AuthOptions { providers: providers.iter().filter_map(|p| p.as_str().map(Into::into)).collect(), terms: r.flag("terms"), todo })
     }
@@ -145,7 +145,7 @@ impl Api {
         let r = self.call(path, Some(body), None)?;
         let (token, username) = (r.text("token"), r.text("username"));
         if token.is_empty() || username.is_empty() {
-            return Err(ApiError::NotRunLeo);
+            return Err(ApiError::NotAsterleo);
         }
         Ok(SignIn { server: self.server.clone(), username: username.into(), token: token.into() })
     }
@@ -169,7 +169,7 @@ impl Api {
 
     /// Address that opens the sign-in page of `provider`. All values are safe in an address.
     pub fn start_url(&self, provider: &str, state: &str, challenge: &str, language: &str) -> String {
-        format!("{}/api/oauth/start/{provider}?redirect=runleo%3A%2F%2Fauth&state={state}&challenge={challenge}&lang={language}", self.server)
+        format!("{}/api/oauth/start/{provider}?redirect=asterleo%3A%2F%2Fauth&state={state}&challenge={challenge}&lang={language}", self.server)
     }
 
     /// Tells the server which key this device has made, if it is the first one of the account, and returns the mark of the
@@ -191,7 +191,7 @@ impl Api {
         let r = self.call("sync", Some(json!({"protocol": 3, "key": keys.check, "cursor": cursor, "items": items, "check": check})), Some(token))?;
         let part = |name: &str| r.get(name).and_then(Value::as_object).into_iter().flatten().filter_map(|(k, v)| Some((names.get(k)?.clone(), v)));
         let mut reply = Reply {
-            cursor: r.get("cursor").and_then(Value::as_str).ok_or(ApiError::NotRunLeo)?.into(),
+            cursor: r.get("cursor").and_then(Value::as_str).ok_or(ApiError::NotAsterleo)?.into(),
             more: r.flag("more"),
             reset: r.flag("reset"),
             now: r.int("now").unwrap_or(0),

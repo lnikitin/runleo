@@ -11,7 +11,7 @@ from xml.sax.saxutils import escape
 
 ANDROID = Path(__file__).parents[1]
 MAIN = ANDROID / "app/src/main"
-KOTLIN = MAIN / "kotlin/io/github/lnikitin/runleo"
+KOTLIN = MAIN / "kotlin/io/github/lnikitin/asterleo"
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(ANDROID.parent / "ios/tools"))
 import importlib.util  # noqa: E402
@@ -76,7 +76,7 @@ def main() -> int:
     keys = used()
     quote = lambda s: '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("$", "\\$").replace("\n", "\\n") + '"'
     rows = "\n".join(f"    {quote(k)} to ({quote(known[k][0])} to {quote(known[k][1])})," for k in sorted(keys & known.keys()))
-    files = {KOTLIN / "Texts.kt": f"""package io.github.lnikitin.runleo
+    files = {KOTLIN / "Texts.kt": f"""package io.github.lnikitin.asterleo
 
 /** English to Russian and Uzbek. Made by android/tools/strings.py. */
 internal val texts = mapOf(

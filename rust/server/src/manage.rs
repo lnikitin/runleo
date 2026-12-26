@@ -7,20 +7,20 @@ use std::io::{BufRead, IsTerminal, Write};
 use std::path::Path;
 
 pub const HELP: &str = "\
-The RunLeo server.
+The Asterleo server.
 
-  runleo                       start the server; the settings come from the environment
-  runleo health                ask the running server whether it answers
+  asterleo                       start the server; the settings come from the environment
+  asterleo health                ask the running server whether it answers
 
-  runleo list                  show users
-  runleo stats                 number of users, devices and encrypted rows
-  runleo adduser NAME          create a user with a password
-  runleo passwd NAME           change a password
-  runleo email NAME ADDRESS    let this user sign in with Google, Microsoft or Apple and keep their tasks
-  runleo disable NAME          sign the user out everywhere and block sign-in; tasks are kept
-  runleo enable NAME           undo disable
-  runleo delete NAME           delete the user with all tasks
-  runleo copy FILE             make a copy of the database now
+  asterleo list                  show users
+  asterleo stats                 number of users, devices and encrypted rows
+  asterleo adduser NAME          create a user with a password
+  asterleo passwd NAME           change a password
+  asterleo email NAME ADDRESS    let this user sign in with Google, Microsoft or Apple and keep their tasks
+  asterleo disable NAME          sign the user out everywhere and block sign-in; tasks are kept
+  asterleo enable NAME           undo disable
+  asterleo delete NAME           delete the user with all tasks
+  asterleo copy FILE             make a copy of the database now
 ";
 
 type Failure = Box<dyn std::error::Error>;

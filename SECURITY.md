@@ -11,10 +11,10 @@ Fixes go into the newest version.
 | Who | What they can do | What they cannot do |
 | --- | --- | --- |
 | Somebody with a copy of the database, or with full access to the server | See the address of a user, the names of the devices, how many entries there are, how large they are and when they change. Hide changes from the devices, or delete everything on the server | Read an entry or learn whether it is a task or a list. Change an entry, exchange two of them, or give a device an older version of one that it has already seen. The devices notice it and send their version again |
-| Somebody in the same network | See that you use RunLeo | Read or change what is sent, as long as the address starts with `https://`. Without it the apps talk only to a server in your own network or VPN |
+| Somebody in the same network | See that you use Asterleo | Read or change what is sent, as long as the address starts with `https://`. Without it the apps talk only to a server in your own network or VPN |
 | Another user of the same server | Nothing | Reach the entries, devices or keys of others |
 | Somebody who guesses passwords | 10 attempts in 15 minutes from one address, and 100 in an hour from all of them | Get round this with a forged address or with many attempts at once |
-| A page on the internet | Open a `runleo://` link: show a list, a task or a new empty one | Run anything, read anything or finish a sign-in that you have not started |
+| A page on the internet | Open a `asterleo://` link: show a list, a task or a new empty one | Run anything, read anything or finish a sign-in that you have not started |
 | Claude or ChatGPT, after you have allowed it on your computer | Read, add and change tasks in the lists that you have not hidden | Delete a task or a list, see hidden lists, or get the key |
 
 ## What is not protected
@@ -27,6 +27,6 @@ Fixes go into the newest version.
 
 ## How this is checked
 
-`server/tests/test_security.py` and `cloud/test/test_cloud.py` attack the servers: guessing, forged addresses, oversized and broken requests, rows of others. `tests/rules.json` makes sure that no app accepts a foreign, changed or older entry. `web/tests/walk.ts` tries to run a script in the page and to send something out of it. The encryption is described in [server/tools/runleo.py](server/tools/runleo.py), the web version in [web/README.md](web/README.md).
+`server/tests/test_security.py` and `cloud/test/test_cloud.py` attack the servers: guessing, forged addresses, oversized and broken requests, rows of others. `tests/rules.json` makes sure that no app accepts a foreign, changed or older entry. `web/tests/walk.ts` tries to run a script in the page and to send something out of it. The encryption is described in [server/tools/asterleo.py](server/tools/asterleo.py), the web version in [web/README.md](web/README.md).
 
 The versions of all libraries and build steps are fixed by checksum, and Dependabot proposes updates. Every release has a file `SHA256SUMS`. Nobody from outside has reviewed the program yet.

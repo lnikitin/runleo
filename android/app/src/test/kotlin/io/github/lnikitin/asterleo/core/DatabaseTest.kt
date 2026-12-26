@@ -1,0 +1,355 @@
+package io.github.lnikitin.asterleo.core
+
+import java.io.File
+import java.nio.file.Files
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** A database that has already received the default list. */
+fun seeded() = Database().apply {
+    signedIn("https://s", "lev", "token")
+    val home = row("id" to "home", "name" to "Задачи", "is_default" to true, "position" to 0, "updated_at" to 1, "deleted" to false)
+    merge(Reply("1.1.x", items = listOf(Table.LISTS to home + row("rev" to 1))), emptyMap())
+}
+
+/** The server has taken everything in. */
+fun Database.accept(sent: Changes = outgoing()) {
+    var rev = revision
+    val accepted = sent.flatMap { (t, rows) -> rows.map { RowId(t, it["id"].string!!) to ++rev } }.toMap()
+    merge(Reply("$rev.$rev.x", accepted = accepted), sent)
+}
+
+class DatabaseTest {
+    private val today = LocalDate.of(2026, 12, 25)
+
+    @Test
+    fun dates() {
+        assertEquals("2026-12-28", "${LocalDate.of(2026, 12, 27).nextMonday}")
+        assertEquals("2027-01-04", "${LocalDate.of(2026, 12, 28).nextMonday}")
+        assertEquals("2026-12-21", "${today.monday}")
+        assertEquals(LocalDate.of(2028, 2, 29), parseDay("2028-02-29T10:00"))
+        assertNull(parseDay("tomorrow"))
+        // The clock goes back on 25 October 2026.
+        val berlin = ZoneId.of("Europe/Berlin")
+        assertEquals(LocalDate.of(2026, 10, 25).at(9, 0, berlin), LocalDate.of(2026, 10, 24).at(9, 0, berlin).plusDays(1, berlin))
+        assertEquals(today, 1_798_131_600_000.day(ZoneId.of("Asia/Manila")))
+    }
+
+    @Test
+    fun repeatingTask() {
+        val db = seeded()
+        val due = LocalDate.of(2026, 1, 31)
+        val id = db.addTask("Аренда", due = due, reminder = due.at(9), recurrence = Recurrence(Frequency.MONTHLY))!!
+        db.addStep("Перевести", id)
+        val other = db.copy()
+        db.setDone(id, true, due.at(12))
+        other.setDone(id, true, due.at(12, 1))
+        val next = db.open(ViewRef.Planned).single()
+        assertEquals("2026-02-28", "${next.due}")
+        assertEquals(LocalDate.of(2026, 2, 28).at(9), next.reminder)
+        assertEquals(31, next.recurrence?.day)
+        assertEquals(listOf(false), db.steps(next.id).map { it.isDone })
+        assertNull(db.task(id)?.recurrence)
+        assertEquals(next.id, other.open(ViewRef.Planned).single().id)
+        db.setDone(id, false)
+        db.setDone(id, true, due.at(12))
+        assertEquals(2, db.tasks.size)
+    }
+
+    @Test
+    fun dueDateAndRepeat() {
+        val db = seeded()
+        val id = db.addTask("Т", recurrence = Recurrence(Frequency.MONTHLY), today = LocalDate.of(2026, 12, 31))!!
+        assertEquals("2026-12-31", "${db.task(id)?.due}")
+        db.setDue(id, LocalDate.of(2027, 1, 15))
+        assertEquals(15, db.task(id)?.recurrence?.day)
+        db.setDue(id, null)
+        assertNull(db.task(id)?.recurrence)
+        db.setRecurrence(id, Recurrence(Frequency.DAILY), today)
+        assertEquals(today, db.task(id)?.due)
+    }
+
+    @Test
+    fun views() {
+        val db = seeded()
+        val work = db.addList("Работа")
+        val a = db.addTask("Б", important = true, myDay = true, today = today)!!
+        val b = db.addTask("А", work, due = today.minusDays(1))!!
+        val c = db.addTask("В", work, myDay = true, today = today.minusDays(1))!!
+        fun ids(view: ViewRef) = db.open(view, today).map { it.id }
+        assertEquals(listOf(a), ids(ViewRef.MyDay))
+        assertEquals(listOf(a), ids(ViewRef.Important))
+        assertEquals(listOf(b), ids(ViewRef.Planned))
+        assertEquals(listOf(a, c, b), ids(ViewRef.All)) // by list, new ones first
+        val s = db.suggestions(today)
+        assertEquals(listOf(listOf(b), listOf(c), listOf()), listOf(s.due, s.earlier, s.recent).map { x -> x.map { it.id } })
+        db.edit(Table.LISTS, work, "sort_by" to "title")
+        assertEquals(listOf("А", "В"), db.open(ViewRef.Of(work)).map { it.title })
+        db.setDone(b, true)
+        assertEquals(listOf(b), db.done(ViewRef.Of(work)).map { it.id })
+        db.addStep("купить билеты", c)
+        db.setNote(a, "первая\nномер Билета 5", "")
+        assertEquals(setOf("купить билеты", "номер Билета 5"), db.search(" билет ").inside.map { it.second }.toSet())
+        db.deleteList(work)
+        assertEquals(listOf(a), db.tasks.map { it.id })
+    }
+
+    @Test
+    fun sorting() {
+        val db = seeded()
+        val list = db.addList("Л")
+        val plain = db.addTask("б", list)!!
+        val due = db.addTask("в", list, due = today)!!
+        val important = db.addTask("А", list, important = true)!!
+        val day = db.addTask("г", list, myDay = true)!!
+        fun order(sort: TaskSort?) = db.edit(Table.LISTS, list, "sort_by" to sort?.key).run { db.open(ViewRef.Of(list)).map { it.id } }
+        assertEquals(listOf(day, important, due, plain), order(null))
+        assertEquals(listOf(due, day, important, plain), order(TaskSort.DUE))
+        assertEquals(listOf(important, day, due, plain), order(TaskSort.IMPORTANT))
+        assertEquals(listOf(day, important, due, plain), order(TaskSort.MY_DAY))
+        assertEquals(listOf(important, plain, due, day), order(TaskSort.TITLE))
+    }
+
+    @Test
+    fun reorder() {
+        val db = seeded()
+        val ids = (0..3).map { db.addTask("$it")!! }.reversed()
+        assertEquals(ids, db.tasks.map { it.id })
+        db.reorder(Table.TASKS, db.tasks, 0, 2)
+        assertEquals(listOf(ids[1], ids[2], ids[0], ids[3]), db.tasks.map { it.id })
+        repeat(60) { db.reorder(Table.TASKS, db.tasks, 3, 1) } // the gaps run out
+        assertEquals(4, db.tasks.map { it.position }.distinct().size)
+        db.reorder(Table.TASKS, db.tasks, 1, 0)
+        db.reorder(Table.TASKS, db.tasks, 0, 3)
+        assertEquals(ids.toSet(), db.tasks.map { it.id }.toSet())
+    }
+
+    @Test
+    fun editDuringARequest() {
+        val db = seeded()
+        val id = db.addTask("Старое")!!
+        db.accept()
+        assertEquals(0, db.pending)
+        db.edit(Table.TASKS, id, "title" to "Первое", "extra" to 5)
+        val sent = db.outgoing()
+        db.edit(Table.TASKS, id, "title" to "Новое") // while the request is on its way
+        db.setNote(id, "текст", "")
+        db.accept(sent)
+        assertEquals("Новое", db.task(id)?.title)
+        val row = db.outgoing().getValue(Table.TASKS).single()
+        assertEquals(json(5), row["extra"]) // unknown fields are kept
+        assertEquals(db.revision, row.rev)
+        assertEquals("", row["base"].obj!!["note"].string)
+        db.accept()
+        assertTrue(db.outgoing().isEmpty() && "base" !in db.row(Table.TASKS, id)!!)
+        db.edit(Table.TASKS, id, "title" to "Новое")
+        db.setNote(id, "текст", "")
+        assertEquals(0, db.pending) // nothing has changed
+    }
+
+    @Test
+    fun noteChangedWhileTheUserWasTyping() {
+        val db = seeded()
+        val id = db.addTask("Т")!!
+        db.setNote(id, "молоко", "")
+        db.setNote(id, "молоко\nхлеб", "молоко")
+        db.setNote(id, "чай\nмолоко", "молоко") // from another window that has not seen the bread
+        assertEquals("чай\nмолоко\nхлеб", db.task(id)!!.note)
+    }
+
+    @Test
+    fun differentFieldsOnTwoDevices() {
+        val db = seeded()
+        val id = db.addTask("Билеты")!!
+        db.accept()
+        val other = db.copy()
+        db.edit(Table.TASKS, id, "is_important" to true)
+        other.setDue(id, today)
+        // The edit of the other device arrives first and is later than ours.
+        val theirs = other.outgoing().getValue(Table.TASKS).single().wire() + row("rev" to 9)
+        db.merge(Reply("9.9.x", items = listOf(Table.TASKS to theirs)), emptyMap())
+        assertTrue(db.task(id)!!.isImportant)
+        assertEquals(today, db.task(id)!!.due)
+        assertEquals(9, db.outgoing().getValue(Table.TASKS).single().rev)
+    }
+
+    @Test
+    fun undoOfADeletionIsAnEdit() {
+        val db = seeded()
+        val id = db.addTask("Билеты")!!
+        db.addTask("Другая")
+        db.accept()
+        db.reorder(Table.TASKS, db.tasks, 1, 0) // the last change before the deletion is only a move
+        val before = db.task(id)!!
+        db.delete(Table.TASKS, id)
+        val deletion = db.outgoing().getValue(Table.TASKS).single().wire()
+        assertNull(deletion["title"]) // deleted means deleted
+        db.accept()
+        assertNull(db.row(Table.TASKS, id)!!["title"])
+        db.restore(before)
+        val back = db.outgoing().getValue(Table.TASKS).single()
+        assertEquals("Билеты", back["title"].string)
+        assertEquals(false, mergeRows(back, deletion, linear = true, copied = false)["deleted"].bool)
+    }
+
+    @Test
+    fun refusedRowsDoNotBlockTheOthers() {
+        val db = seeded()
+        val bad = db.addTask("bad")!!
+        db.merge(Reply("2.2.x", rejected = setOf(RowId(Table.TASKS, bad))), db.outgoing())
+        assertTrue(db.outgoing().isEmpty() && !db.isWaiting && db.pending == 1)
+        db.addTask("good")
+        assertEquals(listOf("good"), db.outgoing().getValue(Table.TASKS).map { it["title"].string })
+        db.edit(Table.TASKS, bad, "title" to "better")
+        assertEquals(2, db.outgoing().getValue(Table.TASKS).size)
+    }
+
+    @Test
+    fun damagedAndForgottenRows() {
+        val db = seeded()
+        val keys = Keys.new()
+        val id = db.addTask("Т")!!
+        val old = db.addTask("Старая")!!
+        db.accept()
+        val sum = db.digest(keys)
+        // The row on the server cannot be read, but it is here: it goes there again.
+        db.merge(Reply("7.7.x", damaged = mapOf(keys.name(Table.TASKS, id) to 7, "unknown" to 6)), emptyMap(), keys)
+        assertEquals(7, db.outgoing().getValue(Table.TASKS).single().rev)
+        assertTrue(db.digest(keys) != sum)
+        db.accept()
+        // Old deletions are only remembered by their names.
+        db.delete(Table.TASKS, old)
+        db.accept()
+        val before = db.digest(keys)
+        db.time = { System.currentTimeMillis() + 61 * 24 * 3600_000L }
+        db.forgetDeletions(keys)
+        assertNull(db.row(Table.TASKS, old))
+        assertEquals(before, db.digest(keys))
+        assertEquals(before, Database.decode(db.encode())!!.digest(keys))
+    }
+
+    @Test
+    fun settling() {
+        val db = Database().apply { signedIn("s", "u", "t") }
+        assertNull(db.addTask("Т"))
+        db.settle()
+        assertTrue(db.defaultList!!.isDefault && db.pending == 1)
+        db.settle()
+        assertEquals(1, db.pending)
+        val list = db.addList("Л")
+        db.addTask("Т", list)
+        db.delete(Table.LISTS, list) // another device has deleted it with the tasks that it knew
+        db.settle()
+        assertEquals(db.defaultList!!.id, db.tasks.single().listId)
+    }
+
+    @Test
+    fun aListIsDeletedAfterItsTasks() {
+        val db = seeded()
+        val list = db.addList("Л")
+        repeat(5) { db.addTask("$it", list) }
+        db.accept()
+        db.deleteList(list)
+        assertNull(db.outgoing(limit = 5)[Table.LISTS])
+        assertEquals(1, db.outgoing(limit = 6).getValue(Table.LISTS).size)
+    }
+
+    @Test
+    fun deviceClock() {
+        val db = seeded()
+        db.time = { 1_000_000 }
+        db.setClock(9_000_000, 1_000_000)
+        val id = db.addTask("Т")!!
+        assertEquals(9_000_000, db.task(id)!!.updated)
+        db.setClock(1_000_500, 1_000_000)
+        assertEquals(500, db.clock)
+        // The answer was ten seconds on its way.
+        db.time = { 1_010_000 }
+        db.setClock(1_000_700, 1_000_000)
+        assertEquals(500, db.clock)
+    }
+
+    @Test
+    fun accounts() {
+        val db = seeded()
+        db.addTask("Т")
+        db.expire()
+        assertTrue(db.hasAccount && !db.signedIn && db.tasks.size == 1)
+        db.signedIn("https://s", "lev", "new")
+        assertEquals(1, db.tasks.size)
+        db.signedIn("https://s", "anna", "x")
+        assertTrue(db.tasks.isEmpty() && db.cursor.isEmpty() && db.pending == 0)
+    }
+
+    @Test
+    fun remindersAndThemes() {
+        val db = seeded()
+        val now = today.at(12)
+        for (n in 0 until 5) db.addTask("$n", reminder = now + (5 - n) * 60_000)
+        db.addTask("прошло", reminder = now - 60_000)
+        assertEquals(listOf("4", "3", "2", "1", "0"), db.reminders(now).map { it.title })
+        assertEquals(listOf("4"), db.reminders(now, now + 60_000).map { it.title })
+        db.setTheme(ViewRef.MyDay, "ocean")
+        db.setTheme(ViewRef.Of("home"), "forest")
+        assertEquals("ocean", db.theme(ViewRef.MyDay))
+        assertEquals("forest", db.theme(ViewRef.Of("home")))
+        assertNull(db.theme(ViewRef.Planned))
+        assertEquals(Identifiers.named("home/myday"), db.outgoing().getValue(Table.VIEWS).single()["id"].string)
+    }
+
+    @Test
+    fun addresses() {
+        assertEquals("https://todo.example.com", Api.normalize(" todo.example.com// "))
+        assertEquals("http://192.168.1.10:8080", Api.normalize("http://192.168.1.10:8080"))
+        org.junit.Assert.assertThrows(ApiException.NotProtected::class.java) { Api("http://todo.example.com").login("lev", "x", "") }
+    }
+
+    @Test
+    fun file() {
+        val folder = Files.createTempDirectory("asterleo").toFile()
+        val vault = MemoryVault()
+        val a = Storage(folder, vault)
+        a.edit { signedIn("https://s", "lev", "t") }
+        a.edit { merge(Reply("1.1.x", items = listOf(Table.LISTS to row("id" to "home", "is_default" to true, "updated_at" to 1, "rev" to 1))), emptyMap()) }
+        assertTrue(a.save())
+        val id = a.edit { addTask("Из файла", due = today) }!!
+        val snapshot = a.db
+        val pool = Executors.newFixedThreadPool(4)
+        repeat(40) { n -> pool.execute { a.edit { addTask("$n") }; a.save() } }
+        pool.shutdown()
+        assertTrue(pool.awaitTermination(20, TimeUnit.SECONDS))
+        assertEquals(1, snapshot.tasks.size) // what a screen is reading does not change
+        a.save()
+        val b = Storage(folder, vault).db
+        assertEquals(41, b.tasks.size)
+        assertEquals(a.db.task(id), b.task(id))
+        assertEquals(41, b.pending)
+        assertEquals("1.1.x", b.cursor)
+        a.edit { set("x", 1) }
+        a.save()
+        File(folder, "asterleo.json").writeText("{") // a damaged file: the previous copy is used
+        assertEquals(41, Storage(folder, vault).db.tasks.size)
+    }
+
+    @Test
+    fun fileOfTheFirstApp() {
+        val text = """{"rows":{"groups":[],"lists":[{"id":"d","name":"Tasks","is_default":true,"updated_at":1,"position":0}],"steps":[],
+            "tasks":[{"id":"t","list_id":"d","title":"Old","updated_at":5,"position":-1.5,"reminder_at":1766620800000}]},
+            "dirty":{"tasks":["t"]},"rev":7,"server":"https://s","username":"lev","token":"x","settings":{"lang":"ru"}}"""
+        val db = Database.decode(text)!!
+        assertEquals("Old", db.tasks.single().title)
+        assertTrue(db.signedIn && db.cursor.isEmpty() && db.pending == 2) // everything is compared with the server
+        assertEquals("ru", db.settings["lang"].string)
+        assertNull(Database.decode("{"))
+        assertNotNull(Database.decode(db.encode()))
+        assertFalse(db.tasks.single().isDone)
+    }
+}

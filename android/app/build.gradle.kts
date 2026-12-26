@@ -11,11 +11,11 @@ val key = Properties().apply {
 }
 
 android {
-    namespace = "io.github.lnikitin.runleo"
+    namespace = "io.github.lnikitin.asterleo"
     compileSdk { version = release(37) { minorApiLevel = 1 } }
 
     defaultConfig {
-        applicationId = "io.github.lnikitin.runleo"
+        applicationId = "io.github.lnikitin.asterleo"
         minSdk = 26
         targetSdk = 37
         versionCode = (findProperty("buildNumber") as String?)?.toInt() ?: 1

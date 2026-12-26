@@ -1,2 +1,2 @@
-HSPLio/github/lnikitin/runleo/**->**(**)**
-Lio/github/lnikitin/runleo/**;
+HSPLio/github/lnikitin/asterleo/**->**(**)**
+Lio/github/lnikitin/asterleo/**;

@@ -100,7 +100,7 @@ impl Syncer {
                 reply => reply?,
             };
             if reply.more && reply.cursor == start.cursor {
-                return Err(ApiError::NotRunLeo); // this would never end
+                return Err(ApiError::NotAsterleo); // this would never end
             }
             let done = self.storage.edit(|db| {
                 if db.session != start.session || self.tokens.secret(&account) != Some(keys.secret) {

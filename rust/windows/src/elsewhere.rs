@@ -1,13 +1,13 @@
 //! The program is made for Windows. This is enough to test and to look at it on another system.
 
 use super::{Heard, Notice};
-use runleo_core::TokenStore;
+use asterleo_core::TokenStore;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 pub fn usual_folder() -> PathBuf {
-    std::env::temp_dir().join("RunLeo")
+    std::env::temp_dir().join("Asterleo")
 }
 
 /// What the program has asked for, for the tests

@@ -7,11 +7,11 @@ runs:
       uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
       with:
         path: |
-          rust/target/server/runleo-server*
+          rust/target/server/asterleo-server*
           rust/target/server/examples/model*
         key: server-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('rust/server/**', 'rust/Cargo.lock', 'rust/Cargo.toml', 'server/pages/**') }}
     - if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
       run: |
         command -v cargo > /dev/null || { curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal > /dev/null; export PATH="$HOME/.cargo/bin:$PATH"; }
-        cd rust && cargo build --locked --profile server -p runleo-server --bins --examples
+        cd rust && cargo build --locked --profile server -p asterleo-server --bins --examples

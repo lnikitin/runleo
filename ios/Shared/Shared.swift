@@ -1,19 +1,19 @@
 import Foundation
-import RunLeoCore
+import AsterleoCore
 import Security
 
 /// What the app and its widgets have in common.
 enum Shared {
-    static let group = "group.io.github.lnikitin.runleo"
+    static let group = "group.io.github.lnikitin.asterleo"
 
     static let directory: URL = {
         #if os(macOS)
         // The program for the Mac has no parts that run on their own, so its data stays in its own folder.
-        return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("RunLeo", isDirectory: true)
+        return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Asterleo", isDirectory: true)
         #else
         let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
             ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return base.appendingPathComponent("RunLeo", isDirectory: true)
+        return base.appendingPathComponent("Asterleo", isDirectory: true)
         #endif
     }()
 
@@ -29,7 +29,7 @@ struct Keychain: TokenStore {
     /// Where the secrets may be, the best place first. The group is the same on the iPhone and the Mac.
     private static let places: [[CFString: Any]] = {
         var places: [[CFString: Any]] = []
-        if let group = Bundle.main.object(forInfoDictionaryKey: "RunLeoKeychain") as? String, !group.isEmpty {
+        if let group = Bundle.main.object(forInfoDictionaryKey: "AsterleoKeychain") as? String, !group.isEmpty {
             places.append([kSecAttrAccessGroup: group, kSecUseDataProtectionKeychain: true])
         }
         #if os(iOS)
@@ -43,7 +43,7 @@ struct Keychain: TokenStore {
     private func query(_ account: String, _ place: [CFString: Any], everywhere: Bool? = nil) -> [CFString: Any] {
         var q = place
         q[kSecClass] = kSecClassGenericPassword
-        q[kSecAttrService] = "RunLeo"
+        q[kSecAttrService] = "Asterleo"
         q[kSecAttrAccount] = account
         guard !place.isEmpty else { return q }
         q[kSecAttrSynchronizable] = everywhere ?? kSecAttrSynchronizableAny

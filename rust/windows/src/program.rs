@@ -4,7 +4,7 @@ use crate::system::{self, Notice};
 use crate::themes::{self, Look, PICTURES, THEMES};
 use crate::words::{self, Language, tr, trf};
 use crate::*;
-use runleo_core::*;
+use asterleo_core::*;
 use serde_json::Value;
 use slint::{ComponentHandle, Global, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use std::cell::{Cell, RefCell};
@@ -614,7 +614,7 @@ impl Program {
                 let _turn = TURN.lock();
                 if NEWEST.load(Ordering::SeqCst) == mine {
                     let result = system::schedule(&new.0, &new.1);
-                    if let (Err(e), true) = (result, std::env::var_os("RUNLEO_MEASURE").is_some()) {
+                    if let (Err(e), true) = (result, std::env::var_os("ASTERLEO_MEASURE").is_some()) {
                         println!("reminders: {e:?}");
                     }
                 }

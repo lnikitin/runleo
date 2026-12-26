@@ -1,4 +1,4 @@
-import RunLeoCore
+import AsterleoCore
 import SwiftUI
 
 /// Background of a list: a color or a picture up to the edges of the screen.

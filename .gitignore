@@ -7,7 +7,7 @@ ms-todo-backup.json
 *.jks
 key.properties
 dist/
-ios/RunLeo.xcodeproj/
+ios/Asterleo.xcodeproj/
 ios/*/Info.plist
 ios/*/*.entitlements
 !ios/Mac/*.entitlements

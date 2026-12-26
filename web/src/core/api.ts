@@ -3,11 +3,11 @@ import type { TodoAccess } from "./import.ts";
 import type { Keys } from "./keys.ts";
 import { type Json, type Row, type Table, revOf, textOf } from "./rows.ts";
 
-/** - notRunLeo: something else answers at this address
+/** - notAsterleo: something else answers at this address
  * - oldServer: the server has to be updated; oldApp is the other way round
  * - needsKey: the data of this account is encrypted with a key that is not on this device: it needs the recovery code
- * - refused: the server let the user sign in with the provider but not into RunLeo, for the reason in `detail` */
-export type Problem = "offline" | "notRunLeo" | "oldServer" | "oldApp" | "needsKey" | "wrongPassword" | "unauthorized" | "signInFailed" | "limitReached"
+ * - refused: the server let the user sign in with the provider but not into Asterleo, for the reason in `detail` */
+export type Problem = "offline" | "notAsterleo" | "oldServer" | "oldApp" | "needsKey" | "wrongPassword" | "unauthorized" | "signInFailed" | "limitReached"
   | "tooManyAttempts" | "tooManyRequests" | "refused" | "server";
 
 export class ApiError extends Error {
@@ -40,7 +40,7 @@ export class Api {
   constructor(server: string) { this.server = normalize(server); }
 
   async #call(path: string, body?: Json, token?: string): Promise<Row> {
-    if (!/^https?:\/\//.test(this.server)) throw new ApiError("notRunLeo");
+    if (!/^https?:\/\//.test(this.server)) throw new ApiError("notAsterleo");
     const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
     let status: number, reply: unknown;
     try {
@@ -55,7 +55,7 @@ export class Api {
       throw new ApiError("offline");
     }
     // A proxy answers instead of a server that is being restarted.
-    if (typeof reply !== "object" || reply === null || Array.isArray(reply)) throw new ApiError(status >= 502 && status <= 504 ? "offline" : "notRunLeo");
+    if (typeof reply !== "object" || reply === null || Array.isArray(reply)) throw new ApiError(status >= 502 && status <= 504 ? "offline" : "notAsterleo");
     if (status === 200) return reply as Row;
     const own: Record<number, Problem> = {
       401: path === "login" ? "wrongPassword" : path === "oauth/token" ? "signInFailed" : "unauthorized", 409: "needsKey", 426: "oldApp", 413: "limitReached",
@@ -66,13 +66,13 @@ export class Api {
 
   async authOptions(): Promise<AuthOptions> {
     const r = await this.#call("auth"), todo = r.todo as Row | null;
-    if (!Array.isArray(r.providers)) throw new ApiError("notRunLeo");
+    if (!Array.isArray(r.providers)) throw new ApiError("notAsterleo");
     return { providers: r.providers.filter((p) => typeof p === "string"), terms: r.terms === true, todo: todo ? { client: text(todo, "client"), tenant: text(todo, "tenant") } : null };
   }
 
   async #signIn(path: string, body: Json): Promise<SignIn> {
     const r = await this.#call(path, body), token = text(r, "token"), username = text(r, "username");
-    if (!token || !username) throw new ApiError("notRunLeo");
+    if (!token || !username) throw new ApiError("notAsterleo");
     return { server: this.server, username, token };
   }
 
@@ -101,7 +101,7 @@ export class Api {
     const own = new Map(changes.map(([t, row]) => [keys.name(t, textOf(row, "id")), `${t}/${textOf(row, "id")}`]));
     const items = await Promise.all(changes.map(async ([t, row]) => ({ id: keys.name(t, textOf(row, "id")), rev: Math.max(0, revOf(row)), data: await keys.seal(t, row) })));
     const r = await this.#call("sync", { protocol: 3, key: keys.check, cursor, items, check }, token);
-    if (typeof r.cursor !== "string") throw new ApiError("notRunLeo");
+    if (typeof r.cursor !== "string") throw new ApiError("notAsterleo");
     const part = (name: string): [string, Json][] => Object.entries((r[name] ?? {}) as Row).flatMap(([k, v]) => (own.has(k) ? [[own.get(k)!, v]] : []));
     const number = (x: Json | undefined): number => (typeof x === "number" ? Math.trunc(x) : 0);
     const reply: Reply = {

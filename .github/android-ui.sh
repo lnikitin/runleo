@@ -1,8 +1,8 @@
 #!/bin/bash
 # Walks through the finished Android app on an emulator, takes pictures and measures how heavy it is.
-P=io.github.lnikitin.runleo; T=$P.uitest; R=/tmp/ui; mkdir -p $R
+P=io.github.lnikitin.asterleo; T=$P.uitest; R=/tmp/ui; mkdir -p $R
 SDK=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
-adb install -r dist/RunLeo.apk && adb install -r dist/uitest.apk || exit 1
+adb install -r dist/Asterleo.apk && adb install -r dist/uitest.apk || exit 1
 adb shell settings put global window_animation_scale 1
 adb logcat -G 8M; adb logcat -c
 # As after an installation from Google Play: the parts needed at the start are compiled
@@ -34,21 +34,21 @@ adb root > /dev/null; sleep 3; adb wait-for-device
 adb reverse tcp:18081 tcp:18081  # adb forgets it when it becomes root
 put_data() {
   adb shell am force-stop $P; adb shell am wait-for-broadcast-idle > /dev/null
-  adb push "$1" $D/runleo.json > /dev/null
+  adb push "$1" $D/asterleo.json > /dev/null
   adb shell am force-stop $P  # a widget may have started it again with the old data
-  adb shell "rm -f $D/runleo.json.bak; chown \$(stat -c %u:%g $D) $D/runleo.json && chmod 600 $D/runleo.json && restorecon $D/runleo.json"
+  adb shell "rm -f $D/asterleo.json.bak; chown \$(stat -c %u:%g $D) $D/asterleo.json && chmod 600 $D/asterleo.json && restorecon $D/asterleo.json"
 }
 fail() { echo "::error title=API $SDK::$1"; adb exec-out screencap -p > $R/shots/failure-script.png; FAILED=1; }
 # Microsoft lets the app read the tasks: the answer comes as a link, and the app has been closed in the meantime.
-adb shell am force-stop $P; adb pull $D/runleo.json /tmp/import.json > /dev/null
+adb shell am force-stop $P; adb pull $D/asterleo.json /tmp/import.json > /dev/null
 python3 -c "
 import json; d = json.load(open('/tmp/import.json'))
 d['settings']['import'] = {'state': 's', 'verifier': 'v', 'client': 'c', 'tenant': 'common', 'login': 'http://10.0.2.2:18083', 'graph': 'http://10.0.2.2:18083/v1.0'}
 json.dump(d, open('/tmp/import.json', 'w'))"
 put_data /tmp/import.json
-adb shell "am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'runleo://import?code=expand&state=s' $P" > /dev/null
+adb shell "am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'asterleo://import?code=expand&state=s' $P" > /dev/null
 sleep 2; adb exec-out screencap -p > $R/shots/98-importing.png; sleep 20; adb exec-out screencap -p > $R/shots/99-imported.png
-adb pull $D/runleo.json /tmp/imported.json > /dev/null
+adb pull $D/asterleo.json /tmp/imported.json > /dev/null
 python3 -c "
 import json; d = json.load(open('/tmp/imported.json')); n = len(d['rows']['tasks']); w = sum(map(len, d['dirty'].values()))
 print(f'::notice title=import::{n} tasks, {w} rows to send'); exit(n != 263 or w > 0)" || fail "The import from Microsoft To Do did not finish"
@@ -62,7 +62,7 @@ for mode in running closed; do
   LINK=$(python3 .github/sso_seed.py http://127.0.0.1:18081 /tmp/sso.json); put_data /tmp/sso.json
   if [ $mode = running ]; then adb shell am start -W -n $P/.MainActivity > /dev/null; sleep 5; adb shell input keyevent HOME; sleep 1; fi
   adb shell "am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '$LINK'" > /dev/null; sleep 12
-  adb shell cat $D/runleo.json | grep -q '"username":"anna@example.com"' || fail "Sign-in with Google did not finish ($mode)"
+  adb shell cat $D/asterleo.json | grep -q '"username":"anna@example.com"' || fail "Sign-in with Google did not finish ($mode)"
 done
 adb exec-out screencap -p > $R/shots/91-google.png
 

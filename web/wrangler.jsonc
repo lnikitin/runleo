@@ -1,7 +1,7 @@
 {
   // The web version on Cloudflare: only files, no program. It is apart from the sync server on purpose, see README.md.
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
-  "name": "runleo-web",
+  "name": "asterleo-web",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "dist" }
 }

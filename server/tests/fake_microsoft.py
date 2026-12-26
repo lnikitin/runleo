@@ -15,7 +15,7 @@ import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, parse_qsl, unquote, urlencode, urlsplit
 
-REDIRECTS = ("runleo://import", "http://127.0.0.1", "https://localhost")
+REDIRECTS = ("asterleo://import", "http://127.0.0.1", "https://localhost")
 WORK = 230
 
 

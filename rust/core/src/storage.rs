@@ -37,12 +37,12 @@ impl Storage {
     }
 
     fn file(&self) -> PathBuf {
-        self.folder.join("runleo.json")
+        self.folder.join("asterleo.json")
     }
 
     fn lock(&self) -> (MutexGuard<'_, Known>, Option<File>) {
         let known = self.known.lock().unwrap_or_else(|e| e.into_inner());
-        let file = OpenOptions::new().create(true).write(true).truncate(false).open(self.folder.join("runleo.lock")).ok();
+        let file = OpenOptions::new().create(true).write(true).truncate(false).open(self.folder.join("asterleo.lock")).ok();
         let locked = file.as_ref().is_some_and(|f| f.lock().is_ok());
         (known, file.filter(|_| locked))
     }
@@ -58,7 +58,7 @@ impl Storage {
             return;
         }
         // If the file is damaged (the power went off, for example), the previous copy is used.
-        let files = [self.file(), self.folder.join("runleo.json.bak")];
+        let files = [self.file(), self.folder.join("asterleo.json.bak")];
         let mut db = files.iter().find_map(|f| Database::parse(&fs::read(f).ok()?)).unwrap_or_default();
         if let Some(time) = &self.time {
             db.time = time.clone();
@@ -87,7 +87,7 @@ impl Storage {
     }
 
     fn save(&self, db: &Database) -> io::Result<()> {
-        let (file, temporary, spare) = (self.file(), self.folder.join("runleo.json.tmp"), self.folder.join("runleo.json.bak"));
+        let (file, temporary, spare) = (self.file(), self.folder.join("asterleo.json.tmp"), self.folder.join("asterleo.json.bak"));
         let mut out = File::create(&temporary)?;
         out.write_all(&db.data())?;
         out.sync_all()?; // Without this the file may be empty after a power failure.

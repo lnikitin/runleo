@@ -13,11 +13,11 @@ import subprocess
 
 from service import program
 
-import runleo
-from runleo import Device, merge_rows, named, wire
+import asterleo
+from asterleo import Device, merge_rows, named, wire
 
-FIRST = int(os.environ.get("RUNLEO_TEST_SEED") or 1)
-RUNS = int(os.environ.get("RUNLEO_TEST_RUNS") or 150)
+FIRST = int(os.environ.get("ASTERLEO_TEST_SEED") or 1)
+RUNS = int(os.environ.get("ASTERLEO_TEST_RUNS") or 150)
 HOME = named("default list")
 
 

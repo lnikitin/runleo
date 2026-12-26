@@ -1,8 +1,8 @@
-//! Walks through the program without a screen, against server/tests/chaos.py, and draws its windows into RUNLEO_SHOTS.
+//! Walks through the program without a screen, against server/tests/chaos.py, and draws its windows into ASTERLEO_SHOTS.
 
 use i_slint_backend_testing::ElementHandle;
-use runleo_app::{App, MainWindow, program::Program, system};
-use runleo_core::*;
+use asterleo_app::{App, MainWindow, program::Program, system};
+use asterleo_core::*;
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{EventLoopProxy, Key, Platform, PointerEventButton, WindowAdapter, WindowEvent};
 use slint::{ComponentHandle, Global, LogicalPosition, Model, PhysicalSize, Rgb8Pixel, SharedPixelBuffer, SharedString};
@@ -134,7 +134,7 @@ impl Walk {
 
 /// The user's other device
 fn second(server: &str, name: &str, keys: &Keys) -> Arc<Syncer> {
-    let syncer = Syncer::new(Storage::new(std::env::temp_dir().join(format!("runleo-{}", random_id()))), system::tokens("".as_ref()), true);
+    let syncer = Syncer::new(Storage::new(std::env::temp_dir().join(format!("asterleo-{}", random_id()))), system::tokens("".as_ref()), true);
     syncer.sign_in(&syncer.api(server).login(name, "test-password", "phone").unwrap());
     assert!(syncer.unlock(keys).unwrap());
     syncer.sync(false).unwrap();
@@ -181,12 +181,12 @@ fn fill(db: &mut Database) {
 
 #[test]
 fn walk() {
-    let Ok(server) = std::env::var("RUNLEO_TEST_SERVER") else { return };
+    let Ok(server) = std::env::var("ASTERLEO_TEST_SERVER") else { return };
     let name = format!("w{}", now() % 1_000_000_000);
     ureq_get(&format!("{server}/chaos?rate=0&user={name}"));
     let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
     slint::platform::set_platform(Box::new(Headless(window.clone(), Instant::now()))).unwrap();
-    let folder = std::env::temp_dir().join(format!("runleo-{}", random_id()));
+    let folder = std::env::temp_dir().join(format!("asterleo-{}", random_id()));
     let storage = Storage::new(&folder);
     storage.edit(|db| {
         db.set("lang", "ru");
@@ -196,7 +196,7 @@ fn walk() {
     let ui = MainWindow::new().unwrap();
     let program = Program::start(&ui, syncer.clone());
     ui.show().unwrap();
-    let w = Walk { window, ui, shots: std::env::var_os("RUNLEO_SHOTS").map(Into::into) };
+    let w = Walk { window, ui, shots: std::env::var_os("ASTERLEO_SHOTS").map(Into::into) };
     w.size(1100, 720, 1.25);
 
     // Signing in and the recovery code
@@ -326,7 +326,7 @@ fn walk() {
     assert!(find("Обменять деньги").is_some());
 
     // Links from reminders
-    program.open_link(&format!("runleo://done/{id}"));
+    program.open_link(&format!("asterleo://done/{id}"));
     assert!(find("Обменять деньги").unwrap().is_done());
 
     // Dark, English, narrow

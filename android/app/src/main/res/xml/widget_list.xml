@@ -2,4 +2,4 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:initialLayout="@layout/widget_cover" android:minWidth="110dp" android:minHeight="110dp" android:minResizeWidth="110dp" android:minResizeHeight="110dp"
     android:targetCellWidth="2" android:targetCellHeight="2" android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"
-    android:description="@string/widget_list_about" android:previewImage="@drawable/preview_list" android:configure="io.github.lnikitin.runleo.WidgetListActivity" android:widgetFeatures="reconfigurable|configuration_optional"/>
+    android:description="@string/widget_list_about" android:previewImage="@drawable/preview_list" android:configure="io.github.lnikitin.asterleo.WidgetListActivity" android:widgetFeatures="reconfigurable|configuration_optional"/>

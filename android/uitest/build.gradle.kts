@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "io.github.lnikitin.runleo.uitest"
+    namespace = "io.github.lnikitin.asterleo.uitest"
     compileSdk { version = release(37) { minorApiLevel = 1 } }
 
     defaultConfig {
-        applicationId = "io.github.lnikitin.runleo.uitest"
+        applicationId = "io.github.lnikitin.asterleo.uitest"
         minSdk = 26
         targetSdk = 37
     }
@@ -20,7 +20,7 @@ android {
     }
 
     // The other device of the user has the same data and sync as the app.
-    sourceSets["main"].kotlin.directories.add("../app/src/main/kotlin/io/github/lnikitin/runleo/core")
+    sourceSets["main"].kotlin.directories.add("../app/src/main/kotlin/io/github/lnikitin/asterleo/core")
 }
 
 kotlin {

@@ -5,12 +5,12 @@ fn main() {
     let debug = var("PROFILE").is_ok_and(|p| p == "debug");
     let config = slint_build::CompilerConfiguration::new().with_style("fluent".into()).with_debug_info(debug);
     slint_build::compile_with_config("ui/main.slint", config).unwrap();
-    println!("cargo::rerun-if-env-changed=RUNLEO_SERVER");
+    println!("cargo::rerun-if-env-changed=ASTERLEO_SERVER");
     if var("CARGO_CFG_TARGET_OS").is_ok_and(|os| os == "windows") {
         println!("cargo::rerun-if-changed=ui/icon.ico");
         let mut about = winresource::WindowsResource::new();
         about.set_icon_with_id("ui/icon.ico", "1");
-        about.set("ProductName", "RunLeo").set("FileDescription", "RunLeo").set("LegalCopyright", "GPL-3.0");
+        about.set("ProductName", "Asterleo").set("FileDescription", "Asterleo").set("LegalCopyright", "GPL-3.0");
         about.set_manifest(MANIFEST);
         about.compile().unwrap();
     }

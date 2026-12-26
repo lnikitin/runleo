@@ -1,15 +1,15 @@
 /** Makes the folder dist: node build.ts
  *
- * RUNLEO_SERVER      address of the sync server; without it the page talks to the server that it comes from
- * RUNLEO_MICROSOFT   a stand-in for Microsoft in the tests
- * RUNLEO_OUT         another folder instead of dist */
+ * ASTERLEO_SERVER      address of the sync server; without it the page talks to the server that it comes from
+ * ASTERLEO_MICROSOFT   a stand-in for Microsoft in the tests
+ * ASTERLEO_OUT         another folder instead of dist */
 
 import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { type BuildOptions, build } from "esbuild";
 
-const server = process.env.RUNLEO_SERVER ?? "", microsoft = process.env.RUNLEO_MICROSOFT ?? "";
-const out = process.env.RUNLEO_OUT ?? "dist";
+const server = process.env.ASTERLEO_SERVER ?? "", microsoft = process.env.ASTERLEO_MICROSOFT ?? "";
+const out = process.env.ASTERLEO_OUT ?? "dist";
 const version = `${(JSON.parse(readFileSync("package.json", "utf8")) as { version: string }).version}`;
 const common: BuildOptions = { bundle: true, minify: true, target: ["chrome122", "firefox125", "safari17.4"], legalComments: "none", logLevel: "warning" };
 const hash = (data: string | Uint8Array): string => `sha384-${createHash("sha384").update(data).digest("base64")}`;
@@ -27,7 +27,7 @@ const origins = (address: string): string => (address ? ` ${new URL(address).ori
 const policy = [
   "default-src 'none'", "script-src 'self'", "style-src 'self'", "img-src 'self' blob:", "manifest-src 'self'", "worker-src 'self'",
   `connect-src 'self'${origins(server)}${origins(server.replace(/^http/, "ws"))} https://login.microsoftonline.com https://graph.microsoft.com${origins(microsoft)}`,
-  "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'", "require-trusted-types-for 'script'", "trusted-types runleo",
+  "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'", "require-trusted-types-for 'script'", "trusted-types asterleo",
 ].join("; ");
 const headers = {
   "Content-Security-Policy": policy, "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Resource-Policy": "same-origin", "Referrer-Policy": "no-referrer",
@@ -41,10 +41,10 @@ writeFileSync(`${out}/index.html`, `<!doctype html>
 <meta name="viewport" content="width=device-width, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f3f3f3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#202020" media="(prefers-color-scheme: dark)">
-<meta name="runleo-server" content="${server}">
-<meta name="runleo-microsoft" content="${microsoft}">
-<meta name="runleo-version" content="${version}">
-<title>RunLeo</title>
+<meta name="asterleo-server" content="${server}">
+<meta name="asterleo-microsoft" content="${microsoft}">
+<meta name="asterleo-version" content="${version}">
+<title>Asterleo</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/48.png" sizes="48x48">
 <link rel="icon" href="icons/192.png" sizes="192x192">
@@ -64,4 +64,4 @@ await build({ ...common, entryPoints: ["src/sw.ts"], outfile: `${out}/sw.js`, fo
 writeFileSync(`${out}/_headers`, `/*\n${Object.entries(headers).map(([k, v]) => `  ${k}: ${v}\n`).join("")}`);
 writeFileSync(`${out}/headers.json`, JSON.stringify(headers, null, 2));
 const size = Object.values(metafile!.outputs).reduce((n, o) => n + o.bytes, 0);
-console.log(`RunLeo ${version}, ${id}: ${(size / 1024).toFixed(0)} KB of program and style`);
+console.log(`Asterleo ${version}, ${id}: ${(size / 1024).toFixed(0)} KB of program and style`);

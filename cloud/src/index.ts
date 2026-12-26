@@ -78,8 +78,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (/^\/api\/(login|oauth|admin)/.test(url.pathname) && env.SIGN_IN && !(await env.SIGN_IN.limit({ key: address(request) })).success)
     throw new Refusal(429, "Too many sign-ins from this network, try again in a minute", { "Retry-After": "60" });
   switch (path) {
-    case "GET /api/health": return Response.json({ app: "runleo", version: VERSION });
-    case "GET /api/auth": return Response.json({ providers: Object.keys(sso.providers(env)), apple: sso.appleReady(env), terms: !!(env.RUNLEO_OPERATOR && env.RUNLEO_CONTACT), todo: sso.todoImport(env) });
+    case "GET /api/health": return Response.json({ app: "asterleo", version: VERSION });
+    case "GET /api/auth": return Response.json({ providers: Object.keys(sso.providers(env)), apple: sso.appleReady(env), terms: !!(env.ASTERLEO_OPERATOR && env.ASTERLEO_CONTACT), todo: sso.todoImport(env) });
     case "POST /api/sync": case "POST /api/key": case "GET /api/live": case "POST /api/logout": case "POST /api/logout/all": {
       // The account checks the token itself. Nothing here depends on how many accounts there are.
       const token = readToken(tokenOf(request));
@@ -201,13 +201,13 @@ async function erase(env: Env, ctx: ExecutionContext, id: string): Promise<void>
 /** The last page in the browser: returns to the app or asks to start again. */
 function page(language: string, url = ""): Response {
   const [done, button, again] = ({
-    ru: ["Вернитесь в RunLeo", "Открыть RunLeo", "Ссылка для входа устарела. Начните вход в приложении заново."],
-    uz: ["RunLeo’ga qayting", "RunLeo’ni ochish", "Kirish havolasi eskirgan. Ilovada qaytadan boshlang."],
-  } as Record<string, string[]>)[language] ?? ["Return to RunLeo", "Open RunLeo", "This sign-in link has expired. Start again in the app."];
+    ru: ["Вернитесь в Asterleo", "Открыть Asterleo", "Ссылка для входа устарела. Начните вход в приложении заново."],
+    uz: ["Asterleo’ga qayting", "Asterleo’ni ochish", "Kirish havolasi eskirgan. Ilovada qaytadan boshlang."],
+  } as Record<string, string[]>)[language] ?? ["Return to Asterleo", "Open Asterleo", "This sign-in link has expired. Start again in the app."];
   // Browsers may block the automatic switch to an app, hence the button. The address holds nothing but letters, digits and %.
   const nonce = random(16), body = url ? `<h1>${done}</h1><a href="${url.replace(/&/g, "&amp;")}">${button}</a><script nonce="${nonce}">location.replace(${JSON.stringify(url)})</script>` : `<h1>${again}</h1>`;
   return new Response(
-    `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>RunLeo</title><style>body{font:18px system-ui,sans-serif;text-align:center;margin:20vh 24px;color:#17211f;background:#f5fbf9}h1{font-size:24px}a{display:inline-block;margin-top:16px;padding:14px 28px;border-radius:28px;background:#0f766e;color:#fff;text-decoration:none}</style>${body}`,
+    `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Asterleo</title><style>body{font:18px system-ui,sans-serif;text-align:center;margin:20vh 24px;color:#17211f;background:#f5fbf9}h1{font-size:24px}a{display:inline-block;margin-top:16px;padding:14px 28px;border-radius:28px;background:#0f766e;color:#fff;text-decoration:none}</style>${body}`,
     { status: url ? 200 : 400, headers: { ...PRIVATE, "Content-Type": "text/html; charset=utf-8",
       "Content-Security-Policy": `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` } });
 }

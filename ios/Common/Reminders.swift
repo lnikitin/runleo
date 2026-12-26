@@ -1,4 +1,4 @@
-import RunLeoCore
+import AsterleoCore
 import UserNotifications
 
 /// iOS itself shows the reminders at the right time, even when the app is closed.

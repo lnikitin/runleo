@@ -1,4 +1,4 @@
-import RunLeoCore
+import AsterleoCore
 import SwiftUI
 
 /// Quick entry above the keyboard. It stays open, so that several tasks can be added in a row.

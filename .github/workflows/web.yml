@@ -21,7 +21,7 @@ jobs:
         run: |
           (cd server && nohup python3 tests/chaos.py 18080 > /tmp/chaos.txt 2>&1 &)
           for i in $(seq 60); do grep -q ready /tmp/chaos.txt && break; sleep 1; done
-          cd web && npm ci && npm run check && RUNLEO_TEST_SERVER=http://127.0.0.1:18080 RUNLEO_TEST_SEED=${{ github.run_number }} npm test
+          cd web && npm ci && npm run check && ASTERLEO_TEST_SERVER=http://127.0.0.1:18080 ASTERLEO_TEST_SEED=${{ github.run_number }} npm test
   walk:
     strategy:
       fail-fast: false
@@ -39,7 +39,7 @@ jobs:
       - uses: ./.github/actions/server
       - name: Walk through the program in ${{ matrix.browser }}
         working-directory: web
-        env: {RUNLEO_BROWSER: "${{ matrix.browser }}", RUNLEO_SHOTS: /tmp/shots}
+        env: {ASTERLEO_BROWSER: "${{ matrix.browser }}", ASTERLEO_SHOTS: /tmp/shots}
         run: |
           npm ci && npx playwright-core install --with-deps ${{ matrix.browser }} > /dev/null
           mkdir -p /tmp/shots
@@ -51,10 +51,10 @@ jobs:
         run: |
           cd /tmp/shots && git init -q && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm report
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-web-${{ matrix.browser }}
-  # Runs once RUNLEO_WEB_DOMAIN is among the variables, see web/README.md.
+  # Runs once ASTERLEO_WEB_DOMAIN is among the variables, see web/README.md.
   deploy:
     needs: [core, walk]
-    if: github.ref == 'refs/heads/main' && vars.RUNLEO_WEB_DOMAIN != ''
+    if: github.ref == 'refs/heads/main' && vars.ASTERLEO_WEB_DOMAIN != ''
     runs-on: ubuntu-latest
     concurrency: web
     steps:
@@ -65,8 +65,8 @@ jobs:
       - name: Build and publish
         working-directory: web
         env:
-          RUNLEO_SERVER: https://${{ vars.RUNLEO_DOMAIN }}
-          DOMAIN: ${{ vars.RUNLEO_WEB_DOMAIN }}
+          ASTERLEO_SERVER: https://${{ vars.ASTERLEO_DOMAIN }}
+          DOMAIN: ${{ vars.ASTERLEO_WEB_DOMAIN }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: "false"

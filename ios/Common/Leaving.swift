@@ -1,4 +1,4 @@
-import RunLeoCore
+import AsterleoCore
 import SwiftUI
 
 enum Leaving { case signOut, everywhere, delete }

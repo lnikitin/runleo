@@ -186,8 +186,8 @@ export class Account extends DurableObject<Env> {
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server, [device]);
     server.send(JSON.stringify({ rev: this.state().rev }));
-    const browser = request.headers.get("Sec-WebSocket-Protocol")?.startsWith("runleo");
-    return new Response(null, { status: 101, webSocket: client, headers: browser ? { "Sec-WebSocket-Protocol": "runleo" } : {} });
+    const browser = request.headers.get("Sec-WebSocket-Protocol")?.startsWith("asterleo");
+    return new Response(null, { status: 101, webSocket: client, headers: browser ? { "Sec-WebSocket-Protocol": "asterleo" } : {} });
   }
 
   webSocketMessage(): void {}
@@ -254,16 +254,16 @@ export class Account extends DurableObject<Env> {
     this.checkKey(key);
     const { since, away } = this.position(cursor), reset = since === null;
     const accepted: Record<string, number> = {}, rejected: Record<string, string> = {}, outdated = new Map<string, Item>();
-    const before = this.state(), day = Math.floor(Date.now() / DAY), maxItems = Number(this.env.RUNLEO_MAX_ITEMS || 100_000);
+    const before = this.state(), day = Math.floor(Date.now() / DAY), maxItems = Number(this.env.ASTERLEO_MAX_ITEMS || 100_000);
     const today = before.day === day ? before.written : 0;
     // Everybody may send all that they have once a day. Whoever writes more only runs up costs.
-    if (items.length && today >= Number(this.env.RUNLEO_MAX_DAILY || Math.max(maxItems, 10_000))) throw new Refusal(429, "Too many changes today", { "Retry-After": "3600" });
+    if (items.length && today >= Number(this.env.ASTERLEO_MAX_DAILY || Math.max(maxItems, 10_000))) throw new Refusal(429, "Too many changes today", { "Retry-After": "3600" });
     let { rev, count, size, copy } = before, digest = BigInt("0x" + before.digest);
     this.ctx.storage.transactionSync(() => {
       // Restored by other means than our own: nobody knows which rows are old.
       if (reset && !away && copy === null) this.sql.exec("UPDATE account SET copy = 0");
       if (reset) return;
-      const maxBytes = Number(this.env.RUNLEO_MAX_MB || 100) * 1_000_000;
+      const maxBytes = Number(this.env.ASTERLEO_MAX_MB || 100) * 1_000_000;
       for (const x of items) {
         const old = this.one<Item>("SELECT id, rev, data FROM items WHERE id = ?", x.id);
         if (old && old.data === x.data) { accepted[x.id] = old.rev; continue; } // the same request again

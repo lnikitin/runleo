@@ -32,7 +32,7 @@ jobs:
         run: |
           (cd ../server && nohup python3 tests/chaos.py 18082 cloud > /tmp/chaos.txt 2>&1 &)
           for i in $(seq 60); do grep -q ready /tmp/chaos.txt && break; sleep 1; done
-          RUNLEO_TEST_SERVER=http://127.0.0.1:18082 RUNLEO_TEST_SEED=${{ github.run_number }} gradle --console=plain app:testReleaseUnitTest --tests '*ServerTest' 2>&1 | tee /tmp/log.txt; s=${PIPESTATUS[0]}
+          ASTERLEO_TEST_SERVER=http://127.0.0.1:18082 ASTERLEO_TEST_SEED=${{ github.run_number }} gradle --console=plain app:testReleaseUnitTest --tests '*ServerTest' 2>&1 | tee /tmp/log.txt; s=${PIPESTATUS[0]}
           grep -rhoE "[0-9]+ actions, [0-9]+ tasks|(another device has|on a bad connection)[^<]*" app/build/test-results | sort -u | while read -r x; do echo "::notice title=cloud::$x"; done
           exit $s
       - if: failure()
@@ -40,13 +40,13 @@ jobs:
   # Runs once CLOUDFLARE_API_TOKEN is among the secrets, see cloud/README.md.
   deploy:
     needs: test
-    if: github.ref == 'refs/heads/main' && vars.RUNLEO_DOMAIN != ''
+    if: github.ref == 'refs/heads/main' && vars.ASTERLEO_DOMAIN != ''
     runs-on: ubuntu-latest
     concurrency: cloud
     env:
-      RUNLEO_DOMAIN: ${{ vars.RUNLEO_DOMAIN }}
-      RUNLEO_OPERATOR: ${{ vars.RUNLEO_OPERATOR }}
-      RUNLEO_CONTACT: ${{ vars.RUNLEO_CONTACT }}
+      ASTERLEO_DOMAIN: ${{ vars.ASTERLEO_DOMAIN }}
+      ASTERLEO_OPERATOR: ${{ vars.ASTERLEO_OPERATOR }}
+      ASTERLEO_CONTACT: ${{ vars.ASTERLEO_CONTACT }}
       WRANGLER_SEND_METRICS: "false"
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -63,9 +63,9 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          RUNLEO_ALLOWED: ${{ vars.RUNLEO_ALLOWED || '*' }}
-          RUNLEO_PUBLIC_URL: https://${{ vars.RUNLEO_DOMAIN }}
-          RUNLEO_WEB_URL: ${{ vars.RUNLEO_WEB_DOMAIN && format('https://{0}', vars.RUNLEO_WEB_DOMAIN) }}
+          ASTERLEO_ALLOWED: ${{ vars.ASTERLEO_ALLOWED || '*' }}
+          ASTERLEO_PUBLIC_URL: https://${{ vars.ASTERLEO_DOMAIN }}
+          ASTERLEO_WEB_URL: ${{ vars.ASTERLEO_WEB_DOMAIN && format('https://{0}', vars.ASTERLEO_WEB_DOMAIN) }}
           GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           MICROSOFT_CLIENT_ID: ${{ vars.MICROSOFT_CLIENT_ID }}
@@ -79,10 +79,10 @@ jobs:
         run: |
           umask 077
           node -e '
-            const names = ["RUNLEO_OPERATOR", "RUNLEO_CONTACT", "RUNLEO_ALLOWED", "RUNLEO_PUBLIC_URL", "RUNLEO_WEB_URL", "ADMIN_TOKEN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "MICROSOFT_CLIENT_ID",
+            const names = ["ASTERLEO_OPERATOR", "ASTERLEO_CONTACT", "ASTERLEO_ALLOWED", "ASTERLEO_PUBLIC_URL", "ASTERLEO_WEB_URL", "ADMIN_TOKEN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "MICROSOFT_CLIENT_ID",
               "MICROSOFT_CLIENT_SECRET", "MICROSOFT_TENANT", "APPLE_TEAM_ID", "APPLE_KEY_ID", "APPLE_SERVICE_ID", "APPLE_PRIVATE_KEY"];
             require("fs").writeFileSync(process.argv[1], JSON.stringify(Object.fromEntries(names.filter((n) => process.env[n]).map((n) => [n, process.env[n]]))))' "$RUNNER_TEMP/values.json"
-          npx wrangler deploy --domain "$RUNLEO_DOMAIN" --secrets-file "$RUNNER_TEMP/values.json"
+          npx wrangler deploy --domain "$ASTERLEO_DOMAIN" --secrets-file "$RUNNER_TEMP/values.json"
           rm "$RUNNER_TEMP/values.json"
-          for i in $(seq 30); do curl -sf "https://$RUNLEO_DOMAIN/api/health" && exit 0; sleep 10; done
-          echo "::error::https://$RUNLEO_DOMAIN does not answer"; exit 1
+          for i in $(seq 30); do curl -sf "https://$ASTERLEO_DOMAIN/api/health" && exit 0; sleep 10; done
+          echo "::error::https://$ASTERLEO_DOMAIN does not answer"; exit 1

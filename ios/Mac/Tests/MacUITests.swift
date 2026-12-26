@@ -1,10 +1,10 @@
-import RunLeoCore
+import AsterleoCore
 import XCTest
 
 /// Walks through the program for the Mac against a real server and takes pictures of its windows.
 @MainActor
 final class MacUITests: XCTestCase {
-    private let server = ProcessInfo.processInfo.environment["RUNLEO_TEST_SERVER"] ?? "http://127.0.0.1:18080"
+    private let server = ProcessInfo.processInfo.environment["ASTERLEO_TEST_SERVER"] ?? "http://127.0.0.1:18080"
     private let app = XCUIApplication()
 
     override func setUpWithError() throws { continueAfterFailure = false }
@@ -28,9 +28,9 @@ final class MacUITests: XCTestCase {
     }
 
     private func launch(_ language: String = "ru", dark: Bool = false) {
-        app.launchEnvironment = ["RUNLEO_TEST_ACCOUNT": "\(server) test test-password", "RUNLEO_TEST_CODE": (try? String(contentsOfFile: "/tmp/runleo-code", encoding: .utf8)) ?? SecondDevice.code]
+        app.launchEnvironment = ["ASTERLEO_TEST_ACCOUNT": "\(server) test test-password", "ASTERLEO_TEST_CODE": (try? String(contentsOfFile: "/tmp/asterleo-code", encoding: .utf8)) ?? SecondDevice.code]
         app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", language == "ru" ? "ru_RU" : "en_US", "-ApplePersistenceIgnoreState", "YES"]
-        if dark { app.launchEnvironment["RUNLEO_TEST_DARK"] = "1" }
+        if dark { app.launchEnvironment["ASTERLEO_TEST_DARK"] = "1" }
         app.launch()
     }
 

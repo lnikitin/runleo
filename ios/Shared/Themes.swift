@@ -1,5 +1,5 @@
 import ImageIO
-import RunLeoCore
+import AsterleoCore
 import SwiftUI
 
 /// What a list looks like: a solid color, a light shade, a picture or the user's photo.

@@ -1,6 +1,6 @@
 //! Public pages: home, privacy policy and terms of service, and the last page of a sign-in.
 //!
-//! They are on when the operator is named in RUNLEO_OPERATOR and RUNLEO_CONTACT. The texts are in server/pages and describe what
+//! They are on when the operator is named in ASTERLEO_OPERATOR and ASTERLEO_CONTACT. The texts are in server/pages and describe what
 //! this program actually does: update them together with the code. The first line of each file is its title. The server for
 //! Cloudflare shows the same ones, see cloud/pages.py.
 
@@ -48,9 +48,9 @@ impl Pages {
 /// The last page in the browser: returns to the app or asks to start again.
 pub fn end_of_sign_in(language: &str, url: Option<&str>, nonce: &str) -> String {
     let (done, button, again) = match language {
-        "ru" => ("Вернитесь в RunLeo", "Открыть RunLeo", "Ссылка для входа устарела. Начните вход в приложении заново."),
-        "uz" => ("RunLeo’ga qayting", "RunLeo’ni ochish", "Kirish havolasi eskirgan. Ilovada qaytadan boshlang."),
-        _ => ("Return to RunLeo", "Open RunLeo", "This sign-in link has expired. Start again in the app."),
+        "ru" => ("Вернитесь в Asterleo", "Открыть Asterleo", "Ссылка для входа устарела. Начните вход в приложении заново."),
+        "uz" => ("Asterleo’ga qayting", "Asterleo’ni ochish", "Kirish havolasi eskirgan. Ilovada qaytadan boshlang."),
+        _ => ("Return to Asterleo", "Open Asterleo", "This sign-in link has expired. Start again in the app."),
     };
     let body = match url {
         None => format!("<h1>{again}</h1>"),
@@ -61,7 +61,7 @@ pub fn end_of_sign_in(language: &str, url: Option<&str>, nonce: &str) -> String 
         }
     };
     format!(
-        "<!doctype html><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>RunLeo</title><style>body{{font:18px system-ui,sans-serif;text-align:center;margin:20vh 24px;\
+        "<!doctype html><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>Asterleo</title><style>body{{font:18px system-ui,sans-serif;text-align:center;margin:20vh 24px;\
          color:#17211f;background:#f5fbf9}}h1{{font-size:24px}}a{{display:inline-block;margin-top:16px;padding:14px 28px;border-radius:28px;background:#0f766e;color:#fff;text-decoration:none}}</style>{body}"
     )
 }
@@ -91,8 +91,8 @@ mod tests {
 
     #[test]
     fn a_script_stays_a_text() {
-        let page = end_of_sign_in("ru", Some("runleo://auth?x=</script>&a=\"'"), "n");
-        assert!(page.contains("location.replace(\"runleo://auth?x=\\u003c/script>&a=\\\"'\")") && page.contains("Открыть RunLeo") && page.contains("x=&lt;/script&gt;&amp;a=&quot;&#x27;\""));
+        let page = end_of_sign_in("ru", Some("asterleo://auth?x=</script>&a=\"'"), "n");
+        assert!(page.contains("location.replace(\"asterleo://auth?x=\\u003c/script>&a=\\\"'\")") && page.contains("Открыть Asterleo") && page.contains("x=&lt;/script&gt;&amp;a=&quot;&#x27;\""));
         assert_eq!(origin("https://app.example.com/app/").as_deref(), Some("https://app.example.com"));
         assert_eq!(crate::sso::encode(&[("a", "x y&z"), ("b", "ж")]), "a=x+y%26z&b=%D0%B6");
     }

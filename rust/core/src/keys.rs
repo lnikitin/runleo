@@ -72,7 +72,7 @@ pub struct Keys {
 impl Keys {
     pub fn from_secret(secret: [u8; 16]) -> Keys {
         // HKDF with SHA-256
-        let main = hmac(b"runleo", &secret);
+        let main = hmac(b"asterleo", &secret);
         let derive = |purpose: &str| hmac(&main, &[purpose.as_bytes(), &[1]].concat());
         Keys { secret, names: derive("ids"), rows: derive("rows"), check: hex(&derive("check")[..16]) }
     }
@@ -94,7 +94,7 @@ impl Keys {
         let step = if text.len() <= 1024 { 128 } else { 1024 };
         text.resize(text.len().next_multiple_of(step), b' ');
         let nonce: [u8; 12] = random();
-        let aad = format!("runleo/1/{}", self.name(table, row.id()));
+        let aad = format!("asterleo/1/{}", self.name(table, row.id()));
         let sealed = Aes256Gcm::new(&self.rows.into()).encrypt(Nonce::from_slice(&nonce), Payload { msg: &text, aad: aad.as_bytes() });
         BASE64_STANDARD.encode([&[1][..], &nonce, &sealed.unwrap()].concat())
     }
@@ -105,7 +105,7 @@ impl Keys {
         if raw.len() < 29 || raw[0] != 1 {
             return None;
         }
-        let aad = format!("runleo/1/{name}");
+        let aad = format!("asterleo/1/{name}");
         let text = Aes256Gcm::new(&self.rows.into()).decrypt(Nonce::from_slice(&raw[1..13]), Payload { msg: &raw[13..], aad: aad.as_bytes() }).ok()?;
         let Value::Object(mut row) = serde_json::from_slice(&text).ok()? else { return None };
         let table = Table::parse(row.remove("t")?.as_str()?)?;
@@ -115,10 +115,10 @@ impl Keys {
     // Recovery code: 128 bits of the secret and 12 of the checksum, five bits in a character
 
     const LETTERS: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // no I, L, O and U: they are easily misread
-    const QR: &str = "RUNLEO:";
+    const QR: &str = "ASTERLEO:";
 
     fn checksum(secret: &[u8; 16]) -> u128 {
-        let hash = sha256([b"runleo code".as_slice(), secret].concat());
+        let hash = sha256([b"asterleo code".as_slice(), secret].concat());
         u128::from(hash[0]) << 4 | u128::from(hash[1]) >> 4
     }
 

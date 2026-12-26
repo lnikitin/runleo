@@ -1,5 +1,5 @@
 import AuthenticationServices
-import RunLeoCore
+import AsterleoCore
 import SwiftUI
 
 /// Copies everything from Microsoft To Do.
@@ -42,8 +42,8 @@ struct ImportScreen: View {
     @ViewBuilder private var start: some View {
         Section {
             Text(tr("Lists, tasks, steps, notes, due dates, reminders and recurrences are copied. Nothing changes in Microsoft To Do."))
-            Text(tr("This device gets the tasks directly from Microsoft and encrypts them. The RunLeo server sees neither the tasks nor the permission to read them."))
-            Text(tr("You can repeat the import at any time: there will be no duplicates, and what you have changed in RunLeo stays."))
+            Text(tr("This device gets the tasks directly from Microsoft and encrypts them. The Asterleo server sees neither the tasks nor the permission to read them."))
+            Text(tr("You can repeat the import at any time: there will be no duplicates, and what you have changed in Asterleo stays."))
         } footer: { Text(tr("Groups of lists, My Day, themes and attached files are not copied.")) }
         .task(id: attempt) {
             do {
@@ -90,11 +90,11 @@ struct ImportScreen: View {
             if brought.changed > 0 { Text(tr("Tasks updated: {0}", brought.changed)) }
             if brought.same > 0 { Text(tr("Already up to date: {0}", brought.same)) }
             if brought.deleted > 0 {
-                Text(tr("Deleted in RunLeo and not brought back: {0}", brought.deleted))
+                Text(tr("Deleted in Asterleo and not brought back: {0}", brought.deleted))
                 Button(tr("Bring back")) { model.bringBack() }
             }
         }
-        tasks(tr("Check the recurrence of these tasks: RunLeo repeats them in a simpler way."), data.recurrence)
+        tasks(tr("Check the recurrence of these tasks: Asterleo repeats them in a simpler way."), data.recurrence)
         tasks(tr("The files attached to these tasks stay in Microsoft To Do."), data.attachments)
     }
 
@@ -124,7 +124,7 @@ struct ImportScreen: View {
         let microsoft = AppModel.microsoft(access), state = secret(), verifier = secret()
         guard let page = microsoft.signInURL(state: state, verifier: verifier) else { return }
         do {
-            let result = try await browser.authenticate(using: page, callback: .customScheme("runleo"), additionalHeaderFields: [:])
+            let result = try await browser.authenticate(using: page, callback: .customScheme("asterleo"), additionalHeaderFields: [:])
             let items = URLComponents(url: result, resolvingAgainstBaseURL: false)?.queryItems ?? []
             func value(_ name: String) -> String? { items.first { $0.name == name }?.value }
             guard value("state") == state else { throw ImportError.refused }

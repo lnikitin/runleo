@@ -5,9 +5,9 @@ import { createReadStream, existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { chromium } from "playwright-core";
 
-const count = Number(process.argv[2] ?? 3000), folder = "/tmp/runleo-speed", SERVER = 18720, PAGE = 18721;
-execFileSync("node", ["build.ts"], { env: { ...process.env, RUNLEO_OUT: folder, RUNLEO_SERVER: `http://127.0.0.1:${SERVER}` }, stdio: "ignore" });
-const server = spawn("python3", ["tests/chaos.py", String(SERVER)], { cwd: "../server", env: { ...process.env, RUNLEO_WEB_URL: `http://127.0.0.1:${PAGE}` }, stdio: "ignore" });
+const count = Number(process.argv[2] ?? 3000), folder = "/tmp/asterleo-speed", SERVER = 18720, PAGE = 18721;
+execFileSync("node", ["build.ts"], { env: { ...process.env, ASTERLEO_OUT: folder, ASTERLEO_SERVER: `http://127.0.0.1:${SERVER}` }, stdio: "ignore" });
+const server = spawn("python3", ["tests/chaos.py", String(SERVER)], { cwd: "../server", env: { ...process.env, ASTERLEO_WEB_URL: `http://127.0.0.1:${PAGE}` }, stdio: "ignore" });
 createServer((q, r) => {
   const path = new URL(q.url!, "http://x").pathname, file = `${folder}${path === "/" ? "/index.html" : path}`;
   if (!existsSync(file)) return void r.writeHead(404).end();
@@ -16,7 +16,7 @@ createServer((q, r) => {
 }).listen(PAGE);
 while (!(await fetch(`http://127.0.0.1:${SERVER}/api/health`).then((r) => r.ok, () => false))) await new Promise((go) => setTimeout(go, 100));
 
-const browser = await chromium.launch({ executablePath: process.env.RUNLEO_CHROME }), context = await browser.newContext({ viewport: { width: 1180, height: 760 } }), page = await context.newPage();
+const browser = await chromium.launch({ executablePath: process.env.ASTERLEO_CHROME }), context = await browser.newContext({ viewport: { width: 1180, height: 760 } }), page = await context.newPage();
 try {
   await page.goto(`http://127.0.0.1:${PAGE}`);
   await page.locator("input[name=username]").fill("test");

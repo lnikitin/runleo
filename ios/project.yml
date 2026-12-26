@@ -1,5 +1,5 @@
 # The Xcode project is made from this file: brew install xcodegen, then run "xcodegen" in this folder.
-name: RunLeo
+name: Asterleo
 options:
   developmentLanguage: en
   deploymentTarget: {iOS: "26.0", macOS: "26.0"}
@@ -10,81 +10,81 @@ settings:
     CURRENT_PROJECT_VERSION: 1
     SWIFT_VERSION: 5
     CODE_SIGN_STYLE: Automatic
-    DEVELOPMENT_TEAM: $(RUNLEO_TEAM)
+    DEVELOPMENT_TEAM: $(ASTERLEO_TEAM)
     ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
     SWIFT_EMIT_LOC_STRINGS: NO
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     # Address of the public service. Without it the app asks for the address of the user's own server.
-    RUNLEO_SERVER: ""
+    ASTERLEO_SERVER: ""
 packages:
   Core: {path: Core}
 targets:
-  RunLeo:
+  Asterleo:
     type: application
     platform: iOS
     sources: [App, Common, Shared]
     dependencies:
-      - {package: Core, product: RunLeoCore}
-      - target: RunLeoWidgets
+      - {package: Core, product: AsterleoCore}
+      - target: AsterleoWidgets
     settings:
-      PRODUCT_BUNDLE_IDENTIFIER: io.github.lnikitin.runleo
+      PRODUCT_BUNDLE_IDENTIFIER: io.github.lnikitin.asterleo
       ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
       TARGETED_DEVICE_FAMILY: 1  # iPhone only; XcodeGen adds the iPad unless a target says otherwise
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: RunLeo
+        CFBundleDisplayName: Asterleo
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleLocalizations: [en, ru, uz]
         ITSAppUsesNonExemptEncryption: false
         NSAppTransportSecurity: {NSAllowsLocalNetworking: true}
-        NSLocalNetworkUsageDescription: RunLeo connects to your own server if it is on your local network.
-        NSCameraUsageDescription: RunLeo uses the camera to scan the QR code of your other device.
-        NSFaceIDUsageDescription: RunLeo checks that it is you before it shows the recovery code.
+        NSLocalNetworkUsageDescription: Asterleo connects to your own server if it is on your local network.
+        NSCameraUsageDescription: Asterleo uses the camera to scan the QR code of your other device.
+        NSFaceIDUsageDescription: Asterleo checks that it is you before it shows the recovery code.
         LSApplicationCategoryType: public.app-category.productivity
         UILaunchScreen: {}
-        # Settings → RunLeo → Language, even if the phone itself has only one language
+        # Settings → Asterleo → Language, even if the phone itself has only one language
         UIPrefersShowingLanguageSettings: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIApplicationSceneManifest: {UIApplicationSupportsMultipleScenes: false}
         UIBackgroundModes: [fetch]
-        BGTaskSchedulerPermittedIdentifiers: [io.github.lnikitin.runleo.refresh]
+        BGTaskSchedulerPermittedIdentifiers: [io.github.lnikitin.asterleo.refresh]
         CFBundleURLTypes:
-          - {CFBundleURLName: io.github.lnikitin.runleo, CFBundleURLSchemes: [runleo]}
-        RunLeoServer: $(RUNLEO_SERVER)
-        RunLeoKeychain: &keychain $(AppIdentifierPrefix)io.github.lnikitin.runleo
+          - {CFBundleURLName: io.github.lnikitin.asterleo, CFBundleURLSchemes: [asterleo]}
+        AsterleoServer: $(ASTERLEO_SERVER)
+        AsterleoKeychain: &keychain $(AppIdentifierPrefix)io.github.lnikitin.asterleo
     entitlements:
-      path: App/RunLeo.entitlements
+      path: App/Asterleo.entitlements
       properties:
         keychain-access-groups: [*keychain]
-        com.apple.security.application-groups: [group.io.github.lnikitin.runleo]
+        com.apple.security.application-groups: [group.io.github.lnikitin.asterleo]
         com.apple.developer.applesignin: [Default]
-  RunLeoWidgets:
+  AsterleoWidgets:
     type: app-extension
     platform: iOS
     sources: [Widgets, Shared]
     dependencies:
-      - {package: Core, product: RunLeoCore}
+      - {package: Core, product: AsterleoCore}
     settings:
-      PRODUCT_BUNDLE_IDENTIFIER: io.github.lnikitin.runleo.widgets
+      PRODUCT_BUNDLE_IDENTIFIER: io.github.lnikitin.asterleo.widgets
       TARGETED_DEVICE_FAMILY: 1
     info:
       path: Widgets/Info.plist
       properties:
-        CFBundleDisplayName: RunLeo
+        CFBundleDisplayName: Asterleo
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleLocalizations: [en, ru, uz]
         NSAppTransportSecurity: {NSAllowsLocalNetworking: true}
         NSExtension: {NSExtensionPointIdentifier: com.apple.widgetkit-extension}
-        RunLeoKeychain: *keychain
+        AsterleoKeychain: *keychain
     entitlements:
-      path: Widgets/RunLeoWidgets.entitlements
+      path: Widgets/AsterleoWidgets.entitlements
       properties:
         keychain-access-groups: [*keychain]
-        com.apple.security.application-groups: [group.io.github.lnikitin.runleo]
-  RunLeoMac:
+        com.apple.security.application-groups: [group.io.github.lnikitin.asterleo]
+  AsterleoMac:
     type: application
     platform: macOS
     sources:
@@ -92,60 +92,60 @@ targets:
       - Common
       - Shared
     dependencies:
-      - {package: Core, product: RunLeoCore}
+      - {package: Core, product: AsterleoCore}
     settings:
       base:
-        PRODUCT_NAME: RunLeo
-        PRODUCT_MODULE_NAME: RunLeoMac
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.lnikitin.runleo
+        PRODUCT_NAME: Asterleo
+        PRODUCT_MODULE_NAME: AsterleoMac
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.lnikitin.asterleo
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_HARDENED_RUNTIME: YES
       configs:
         # Builds without a certificate of Apple may not have the keychain group and the sign-in with Apple.
         Debug: {CODE_SIGN_ENTITLEMENTS: Mac/Debug.entitlements}
-        Release: {CODE_SIGN_ENTITLEMENTS: Mac/RunLeo.entitlements}
+        Release: {CODE_SIGN_ENTITLEMENTS: Mac/Asterleo.entitlements}
     info:
       path: Mac/Info.plist
       properties:
-        CFBundleDisplayName: RunLeo
+        CFBundleDisplayName: Asterleo
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleLocalizations: [en, ru, uz]
         ITSAppUsesNonExemptEncryption: false
         NSAppTransportSecurity: {NSAllowsLocalNetworking: true}
-        NSLocalNetworkUsageDescription: RunLeo connects to your own server if it is on your local network.
+        NSLocalNetworkUsageDescription: Asterleo connects to your own server if it is on your local network.
         LSApplicationCategoryType: public.app-category.productivity
         CFBundleURLTypes:
-          - {CFBundleURLName: io.github.lnikitin.runleo, CFBundleURLSchemes: [runleo]}
-        RunLeoServer: $(RUNLEO_SERVER)
-        RunLeoKeychain: *keychain
-  RunLeoMacUITests:
+          - {CFBundleURLName: io.github.lnikitin.asterleo, CFBundleURLSchemes: [asterleo]}
+        AsterleoServer: $(ASTERLEO_SERVER)
+        AsterleoKeychain: *keychain
+  AsterleoMacUITests:
     type: bundle.ui-testing
     platform: macOS
     sources: [Mac/Tests, UITests/SecondDevice.swift]
     dependencies:
-      - target: RunLeoMac
-      - {package: Core, product: RunLeoCore}
+      - target: AsterleoMac
+      - {package: Core, product: AsterleoCore}
     settings:
-      PRODUCT_BUNDLE_IDENTIFIER: io.github.lnikitin.runleo.mac.uitests
+      PRODUCT_BUNDLE_IDENTIFIER: io.github.lnikitin.asterleo.mac.uitests
       GENERATE_INFOPLIST_FILE: YES
       INFOPLIST_KEY_NSAppTransportSecurity_NSAllowsLocalNetworking: YES
-      TEST_TARGET_NAME: RunLeoMac
-  RunLeoUITests:
+      TEST_TARGET_NAME: AsterleoMac
+  AsterleoUITests:
     type: bundle.ui-testing
     platform: iOS
     sources: [UITests]
     dependencies:
-      - target: RunLeo
-      - {package: Core, product: RunLeoCore}
+      - target: Asterleo
+      - {package: Core, product: AsterleoCore}
     settings:
-      PRODUCT_BUNDLE_IDENTIFIER: io.github.lnikitin.runleo.uitests
+      PRODUCT_BUNDLE_IDENTIFIER: io.github.lnikitin.asterleo.uitests
       GENERATE_INFOPLIST_FILE: YES
       INFOPLIST_KEY_NSAppTransportSecurity_NSAllowsLocalNetworking: YES
 schemes:
-  RunLeo:
-    build: {targets: {RunLeo: all}}
-    test: {targets: [RunLeoUITests]}
-  RunLeoMac:
-    build: {targets: {RunLeoMac: all}}
-    test: {targets: [RunLeoMacUITests]}
+  Asterleo:
+    build: {targets: {Asterleo: all}}
+    test: {targets: [AsterleoUITests]}
+  AsterleoMac:
+    build: {targets: {AsterleoMac: all}}
+    test: {targets: [AsterleoMacUITests]}

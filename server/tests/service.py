@@ -1,6 +1,6 @@
 """Starts the real server for the tests, on a port of its own, and talks to it like an app or a browser would.
 
-Build it first:  cd rust && cargo build --profile server -p runleo-server --bins --examples
+Build it first:  cd rust && cargo build --profile server -p asterleo-server --bins --examples
 """
 
 from __future__ import annotations
@@ -24,12 +24,12 @@ ROOT = Path(__file__).parents[2]
 sys.path[:0] = [str(ROOT / "server/tools"), str(Path(__file__).parent)]
 
 
-def program(name: str = "runleo-server") -> str:
-    """The finished program; RUNLEO_PROGRAMS names another folder."""
-    folder = Path(os.environ.get("RUNLEO_PROGRAMS") or ROOT / "rust/target/server")
+def program(name: str = "asterleo-server") -> str:
+    """The finished program; ASTERLEO_PROGRAMS names another folder."""
+    folder = Path(os.environ.get("ASTERLEO_PROGRAMS") or ROOT / "rust/target/server")
     file = folder / (name + (".exe" if sys.platform == "win32" else ""))
     if not file.exists():
-        raise SystemExit(f"{file} is missing. Build it: cd rust && cargo build --profile server -p runleo-server --bins --examples")
+        raise SystemExit(f"{file} is missing. Build it: cd rust && cargo build --profile server -p asterleo-server --bins --examples")
     return str(file)
 
 
@@ -49,15 +49,15 @@ class Service:
     """The server with its data in [folder]. Settings that are not named here are the usual ones."""
 
     def __init__(self, folder: Path, **settings: str):
-        self.folder, self.db = folder, folder / "data/runleo.db"
-        self.settings = {"RUNLEO_USER": "lev", "RUNLEO_PASSWORD": "correct horse"} | settings
+        self.folder, self.db = folder, folder / "data/asterleo.db"
+        self.settings = {"ASTERLEO_USER": "lev", "ASTERLEO_PASSWORD": "correct horse"} | settings
         self.process: subprocess.Popen | None = None
         self.lines: list[str] = []
         self.cookies: dict[str, str] = {}
 
     def environment(self) -> dict[str, str]:
-        clean = {k: v for k, v in os.environ.items() if not re.match("RUNLEO_|GOOGLE_|MICROSOFT_|APPLE_|FORWARDED_", k)}
-        return clean | {"RUNLEO_DB": str(self.db), "RUNLEO_LISTEN": "127.0.0.1:0"} | self.settings
+        clean = {k: v for k, v in os.environ.items() if not re.match("ASTERLEO_|GOOGLE_|MICROSOFT_|APPLE_|FORWARDED_", k)}
+        return clean | {"ASTERLEO_DB": str(self.db), "ASTERLEO_LISTEN": "127.0.0.1:0"} | self.settings
 
     def start(self, **settings: str) -> Service:
         self.settings |= settings

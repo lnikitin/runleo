@@ -14,7 +14,7 @@ import pytest
 from service import Service
 from test_server import SECRET, login
 
-from runleo import Keys
+from asterleo import Keys
 
 KEY = Keys(SECRET).check
 
@@ -141,7 +141,7 @@ def test_history_does_not_grow_with_the_rows(client):
         reply = client.post("/api/sync", body(items=[item(n, str(k), rev and rev + n) for n in range(500)]), h).json()
         rev = min(reply["accepted"].values())
     assert client.sql("SELECT count(*) FROM heads") == [(7,)]
-    client.restart(RUNLEO_TEST="heads=3")
+    client.restart(ASTERLEO_TEST="heads=3")
     for _ in range(200):
         if client.sql("SELECT count(*), max(rev) FROM heads") == [(3, rev + 499)]:
             break
@@ -152,7 +152,7 @@ def test_history_does_not_grow_with_the_rows(client):
 
 
 def test_devices_are_limited(make):
-    client = make(RUNLEO_TEST="devices=3")
+    client = make(ASTERLEO_TEST="devices=3")
     devices = [login(client) for _ in range(5)]
     assert [client.post("/api/key", {}, h).status for h in devices] == [401, 401, 200, 200, 200]
 
@@ -160,7 +160,7 @@ def test_devices_are_limited(make):
 def test_headers(make):
     r = make().get("/api/health")
     assert r.headers["X-Content-Type-Options"] == "nosniff" and "default-src 'none'" in r.headers["Content-Security-Policy"] and "Strict-Transport-Security" not in r.headers
-    c = make(RUNLEO_DOMAIN="todo.example.com", RUNLEO_OPERATOR="Lev <script>", RUNLEO_CONTACT="a@example.com")
+    c = make(ASTERLEO_DOMAIN="todo.example.com", ASTERLEO_OPERATOR="Lev <script>", ASTERLEO_CONTACT="a@example.com")
     r = c.get("/privacy")
     assert "<script" not in r.text and "frame-ancestors 'none'" in r.headers["Content-Security-Policy"] and r.headers["Strict-Transport-Security"]
     for path, status in (("/nothing", 404), ("/api/login", 405)):
@@ -217,7 +217,7 @@ def status_of(c) -> int:
 def test_the_program_gives_up_the_rights_of_root():
     with tempfile.TemporaryDirectory(dir="/tmp") as folder:  # the folders of pytest are closed to other users
         os.chmod(folder, 0o755)
-        c = Service(Path(folder), RUNLEO_UID="10001").start()
+        c = Service(Path(folder), ASTERLEO_UID="10001").start()
         try:
             check_rights(c)
         finally:
@@ -230,7 +230,7 @@ def check_rights(c):
     assert status["NoNewPrivs"] == "1"
     # New files next to the database belong to its owner, also those of the commands.
     c.stop()
-    c.settings.pop("RUNLEO_UID")
+    c.settings.pop("ASTERLEO_UID")
     c.manage("adduser", "anna", keys="correct horse\n")
     c.manage("copy", str(c.db.parent / "copy.db"))
     files = list(c.db.parent.rglob("*"))

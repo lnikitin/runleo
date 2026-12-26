@@ -19,32 +19,32 @@ jobs:
       - uses: ./.github/actions/server
       - run: |
           exec > >(tee /tmp/log.txt) 2>&1
-          (cd rust && cargo test --locked -q -p runleo-server --lib)
+          (cd rust && cargo test --locked -q -p asterleo-server --lib)
           pip install -q --require-hashes -r server/tests/requirements.txt
           (cd server && python3 -m pytest -q tests)
           # The same with the program from the image, which has other libraries below it, and as root, who can give up rights.
-          docker build -t runleo -f server/Dockerfile .
-          mkdir -p /tmp/image/examples && docker create --name parts runleo && docker cp parts:/bin/runleo /tmp/image/runleo-server && cp rust/target/server/examples/model /tmp/image/examples/
-          (cd server && sudo env RUNLEO_PROGRAMS=/tmp/image PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$(python3 -c 'import site; print(site.getusersitepackages())')" "$(command -v python3)" -m pytest -q -p no:cacheprovider tests)
-          echo "::notice title=image::$(docker image inspect -f '{{.Size}}' runleo | numfmt --to=si)B, program $(stat -c %s /tmp/image/runleo-server | numfmt --to=si)B"
-          mkdir /tmp/data && docker run -d --name runleo --read-only --tmpfs /tmp --cap-drop ALL --cap-add CHOWN --cap-add DAC_READ_SEARCH --cap-add SETGID --cap-add SETUID --cap-add SETPCAP --security-opt no-new-privileges:true \
-            -v /tmp/data:/data -p 18080:8080 -e RUNLEO_USER=test -e RUNLEO_PASSWORD=test-password runleo
+          docker build -t asterleo -f server/Dockerfile .
+          mkdir -p /tmp/image/examples && docker create --name parts asterleo && docker cp parts:/bin/asterleo /tmp/image/asterleo-server && cp rust/target/server/examples/model /tmp/image/examples/
+          (cd server && sudo env ASTERLEO_PROGRAMS=/tmp/image PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$(python3 -c 'import site; print(site.getusersitepackages())')" "$(command -v python3)" -m pytest -q -p no:cacheprovider tests)
+          echo "::notice title=image::$(docker image inspect -f '{{.Size}}' asterleo | numfmt --to=si)B, program $(stat -c %s /tmp/image/asterleo-server | numfmt --to=si)B"
+          mkdir /tmp/data && docker run -d --name asterleo --read-only --tmpfs /tmp --cap-drop ALL --cap-add CHOWN --cap-add DAC_READ_SEARCH --cap-add SETGID --cap-add SETUID --cap-add SETPCAP --security-opt no-new-privileges:true \
+            -v /tmp/data:/data -p 18080:8080 -e ASTERLEO_USER=test -e ASTERLEO_PASSWORD=test-password asterleo
           for i in $(seq 20); do curl -sf localhost:18080/api/health && break; sleep 1; done
           # The server has given up the rights of root, and its files belong to nobody else.
-          PID=$(docker inspect -f '{{.State.Pid}}' runleo)
+          PID=$(docker inspect -f '{{.State.Pid}}' asterleo)
           sudo grep -E "^(Uid|Gid|Groups|Cap|NoNew)" /proc/$PID/status; sudo ls -lan /tmp/data
-          [ "$(sudo awk '/^Uid/{print $2,$3,$4,$5} /^CapEff|^CapBnd/{print $2}' /proc/$PID/status | xargs) $(sudo stat -c %u /tmp/data/runleo.db)" = "10001 10001 10001 10001 0000000000000000 0000000000000000 10001" ]
-          docker exec runleo runleo stats | tee /dev/stderr | grep -q 'Users: 1'
-          docker exec runleo runleo health
+          [ "$(sudo awk '/^Uid/{print $2,$3,$4,$5} /^CapEff|^CapBnd/{print $2}' /proc/$PID/status | xargs) $(sudo stat -c %u /tmp/data/asterleo.db)" = "10001 10001 10001 10001 0000000000000000 0000000000000000 10001" ]
+          docker exec asterleo asterleo stats | tee /dev/stderr | grep -q 'Users: 1'
+          docker exec asterleo asterleo health
           curl -sf -D - -o /dev/null localhost:18080/app/ | grep -qi "content-security-policy: default-src 'none'"
           curl -sf localhost:18080/api/login -H 'content-type: application/json' -d '{"username":"test","password":"test-password"}' | grep -q token
           echo "::notice title=memory::$(sudo awk '/^VmRSS/{print $2}' /proc/$PID/status) KB"
           # The image has all it needs to talk to Google: which refuses a client that does not exist.
-          docker run -d --name google -p 18084:8080 -e RUNLEO_PUBLIC_URL=http://localhost:18084 -e RUNLEO_ALLOWED=example.com -e GOOGLE_CLIENT_ID=nobody -e GOOGLE_CLIENT_SECRET=nothing runleo
+          docker run -d --name google -p 18084:8080 -e ASTERLEO_PUBLIC_URL=http://localhost:18084 -e ASTERLEO_ALLOWED=example.com -e GOOGLE_CLIENT_ID=nobody -e GOOGLE_CLIENT_SECRET=nothing asterleo
           sleep 2; STATE=$(curl -s -c /tmp/jar -o /dev/null -w '%{redirect_url}' "http://localhost:18084/api/oauth/start/google?redirect=http://127.0.0.1:5555/&state=ssssssssssssssss&challenge=$(printf 'v%.0s' $(seq 43))" | grep -o 'state=[^&]*')
           curl -s -b /tmp/jar -o /dev/null "http://localhost:18084/api/oauth/callback/google?$STATE&code=x"
           docker logs google | tee /dev/stderr | grep -q "token endpoint: 4"
-          docker stop -t 8 runleo && [ "$(docker inspect -f '{{.State.ExitCode}}' runleo)" = 0 ]
+          docker stop -t 8 asterleo && [ "$(docker inspect -f '{{.State.ExitCode}}' asterleo)" = 0 ]
       - if: failure()
         run: tail -c 2500 /tmp/log.txt | python3 -c "import sys;print('::error title=log::'+sys.stdin.read().replace('%','%25').replace('\n','%0A'))"
   android:
@@ -69,7 +69,7 @@ jobs:
         with: {path: dist, merge-multiple: true}
       - run: |
           gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 ||
-            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "RunLeo $GITHUB_REF_NAME" --generate-notes
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Asterleo $GITHUB_REF_NAME" --generate-notes
           rm -rf dist/*.aab dist/uitest.apk dist/*.png # only for the Play Console and for the tests
           (cd dist && sha256sum -- * > /tmp/SHA256SUMS && mv /tmp/SHA256SUMS .)
           gh release upload "$GITHUB_REF_NAME" dist/* --clobber --repo "$GITHUB_REPOSITORY"

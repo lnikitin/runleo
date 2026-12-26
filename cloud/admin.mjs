@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Administration of the public server. The address and the token come from the environment:
-//   RUNLEO_URL=https://api.example.com ADMIN_TOKEN=… node admin.mjs ACTION [NAME] [TIME]
+//   ASTERLEO_URL=https://api.example.com ADMIN_TOKEN=… node admin.mjs ACTION [NAME] [TIME]
 // NAME is an email address or the name of a user with a password. Nobody, this script included, can read the tasks.
 const actions = {
   stats: "how many accounts there are",
@@ -11,9 +11,9 @@ const actions = {
   delete: "NAME    deletes the account",
   rewind: "NAME TIME    returns an account to how it was at TIME (2026-12-25T18:00Z), up to 30 days ago",
 };
-const [action, name, time] = process.argv.slice(2), { RUNLEO_URL: url, ADMIN_TOKEN: token } = process.env;
+const [action, name, time] = process.argv.slice(2), { ASTERLEO_URL: url, ADMIN_TOKEN: token } = process.env;
 if (!(action in actions) || !url || !token || (action !== "stats" && !name)) {
-  console.log("RUNLEO_URL=… ADMIN_TOKEN=… node admin.mjs ACTION\n\n" + Object.entries(actions).map(([k, v]) => `  ${k.padEnd(9)}${v}`).join("\n"));
+  console.log("ASTERLEO_URL=… ADMIN_TOKEN=… node admin.mjs ACTION\n\n" + Object.entries(actions).map(([k, v]) => `  ${k.padEnd(9)}${v}`).join("\n"));
   process.exit(2);
 }
 const body = { action, name, time };

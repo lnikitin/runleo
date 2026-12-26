@@ -3,7 +3,7 @@
 use crate::program::{Ask, CODE_LATER, Program, on_screen};
 use crate::words::{self, tr, trf};
 use crate::*;
-use runleo_core::*;
+use asterleo_core::*;
 use serde_json::Value;
 use slint::{Global, ModelRc, Rgb8Pixel, SharedPixelBuffer, VecModel};
 use std::cell::{Cell, RefCell};
@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 
 /// Address of the public service, set when the program is built. Empty in builds for self-hosting.
-const PUBLIC_SERVER: &str = match option_env!("RUNLEO_SERVER") {
+const PUBLIC_SERVER: &str = match option_env!("ASTERLEO_SERVER") {
     Some(server) => server,
     None => "",
 };
@@ -207,9 +207,9 @@ impl Program {
         system::open(&address);
     }
 
-    /// runleo://auth, import, myday, planned, add, done/ID, later/ID, tomorrow/ID, task/ID, list/ID
+    /// asterleo://auth, import, myday, planned, add, done/ID, later/ID, tomorrow/ID, task/ID, list/ID
     pub fn open_link(self: &Rc<Self>, link: &str) {
-        let Some((path, query)) = link.trim().strip_prefix("runleo://").map(|l| l.split_once('?').unwrap_or((l, ""))) else { return };
+        let Some((path, query)) = link.trim().strip_prefix("asterleo://").map(|l| l.split_once('?').unwrap_or((l, ""))) else { return };
         let (place, id) = path.trim_end_matches('/').split_once('/').unwrap_or((path.trim_end_matches('/'), ""));
         let value = |name: &str| query.split('&').filter_map(|x| x.split_once('=')).find(|(k, _)| *k == name).map(|(_, v)| decode(v));
         match place {
@@ -387,7 +387,7 @@ impl Program {
 
     fn imported(&self, data: TodoData, b: Brought) {
         let db = self.db();
-        let lines = [("Tasks added: {0}", b.added, true), ("Tasks updated: {0}", b.changed, false), ("Already up to date: {0}", b.same, false), ("Deleted in RunLeo and not brought back: {0}", b.deleted, false)];
+        let lines = [("Tasks added: {0}", b.added, true), ("Tasks updated: {0}", b.changed, false), ("Already up to date: {0}", b.same, false), ("Deleted in Asterleo and not brought back: {0}", b.deleted, false)];
         let lines: Vec<slint::SharedString> = lines.iter().filter(|(_, n, always)| *always || *n > 0).map(|(text, n, _)| trf(text, &[n]).into()).collect();
         let tasks = |ids: &[String]| {
             let found: Vec<Choice> = ids.iter().filter_map(|id| db.task(id)).map(|t| Choice { id: t.id().into(), title: t.title().into() }).collect();
