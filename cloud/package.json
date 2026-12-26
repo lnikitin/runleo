@@ -8,8 +8,8 @@
     "deploy": "wrangler deploy"
   },
   "devDependencies": {
-    "@types/node": "^22",
-    "typescript": "^5.9",
+    "@types/node": "^26",
+    "typescript": "^7.1",
     "wrangler": "^4.177.0"
   }
 }
