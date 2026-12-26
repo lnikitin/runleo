@@ -46,7 +46,8 @@ writeFileSync(`${out}/index.html`, `<!doctype html>
 <meta name="runleo-version" content="${version}">
 <title>RunLeo</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/192.png">
+<link rel="icon" href="icons/48.png" sizes="48x48">
+<link rel="icon" href="icons/192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/apple.png">
 <link rel="stylesheet" href="style.css" integrity="${own("style.css")}">
 <script type="module" src="main.js" integrity="${own("main.js")}"></script>

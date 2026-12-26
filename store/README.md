@@ -1,6 +1,6 @@
 # Publishing on Google Play
 
-The texts and pictures for the store page are in `en-US` and `ru-RU`, the icon is `icon.png`. The pictures of the app are taken by `test8Store` in `android/uitest`. This page holds the answers for the Play Console. They describe the program as it is now: check them again whenever you change what it collects.
+The texts and pictures for the store page are in `en-US` and `ru-RU`, the icon is `icon.png` (all icons are made by `design/icon.py`). The pictures of the app are taken by `test8Store` in `android/uitest`. This page holds the answers for the Play Console. They describe the program as it is now: check them again whenever you change what it collects.
 
 ## Before the first upload
 
