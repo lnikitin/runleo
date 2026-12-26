@@ -1,7 +1,7 @@
 import type { Account } from "./account";
 import type { Name } from "./name";
 import * as sso from "./sso";
-import { Refusal, type Settings, json, random, readToken, sha256, text, tokenOf, webUrl } from "./tools";
+import { Refusal, type Settings, checkSize, json, random, readToken, sha256, text, tokenOf, webUrl } from "./tools";
 
 export { Account } from "./account";
 export { Name } from "./name";
@@ -10,6 +10,7 @@ export interface Env extends Settings {
   ACCOUNT: DurableObjectNamespace<Account>;
   NAME: DurableObjectNamespace<Name>;
   ASSETS?: Fetcher;
+  SIGN_IN?: RateLimit;
 }
 
 const VERSION = "1.3.0";
@@ -30,9 +31,28 @@ export default {
       return forWeb(new Response(null, { status: 204, headers: { "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": "authorization, content-type", "Access-Control-Max-Age": "86400" } }), web);
     }
     const response = await answer(request, env, ctx);
-    return allowed && response.status !== 101 ? forWeb(response, web) : response;
+    if (response.status === 101) return response;
+    return allowed ? forWeb(safe(response), web) : safe(response);
   },
 } satisfies ExportedHandler<Env>;
+
+/** Headers that keep a browser from doing more with an answer than it is meant for. */
+function safe(response: Response): Response {
+  const own = new Response(response.body, response);
+  for (const [name, value] of Object.entries({
+    "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Strict-Transport-Security": "max-age=31536000",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+  })) if (!own.headers.has(name)) own.headers.set(name, value);
+  return own;
+}
+
+/** The caller's address; an IPv6 user owns a whole /64 network. Cloudflare sets the header itself. */
+function address(request: Request): string {
+  const ip = request.headers.get("CF-Connecting-IP") ?? "";
+  if (!ip.includes(":")) return ip;
+  const [head, tail] = ip.split("::"), first = head ? head.split(":") : [], last = tail ? tail.split(":") : [];
+  return [...first, ...Array<string>(tail === undefined ? 0 : 8 - first.length - last.length).fill("0"), ...last].slice(0, 4).join(":");
+}
 
 /** Lets the pages of the web version, and nobody else's, read the answer. */
 function forWeb(response: Response, web: string): Response {
@@ -54,6 +74,9 @@ async function answer(request: Request, env: Env, ctx: ExecutionContext): Promis
 
 async function route(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url), path = `${request.method} ${url.pathname}`;
+  // What anybody may ask for without a token. The rest is limited for each account.
+  if (/^\/api\/(login|oauth|admin)/.test(url.pathname) && env.SIGN_IN && !(await env.SIGN_IN.limit({ key: address(request) })).success)
+    throw new Refusal(429, "Too many sign-ins from this network, try again in a minute", { "Retry-After": "60" });
   switch (path) {
     case "GET /api/health": return Response.json({ app: "runleo", version: VERSION });
     case "GET /api/auth": return Response.json({ providers: Object.keys(sso.providers(env)), apple: sso.appleReady(env), terms: !!(env.RUNLEO_OPERATOR && env.RUNLEO_CONTACT), todo: sso.todoImport(env) });
@@ -103,13 +126,12 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 
 async function login(request: Request, env: Env): Promise<Response> {
   const body = await json(request), user = name(env, `user:${text(body, "username", 100).trim().toLowerCase()}`), password = text(body, "password", 1000);
-  if (await user.blocked()) throw new Refusal(429, "Too many attempts, try again in 15 minutes");
-  const id = await user.account(), issued = id && (await account(env, id).login(password, text(body, "device_name", 1000, "")));
-  if (!issued) {
-    await user.fail();
-    throw new Refusal(401, "Wrong username or password");
-  }
-  await user.succeed();
+  if (!(await user.attempt(address(request)))) throw new Refusal(429, "Too many attempts, try again in 15 minutes");
+  const id = await user.account();
+  if (!id) await user.pretend(password);
+  const issued = id && (await account(env, id).login(password, text(body, "device_name", 1000, "")));
+  if (!issued) throw new Refusal(401, "Wrong username or password");
+  await user.succeeded(address(request));
   return Response.json(issued);
 }
 
@@ -127,12 +149,13 @@ async function begin(request: Request, env: Env, provider: string): Promise<Resp
 
 async function finish(request: Request, env: Env, provider: string): Promise<Response> {
   // Apple returns with a POST request from its own page.
-  const q = request.method === "POST" ? new URLSearchParams((await request.text()).slice(0, 10_000)) : new URL(request.url).searchParams;
+  if (request.method === "POST") checkSize(request);
+  const q = request.method === "POST" ? new URLSearchParams(await request.text()) : new URL(request.url).searchParams;
   const state = q.get("state") ?? "", code = q.get("code"), error = q.get("error"), flow = sso.readFlow(await sealing(env), request, provider, state);
   if (!flow) return page((request.headers.get("Accept-Language") ?? "").slice(0, 2));
   let url: string;
   try {
-    if (error || !code) throw new sso.SsoError(["access_denied", "user_cancelled_authorize"].includes(error ?? "") ? "cancelled" : "failed", `provider error: ${error}`);
+    if (error || !code) throw new sso.SsoError(["access_denied", "user_cancelled_authorize"].includes(error ?? "") ? "cancelled" : "failed", `provider error: ${JSON.stringify(error?.slice(0, 100))}`);
     const id = await signIn(env, provider, await sso.finish(env, sso.publicUrl(env, request), flow, code));
     url = sso.appUrl(flow, { code: sso.sealCode(await sealing(env), id, flow.challenge) });
   } catch (e) {
@@ -182,10 +205,11 @@ function page(language: string, url = ""): Response {
     uz: ["RunLeo’ga qayting", "RunLeo’ni ochish", "Kirish havolasi eskirgan. Ilovada qaytadan boshlang."],
   } as Record<string, string[]>)[language] ?? ["Return to RunLeo", "Open RunLeo", "This sign-in link has expired. Start again in the app."];
   // Browsers may block the automatic switch to an app, hence the button. The address holds nothing but letters, digits and %.
-  const body = url ? `<h1>${done}</h1><a href="${url.replace(/&/g, "&amp;")}">${button}</a><script>location.replace(${JSON.stringify(url)})</script>` : `<h1>${again}</h1>`;
+  const nonce = random(16), body = url ? `<h1>${done}</h1><a href="${url.replace(/&/g, "&amp;")}">${button}</a><script nonce="${nonce}">location.replace(${JSON.stringify(url)})</script>` : `<h1>${again}</h1>`;
   return new Response(
     `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>RunLeo</title><style>body{font:18px system-ui,sans-serif;text-align:center;margin:20vh 24px;color:#17211f;background:#f5fbf9}h1{font-size:24px}a{display:inline-block;margin-top:16px;padding:14px 28px;border-radius:28px;background:#0f766e;color:#fff;text-decoration:none}</style>${body}`,
-    { status: url ? 200 : 400, headers: { ...PRIVATE, "Content-Type": "text/html; charset=utf-8" } });
+    { status: url ? 200 : 400, headers: { ...PRIVATE, "Content-Type": "text/html; charset=utf-8",
+      "Content-Security-Policy": `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` } });
 }
 
 // ---------- Administration ----------

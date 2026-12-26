@@ -27,6 +27,12 @@ services:
       APPLE_BUNDLE_ID: ${APPLE_BUNDLE_ID:-}
     volumes:
       - ./data:/data
+    # Nothing but the data folder can be written to.
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_READ_SEARCH, SETGID, SETUID, SETPCAP]
+    security_opt: [no-new-privileges:true]
     logging: &logging
       driver: json-file
       options: {max-size: 10m, max-file: "3"}

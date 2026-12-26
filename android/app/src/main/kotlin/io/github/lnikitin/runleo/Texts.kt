@@ -256,6 +256,7 @@ internal val texts = mapOf(
     "Weekly" to ("Еженедельно" to "Har hafta"),
     "With a due date" to ("Со сроком" to "Muddatli"),
     "With a note" to ("С заметкой" to "Izohli"),
+    "Without https:// your password could be read on its way. Only a server in your own network may do without it." to ("Без https:// ваш пароль могут прочитать по дороге. Обойтись без него может только сервер в вашей собственной сети." to "https:// bo‘lmasa, parolingizni yo‘lda o‘qib olishlari mumkin. Usiz faqat o‘z tarmog‘ingizdagi server ishlay oladi."),
     "Without the code nobody can read the tasks on the server. They will be deleted, and you will get a new code. Tasks that are still on your other devices will come back when you enter the new code there." to ("Без кода задачи на сервере не прочитает никто. Они будут удалены, а вы получите новый код. Задачи, которые остались на других ваших устройствах, вернутся, когда вы введёте там новый код." to "Kodsiz serverdagi vazifalarni hech kim o‘qiy olmaydi. Ular o‘chiriladi va siz yangi kod olasiz. Boshqa qurilmalaringizda qolgan vazifalar u yerda yangi kod kiritilganda qaytadi."),
     "Wrong username or password" to ("Неверное имя или пароль" to "Foydalanuvchi nomi yoki parol noto‘g‘ri"),
     "Yearly" to ("Ежегодно" to "Har yili"),

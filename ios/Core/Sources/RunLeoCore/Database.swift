@@ -94,6 +94,8 @@ public struct Database: Sendable {
         ]).data()
     }
 
+    /// The latest time that a server may name, the year 2100: the stamps stay numbers that every app can count with.
+    private static let latestStamp: Int64 = 4_102_444_800_000
     private static let keepDeleted: Int64 = 60 * 24 * 3_600_000
     private static let format: Int64 = 3
 
@@ -181,11 +183,14 @@ public struct Database: Sendable {
             let local = rows[t]?[id]
             if let local, local.rev >= remote.rev { continue }
             refused[RowID(table: t, id: id)] = nil
-            if let local, dirty[t]?.contains(id) == true {
-                // Edited here and not sent yet, or not compared yet.
-                let merged = Row.merge(local: local, remote: remote, linear: local.rev > 0, copied: local.rev < 0 && remote.rev <= reply.copy)
+            let edited = dirty[t]?.contains(id) == true  // here and not sent yet, or not compared yet
+            // Later versions never have earlier stamps. If this one has, the server has given out an old version as a new one.
+            let old = !edited && local.map { remote.updated < $0.updated } == true
+            if let local, edited || old {
+                let merged = Row.merge(local: local, remote: remote, linear: !old && local.rev > 0, copied: old || (local.rev < 0 && remote.rev <= reply.copy))
                 if merged.wire != remote.wire {
                     rows[t]![id] = merged
+                    dirty[t, default: []].insert(id)
                     continue
                 }
             }
@@ -213,7 +218,7 @@ public struct Database: Sendable {
     /// Sets the clock by the server, which looked at its own at some moment between [asked] and now. Nobody knows when, so a
     /// slow answer changes nothing as long as the difference known so far is possible.
     mutating func setClock(server: Int64, asked: Int64) {
-        let now = time(), ahead = max(server - now, min(server - min(asked, now), clock))
+        let now = time(), server = min(server, Self.latestStamp), ahead = max(server - now, min(server - min(asked, now), clock))
         guard ahead != clock else { return }
         clock = ahead
         touched = true

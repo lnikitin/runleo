@@ -6,7 +6,7 @@ on:
   workflow_call:
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: windows-${{ github.ref }}
   cancel-in-progress: true
@@ -18,10 +18,11 @@ jobs:
     # Every screen, drawn without Windows
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with: {python-version: "3.13"}
-      - uses: actions/cache@v5
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with: {path: "~/.cargo/registry\nrust/target", key: "rust-walk-${{ hashFiles('rust/Cargo.lock') }}"}
       - run: |
           python3 rust/windows/tools/strings.py --check
@@ -30,17 +31,19 @@ jobs:
           (cd server && nohup python3 tests/chaos.py 18080 > /tmp/chaos.txt 2>&1 &)
           for i in $(seq 60); do grep -q ready /tmp/chaos.txt && break; sleep 1; done
           mkdir -p /tmp/shots && cd rust && RUNLEO_TEST_SERVER=http://127.0.0.1:18080 RUNLEO_SHOTS=/tmp/shots cargo test -p runleo -- --nocapture
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with: {name: windows-pictures, path: /tmp/shots}
   windows:
     runs-on: windows-latest
+    permissions: {contents: write} # for the report
     env: {PYTHONUTF8: "1"}
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with: {python-version: "3.13"}
-      - uses: actions/cache@v5
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with: {path: "~/.cargo/registry\nrust/target", key: "rust-windows-${{ hashFiles('rust/Cargo.lock') }}"}
       - name: Build
         env: {RUNLEO_SERVER: "${{ vars.RUNLEO_SERVER }}", RUSTFLAGS: "-C target-feature=+crt-static"}
@@ -79,7 +82,7 @@ jobs:
           Start-Process "$env:LOCALAPPDATA\Programs\RunLeo\unins000.exe" -ArgumentList "/VERYSILENT" -Wait
           Start-Sleep 3
           if ((Test-Path $exe) -or (Test-Path 'HKCU:\Software\Classes\runleo') -or -not $p.HasExited) { "::error::Something is left"; exit 1 }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with: {name: windows, path: dist/RunLeo-Setup.exe}
       - name: Report for the development branch
         if: always() && startsWith(github.ref, 'refs/heads/claude/')

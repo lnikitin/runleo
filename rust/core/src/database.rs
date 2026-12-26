@@ -106,6 +106,8 @@ impl Default for Database {
     }
 }
 
+/// The latest time that a server may name, the year 2100: the stamps stay numbers that every app can count with.
+const LATEST: Moment = 4_102_444_800_000;
 const KEEP_DELETED: i64 = 60 * 24 * 3_600_000;
 const FORMAT: i64 = 3;
 
@@ -285,10 +287,13 @@ impl Database {
                 continue;
             }
             self.refused.remove(&(*t, id.clone()));
-            if let Some(local) = local.filter(|_| self.dirty[*t as usize].contains(&id)) {
-                // Edited here and not sent yet, or not compared yet.
-                let merged = merge(local, remote, local.rev() > 0, local.rev() < 0 && remote.rev() <= reply.copy);
+            let edited = self.dirty[*t as usize].contains(&id); // here and not sent yet, or not compared yet
+            // Later versions never have earlier stamps. If this one has, the server has given out an old version as a new one.
+            let old = !edited && local.is_some_and(|l| remote.updated() < l.updated());
+            if let Some(local) = local.filter(|_| edited || old) {
+                let merged = merge(local, remote, !old && local.rev() > 0, old || local.rev() < 0 && remote.rev() <= reply.copy);
                 if !same_rows(&merged.wire(), &remote.wire()) {
+                    self.dirty[*t as usize].insert(id.clone());
                     self.rows[*t as usize].insert(id, merged);
                     continue;
                 }
@@ -324,7 +329,7 @@ impl Database {
     /// Sets the clock by the server, which looked at its own at some moment between `asked` and now. Nobody knows when, so a
     /// slow answer changes nothing as long as the difference known so far is possible.
     pub fn set_clock(&mut self, server: Moment, asked: Moment) {
-        let now = (self.time)();
+        let (now, server) = ((self.time)(), server.min(LATEST));
         let ahead = (server - asked.min(now)).min(self.clock).max(server - now);
         if ahead != self.clock {
             self.clock = ahead;

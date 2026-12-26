@@ -170,10 +170,13 @@ class Database private constructor(
             val local = tables[t]!![id]?.row
             if (local != null && local.rev >= remote.rev) continue
             kept -= RowId(t, id)
-            if (local != null && id in marks[t]!!) {
-                // Edited here and not sent yet, or not compared yet.
-                val merged = mergeRows(local, remote, linear = local.rev > 0, copied = local.rev < 0 && remote.rev <= reply.copy)
+            val edited = id in marks[t]!! // here and not sent yet, or not compared yet
+            // Later versions never have earlier stamps. If this one has, the server has given out an old version as a new one.
+            val old = !edited && local != null && (remote["updated_at"].long ?: 0) < (local["updated_at"].long ?: 0)
+            if (local != null && (edited || old)) {
+                val merged = mergeRows(local, remote, linear = !old && local.rev > 0, copied = old || local.rev < 0 && remote.rev <= reply.copy)
                 if (merged.wire() != remote.wire()) {
+                    marks[t]!!.add(id)
                     put(t, id, t.make(merged))
                     continue
                 }
@@ -205,7 +208,8 @@ class Database private constructor(
      */
     fun setClock(server: Long, asked: Long) {
         val now = time()
-        val ahead = clock.coerceIn(server - now, server - minOf(asked, now))
+        val there = minOf(server, LATEST)
+        val ahead = clock.coerceIn(there - now, there - minOf(asked, now))
         if (ahead == clock) return
         clock = ahead
         touched = true
@@ -449,6 +453,8 @@ class Database private constructor(
     }
 
     companion object {
+        /** The latest time that a server may name, the year 2100: the stamps stay numbers that every app can count with. */
+        private const val LATEST = 4_102_444_800_000L
         private const val KEEP_DELETED = 60 * 24 * 3600_000L
         private const val FORMAT = 3L
 

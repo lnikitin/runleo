@@ -21,6 +21,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qsl, quote, urlencode, urlsplit
@@ -100,11 +101,16 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 opener = urllib.request.build_opener(NoRedirect)
 
 
+def address():
+    """Every test comes from its own network, as the sign-ins of one are limited."""
+    return f"2001:db8:0:{zlib.crc32(os.environ['PYTEST_CURRENT_TEST'].split()[0].encode()) & 0xffff:x}::1"
+
+
 def call(url, body=None, token="", **headers):
     """Returns status, headers and text."""
     data = None if body is None else body if isinstance(body, bytes) else json.dumps(body).encode()
     try:
-        with opener.open(urllib.request.Request(url, data, {"Content-Type": "application/json", "Authorization": f"Bearer {token}"} | {k.replace("_", "-"): v for k, v in headers.items()}), timeout=30) as r:
+        with opener.open(urllib.request.Request(url, data, {"Content-Type": "application/json", "Authorization": f"Bearer {token}", "CF-Connecting-IP": address()} | {k.replace("_", "-"): v for k, v in headers.items()}), timeout=30) as r:
             return r.status, r.headers, r.read().decode()
     except urllib.error.HTTPError as e:
         return e.code, e.headers, e.read().decode()
@@ -163,6 +169,52 @@ def test_password(base, user):
     for _ in range(10):
         login(base, user, "wrong")
     assert login(base, user) == 429
+
+
+def test_guessing(base, user):
+    """Many attempts at the same moment, also from other addresses"""
+    out = []
+    threads = [threading.Thread(target=lambda: out.append(call(f"{base}/api/login", {"username": user, "password": "wrong"})[0])) for _ in range(30)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert sorted(out) == [401] * 10 + [429] * 20
+
+
+def test_too_much(base, user):
+    token = login(base, user)
+    keys, _ = begin(base, token)
+    large = json.dumps({"protocol": 3, "key": keys.check, "items": [{"id": "0" * 32, "rev": 0, "data": "A" * 200_000}]}).encode()
+    for path in ("login", "key", "oauth/token"):
+        assert call(f"{base}/api/{path}", large, token)[0] == 413
+    assert call(f"{base}/api/sync", large, token)[0] == 200
+    with socket.create_connection(("127.0.0.1", urlsplit(base).port), timeout=10) as s:  # it is refused before it is sent
+        s.sendall(f"POST /api/sync HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer {token}\r\nContent-Type: application/json\r\nContent-Length: 9000000\r\n\r\n{{".encode())
+        assert b" 413 " in s.recv(100)
+    for data in ("<script>", "\u0436", " ", 1, None):
+        assert sync(base, token, keys, items=[(1, 0, data)]) == 422
+    assert sync(base, token, keys, items=[(1, 2**60, "a")]) == 422
+    # What is written in a day is limited, because it costs money.
+    rev = {}
+    for k in range(12):
+        reply = sync(base, token, keys, items=[(i, rev.get(f"{i:032x}", 0), str(k)) for i in range(1, 1001)])
+        if reply == 429:
+            break
+        rev |= reply["accepted"]
+    assert k == 10 and sync(base, token, keys)["accepted"] == {}
+
+
+def test_sign_ins_from_one_network_are_limited(base, user):
+    answers = [call(f"{base}/api/oauth/start/google", CF_Connecting_IP=f"2001:db8:ffff:1::{n:x}")[0] for n in range(130)]
+    assert answers.count(400) == 100 and answers[-1] == 429
+    assert call(f"{base}/api/oauth/start/google", CF_Connecting_IP="2001:db8:ffff:2::1")[0] == 400
+    # Others who sign in with this name from elsewhere are not locked out.
+    assert [call(f"{base}/api/login", {"username": user, "password": "wrong"}, CF_Connecting_IP="203.0.113.1")[0] for _ in range(11)][-1] == 429
+    assert call(f"{base}/api/login", {"username": user, "password": "correct horse"}, CF_Connecting_IP="203.0.113.2")[0] == 200
+
+
+def test_headers(base):
+    _, headers, _ = call(f"{base}/api/health")
+    assert headers["X-Content-Type-Options"] == "nosniff" and "default-src 'none'" in headers["Content-Security-Policy"] and headers["Strict-Transport-Security"]
 
 
 def test_sync(base, user):

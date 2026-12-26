@@ -5,15 +5,16 @@ on:
     paths: ["web/**", "tests/**", "server/**", "rust/windows/themes/**", "design/**", ".github/workflows/web.yml"]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   core:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with: {python-version: "3.13"}
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with: {node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json}
       - name: Rules, encryption, sync over a good and a bad connection
         run: |
@@ -27,11 +28,13 @@ jobs:
       matrix: {browser: [chromium, firefox, webkit]} # webkit is the engine of Safari
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions: {contents: write} # for the report
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with: {python-version: "3.13"}
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with: {node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json}
       - name: Walk through the program in ${{ matrix.browser }}
         working-directory: web
@@ -55,8 +58,9 @@ jobs:
     runs-on: ubuntu-latest
     concurrency: web
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with: {node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json}
       - name: Build and publish
         working-directory: web

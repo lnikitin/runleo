@@ -26,13 +26,36 @@ import base64
 import hashlib
 import hmac
 import json
+import re
 import secrets
 import uuid
 from difflib import SequenceMatcher
 from typing import Any
+from urllib.parse import urlsplit
 
 Row = dict[str, Any]
 TABLES = ("groups", "lists", "tasks", "steps", "views")
+
+
+
+def protected(server: str) -> bool:
+    """Whether passwords and tokens may go to this address: over HTTPS, or without it if nobody on the internet can listen
+    in, that is on this computer, in a private network and in a VPN such as Tailscale."""
+    try:
+        address = urlsplit(server)
+        host = (address.hostname or "").rstrip(".")
+    except ValueError:
+        return False
+    if address.scheme != "http":
+        return address.scheme == "https" and host != ""
+    if m := re.fullmatch(r"(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}", host, re.ASCII):
+        a, b = int(m[1]), int(m[2])
+        return a in (10, 127) or (a, b) in ((192, 168), (169, 254)) or a == 172 and 16 <= b < 32 or a == 100 and 64 <= b < 128
+    if ":" in host:
+        return host == "::1" or re.match("f[cd][0-9a-f]{2}:|fe[89ab][0-9a-f]:", host) is not None
+    # A name without a dot belongs to the local network, unless it is a number in disguise.
+    return re.fullmatch("[a-z][a-z0-9_-]*", host) is not None or host.endswith((".local", ".lan", ".home.arpa", ".internal", ".ts.net"))
+
 
 # ---------- Keys ----------
 
@@ -117,6 +140,7 @@ SILENT = {"deleted", "position", "created_at"}
 # Deleted means deleted: nothing of this is kept.
 TEXTS = {"title", "name", "note", "was"}
 MAX_NOTE = 100_000
+LATEST = 4_102_444_800_000  # the year 2100: whatever the clock of a server says, the stamps stay numbers that every app can count with
 MAX_WAS = 100
 
 
@@ -429,10 +453,14 @@ class Device:
             local = self.rows[t].get(id)
             if local and local.get("rev", 0) >= rev:
                 continue
-            if local and id in self.dirty[t]:
-                merged = merge_rows(local, remote, linear=local.get("rev", 0) > 0, copied=local.get("rev", 0) < 0 and rev <= reply["copy"])
+            edited = id in self.dirty[t]
+            # Later versions never have earlier stamps. If this one has, the server has given out an old version as a new one.
+            old = local is not None and not edited and remote["updated_at"] < local["updated_at"]
+            if local and (edited or old):
+                merged = merge_rows(local, remote, linear=not old and local.get("rev", 0) > 0, copied=old or local.get("rev", 0) < 0 and rev <= reply["copy"])
                 if wire(merged) != wire(remote):
                     self.rows[t][id] = merged
+                    self.dirty[t].add(id)
                     continue
             self.dirty[t].discard(id)
             self.rows[t][id] = remote
@@ -440,8 +468,8 @@ class Device:
         self.reading = reply["more"] and (self.reading or reply["reset"])
         # The server looked at its clock at some moment between the request and the answer, and nobody knows when. So a slow
         # answer changes nothing as long as the difference known so far is possible.
-        now = self.now()
-        self.ahead = max(reply["now"] - now, min(reply["now"] - min(request["at"], now), self.ahead))
+        now, server = self.now(), min(reply["now"], LATEST)
+        self.ahead = max(server - now, min(server - min(request["at"], now), self.ahead))
 
     def settle(self) -> None:
         """After everything has been read. Gives the same result on every device that does it."""

@@ -13,6 +13,7 @@
 
 import argparse
 import getpass
+import os
 import sqlite3
 import sys
 from datetime import datetime
@@ -57,6 +58,15 @@ def show_stats(conn: sqlite3.Connection) -> None:
     print(f"Database: {db.DB_PATH.stat().st_size / 1e6:.1f} MB")
 
 
+def become_owner() -> None:
+    """In the container the data belongs to a user without rights, and new files next to it have to belong to them, too."""
+    folder = db.DB_PATH.parent
+    if hasattr(os, "getuid") and os.getuid() == 0 and folder.is_dir() and folder.stat().st_uid:
+        os.setgroups([])
+        os.setgid(folder.stat().st_gid)
+        os.setuid(folder.stat().st_uid)
+
+
 def main() -> None:
     p = argparse.ArgumentParser(
         prog="python -m app.manage", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -64,6 +74,7 @@ def main() -> None:
     p.add_argument("username", nargs="?")
     p.add_argument("address", nargs="?")
     a = p.parse_args()
+    become_owner()
     conn = db.connect()
     if a.command == "list":
         return show_users(conn)

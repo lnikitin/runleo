@@ -1,11 +1,13 @@
 import { DurableObject } from "cloudflare:workers";
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import type { Env } from "./index";
-import { Refusal, json, random, readToken, sha256, text, tokenOf } from "./tools";
+import { Refusal, checkSize, json, random, readToken, sha256, text, tokenOf } from "./tools";
 
 const MAX_DATA = 700_000; // one row; a note of 100 000 characters fits in any language
 const PAGE = 1000, PAGE_BYTES = 4_000_000;
-const MAX_BODY = 25 * 1024 * 1024;
+const MAX_BODY = 8 * 1024 * 1024, LARGE = 64 * 1024, MAX_LARGE = 3; // large requests at the same moment
+const MAX_DEVICES = 100;
+const MAX_HEADS = 50_000; // a device that has missed more changes than this reads everything again
 const DEVICE_TTL = 180 * 24 * 3600_000;
 const DAY = 24 * 3600_000;
 const MAX_OPEN = 100;
@@ -14,6 +16,8 @@ type Item = { id: string; rev: number; data: string };
 type State = {
   username: string; email: string | null; password: string | null; disabled: number; key_check: string | null;
   rev: number; copy: number | null; count: number; size: number; digest: string; cleaned_at: number;
+  /** Rows written on this day, counted from 1970 */
+  day: number; written: number;
 };
 
 /**
@@ -26,6 +30,7 @@ export class Account extends DurableObject<Env> {
   private readonly sql: SqlStorage;
   private exists: boolean;
   private window = { minute: 0, requests: 0 };
+  private large = 0;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -54,7 +59,7 @@ export class Account extends DurableObject<Env> {
         this.sql.exec(`
           CREATE TABLE account (username TEXT NOT NULL, email TEXT, password TEXT, disabled INTEGER NOT NULL DEFAULT 0, key_check TEXT,
             rev INTEGER NOT NULL DEFAULT 0, copy INTEGER, count INTEGER NOT NULL DEFAULT 0, size INTEGER NOT NULL DEFAULT 0,
-            digest TEXT NOT NULL DEFAULT '0', cleaned_at INTEGER NOT NULL DEFAULT 0);
+            digest TEXT NOT NULL DEFAULT '0', cleaned_at INTEGER NOT NULL DEFAULT 0, day INTEGER NOT NULL DEFAULT 0, written INTEGER NOT NULL DEFAULT 0);
           CREATE TABLE names (name TEXT PRIMARY KEY) WITHOUT ROWID;
           CREATE TABLE apple (token TEXT PRIMARY KEY, client TEXT NOT NULL) WITHOUT ROWID;
           CREATE TABLE tokens (hash TEXT PRIMARY KEY, device TEXT NOT NULL, created_at INTEGER NOT NULL, used_at INTEGER NOT NULL) WITHOUT ROWID;
@@ -90,6 +95,8 @@ export class Account extends DurableObject<Env> {
     if (!s || s.disabled) return null;
     const secret = random(32), now = Date.now();
     this.sql.exec("INSERT INTO tokens VALUES (?, ?, ?, ?)", sha256(secret).toString("hex"), device.slice(0, 100), now, now);
+    // The devices that have been silent for longest are signed out.
+    this.sql.exec("DELETE FROM tokens WHERE hash IN (SELECT hash FROM tokens ORDER BY used_at DESC, created_at DESC LIMIT -1 OFFSET ?)", MAX_DEVICES);
     return { token: `${this.ctx.id.name}.${secret}`, username: s.username };
   }
 
@@ -229,10 +236,13 @@ export class Account extends DurableObject<Env> {
     const minute = Math.floor(Date.now() / 60_000);
     if (this.window.minute !== minute) this.window = { minute, requests: 0 };
     if (++this.window.requests > 600) throw new Refusal(429, "Too many requests", { "Retry-After": "20" });
-    const body = await json(request, MAX_BODY);
+    const large = checkSize(request, MAX_BODY) > LARGE;
+    if (large && this.large >= MAX_LARGE) throw new Refusal(429, "Too many requests", { "Retry-After": "5" });
+    if (large) this.large++;
+    const body = await json(request, MAX_BODY).finally(() => { if (large) this.large--; });
     if (body.protocol !== 3) throw new Refusal(426, "Update the app");
     const items = (body.items ?? []) as Item[];
-    if (!Array.isArray(items) || items.length > 1000 || !items.every((x) => typeof x?.id === "string" && /^[0-9a-f]{32}$/.test(x.id) && Number.isInteger(x.rev) && x.rev >= 0 && typeof x.data === "string"))
+    if (!Array.isArray(items) || items.length > 1000 || !items.every((x) => typeof x?.id === "string" && /^[0-9a-f]{32}$/.test(x.id) && Number.isSafeInteger(x.rev) && x.rev >= 0 && typeof x.data === "string" && /^[A-Za-z0-9+/=]*$/.test(x.data)))
       throw new Refusal(422, "items are wrong");
     // Nothing is awaited from here on, so no other request comes in between.
     const { reply, written } = this.sync(text(body, "key", 100, ""), text(body, "cursor", 100, ""), items, body.check === true);
@@ -244,13 +254,16 @@ export class Account extends DurableObject<Env> {
     this.checkKey(key);
     const { since, away } = this.position(cursor), reset = since === null;
     const accepted: Record<string, number> = {}, rejected: Record<string, string> = {}, outdated = new Map<string, Item>();
-    const before = this.state();
+    const before = this.state(), day = Math.floor(Date.now() / DAY), maxItems = Number(this.env.RUNLEO_MAX_ITEMS || 100_000);
+    const today = before.day === day ? before.written : 0;
+    // Everybody may send all that they have once a day. Whoever writes more only runs up costs.
+    if (items.length && today >= Number(this.env.RUNLEO_MAX_DAILY || Math.max(maxItems, 10_000))) throw new Refusal(429, "Too many changes today", { "Retry-After": "3600" });
     let { rev, count, size, copy } = before, digest = BigInt("0x" + before.digest);
     this.ctx.storage.transactionSync(() => {
       // Restored by other means than our own: nobody knows which rows are old.
       if (reset && !away && copy === null) this.sql.exec("UPDATE account SET copy = 0");
       if (reset) return;
-      const maxItems = Number(this.env.RUNLEO_MAX_ITEMS || 100_000), maxBytes = Number(this.env.RUNLEO_MAX_MB || 100) * 1_000_000;
+      const maxBytes = Number(this.env.RUNLEO_MAX_MB || 100) * 1_000_000;
       for (const x of items) {
         const old = this.one<Item>("SELECT id, rev, data FROM items WHERE id = ?", x.id);
         if (old && old.data === x.data) { accepted[x.id] = old.rev; continue; } // the same request again
@@ -267,7 +280,7 @@ export class Account extends DurableObject<Env> {
         }
       }
       if (rev > before.rev) {
-        this.sql.exec("UPDATE account SET rev = ?, count = ?, size = ?, digest = ?", rev, count, size, BigInt.asUintN(64, digest).toString(16));
+        this.sql.exec("UPDATE account SET rev = ?, count = ?, size = ?, digest = ?, day = ?, written = ?", rev, count, size, BigInt.asUintN(64, digest).toString(16), day, today + rev - before.rev);
         this.mark(rev);
         this.clean(before.cleaned_at);
       }
@@ -300,6 +313,7 @@ export class Account extends DurableObject<Env> {
     if (last > now - DAY) return;
     this.sql.exec("DELETE FROM tokens WHERE used_at < ?", now - DEVICE_TTL);
     this.sql.exec("DELETE FROM heads WHERE at < ? AND rev < (SELECT rev FROM account)", now - DEVICE_TTL);
+    this.sql.exec("DELETE FROM heads WHERE rev <= (SELECT rev FROM heads ORDER BY rev DESC LIMIT 1 OFFSET ?)", MAX_HEADS);
     this.sql.exec("UPDATE account SET cleaned_at = ?", now);
   }
 

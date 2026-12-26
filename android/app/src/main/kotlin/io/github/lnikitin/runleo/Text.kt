@@ -151,6 +151,7 @@ val ApiException.text
     get() = when (this) {
         is ApiException.Offline -> tr("Cannot reach the server")
         is ApiException.NotRunLeo -> tr("There is no RunLeo server at this address")
+        is ApiException.NotProtected -> tr("Without https:// your password could be read on its way. Only a server in your own network may do without it.")
         is ApiException.OldServer -> tr("The server needs an update to sync with this version of the app")
         is ApiException.OldApp -> tr("Update the app to keep syncing")
         is ApiException.NeedsKey -> tr("The data is encrypted with a new key. Enter the recovery code.")

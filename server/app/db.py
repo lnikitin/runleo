@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS tokens (
     last_used_at INTEGER NOT NULL
 );
 
--- A random mark for every revision of a user's data. After a restore from a copy the same numbers get other marks.
+-- A random mark for the state after every request that changes something. After a restore from a copy the same numbers get other marks.
 CREATE TABLE IF NOT EXISTS heads (
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     rev     INTEGER NOT NULL,
@@ -146,8 +146,11 @@ def set_db_path(path: str | Path) -> None:
 
 
 def next_rev(conn: sqlite3.Connection, user_id: int) -> int:
-    """The number for the next change in the data of the user. Call inside a transaction."""
-    rev = conn.execute("UPDATE users SET rev = rev + 1 WHERE id = ? RETURNING rev", (user_id,)).fetchone()[0]
-    conn.execute("INSERT INTO heads (user_id, rev, tag, at) VALUES (?, ?, lower(hex(randomblob(4))), ?)",
-                 (user_id, rev, int(time.time() * 1000)))
-    return rev
+    """The number for the next change in the data of the user. Call inside a transaction and mark() at its end."""
+    return conn.execute("UPDATE users SET rev = rev + 1 WHERE id = ? RETURNING rev", (user_id,)).fetchone()[0]
+
+
+def mark(conn: sqlite3.Connection, user_id: int) -> None:
+    """Marks the state after the changes. Call at the end of the transaction."""
+    conn.execute("INSERT INTO heads (user_id, rev, tag, at) SELECT id, rev, lower(hex(randomblob(4))), ? FROM users WHERE id = ?",
+                 (int(time.time() * 1000), user_id))

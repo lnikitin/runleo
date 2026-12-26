@@ -13,6 +13,7 @@ from . import auth, db
 
 log = logging.getLogger("uvicorn.error")
 DEVICE_TTL_MS = 180 * 24 * 3600 * 1000
+MAX_HEADS = 50_000  # per user; a device that has missed more changes than this reads everything again
 RESTORED_MS = 30 * 24 * 3600 * 1000  # the devices have this long to bring back what a restored server lacks
 
 
@@ -26,6 +27,9 @@ def run_once(today: date | None = None) -> None:
         conn.execute("DELETE FROM tokens WHERE last_used_at < ?", (auth.now_ms() - DEVICE_TTL_MS,))
         # A device that comes back later than this reads everything from the beginning.
         conn.execute("DELETE FROM heads WHERE at < ? AND rev < (SELECT rev FROM users WHERE id = user_id)", (auth.now_ms() - DEVICE_TTL_MS,))
+        for user, count in conn.execute("SELECT user_id, count(*) FROM heads GROUP BY user_id HAVING count(*) > ?", (MAX_HEADS,)).fetchall():
+            conn.execute("DELETE FROM heads WHERE user_id = ? AND rev IN (SELECT rev FROM heads WHERE user_id = ? ORDER BY rev LIMIT ?)",
+                         (user, user, count - MAX_HEADS))
         if conn.execute("DELETE FROM marks WHERE name = 'restored' AND at < ?", (auth.now_ms() - RESTORED_MS,)).rowcount:
             conn.execute("UPDATE users SET copy = NULL")
         if old := db.plain_rows(conn):

@@ -5271,6 +5271,29 @@
         }
       }
     },
+    "Without https:// your password could be read on its way. Only a server in your own network may do without it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without https:// your password could be read on its way. Only a server in your own network may do without it."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без https:// ваш пароль могут прочитать по дороге. Обойтись без него может только сервер в вашей собственной сети."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https:// bo‘lmasa, parolingizni yo‘lda o‘qib olishlari mumkin. Usiz faqat o‘z tarmog‘ingizdagi server ishlay oladi."
+          }
+        }
+      }
+    },
     "Without the code nobody can read the tasks on the server. They will be deleted, and you will get a new code. Tasks that are still on your other devices will come back when you enter the new code there.": {
       "extractionState": "manual",
       "localizations": {

@@ -1,0 +1,32 @@
+# Security
+
+## Reporting a problem
+
+Please do not open a public issue. Use **Security → Report a vulnerability** in this repository: only the maintainers see the report. Describe what an attacker can do and how to repeat it. Test only against a server of your own and never against accounts of other people.
+
+Fixes go into the newest version.
+
+## What is protected, and from whom
+
+| Who | What they can do | What they cannot do |
+| --- | --- | --- |
+| Somebody with a copy of the database, or with full access to the server | See the address of a user, the names of the devices, how many entries there are, how large they are and when they change. Hide changes from the devices, or delete everything on the server | Read an entry or learn whether it is a task or a list. Change an entry, exchange two of them, or give a device an older version of one that it has already seen. The devices notice it and send their version again |
+| Somebody in the same network | See that you use RunLeo | Read or change what is sent, as long as the address starts with `https://`. Without it the apps talk only to a server in your own network or VPN |
+| Another user of the same server | Nothing | Reach the entries, devices or keys of others |
+| Somebody who guesses passwords | 10 attempts in 15 minutes from one address, and 100 in an hour from all of them | Get round this with a forged address or with many attempts at once |
+| A page on the internet | Open a `runleo://` link: show a list, a task or a new empty one | Run anything, read anything or finish a sign-in that you have not started |
+| Claude or ChatGPT, after you have allowed it on your computer | Read, add and change tasks in the lists that you have not hidden | Delete a task or a list, see hidden lists, or get the key |
+
+## What is not protected
+
+- **An unlocked device.** Whoever uses it as you sees your tasks. The key lies in the Keychain, the Android Keystore, the Windows Credential Manager or a browser key that cannot be exported. The tasks themselves lie on the disk of a computer without encryption of their own: turn on BitLocker or FileVault.
+- **The recovery code.** Whoever has it and can sign in to your account can read everything.
+- **The web version trusts the site that it comes from.** Whoever controls that site could replace the program itself. The public one therefore lives on a different site than the server with the data. The installed programs do not have this weakness.
+- **What you hand over yourself.** Tasks that Claude or ChatGPT reads go to Anthropic or OpenAI. The backup that `import_ms_todo.py` saves is not encrypted.
+- **Text in tasks can try to mislead an assistant.** The connector tells it to treat titles and notes as data, but no such rule is certain. It therefore has no tool for deleting.
+
+## How this is checked
+
+`server/tests/test_security.py` and `cloud/test/test_cloud.py` attack the servers: guessing, forged addresses, oversized and broken requests, rows of others. `tests/rules.json` makes sure that no app accepts a foreign, changed or older entry. `web/tests/walk.ts` tries to run a script in the page and to send something out of it. The encryption is described in [server/tools/runleo.py](server/tools/runleo.py), the web version in [web/README.md](web/README.md).
+
+The versions of all libraries and build steps are fixed by checksum, and Dependabot proposes updates. Every release has a file `SHA256SUMS`. Nobody from outside has reviewed the program yet.

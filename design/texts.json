@@ -176,6 +176,7 @@
   "Waiting to be sent: {0}": ["Ждут отправки: {0}", "Yuborilishini kutmoqda: {0}"],
   "Weekdays": ["По рабочим дням", "Ish kunlari"],
   "Weekly": ["Еженедельно", "Har hafta"],
+  "Without https:// your password could be read on its way. Only a server in your own network may do without it.": ["Без https:// ваш пароль могут прочитать по дороге. Обойтись без него может только сервер в вашей собственной сети.", "https:// bo‘lmasa, parolingizni yo‘lda o‘qib olishlari mumkin. Usiz faqat o‘z tarmog‘ingizdagi server ishlay oladi."],
   "Wrong username or password": ["Неверное имя или пароль", "Foydalanuvchi nomi yoki parol noto‘g‘ri"],
   "Yearly": ["Ежегодно", "Har yili"],
   "Yesterday": ["Вчера", "Kecha"],

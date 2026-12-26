@@ -42,6 +42,8 @@ export interface NewTask {
 /** Numbers of tasks. */
 export interface Brought { added: number; changed: number; same: number; deleted: number }
 
+/** The latest time that a server may name, the year 2100: the stamps stay numbers that every app can count with. */
+const LATEST = 4_102_444_800_000;
 const KEEP_DELETED = 60 * 24 * 3_600_000, FORMAT = 3;
 const each = <T>(make: () => T): Record<Table, T> => Object.fromEntries(TABLES.map((t) => [t, make()])) as Record<Table, T>;
 const KINDS = { groups: Group, lists: List, tasks: Task, steps: Step };
@@ -173,10 +175,13 @@ export class Database {
       const id = textOf(remote, "id"), local = this.row(t, id);
       if (local && revOf(local) >= revOf(remote)) continue;
       this.#refused.delete(`${t}/${id}`);
-      if (local && this.#dirty[t].has(id)) {
-        // Edited here and not sent yet, or not compared yet.
-        const merged = merge(local, remote, revOf(local) > 0, revOf(local) < 0 && revOf(remote) <= reply.copy);
+      const edited = this.#dirty[t].has(id); // here and not sent yet, or not compared yet
+      // Later versions never have earlier stamps. If this one has, the server has given out an old version as a new one.
+      const old = !edited && local !== undefined && updated(remote) < updated(local);
+      if (local && (edited || old)) {
+        const merged = merge(local, remote, !old && revOf(local) > 0, old || (revOf(local) < 0 && revOf(remote) <= reply.copy));
         if (!same(wire(merged), wire(remote))) {
+          this.#dirty[t].add(id);
           this.#put(t, id, merged);
           continue;
         }
@@ -213,7 +218,7 @@ export class Database {
   /** Sets the clock by the server, which looked at its own at some moment between `asked` and now. Nobody knows when, so a
    * slow answer changes nothing as long as the difference known so far is possible. */
   setClock(server: Moment, asked: Moment): void {
-    const now = this.time(), ahead = Math.max(Math.min(server - Math.min(asked, now), this.clock), server - now);
+    const now = this.time(), there = Math.min(server, LATEST), ahead = Math.max(Math.min(there - Math.min(asked, now), this.clock), there - now);
     if (ahead !== this.clock) [this.clock, this.touched] = [ahead, true];
   }
 

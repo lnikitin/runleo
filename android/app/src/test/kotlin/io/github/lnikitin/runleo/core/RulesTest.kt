@@ -115,6 +115,24 @@ class RulesTest {
         assertEquals(c["sum"].string, db.digest(keys))
     }
 
+    @Test
+    fun protection() = rules["protected"].array!!.forEach { assertEquals("$it", it.array!![1].bool, Api.isProtected(it.array!![0].string!!)) }
+
+    /** Even a server that means harm cannot undo what a device has seen. */
+    @Test
+    fun anOldVersionDoesNotComeBack() {
+        val known = rules["rollback"].obj!!["known"].obj!!
+        val db = Database()
+        db.merge(Reply("5.5.x", items = listOf(Table.TASKS to known + row("rev" to 5))), emptyMap())
+        assertEquals(0, db.pending)
+        db.merge(Reply("6.6.x", items = listOf(Table.TASKS to rules["rollback"].obj!!["older"].obj!! + row("rev" to 6))), emptyMap())
+        val now = db.tasks.single().row
+        assertEquals(plain(known), plain(now.wire()))
+        assertEquals(listOf(6L, 1L), listOf(now.rev, db.pending.toLong()))
+        db.setClock(Long.MAX_VALUE, 0)
+        assertEquals(4_102_444_800_000.0, (db.time() + db.clock).toDouble(), 10_000.0)
+    }
+
     /** What a device did in the simulations of server/tests/test_model.py, step by step. */
     @Test
     fun histories() {

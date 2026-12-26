@@ -58,6 +58,7 @@ def key(conn: sqlite3.Connection, user_id: int, check: str | None, replaces: str
             conn.execute("DELETE FROM items WHERE user_id = ?", (user_id,))
             conn.execute("UPDATE users SET key_check = ? WHERE id = ?", (check, user_id))
             db.next_rev(conn, user_id)
+            db.mark(conn, user_id)
             return check, now is not None
         return now, False
 
@@ -165,6 +166,8 @@ def sync(conn: sqlite3.Connection, user_id: int, key: str, cursor: str, items: l
         if not reset:
             for item in items:
                 writer.put(*item)
+            if writer.written:
+                db.mark(conn, user_id)
         found, size = [], 0
         rows = conn.execute("SELECT id, rev, data FROM items WHERE user_id = ? AND rev > ? ORDER BY rev", (user_id, since or 0))
         more = False

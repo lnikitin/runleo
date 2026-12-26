@@ -486,4 +486,29 @@ fn reminders_and_themes() {
 fn addresses() {
     assert_eq!(Api::normalize(" todo.example.com// "), "https://todo.example.com");
     assert_eq!(Api::normalize("http://192.168.1.10:8080"), "http://192.168.1.10:8080");
+    for c in cases!(shared("rules.json"), "protected") {
+        assert_eq!(Api::is_protected(text(&c[0])), c[1] == true, "{c}");
+    }
+    let agent = crate::api::agent();
+    assert_eq!(Api::new("http://todo.example.com", &agent).login("lev", "x", ""), Err(crate::ApiError::NotProtected));
+}
+
+#[test]
+fn an_old_version_does_not_come_back() {
+    let c = shared("rules.json")["rollback"].clone();
+    let given = |name: &str, rev: i64| {
+        let mut r = row(&c[name]);
+        r.insert("rev".into(), rev.into());
+        Reply { cursor: format!("{rev}.{rev}.x"), items: vec![(Table::Tasks, r)], ..Reply::default() }
+    };
+    let mut db = seeded();
+    let before = db.pending();
+    db.merge(&given("known", 5), &[]);
+    assert_eq!(db.pending(), before);
+    db.merge(&given("older", 6), &[]);
+    let now = db.row(Table::Tasks, "r1").unwrap();
+    assert!(same_rows(&now.wire(), &row(&c["known"])) && now.rev() == 6 && db.pending() == before + 1, "{now:?}");
+    let year_2100 = 4_102_444_800_000;
+    db.set_clock(i64::MAX, 0);
+    assert!(((db.time)() + db.clock - year_2100).abs() < 10_000);
 }

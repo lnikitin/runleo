@@ -241,6 +241,8 @@ def main() -> None:
     if not a.server:
         return
 
+    if not runleo.protected(a.server):
+        sys.exit("The address of the server has to start with https:// so that nobody can read the password on its way")
     api = a.server.rstrip("/") + "/api"
     token = http(f"{api}/login", body={
         "username": a.user or input("RunLeo username: "), "password": getpass.getpass("RunLeo password: "),

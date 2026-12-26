@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.PersistableBundle
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -39,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -117,6 +119,12 @@ fun CodeScreen(first: Boolean = false, close: () -> Unit) {
     val context = LocalContext.current
     val scheme = MaterialTheme.colorScheme
     val keys = model.keys ?: return
+    // The code is not to be seen in the overview of open apps.
+    val activity = LocalActivity.current
+    if (Build.VERSION.SDK_INT >= 33) DisposableEffect(activity) {
+        activity?.setRecentsScreenshotEnabled(false)
+        onDispose { activity?.setRecentsScreenshotEnabled(true) }
+    }
     var copied by remember { mutableStateOf(false) }
     if (copied) LaunchedEffect(Unit) { delay(2000); copied = false }
     if (first) BackHandler { model.edit { set(CODE_LATER, true) } }

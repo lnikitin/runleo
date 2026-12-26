@@ -242,6 +242,7 @@ pub const TEXTS: &[(&str, &str, &str)] = &[
     ("Waiting to be sent: {0}", "Ждут отправки: {0}", "Yuborilishini kutmoqda: {0}"),
     ("Weekdays", "По рабочим дням", "Ish kunlari"),
     ("Weekly", "Еженедельно", "Har hafta"),
+    ("Without https:// your password could be read on its way. Only a server in your own network may do without it.", "Без https:// ваш пароль могут прочитать по дороге. Обойтись без него может только сервер в вашей собственной сети.", "https:// bo‘lmasa, parolingizni yo‘lda o‘qib olishlari mumkin. Usiz faqat o‘z tarmog‘ingizdagi server ishlay oladi."),
     ("Without the code nobody can read the tasks on the server. They will be deleted, and you will get a new code. Tasks that are still on your other devices will come back when you enter the new code there.", "Без кода задачи на сервере не прочитает никто. Они будут удалены, а вы получите новый код. Задачи, которые остались на других ваших устройствах, вернутся, когда вы введёте там новый код.", "Kodsiz serverdagi vazifalarni hech kim o‘qiy olmaydi. Ular o‘chiriladi va siz yangi kod olasiz. Boshqa qurilmalaringizda qolgan vazifalar u yerda yangi kod kiritilganda qaytadi."),
     ("Wrong username or password", "Неверное имя или пароль", "Foydalanuvchi nomi yoki parol noto‘g‘ri"),
     ("Yearly", "Ежегодно", "Har yili"),

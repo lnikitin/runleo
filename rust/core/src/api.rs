@@ -8,6 +8,8 @@ use std::time::Duration;
 pub enum ApiError {
     Offline,
     NotRunLeo,
+    /// Passwords and tokens would travel through the internet without protection.
+    NotProtected,
     /// The server has to be updated: it does not know this way of syncing yet. `OldApp` is the other way round.
     OldServer,
     OldApp,
@@ -82,9 +84,30 @@ impl Api {
         if s.is_empty() || s.contains("://") { s.into() } else { format!("https://{s}") }
     }
 
+    /// Whether passwords and tokens may go to this address: over HTTPS, or without it if nobody on the internet can listen in,
+    /// that is on this computer, in a private network and in a VPN such as Tailscale.
+    pub fn is_protected(server: &str) -> bool {
+        let Ok(address) = server.parse::<ureq::http::Uri>() else { return false };
+        let host = address.host().unwrap_or("").trim_matches(['[', ']']).trim_end_matches('.').to_lowercase();
+        if host.is_empty() || address.scheme_str() != Some("http") {
+            return !host.is_empty() && address.scheme_str() == Some("https");
+        }
+        if let Ok(ip) = host.parse::<std::net::Ipv4Addr>() {
+            return ip.is_private() || ip.is_loopback() || ip.is_link_local() || ip.octets()[0] == 100 && ip.octets()[1] & 0xc0 == 64;
+        }
+        if let Ok(ip) = host.parse::<std::net::Ipv6Addr>() {
+            return ip.is_loopback() || ip.is_unique_local() || ip.is_unicast_link_local();
+        }
+        // A name without a dot belongs to the local network, unless it is a number in disguise.
+        host.starts_with(|c: char| c.is_ascii_lowercase()) && !host.contains('.') || [".local", ".lan", ".home.arpa", ".internal", ".ts.net"].iter().any(|x| host.ends_with(x))
+    }
+
     fn call(&self, path: &str, body: Option<Value>, token: Option<&str>) -> Result<Row> {
         if !self.server.starts_with("http") {
             return Err(ApiError::NotRunLeo);
+        }
+        if !Self::is_protected(&self.server) {
+            return Err(if self.server.starts_with("http://") { ApiError::NotProtected } else { ApiError::NotRunLeo });
         }
         let bearer = token.map(|t| format!("Bearer {t}"));
         let headers: Vec<(&str, &str)> = bearer.iter().map(|b| ("Authorization", b.as_str())).collect();

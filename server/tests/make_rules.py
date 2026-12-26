@@ -129,6 +129,19 @@ def identities() -> list[dict]:
     return out
 
 
+ADDRESSES = [
+    "https://todo.example.com", "https://8.8.8.8", "http://todo.example.com", "http://8.8.8.8:8080", "http://192.168.1.10:8080", "http://10.0.0.5", "http://172.16.0.1", "http://172.32.0.1",
+    "http://127.0.0.1:8080", "http://169.254.1.1", "http://100.64.1.2:8080", "http://100.128.1.2", "http://[::1]:8080", "http://[fd7a:115c:a1e0::1]:8080", "http://[fe80::1]", "http://[2001:db8::1]",
+    "http://server:8080", "http://nas.local", "http://nas.lan:8080", "http://nas.tail1234.ts.net", "http://localhost:8080", "http://10.evil.com", "http://192.168.1.10.evil.com", "http://evil.com/.local",
+    "http://3232235786", "http://nas.local@evil.com", "http://local", "ftp://nas.local", "http://", "https://", "",
+]
+ROLLBACK = (
+    {"id": "r1", "updated_at": 1798131600000, "stamps": {"title": 1798131500000, "deleted": 1798131500000, "note": 1798131550000}, "was": ["AAECAwQF"],
+     "title": "Купить билеты", "note": "Паспорт", "is_completed": True, "deleted": False},
+    {"id": "r1", "updated_at": 1798131400000, "title": "Купить", "note": "", "is_completed": False, "deleted": False},
+)
+
+
 def main() -> None:
     rules = json.loads(FILE.read_text(encoding="utf-8"))
     keys = Keys(SECRETS[0])
@@ -154,6 +167,9 @@ def main() -> None:
         "versions": [{"note": n, "at": at, "mark": note(n, at)} for n, at in (("", 0), ("a\nб", 1798131600000))],
         "digest": {"items": items, "sum": _digest(items)},
         "todo": todo(),
+        "protected": [[a, runleo.protected(a)] for a in ADDRESSES],
+        # A device that knows the first version gets the second one from the server as a newer one.
+        "rollback": {"known": ROLLBACK[0], "older": ROLLBACK[1]},
     }
     (FILE.parent / "identities.json").write_text(json.dumps(identities(), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     text = json.dumps(rules, ensure_ascii=False, indent=1)

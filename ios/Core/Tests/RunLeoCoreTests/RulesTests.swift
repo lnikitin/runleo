@@ -122,6 +122,31 @@ final class SharedRulesTests: XCTestCase {
         XCTAssertNil(Keys.new().open(name, sealed))
     }
 
+    func testProtection() async throws {
+        for c in rules["protected"]!.array!.map({ $0.array! }) { XCTAssertEqual(API.isProtected(c[0].string!), c[1].bool, c[0].string!) }
+        do {
+            _ = try await API(server: "http://todo.example.com").login(username: "lev", password: "x", device: "")
+            XCTFail("sent")
+        } catch { XCTAssertEqual(error as? APIError, .notProtected) }
+    }
+
+    func testAnOldVersionDoesNotComeBack() {
+        let c = rules["rollback"]!.object!
+        var db = seeded()
+        let before = db.pending
+        func give(_ name: String, _ rev: Int64) {
+            db.merge(Reply(cursor: "\(rev).\(rev).x", items: [(.tasks, c[name]!.object!.merging(["rev": .int(rev)]) { $1 })]), sent: [:])
+        }
+        give("known", 5)
+        XCTAssertEqual(db.pending, before)
+        give("older", 6)
+        XCTAssertEqual(db.rows[.tasks]?["r1"]?.wire, c["known"]!.object)
+        XCTAssertEqual(db.rows[.tasks]?["r1"]?.rev, 6)
+        XCTAssertEqual(db.pending, before + 1)
+        db.setClock(server: 9_000_000_000_000_000, asked: 0)
+        XCTAssertLessThan(abs(db.time() + db.clock - 4_102_444_800_000), 10_000)
+    }
+
     func testMerge() {
         for c in cases("merge") {
             let merged = Row.merge(local: c["local"]!.object!, remote: c["remote"]!.object!, linear: c["linear"]?.bool == true, copied: c["copied"]?.bool == true)

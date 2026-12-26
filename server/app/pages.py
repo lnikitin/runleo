@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import html
 import os
+import secrets
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import HTMLResponse
@@ -32,6 +33,11 @@ def _operator() -> tuple[str, str]:
             html.escape(os.environ.get("RUNLEO_CONTACT", "").strip()))
 
 
+def policy(nonce: str) -> str:
+    """What our own pages may do: show their style and run the one script with this nonce."""
+    return f"default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-{nonce}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
+
 def enabled() -> bool:
     return all(_operator())
 
@@ -44,7 +50,8 @@ def _page(title: str, body: str) -> HTMLResponse:
 <meta name="viewport" content="width=device-width"><title>{title}</title><style>{STYLE}</style><main>
 <nav><a href="/">RunLeo</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms of service</a></nav>
 {body}
-<footer>RunLeo is run by {operator}. Contact: <a href="mailto:{contact}">{contact}</a></footer></main></html>""")
+<footer>RunLeo is run by {operator}. Contact: <a href="mailto:{contact}">{contact}</a></footer></main></html>""",
+        headers={"Content-Security-Policy": policy(secrets.token_urlsafe(16))})
 
 
 @router.get("/", response_class=HTMLResponse)

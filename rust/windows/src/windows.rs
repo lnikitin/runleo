@@ -206,7 +206,7 @@ unsafe extern "system" fn message(window: HWND, what: u32, w: WPARAM, l: LPARAM)
         match what {
             WM_COPYDATA => {
                 let data = &*(l.0 as *const COPYDATASTRUCT);
-                if data.cbData > 0 && data.cbData < 65536 {
+                if data.cbData > 0 && data.cbData < 65536 && !data.lpData.is_null() {
                     let text = String::from_utf8_lossy(std::slice::from_raw_parts(data.lpData.cast(), data.cbData as usize));
                     hear(match &*text {
                         "changed" => Heard::Changed,

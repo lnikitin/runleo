@@ -44,7 +44,7 @@ MICROSOFT_MAIL = {"outlook.com", "hotmail.com", "live.com", "msn.com"}
 APPLE_MAIL = {"icloud.com", "me.com", "mac.com", "privaterelay.appleid.com"}
 APPLE = "https://appleid.apple.com"
 APPLE_APP = "io.github.lnikitin.runleo"  # bundle ID of the iPhone app
-FLOW_TTL, CODE_TTL, MAX_PENDING = 600, 300, 5000
+FLOW_TTL, CODE_TTL, MAX_PENDING = 600, 300, 50_000
 
 
 class SsoError(Exception):
@@ -381,9 +381,9 @@ class Once:
     def put(self, value: object) -> str:
         key, now = secrets.token_urlsafe(32), time.time()
         with self._lock:
-            self._items = {k: v for k, v in self._items.items() if v[0] > now}
-            while len(self._items) >= MAX_PENDING:
-                del self._items[next(iter(self._items))]  # the oldest one
+            # All live equally long, so the oldest ones come first.
+            while self._items and (len(self._items) >= MAX_PENDING or next(iter(self._items.values()))[0] <= now):
+                del self._items[next(iter(self._items))]
             self._items[key] = (now + self.ttl, value)
         return key
 

@@ -7,6 +7,8 @@ public enum APIError: Error, Equatable, Sendable {
     case offline, notRunLeo, oldServer, wrongPassword, unauthorized, signInFailed, limitReached, tooManyAttempts, tooManyRequests
     // oldServer has to be updated: it does not know this way of syncing yet. oldApp is the other way round.
     case oldApp
+    /// Passwords and tokens would travel through the internet without protection.
+    case notProtected
     /// The data of this account is encrypted with a key that is not on this device: it needs the recovery code.
     case needsKey
     /// The server let the user sign in with the provider but not into RunLeo: not_allowed, no_email, disabled, failed.
@@ -45,8 +47,24 @@ public struct API: Sendable {
         return s.isEmpty || s.contains("://") ? s : "https://" + s
     }
 
+    /// Whether passwords and tokens may go to this address: over HTTPS, or without it if nobody on the internet can listen in,
+    /// that is on this device, in a private network and in a VPN such as Tailscale.
+    public static func isProtected(_ server: String) -> Bool {
+        guard let address = URLComponents(string: server), var host = address.host?.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]")), !host.isEmpty else { return false }
+        guard address.scheme == "http" else { return address.scheme == "https" }
+        while host.hasSuffix(".") { host.removeLast() }
+        let parts = host.split(separator: ".", omittingEmptySubsequences: false).map { $0.count <= 3 && $0.allSatisfy(\.isASCII) ? UInt8($0) : nil }
+        if parts.count == 4, let a = parts[0], let b = parts[1], parts[2] != nil, parts[3] != nil {
+            return a == 10 || a == 127 || (a == 192 && b == 168) || (a == 169 && b == 254) || (a == 172 && (16...31).contains(b)) || (a == 100 && (64...127).contains(b))
+        }
+        if host.contains(":") { return host == "::1" || host.range(of: "^(f[cd][0-9a-f]{2}|fe[89ab][0-9a-f]):", options: .regularExpression) != nil }
+        // A name without a dot belongs to the local network, unless it is a number in disguise.
+        return host.range(of: "^[a-z][a-z0-9_-]*$", options: .regularExpression) != nil || [".local", ".lan", ".home.arpa", ".internal", ".ts.net"].contains { host.hasSuffix($0) }
+    }
+
     private func call(_ path: String, body: Row? = nil, token: String? = nil, timeout: TimeInterval = 30) async throws -> Row {
         guard let url = URL(string: "\(server)/api/\(path)"), url.host != nil else { throw APIError.notRunLeo }
+        guard Self.isProtected(server) else { throw url.scheme == "http" ? APIError.notProtected : .notRunLeo }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let body {

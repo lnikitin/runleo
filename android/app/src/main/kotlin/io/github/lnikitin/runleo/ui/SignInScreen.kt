@@ -209,11 +209,7 @@ fun SignInScreen(close: (() -> Unit)? = null) {
 private const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
 
 /** An address at home: a private range, a name without a dot or one of the local network. */
-private fun isLocal(address: String): Boolean {
-    val host = Uri.parse(Api.normalize(address)).host ?: return false
-    return '.' !in host || host.endsWith(".local") || host.endsWith(".lan") || host.endsWith(".home.arpa") ||
-        Regex("""(10|127)\..*|192\.168\..*|172\.(1[6-9]|2\d|3[01])\..*|169\.254\..*""").matches(host)
-}
+private fun isLocal(address: String) = Uri.parse(Api.normalize(address)).host?.let(Api::isPrivate) == true
 
 @Composable
 private fun Field(

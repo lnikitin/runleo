@@ -6,7 +6,7 @@ on:
     paths-ignore: ["ios/**", ".github/workflows/ios.yml"]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 defaults:
   run:
     shell: bash
@@ -14,12 +14,15 @@ jobs:
   server:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: {persist-credentials: false}
       - run: |
           exec > >(tee /tmp/log.txt) 2>&1
           docker build -t runleo -f server/Dockerfile .
-          docker run -d --name runleo -p 18080:8080 -e RUNLEO_USER=test -e RUNLEO_PASSWORD=test-password runleo
+          docker run -d --name runleo --read-only --tmpfs /tmp --cap-drop ALL --cap-add CHOWN --cap-add DAC_READ_SEARCH --cap-add SETGID --cap-add SETUID --cap-add SETPCAP --security-opt no-new-privileges:true -p 18080:8080 -e RUNLEO_USER=test -e RUNLEO_PASSWORD=test-password runleo
           for i in $(seq 20); do curl -sf localhost:18080/api/health && break; sleep 1; done
+          [ "$(docker exec runleo sh -c 'stat -c %U /proc/1 /data/runleo.db | sort -u')" = runleo ] # without the rights of root
+          docker exec runleo python -m app.manage stats | grep -q 'Users: 1'
           curl -sf -D - -o /dev/null localhost:18080/app/ | grep -qi "content-security-policy: default-src 'none'"
           curl -sf localhost:18080/api/login -H 'content-type: application/json' -d '{"username":"test","password":"test-password"}' | grep -q token
           docker run --rm -v "$PWD/server/tests:/srv/tests" -v "$PWD/tests:/tests" runleo sh -c 'pip install -q pytest httpx && python -m pytest -q tests'
@@ -29,21 +32,26 @@ jobs:
     # On development branches the workflow starts by itself when something of the app has changed.
     if: ${{ !startsWith(github.ref, 'refs/heads/claude/') }}
     uses: ./.github/workflows/android.yml
-    secrets: inherit
+    permissions: {contents: write}
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
   windows:
     if: ${{ !startsWith(github.ref, 'refs/heads/claude/') }}
     uses: ./.github/workflows/windows.yml
-    secrets: inherit
+    permissions: {contents: write}
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [server, android, windows]
     runs-on: ubuntu-latest
+    permissions: {contents: write}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with: {path: dist, merge-multiple: true}
       - run: |
           gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 ||
             gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "RunLeo $GITHUB_REF_NAME" --generate-notes
           rm -rf dist/*.aab dist/uitest.apk dist/*.png # only for the Play Console and for the tests
+          (cd dist && sha256sum -- * > /tmp/SHA256SUMS && mv /tmp/SHA256SUMS .)
           gh release upload "$GITHUB_REF_NAME" dist/* --clobber --repo "$GITHUB_REPOSITORY"
         env: {GH_TOKEN: "${{ github.token }}"}

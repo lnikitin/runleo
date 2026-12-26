@@ -226,6 +226,7 @@ pub fn problem(e: &ApiError) -> String {
     match e {
         ApiError::Offline => tr("Cannot reach the server"),
         ApiError::NotRunLeo => tr("There is no RunLeo server at this address"),
+        ApiError::NotProtected => tr("Without https:// your password could be read on its way. Only a server in your own network may do without it."),
         ApiError::OldServer => tr("The server needs an update to sync with this version of the app"),
         ApiError::OldApp => tr("Update the app to keep syncing"),
         ApiError::NeedsKey => tr("The data is encrypted with a new key. Enter the recovery code."),

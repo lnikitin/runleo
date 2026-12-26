@@ -11,6 +11,8 @@ import java.util.Base64
 sealed class ApiException : Exception() {
     class Offline : ApiException()
     class NotRunLeo : ApiException()
+    /** Passwords and tokens would travel through the internet without protection. */
+    class NotProtected : ApiException()
     /** The server has to be updated: it does not know this way of syncing yet. */
     class OldServer : ApiException()
     /** The server is newer: it does not know the way of syncing of this app any more. */
@@ -45,6 +47,7 @@ class Api(address: String) {
 
     private fun call(path: String, body: Row? = null, token: String? = null, timeout: Int = 30): Row {
         val url = runCatching { URI("$server/api/$path").toURL() }.getOrNull()?.takeIf { !it.host.isNullOrEmpty() } ?: throw ApiException.NotRunLeo()
+        if (!isProtected(server)) throw if (url.protocol == "http") ApiException.NotProtected() else ApiException.NotRunLeo()
         val connection = url.openConnection() as? HttpURLConnection ?: throw ApiException.NotRunLeo()
         val status: Int
         val reply: Row?
@@ -146,6 +149,24 @@ class Api(address: String) {
         fun normalize(address: String): String {
             val s = address.trim().trimEnd('/')
             return if (s.isEmpty() || "://" in s) s else "https://$s"
+        }
+
+        /** Passwords and tokens may go to this address: over HTTPS, or without it if nobody on the internet can listen in. */
+        fun isProtected(server: String): Boolean {
+            val address = runCatching { URI(server) }.getOrNull() ?: return false
+            return !address.host.isNullOrEmpty() && (address.scheme == "https" || address.scheme == "http" && isPrivate(address.host))
+        }
+
+        /** This device, a private network or a VPN such as Tailscale. */
+        fun isPrivate(host: String): Boolean {
+            val name = host.trim('[', ']').trimEnd('.').lowercase()
+            Regex("""(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}""").matchEntire(name)?.let { m ->
+                val (a, b) = m.destructured.toList().map(String::toInt)
+                return a == 10 || a == 127 || a == 192 && b == 168 || a == 169 && b == 254 || a == 172 && b in 16..31 || a == 100 && b in 64..127
+            }
+            if (':' in name) return name == "::1" || Regex("(f[cd][0-9a-f]{2}|fe[89ab][0-9a-f]):.*").matches(name)
+            // A name without a dot belongs to the local network, unless it is a number in disguise.
+            return Regex("[a-z][a-z0-9_-]*").matches(name) || listOf(".local", ".lan", ".home.arpa", ".internal", ".ts.net").any(name::endsWith)
         }
 
         private fun encode(bytes: ByteArray) = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)

@@ -4,7 +4,7 @@ A to-do list in the spirit of Microsoft To Do with end-to-end encryption. It con
 
 It has My Day with suggestions, Important, Planned, All and Completed views, lists and groups, steps, notes, due dates, reminders, recurring tasks, sorting, search, a dark theme, and a theme for every list and view: colors, light shades and pictures (drawn by `design/themes/draw.py`). There are no shared lists, attachments or Outlook integration.
 
-**Encryption.** The apps encrypt everything you write before they send it, and the server has no key: whoever gets into the server or finds a copy of its database cannot read a single task, not even its date or whether it is done. The first device of an account makes the key and shows a recovery code. Another device gets the key by scanning the QR code or by typing that code. **Keep the code in a safe place: if you lose all your devices and the code, nobody can bring your tasks back.** The server still knows the names and addresses of the users, the names of their devices, and how many entries they have, how large they are and when they change. The details are in [server/tools/runleo.py](server/tools/runleo.py).
+**Encryption.** The apps encrypt everything you write before they send it, and the server has no key: whoever gets into the server or finds a copy of its database cannot read a single task, not even its date or whether it is done. The first device of an account makes the key and shows a recovery code. Another device gets the key by scanning the QR code or by typing that code. **Keep the code in a safe place: if you lose all your devices and the code, nobody can bring your tasks back.** The server still knows the names and addresses of the users, the names of their devices, and how many entries they have, how large they are and when they change. The details are in [server/tools/runleo.py](server/tools/runleo.py), and [SECURITY.md](SECURITY.md) says what is protected from whom and what is not.
 
 ## 1. Server
 
@@ -18,7 +18,9 @@ docker compose up -d --build
 
 The server listens on port 8080. To check it, open `http://ADDRESS:8080/api/health`.
 
-**Access away from home.** The simplest and safest option is to install [Tailscale](https://tailscale.com) on the server, the computer and the phone, and to use the server's Tailscale address in the apps. If you need access from the open internet, point a domain at the server, set it as `RUNLEO_DOMAIN`, set `RUNLEO_PORT=127.0.0.1:8080` and run `docker compose --profile https up -d --build`: Caddy obtains the certificate by itself. Without the `127.0.0.1:` part, port 8080 is open to the internet and your password can travel in plain text; `ufw` does not close it, because Docker bypasses that firewall.
+**Access away from home.** The simplest and safest option is to install [Tailscale](https://tailscale.com) on the server, the computer and the phone, and to use the server's Tailscale address in the apps. If you need access from the open internet, point a domain at the server, set it as `RUNLEO_DOMAIN`, set `RUNLEO_PORT=127.0.0.1:8080` and run `docker compose --profile https up -d --build`: Caddy obtains the certificate by itself. Without the `127.0.0.1:` part, port 8080 is open to the internet without encryption; `ufw` does not close it, because Docker bypasses that firewall. The apps refuse to send a password to such an address: without `https://` they talk only to a server in your own network or VPN.
+
+**Behind a proxy of your own.** The server believes a proxy in a private network about the address of a visitor, because the limits for wrong passwords depend on it. If yours has a public address, add it to `FORWARDED_ALLOW_IPS` in `docker-compose.yml`.
 
 **In the browser.** With HTTPS the server also shows the web version at `https://YOUR_DOMAIN/app/`. How it protects the tasks is described in [web/README.md](web/README.md).
 

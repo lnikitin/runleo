@@ -10,6 +10,8 @@ export interface Settings {
   RUNLEO_CONTACT?: string;
   RUNLEO_MAX_ITEMS?: string;
   RUNLEO_MAX_MB?: string;
+  /** Rows that an account may write in a day. Cloudflare charges for them. */
+  RUNLEO_MAX_DAILY?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   MICROSOFT_CLIENT_ID?: string;
@@ -57,10 +59,16 @@ export function tokenOf(request: Request): string {
   return scheme.toLowerCase() === "bearer" ? token ?? "" : "";
 }
 
-export async function json(request: Request, limit = 1_000_000): Promise<Record<string, unknown>> {
+/** Throws if the body is larger, before it is read. Returns its size. */
+export function checkSize(request: Request, limit = 64 * 1024): number {
   const length = request.headers.get("Content-Length");
   if (!length || !/^\d+$/.test(length)) throw new Refusal(411, "Request too large");
   if (Number(length) > limit) throw new Refusal(413, "Request too large");
+  return Number(length);
+}
+
+export async function json(request: Request, limit?: number): Promise<Record<string, unknown>> {
+  checkSize(request, limit);
   const body = await request.json().catch(() => null);
   if (typeof body !== "object" || body === null || Array.isArray(body)) throw new Refusal(422, "JSON expected");
   return body as Record<string, unknown>;

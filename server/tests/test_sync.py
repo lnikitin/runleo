@@ -65,6 +65,21 @@ def test_merge(case):
     assert merged == case["result"]
 
 
+def test_addresses():
+    assert all(runleo.protected(address) == ok for address, ok in RULES["protected"])
+
+
+def test_an_old_version_does_not_come_back():
+    """Even a server that means harm cannot undo what a device has seen."""
+    known, older = RULES["rollback"]["known"], RULES["rollback"]["older"]
+    device = runleo.Device(lambda: 1798131700000)
+    reply = {"reset": False, "accepted": {}, "more": False, "copy": 0, "now": 9e18}
+    device.take({"cursor": "", "sent": {}, "at": 0}, reply | {"cursor": "a", "items": [("tasks", 5, known)]})
+    device.take({"cursor": "a", "sent": {}, "at": 0}, reply | {"cursor": "b", "items": [("tasks", 6, older)]})
+    assert runleo.wire(device.rows["tasks"]["r1"]) == known and device.rows["tasks"]["r1"]["rev"] == 6 and device.pending() == 1
+    assert device.now() + device.ahead == runleo.LATEST
+
+
 def test_texts():
     for case in RULES["notes"]:
         merged = merge_text(case["base"], case["ours"], case["theirs"])

@@ -8,15 +8,20 @@ import ipaddress
 import json
 import logging
 import os
+import secrets
 import sqlite3
+import threading
+from collections import Counter
 from contextlib import asynccontextmanager, suppress
 from typing import Annotated, Any, Iterator
 from urllib.parse import parse_qsl, urlsplit
 
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
+from starlette.requests import ClientDisconnect
 
 from . import __version__, auth, db, maintenance, pages, sso, sync as sync_mod
 from .live import hub
@@ -25,9 +30,12 @@ log = logging.getLogger("uvicorn.error")
 # Failures are counted per user, so that one person cannot lock out a whole office behind the same address.
 throttle = auth.LoginThrottle()
 address_throttle = auth.LoginThrottle(max_failures=100)
+name_throttle = auth.LoginThrottle(max_failures=100, window_s=3600)  # whatever the address: it can be forged or borrowed
+login_slots = threading.BoundedSemaphore(8)  # more at once would hold up the requests of everyone else
 sync_limit = auth.RateLimit(600, 60)  # per user; every edit is sent at once and fetched by the other devices
 start_limit = auth.RateLimit(100, 600)  # per address; mobile networks put many people behind one
-MAX_BODY = 25 * 1024 * 1024
+MAX_BODY, SMALL_BODY = 8 * 1024 * 1024, 64 * 1024  # of a sync and of everything else
+MAX_LARGE = 3  # large requests that a user may send at the same time
 _DUMMY_HASH = auth.hash_password("dummy")
 
 
@@ -70,7 +78,8 @@ class BodyLimit:
         if scope["type"] == "http" and scope["method"] in ("POST", "PUT", "PATCH"):
             headers = dict(scope["headers"])
             length = headers.get(b"content-length", b"")
-            status = 411 if not length.isdigit() else 413 if int(length) > MAX_BODY else 0
+            limit = MAX_BODY if scope["path"] == "/api/sync" else SMALL_BODY
+            status = 411 if not length.isdigit() else 413 if len(length) > 12 or int(length) > limit else 0
             if status:
                 return await JSONResponse({"detail": "Request too large"}, status)(scope, receive, send)
         await self.inner(scope, receive, send)
@@ -105,6 +114,40 @@ class WebVersion:
 
 
 app.add_middleware(WebVersion)
+
+
+class SafeAnswers:
+    """Headers that keep a browser from doing more with an answer than it is meant for."""
+
+    def __init__(self, inner):
+        self.inner = inner
+
+    async def __call__(self, scope, receive, send):
+        async def answer(message):
+            if message["type"] == "http.response.start":
+                known = {k.lower() for k, _ in message["headers"]}
+                extra = {"X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
+                         "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'"}
+                if sso.public_url().startswith("https://"):
+                    extra["Strict-Transport-Security"] = "max-age=31536000"
+                message["headers"] = [*message["headers"], *((k.lower().encode(), v.encode()) for k, v in extra.items() if k.lower().encode() not in known)]
+            await send(message)
+
+        await self.inner(scope, receive, answer if scope["type"] == "http" else send)
+
+
+app.add_middleware(SafeAnswers)
+
+
+@app.exception_handler(RequestValidationError)
+def wrong_request(_: Request, error: RequestValidationError) -> JSONResponse:
+    """Names the wrong fields without repeating what was in them."""
+    return _wrong(error.errors())
+
+
+def _wrong(errors) -> JSONResponse:
+    fields = sorted({".".join(str(x) for x in e["loc"] if x != "body") for e in errors} - {""})[:10]
+    return JSONResponse({"detail": "Wrong request" + (f": {', '.join(fields)}" if fields else "")}, 422)
 
 
 @app.get("/app", include_in_schema=False)
@@ -168,23 +211,23 @@ User = Annotated[sqlite3.Row, Depends(current_user)]
 class LoginIn(BaseModel):
     username: str = Field(max_length=100)
     password: str = Field(max_length=1000)
-    device_name: str = ""
+    device_name: str = Field("", max_length=1000)
 
 
 class KeyIn(BaseModel):
     check: str | None = Field(None, pattern="^[0-9a-f]{32}$")
-    replaces: str | None = None
+    replaces: str | None = Field(None, max_length=100)
 
 
 class Item(BaseModel):
     id: str = Field(pattern="^[0-9a-f]{32}$")
-    rev: int = Field(ge=0)
-    data: str
+    rev: int = Field(ge=0, lt=2**53)
+    data: str = Field(pattern="^[A-Za-z0-9+/=]*$")
 
 
 class SyncIn(BaseModel):
     protocol: int = 1
-    key: str = ""
+    key: str = Field("", max_length=100)
     cursor: str = Field("", max_length=100)
     items: list[Item] = Field([], max_length=1000)
     check: bool = False
@@ -197,17 +240,22 @@ def health() -> dict[str, str]:
 
 @app.post("/api/login")
 def login(body: LoginIn, request: Request, conn: Conn) -> dict[str, str]:
-    address = client_address(request)
-    key = f"{address} {body.username.strip().lower()}"
-    if throttle.blocked(key) or address_throttle.blocked(address):
-        raise HTTPException(429, "Too many attempts, try again in 15 minutes")
-    user = auth.find_user(conn, body.username.strip())
-    ok = auth.verify_password(body.password, (user and user["password_hash"]) or _DUMMY_HASH)
+    address, name = client_address(request), body.username.strip().lower()
+    key = f"{address} {name}"
+    if not login_slots.acquire(blocking=False):
+        raise HTTPException(429, "Too many people are signing in, try again in a minute")
+    try:
+        if not (throttle.attempt(key) and address_throttle.attempt(address) and name_throttle.attempt(name)):
+            raise HTTPException(429, "Too many attempts, try again in 15 minutes")
+        user = auth.find_user(conn, body.username.strip())
+        ok = auth.verify_password(body.password, (user and user["password_hash"]) or _DUMMY_HASH)
+    finally:
+        login_slots.release()
     if user is None or not user["password_hash"] or user["disabled"] or not ok:
-        throttle.fail(key)
-        address_throttle.fail(address)
         raise HTTPException(401, "Wrong username or password")
-    throttle.reset(key)
+    throttle.succeeded(key, forget=True)
+    address_throttle.succeeded(address)
+    name_throttle.succeeded(name)
     return {"token": auth.issue_token(conn, user["id"], body.device_name), "username": user["username"]}
 
 
@@ -223,17 +271,17 @@ def _page(language: str, url: str = "") -> HTMLResponse:
         "ru": ("Вернитесь в RunLeo", "Открыть RunLeo", "Ссылка для входа устарела. Начните вход в приложении заново."),
         "uz": ("RunLeo’ga qayting", "RunLeo’ni ochish", "Kirish havolasi eskirgan. Ilovada qaytadan boshlang."),
     }.get(language, ("Return to RunLeo", "Open RunLeo", "This sign-in link has expired. Start again in the app."))
-    body = f"<h1>{again}</h1>"
+    body, nonce = f"<h1>{again}</h1>", secrets.token_urlsafe(16)
     if url:
         # Browsers may block the automatic switch to an app, hence the button.
         script = json.dumps(url).replace("<", "\\u003c")
-        body = f'<h1>{done}</h1><a href="{html.escape(url)}">{button}</a><script>location.replace({script})</script>'
+        body = f'<h1>{done}</h1><a href="{html.escape(url)}">{button}</a><script nonce="{nonce}">location.replace({script})</script>'
     return HTMLResponse(
         '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
         "<title>RunLeo</title><style>body{font:18px system-ui,sans-serif;text-align:center;margin:20vh 24px;"
         "color:#17211f;background:#f5fbf9}h1{font-size:24px}a{display:inline-block;margin-top:16px;padding:14px 28px;"
         "border-radius:28px;background:#0f766e;color:#fff;text-decoration:none}</style>" + body,
-        status_code=200 if url else 400)
+        status_code=200 if url else 400, headers={"Content-Security-Policy": pages.policy(nonce)})
 
 
 def _private(response: Response) -> Response:
@@ -286,7 +334,7 @@ def _finish(provider: str, request: Request, conn: sqlite3.Connection, state: st
     try:
         if error or not code:
             cancelled = error in ("access_denied", "user_cancelled_authorize")
-            raise sso.SsoError("cancelled" if cancelled else "failed", f"provider error: {error}")
+            raise sso.SsoError("cancelled" if cancelled else "failed", f"provider error: {error[:100]!r}")
         user_id = sso.sign_in(conn, provider, sso.finish(p, flow, code))
         url = sso.app_url(flow, code=sso.codes.put((user_id, flow.app_challenge)))
     except sso.SsoError as e:
@@ -300,7 +348,7 @@ def _finish(provider: str, request: Request, conn: sqlite3.Connection, state: st
 class ExchangeIn(BaseModel):
     code: str = Field(max_length=200)
     verifier: str = Field(max_length=200)
-    device_name: str = ""
+    device_name: str = Field("", max_length=1000)
 
 
 @app.post("/api/oauth/token")
@@ -317,7 +365,7 @@ def oauth_token(body: ExchangeIn, conn: Conn) -> dict[str, str]:
 class AppleIn(BaseModel):
     code: str = Field(max_length=2000)
     nonce: str = Field(min_length=20, max_length=200)
-    device_name: str = ""
+    device_name: str = Field("", max_length=1000)
 
 
 @app.post("/api/oauth/apple")
@@ -368,12 +416,34 @@ def do_key(body: KeyIn, conn: Conn, user: User) -> dict[str, str | None]:
 
 
 WRONG_KEY = "The data is encrypted with another key"
+_large: Counter[int] = Counter()  # requests that are being received, per user
 
 
 @app.post("/api/sync")
-def do_sync(body: SyncIn, conn: Conn, user: User) -> dict[str, Any]:
+async def do_sync(request: Request, conn: Conn, user: User) -> Any:
+    """Only a signed-in device may send much: its token is checked before the request is read."""
     if not sync_limit.allow(user["id"]):
         raise HTTPException(429, "Too many requests", {"Retry-After": "20"})
+    large = int(request.headers["content-length"]) > SMALL_BODY
+    if large and _large[user["id"]] >= MAX_LARGE:
+        raise HTTPException(429, "Too many requests", {"Retry-After": "5"})
+    _large[user["id"]] += large
+    try:
+        text = await request.body()
+        return await run_in_threadpool(_sync, text, conn, user)
+    except ClientDisconnect:
+        return Response(status_code=400)  # nobody reads it
+    finally:
+        _large[user["id"]] -= large
+        if not _large[user["id"]]:
+            del _large[user["id"]]
+
+
+def _sync(text: bytes, conn: sqlite3.Connection, user: sqlite3.Row) -> Any:
+    try:
+        body = SyncIn.model_validate_json(text)
+    except ValidationError as e:
+        return _wrong(e.errors(include_input=False, include_url=False, include_context=False))
     if body.protocol != 3:
         raise HTTPException(426, "Update the app")  # older versions sent the data without encryption
     try:

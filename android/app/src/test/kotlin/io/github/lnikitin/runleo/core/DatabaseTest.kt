@@ -309,6 +309,7 @@ class DatabaseTest {
     fun addresses() {
         assertEquals("https://todo.example.com", Api.normalize(" todo.example.com// "))
         assertEquals("http://192.168.1.10:8080", Api.normalize("http://192.168.1.10:8080"))
+        org.junit.Assert.assertThrows(ApiException.NotProtected::class.java) { Api("http://todo.example.com").login("lev", "x", "") }
     }
 
     @Test

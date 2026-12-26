@@ -17,7 +17,9 @@ static STARTED: OnceLock<Instant> = OnceLock::new();
 pub fn run(args: &[String]) {
     let _ = STARTED.set(Instant::now());
     let folder = system::folder();
-    let has = |name: &str| args.iter().any(|a| a == name);
+    // Any page may open a link. Whatever comes with it is a part of the link and not an option for the program.
+    let link = args.first().filter(|a| a.starts_with("runleo:"));
+    let has = |name: &str| link.is_none() && args.iter().any(|a| a == name);
     if has("--mcp") {
         // Only the program itself makes a new key: the user has to write the recovery code down.
         let syncer = Syncer::new(Storage::new(&folder), system::tokens(&folder), false);
@@ -35,7 +37,6 @@ pub fn run(args: &[String]) {
         }
         return;
     }
-    let link = args.iter().find(|a| a.starts_with("runleo://"));
     let hidden = has("--minimized");
     if !system::alone(&folder) {
         let message = link.map_or("show", String::as_str);

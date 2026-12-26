@@ -64,6 +64,7 @@ impl Syncer {
     pub fn sync(&self, check: bool) -> Result<()> {
         let mut reading = false; // from the beginning: first find out what the server has, then send only what it lacks
         let mut checked = !check;
+        let mut refusals = 0;
         loop {
             let Some(token) = self.tokens.token() else { return Ok(()) };
             let start = self.storage.read();
@@ -90,10 +91,17 @@ impl Syncer {
                 }
                 Err(ApiError::NeedsKey) => {
                     self.check_key(&api, &token, &account, &keys)?;
+                    refusals += 1;
+                    if refusals > 3 {
+                        return Err(ApiError::Server(409)); // it says one thing and then another
+                    }
                     continue;
                 }
                 reply => reply?,
             };
+            if reply.more && reply.cursor == start.cursor {
+                return Err(ApiError::NotRunLeo); // this would never end
+            }
             let done = self.storage.edit(|db| {
                 if db.session != start.session || self.tokens.secret(&account) != Some(keys.secret) {
                     return true; // signed out in the meantime

@@ -14,6 +14,8 @@ from . import db
 
 SCRYPT_N, SCRYPT_R, SCRYPT_P = 2**14, 8, 1
 
+MAX_DEVICES = 100  # per user; the one that has been silent for longest is signed out
+
 # scrypt takes 16 MB per call: without a limit, many sign-ins at once would use up the server memory.
 _scrypt_slots = threading.BoundedSemaphore(2)
 
@@ -87,6 +89,8 @@ def issue_token(conn: sqlite3.Connection, user_id: int, device_name: str | None)
         "INSERT INTO tokens (token_hash, user_id, device_name, created_at, last_used_at) VALUES (?, ?, ?, ?, ?)",
         (_token_hash(token), user_id, (device_name or "")[:100], ts, ts),
     )
+    conn.execute("DELETE FROM tokens WHERE user_id = ? AND token_hash NOT IN "
+                 "(SELECT token_hash FROM tokens WHERE user_id = ? ORDER BY last_used_at DESC, rowid DESC LIMIT ?)", (user_id, user_id, MAX_DEVICES))
     return token
 
 
@@ -111,33 +115,37 @@ def delete_user(conn: sqlite3.Connection, user_id: int) -> None:
 
 
 class LoginThrottle:
-    """Simple brute-force protection: at most N failed attempts per time window."""
+    """Protection from guessing: at most N failed attempts per time window.
+
+    An attempt counts from its beginning, so that many at the same moment do not slip through together.
+    """
 
     def __init__(self, max_failures: int = 10, window_s: int = 900):
         self.max_failures = max_failures
         self.window_s = window_s
-        self._failures: dict[str, list[float]] = {}
+        self._attempts: dict[str, list[float]] = {}
         self._lock = threading.Lock()
 
-    def _recent(self, key: str) -> list[float]:
-        cutoff = time.time() - self.window_s
-        items = [t for t in self._failures.get(key, []) if t > cutoff]
-        self._failures[key] = items
-        return items
-
-    def blocked(self, key: str) -> bool:
+    def attempt(self, key: str) -> bool:
+        """False if there have been too many."""
+        now = time.time()
         with self._lock:
-            return len(self._recent(key)) >= self.max_failures
+            if len(self._attempts) > 10_000:
+                self._attempts = {k: v for k, v in self._attempts.items() if v[-1] > now - self.window_s}
+            recent = [t for t in self._attempts.get(key, ()) if t > now - self.window_s]
+            if len(recent) >= self.max_failures:
+                return False
+            self._attempts[key] = [*recent, now]
+            return True
 
-    def fail(self, key: str) -> None:
+    def succeeded(self, key: str, forget: bool = False) -> None:
+        """The attempt was not a failure. With [forget] the ones before do not count any more either."""
         with self._lock:
-            if len(self._failures) > 10_000:
-                self._failures = {k: v for k, v in self._failures.items() if v and v[-1] > time.time() - self.window_s}
-            self._recent(key).append(time.time())
-
-    def reset(self, key: str) -> None:
-        with self._lock:
-            self._failures.pop(key, None)
+            left = [] if forget else self._attempts.get(key, [])[:-1]
+            if left:
+                self._attempts[key] = left
+            else:
+                self._attempts.pop(key, None)
 
 
 class RateLimit:

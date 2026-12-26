@@ -31,6 +31,7 @@ class Syncer(private val storage: Storage) {
     fun sync(check: Boolean = false) {
         var reading = false // from the beginning: first find out what the server has, then send only what it lacks
         var checked = !check
+        var refusals = 0
         while (true) {
             val start = storage.db
             if (!start.signedIn) return
@@ -44,6 +45,7 @@ class Syncer(private val storage: Storage) {
                 storage.edit { if (token == start.token) expire() }
                 throw e
             } catch (e: ApiException.NeedsKey) {
+                if (++refusals > 3) throw ApiException.Server(409) // it says one thing and then another
                 val known = api(start.server).key(start.token)
                 if (known == keys.check) continue
                 // The server was restored from a copy that is older than the key: the key stays.
@@ -51,6 +53,7 @@ class Syncer(private val storage: Storage) {
                 if (storage.keys === keys) storage.keep(null)
                 throw e
             }
+            if (reply.more && reply.cursor == start.cursor) throw ApiException.NotRunLeo() // this would never end
             val done = storage.edit {
                 // Signed out in the meantime: the answer belongs to nobody.
                 if (token != start.token || storage.keys !== keys) return@edit true

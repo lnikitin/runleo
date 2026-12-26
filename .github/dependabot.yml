@@ -1,0 +1,38 @@
+# Once a month one request for each part, so that pinned versions do not grow old. Security fixes come at once.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: monthly}
+    cooldown: {default-days: 7}
+    groups: {all: {patterns: ["*"]}}
+  - package-ecosystem: pip
+    directory: /server
+    schedule: {interval: monthly}
+    cooldown: {default-days: 7}
+    groups: {all: {patterns: ["*"]}}
+  - package-ecosystem: docker
+    directory: /server
+    schedule: {interval: monthly}
+    cooldown: {default-days: 7}
+    groups: {all: {patterns: ["*"]}}
+  - package-ecosystem: npm
+    directory: /web
+    schedule: {interval: monthly}
+    cooldown: {default-days: 7}
+    groups: {all: {patterns: ["*"]}}
+  - package-ecosystem: npm
+    directory: /cloud
+    schedule: {interval: monthly}
+    cooldown: {default-days: 7}
+    groups: {all: {patterns: ["*"]}}
+  - package-ecosystem: cargo
+    directory: /rust
+    schedule: {interval: monthly}
+    cooldown: {default-days: 7}
+    groups: {all: {patterns: ["*"]}}
+  - package-ecosystem: gradle
+    directory: /android
+    schedule: {interval: monthly}
+    cooldown: {default-days: 7}
+    groups: {all: {patterns: ["*"]}}

@@ -48,7 +48,7 @@ export class Syncer {
    * compared one by one. */
   async sync(check = false): Promise<void> {
     let reading = false; // from the beginning: first find out what the server has, then send only what it lacks
-    let checked = !check;
+    let checked = !check, refusals = 0;
     for (;;) {
       const { store, safe } = this, token = safe.token, db = store.db;
       if (!token || !db.hasAccount) return;
@@ -65,8 +65,10 @@ export class Syncer {
         if (problem === "unauthorized" && safe.token === token) safe.setToken(null);
         if (problem !== "needsKey") throw e;
         await this.#checkKey(api, token, account, keys);
+        if (++refusals > 3) throw e; // it says one thing and then another
         continue;
       }
+      if (reply.more && reply.cursor === cursor) throw new ApiError("notRunLeo"); // this would never end
       const rows = reply.digest || reply.damaged.size ? store.db.names() : [];
       await keys.learn([...rows, ...reply.items.map(([t, r]) => [t, textOf(r, "id")] as const)]);
       const done = store.edit((db): "over" | "again" | "check" | "ready" => {

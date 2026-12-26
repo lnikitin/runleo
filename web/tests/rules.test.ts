@@ -50,6 +50,18 @@ test("days", () => {
   assert.equal(inZone("Asia/Manila", () => isoDay(dayAt(1_798_131_600_000))), "2026-12-25");
 });
 
+test("an old version does not come back", () => {
+  const { known, older } = rules.rollback, db = new Database(), given = (row: Row, rev: number) => reply({ cursor: `${rev}.${rev}.x`, items: [["tasks", { ...row, rev }]] });
+  db.merge(given(known, 5), []);
+  const before = db.pending;
+  db.merge(given(older, 6), []);
+  const now = db.row("tasks", "r1")!;
+  assert.ok(same(wire(now), known) && revOf(now) === 6);
+  assert.deepEqual([before, db.pending], [0, 1]);
+  db.setClock(9e15, 0);
+  assert.ok(Math.abs(db.time() + db.clock - 4_102_444_800_000) < 10_000);
+});
+
 test("rules", () => {
   for (const [name, id] of Object.entries(rules.identifiers)) assert.equal(named(name), id);
   for (const c of rules.recurrence) {
