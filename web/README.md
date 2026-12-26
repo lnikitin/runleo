@@ -12,7 +12,7 @@ A page in a browser is easier to attack than an installed app, because its progr
 | Somebody puts a foreign script into the page | The page may load programs only from its own address, and only the ones whose checksums are written into it (`Content-Security-Policy`, `integrity`, Trusted Types). It may talk only to the sync server and, for the import, to Microsoft. |
 | A script or an extension looks for the key | The key lies in the key store of the browser and cannot be read, only used. Not even this program can show it again after you have saved the recovery code. |
 | Somebody copies the files of the browser | The tasks are stored encrypted, with a second key that does not leave the browser either. |
-| A new version is put in place secretly | The browser keeps the program and starts the kept one. A new version is taken over only as a whole, with checksums, and only when you agree. |
+| A file is swapped on a server or on the way | The browser keeps the program and starts the kept one, without asking the server. Another version is taken over only as a whole and only if every file has the checksum from the build: when you press **Update**, or when all windows of RunLeo have been closed. |
 | Somebody else uses the same computer | Signing out erases the tasks and the keys. |
 
 What remains: whoever controls the address of the web version could publish a changed program, and an extension that may read every page sees what you see. If that matters to you, use an app for the computer or the phone: they do not have this weakness.

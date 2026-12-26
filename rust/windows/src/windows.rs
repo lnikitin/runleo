@@ -452,8 +452,8 @@ pub fn schedule(notices: &[Notice], past: &[String]) -> Result<()> {
     unsafe { let _ = RoInitialize(RO_INIT_MULTITHREADED); }
     let (name, group) = (HSTRING::from(NAME), HSTRING::from(GROUP));
     let notifier = ToastNotificationManager::CreateToastNotifierWithId(&name)?;
-    // The mark tells whether Windows already has the same reminder.
-    let mark = |n: &Notice, xml: &str| HSTRING::from(sha256(&format!("{}{xml}", n.reminder.at)).iter().take(8).map(|b| format!("{b:02x}")).collect::<String>());
+    // The mark tells whether Windows already has the same reminder. It takes at most 15 characters.
+    let mark = |n: &Notice, xml: &str| HSTRING::from(sha256(&format!("{}{xml}", n.reminder.at)).iter().take(7).map(|b| format!("{b:02x}")).collect::<String>());
     let mut wanted: Vec<_> = notices.iter().map(|n| (n, toast(n))).map(|(n, xml)| (mark(n, &xml), n, xml)).collect();
     for old in notifier.GetScheduledToastNotifications()? {
         match wanted.iter().position(|(id, ..)| old.Id().is_ok_and(|x| x == *id)) {

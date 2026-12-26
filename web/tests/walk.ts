@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { type Socket, connect, createServer as listen } from "node:net";
 import { tmpdir } from "node:os";
 import { type Browser, type BrowserContext, type Locator, type Page, chromium, firefox, webkit } from "playwright-core";
 import { Api } from "../src/core/api.ts";
@@ -19,10 +20,10 @@ import { Syncer, oneByOne } from "../src/core/sync.ts";
 import { setLanguage, tr } from "../src/words.ts";
 
 const kind = process.env.RUNLEO_BROWSER ?? "chromium", shots = process.env.RUNLEO_SHOTS, folder = `${tmpdir()}/runleo-web`;
-const SERVER = 18710, MICROSOFT = 18711, SSO = 18712, PAGE = 18713, at = (port: number): string => `http://127.0.0.1:${port}`;
+const SERVER = 18710, LINE = 18715, MICROSOFT = 18711, SSO = 18712, PAGE = 18713, at = (port: number): string => `http://127.0.0.1:${port}`;
 const sleep = (ms: number): Promise<void> => new Promise((go) => setTimeout(go, ms)), running: ChildProcess[] = [], problems: string[] = [];
 const chaos = async (query: string): Promise<void> => void (await (await fetch(`${at(SERVER)}/chaos?${query}`)).text());
-let version = "a";
+let version = "a", down = false;
 setLanguage("ru");
 
 async function until(what: string, done: () => unknown, seconds = 15): Promise<number> {
@@ -38,10 +39,27 @@ function python(port: number, file: string, env: Record<string, string>): void {
   running.push(spawn(process.env.PYTHON ?? "python3", [`tests/${file}`, String(port)], { cwd: "../server", env: { ...process.env, PORT: String(port), ...env }, stdio: ["ignore", "ignore", "inherit"] }));
 }
 
+/** The line between the browser and the server. It can be cut. */
+const lines = new Set<Socket>();
+function line(from: number, to: number): void {
+  listen((a) => {
+    if (down) return void a.destroy();
+    const b = connect(to, "127.0.0.1");
+    for (const [x, y] of [[a, b], [b, a]]) lines.add(x.on("error", () => {}).on("close", () => (lines.delete(x), y.destroy())).pipe(y) && x);
+  }).listen(from, "127.0.0.1").unref();
+}
+
+async function offline(context: BrowserContext, on: boolean): Promise<void> {
+  down = on;
+  if (on) lines.forEach((x) => x.destroy());
+  if (kind !== "webkit") await context.setOffline(on); // There it stops even what comes from the browser itself.
+}
+
 /** What a host for files does, with the headers that the build asks for */
 function host(port: number, name: () => string): void {
   const types: Record<string, string> = { html: "text/html", js: "text/javascript", css: "text/css", png: "image/png", webp: "image/webp", webmanifest: "application/manifest+json" };
   createServer((q, r) => {
+    if (down) return void q.socket.destroy();
     const path = new URL(q.url!, at(port)).pathname, file = `${folder}/${name()}${path === "/" ? "/index.html" : path}`;
     if (path.includes("..") || !existsSync(file)) return void r.writeHead(404).end();
     r.writeHead(200, { ...(JSON.parse(readFileSync(`${folder}/${name()}/headers.json`, "utf8")) as Record<string, string>), "Strict-Transport-Security": "", "Content-Type": types[file.split(".").at(-1)!] ?? "", "Cache-Control": "no-cache" });
@@ -123,7 +141,8 @@ class Walk {
   async window(address: string): Promise<Page> {
     const page = await this.context.newPage();
     page.on("pageerror", (e) => problems.push(`${this.name}: ${e.stack ?? e.message}`));
-    page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|ERR_|NetworkError|Cross-Origin Request|access control|due to/.test(m.text())) problems.push(`${this.name}: ${m.text()}`); });
+    // Only the engine of Safari complains about the style that Playwright adds for a picture.
+    page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|ERR_|NetworkError|Cross-Origin Request|access control|due to|interactive-widget|because its hash/.test(m.text())) problems.push(`${this.name}: ${m.text()}`); });
     page.on("response", (r) => { if (r.status() >= 400 && ![409, 429].includes(r.status())) problems.push(`${this.name}: ${r.status()} ${r.url()}`); });
     page.setDefaultTimeout(15_000);
     await page.goto(address);
@@ -145,11 +164,12 @@ class Walk {
 async function main(): Promise<void> {
   mkdirSync(folder, { recursive: true });
   if (shots) mkdirSync(shots, { recursive: true });
-  build("a", at(SERVER));
+  build("a", at(LINE));
   build("sso", ""); // for the server that has the web version itself
   python(SERVER, "chaos.py", { RUNLEO_WEB_URL: at(PAGE), MICROSOFT_IMPORT_CLIENT_ID: "test-client" });
   python(MICROSOFT, "fake_microsoft.py", {});
   python(SSO, "fake_sso_server.py", { RUNLEO_WEB_FILES: `${folder}/sso`, ALL_BUTTONS: "1", RUNLEO_DB: `${folder}/sso-${Date.now()}.db` });
+  line(LINE, SERVER);
   host(PAGE, () => version);
   for (const port of [SERVER, SSO]) await until(`The server ${port} does not start`, () => fetch(`${at(port)}/api/health`).then((r) => r.ok, () => false), 30);
 
@@ -321,7 +341,7 @@ async function desktop(browser: Browser): Promise<void> {
 
   // The program is there without a connection, and what is done then is not lost.
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
-  await w.context.setOffline(true);
+  await offline(w.context, true);
   const second = await w.window(at(PAGE));
   await second.locator(".tasks .task").first().waitFor();
   await second.locator("#new-task").fill("Без связи");
@@ -329,7 +349,7 @@ async function desktop(browser: Browser): Promise<void> {
   await page.locator(".tasks .task", { hasText: "Без связи" }).waitFor(); // in the first window as well
   await second.getByText(tr("Cannot reach the server")).waitFor({ timeout: 15_000 });
   await second.close();
-  await w.context.setOffline(false);
+  await offline(w.context, false);
   const time = await reaches("What was done offline does not reach the phone", () => phone.task("Без связи"), 30);
   console.log(`back online: sent after ${time} ms`);
 
@@ -344,7 +364,7 @@ async function desktop(browser: Browser): Promise<void> {
   await other.close();
 
   // A new version is offered and takes over as a whole.
-  build("b", at(SERVER));
+  build("b", at(LINE));
   const page2 = `${folder}/b/index.html`, sw = `${folder}/b/sw.js`;
   writeFileSync(page2, readFileSync(page2, "utf8").replace(/(runleo-version" content=")[^"]*/, "$19.9.9"));
   const { createHash } = await import("node:crypto"), sum = `sha384-${createHash("sha384").update(readFileSync(page2)).digest("base64")}`;

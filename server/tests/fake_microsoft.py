@@ -138,4 +138,5 @@ class Microsoft(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    ThreadingHTTPServer.handle_error = lambda *_: None  # A browser that hangs up is nothing to write about.
     ThreadingHTTPServer(("0.0.0.0", int(sys.argv[1])), Microsoft).serve_forever()
