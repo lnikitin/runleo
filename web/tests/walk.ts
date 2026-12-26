@@ -23,8 +23,10 @@ const kind = process.env.ASTERLEO_BROWSER ?? "chromium", shots = process.env.AST
 const SERVER = 18710, LINE = 18715, MICROSOFT = 18711, SSO = 18712, PAGE = 18713, at = (port: number): string => `http://127.0.0.1:${port}`;
 const sleep = (ms: number): Promise<void> => new Promise((go) => setTimeout(go, ms)), running: ChildProcess[] = [], problems: string[] = [];
 const chaos = async (query: string): Promise<void> => void (await (await fetch(`${at(SERVER)}/chaos?${query}`)).text());
+const ZONE = "Asia/Manila";
 let version = "a", down = false;
 setLanguage("ru");
+process.env.TZ = ZONE; // The browser and the second device have the same day, whatever the clock of this machine
 
 async function until(what: string, done: () => unknown, seconds = 15): Promise<number> {
   const start = performance.now();
@@ -133,7 +135,7 @@ class Walk {
   constructor(context: BrowserContext, name: string) { [this.context, this.name] = [context, name]; }
 
   static async open(browser: Browser, name: string, address: string, options: Parameters<Browser["newContext"]>[0] = {}): Promise<Walk> {
-    const w = new Walk(await browser.newContext({ locale: "ru-RU", timezoneId: "Asia/Manila", viewport: { width: 1180, height: 760 }, ...options }), name);
+    const w = new Walk(await browser.newContext({ locale: "ru-RU", timezoneId: ZONE, viewport: { width: 1180, height: 760 }, ...options }), name);
     w.page = await w.window(address);
     return w;
   }
