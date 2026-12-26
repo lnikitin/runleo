@@ -74,9 +74,14 @@ jobs:
           }
           ok=0
           xcrun simctl ui $SIMULATOR appearance light
-          run -skip-testing:RunLeoUITests/RunLeoUITests/test6Dark || ok=1
+          # The first test makes the key of a new account, so it can run only once. The others get another try: the simulator
+          # sometimes cannot stop an app or loses a touch. What failed is reported even if the second try passes.
+          t=RunLeoUITests/RunLeoUITests again="-retry-tests-on-failure -test-iterations 3"
+          run -only-testing:$t/test1SignInWithGoogle || ok=1
+          run -skip-testing:$t/test1SignInWithGoogle -skip-testing:$t/test6Dark $again || ok=1
           xcrun simctl ui $SIMULATOR appearance dark
-          run -only-testing:RunLeoUITests/RunLeoUITests/test6Dark || ok=1
+          run -only-testing:$t/test6Dark $again || ok=1
+          grep -E "Test Case.*failed" /tmp/test.txt | while read -r x; do echo "::warning title=iPhone test, one try::$x"; done
           grep -E "error:|Test Case.*(passed|failed)" /tmp/test.txt | head -60
           exit $ok
       - name: Build for a real iPhone

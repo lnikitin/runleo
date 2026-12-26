@@ -245,8 +245,9 @@ final class AppModel {
     // MARK: Account
 
     #if DEBUG
-    /// Automated tests start with an account: RUNLEO_TEST_ACCOUNT="server username password".
+    /// Automated tests start with an account: RUNLEO_TEST_ACCOUNT="server username password", or without one: RUNLEO_TEST_SIGNED_OUT.
     func signInForTests() async {
+        if ProcessInfo.processInfo.environment["RUNLEO_TEST_SIGNED_OUT"] != nil, signedIn { return forget() }
         guard let account = ProcessInfo.processInfo.environment["RUNLEO_TEST_ACCOUNT"]?.split(separator: " ").map(String.init), account.count == 3,
               !signedIn || db.server != account[0] || db.username != account[1] else { return }
         forget()

@@ -31,7 +31,7 @@ final class RunLeoUITests: XCTestCase {
     }
 
     private func launch(_ language: String, signedIn: Bool = true) {
-        app.launchEnvironment = signedIn ? ["RUNLEO_TEST_ACCOUNT": "\(server) test test-password", "RUNLEO_TEST_CODE": SecondDevice.code] : [:]
+        app.launchEnvironment = signedIn ? ["RUNLEO_TEST_ACCOUNT": "\(server) test test-password", "RUNLEO_TEST_CODE": SecondDevice.code] : ["RUNLEO_TEST_SIGNED_OUT": "1"]
         app.launchEnvironment["RUNLEO_TEST_MICROSOFT"] = ProcessInfo.processInfo.environment["RUNLEO_TEST_MICROSOFT"] ?? "http://127.0.0.1:18083"
         app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", ["ru": "ru_RU", "uz": "uz_UZ"][language] ?? "en_US"]
         app.launch()
@@ -137,6 +137,7 @@ final class RunLeoUITests: XCTestCase {
         shot("02-import")
         microsoft.tap()
         if allow.waitForExistence(timeout: 10) { allow.tap() }
+        sleep(20)  // A question about the screen hangs while the page of Microsoft closes.
         XCTAssert(app.descendants(matching: .any)["import-added"].firstMatch.waitForExistence(timeout: 90))
         find("263")
         sleep(1)
