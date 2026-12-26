@@ -258,7 +258,7 @@ unsafe fn tray_icon(window: HWND, on: bool) {
             // The icon that build.rs puts into the program
             icon.hIcon = LoadImageW(Some(program.into()), PCWSTR(1 as *const u16), IMAGE_ICON, size, size, LR_SHARED).map_or(HICON::default(), |i| HICON(i.0));
         }
-        icon.szTip[..6].copy_from_slice(&"Asterleo".encode_utf16().collect::<Vec<_>>());
+        icon.szTip.iter_mut().zip("Asterleo".encode_utf16()).for_each(|(to, from)| *to = from);
         let _ = Shell_NotifyIconW(if on { NIM_ADD } else { NIM_DELETE }, &icon);
     }
 }
