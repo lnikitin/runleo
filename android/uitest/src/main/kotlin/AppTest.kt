@@ -90,10 +90,12 @@ class AppTest {
     }
 
     /** The keyboard may still type into the field that has just lost the focus. */
-    private fun account(password: String) = repeat(3) {
-        if (it > 0 && id("username").text == "test") return
-        type(id("username"), "test")
-        type(id("password"), password)
+    private fun account(password: String) {
+        for (i in 1..3) {
+            type(id("username"), "test")
+            type(id("password"), password)
+            if (id("username").text == "test") return
+        }
     }
 
     private fun launch(link: String? = null) {
