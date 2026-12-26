@@ -72,6 +72,15 @@ class AppTest {
     private fun id(s: String, seconds: Int = 15) = find(By.res(s), seconds)
     private fun gone(what: BySelector, seconds: Int = 10) = assertTrue("$what is still there", device.wait(Until.gone(what), seconds * 1000L))
 
+    /** Presses a button until [result] is there: the keyboard may move the button away at the very moment of the touch. */
+    private fun press(button: String, result: String) {
+        repeat(3) {
+            device.findObject(By.res(button))?.click()
+            if (device.wait(Until.hasObject(By.res(result)), 8000) == true) return
+        }
+        id(result)
+    }
+
     private fun type(field: UiObject2, s: String) {
         field.click()
         pause(500)
@@ -109,7 +118,7 @@ class AppTest {
         if (screen == "tab-my_day" || screen == "task-close") return launch("myday").also { id("tab-my_day") }
         if (device.hasObject(By.res("another-server"))) id("another-server").click()
         type(id("server"), server)
-        id("connect").click()
+        press("connect", "username")
         type(id("username"), "test")
         type(id("password"), "test-password")
         id("sign-in").click()
@@ -137,11 +146,10 @@ class AppTest {
         pause()
         shot("01-server")
         type(id("server"), "10.0.2.2:9")
-        id("connect").click()
-        id("error")
+        press("connect", "error")
         shot("02-wrong-address")
         type(id("server"), server)
-        id("connect").click()
+        press("connect", "username")
         type(id("username"), "test")
         type(id("password"), "wrong-password")
         id("sign-in").click()
