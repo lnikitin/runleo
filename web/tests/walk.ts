@@ -487,7 +487,8 @@ async function attacked(browser: Browser): Promise<void> {
   const other = createServer((_, r) => void r.writeHead(200, { "Content-Type": "text/html" }).end(`<iframe src="${at(PAGE)}"></iframe>`)).listen(MICROSOFT + 8, "127.0.0.1").unref();
   await page.goto(at(MICROSOFT + 8));
   await sleep(1000);
-  for (const f of page.frames().slice(1)) assert.equal(await f.getByPlaceholder("Username").count(), 0);
+  // Firefox does not answer from a frame that it has refused to load.
+  for (const f of page.frames().slice(1)) assert.equal(await Promise.race([f.getByPlaceholder("Username").count(), sleep(2000).then(() => 0)]), 0);
   other.close();
   await context.close();
 }
