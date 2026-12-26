@@ -2,7 +2,7 @@
 """The icon of Asterleo: the constellation Leo at night. The brightest star, Regulus, is a task that is done.
 
 Draws it once and puts it into every program in the form that each system wants:
-    python3 design/icon.py            needs rsvg-convert (librsvg) and Pillow
+    python3 design/icon.py            needs rsvg-convert (librsvg), Pillow and the font Inter
 """
 import io, math, pathlib, random, subprocess
 from PIL import Image
@@ -62,14 +62,14 @@ def segments(few=False, short=0):
         yield a, b
 
 
-def dust():
+def dust(left=-250, end=1150):
     """Fine stars in rows that run out from Regulus and keep away from the constellation"""
     rnd = random.Random(4); near = [(q, 62) for q in STARS.values()] + [((a[0] + (b[0] - a[0]) * t / 8, a[1] + (b[1] - a[1]) * t / 8), 40) for a, b in segments() for t in range(9)]
     for i in range(20):
         a, r = 18 * i + rnd.uniform(-4, 4), 325 + rnd.uniform(0, 30)
-        while r < 1150:
+        while r < end:
             q = at(r, a + 3 * math.sin(r / 60), *REGULUS); r += rnd.uniform(30, 46); size, light = rnd.choice((3.5, 4.5, 6)), rnd.choice((.25, .38, .5))
-            if -250 < q[0] < 1274 and -250 < q[1] < 1274 and all(math.dist(q, c) > far for c, far in near): yield q, size, light
+            if left < q[0] < 1274 and -250 < q[1] < 1274 and all(math.dist(q, c) > far for c, far in near): yield q, size, light
 
 
 ORBITS = (300, 432, 580, 745, 930)
@@ -125,8 +125,21 @@ def mac(few=False, one=False):
     return s.replace("<defs>", f'<defs>{shade}<clipPath id="clip"><rect width="1024" height="1024" rx="230"/></clipPath>', 1)
 
 
-def png(source, size):
-    return Image.open(io.BytesIO(subprocess.run(["rsvg-convert", "-w", str(size), "-h", str(size)], input=source.encode(), capture_output=True, check=True).stdout)).convert("RGBA")
+def banner(lines):
+    """The wide picture at the top of the page in Google Play"""
+    k = .47; dots = "".join(f'<circle cx="{n(q[0])}" cy="{n(q[1])}" r="{r}" fill="{DUST}" fill-opacity="{o}"/>' for q, r, o in dust(-1200, 2200))
+    rings = "".join(f'<circle cx="{REGULUS[0]}" cy="{REGULUS[1]}" r="{r}" fill="none" stroke="{ORBIT}" stroke-width="5" stroke-opacity=".3"/>' for r in (*ORBITS, 1130, 1345, 1575))
+    wide = '<rect x="-1700" y="-700" width="3400" height="2400" fill="url(#sky)"/>'
+    text = "".join(f'<text x="72" y="{y}" font-family="Inter" font-size="{size}" font-weight="{weight}" fill="{color}" letter-spacing="{gap}">{t}</text>'
+        for t, y, size, weight, color, gap in (("Asterleo", 232, 92, 600, "#FFFFFF", -2.5), (lines[0], 298, 34, 400, "#C9D5F2", 0), (lines[1], 344, 34, 400, "#C9D5F2", 0)))
+    # The dots do not run through the words.
+    veil = gradient("veil", [(0, "#0F1A3B"), (.62, "#0F1A3B")], ("linearGradient", "")).replace("</linearGradient>", '<stop offset="1" stop-color="#0F1A3B" stop-opacity="0"/></linearGradient>')
+    return svg(f'<defs>{veil}</defs><g transform="translate(772 250) scale({k}) translate(-524 -440)">{wide}{rings}{dots}</g><rect width="640" height="500" fill="url(#veil)" fill-opacity=".72"/>'
+        f'<g transform="translate(772 250) scale({k}) translate(-524 -440)">{leo()}</g>{text}', box="0 0 1024 500")
+
+
+def png(source, size, height=None):
+    return Image.open(io.BytesIO(subprocess.run(["rsvg-convert", "-w", str(size), "-h", str(height or size)], input=source.encode(), capture_output=True, check=True).stdout)).convert("RGBA")
 
 
 def save(image, path, mode="RGBA"): image.convert(mode).save(ROOT / path, optimize=True)
@@ -176,6 +189,8 @@ def main():
     mask = svg(sky() + moved(leo(), .78)) # the circle that is always seen is four fifths of the picture
     one = lambda color, scale=1.0: svg(moved(leo(line=color, fill=color, ink=None), scale))
     save(png(square, 512), "store/icon.png", "RGB")
+    for language, lines in {"en-US": ("Your tasks on your phone", "and your computer"), "ru-RU": ("Ваши задачи на телефоне", "и компьютере")}.items():
+        save(png(banner(lines), 1024, 500), f"store/{language}/images/featureGraphic.png", "RGB")
     save(png(full, 128), "rust/windows/ui/icon.png")
     sizes = [16, 20, 24, 32, 40, 48, 64, 256]; pictures = [png(alone() if s <= 20 else small if s <= 32 else full, s) for s in sizes]
     pictures[-1].save(ROOT / "rust/windows/ui/icon.ico", sizes=[(s, s) for s in sizes], append_images=pictures[:-1])
