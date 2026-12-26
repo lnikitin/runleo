@@ -8,7 +8,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: {persist-credentials: false}
       - run: |
-          ulimit -n 20000; docker build -q -t a -f server/Dockerfile . && docker create --name p a && docker cp p:/bin/asterleo /tmp/musl
+          ulimit -n 20000; docker build -q -t a -f server/Dockerfile . && docker create --name parts a && docker cp parts:/bin/asterleo /tmp/musl
           (cd rust && cargo build -q --profile server -p asterleo-server --bins) && cp rust/target/server/asterleo-server /tmp/glibc
           cd bench && go mod init bench 2>/dev/null; go build -o /tmp/b .
           for kind in musl glibc; do
