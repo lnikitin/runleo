@@ -1,51 +1,12 @@
 use crate::day::{later, now};
-use crate::keys::{hex, named, random_id, sha256};
-use crate::rows::{self, RowExt, merge, pack, same, same_rows, short_note};
-use crate::{Brought, Day, Entity, Keys, ListGroup, Moment, Recurrence, Row, Step, TaskItem, TaskList, TodoData, View, merge_text};
-use serde_json::{Map, Value, json};
-use std::collections::{HashMap, HashSet};
+use crate::keys::{named, random_id};
+use crate::rows::{RowExt, pack, same, short_note};
+use crate::shared::Shared;
+use crate::store::Store;
+use crate::{Brought, Day, Entity, Keys, ListGroup, Moment, Recurrence, Reply, Row, RowId, Step, Table, TaskItem, TaskList, TodoData, View, merge_text};
+use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::sync::Arc;
-
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
-pub enum Table {
-    Groups,
-    Lists,
-    Tasks,
-    Steps,
-    Views,
-}
-
-impl Table {
-    pub const ALL: [Table; 5] = [Table::Groups, Table::Lists, Table::Tasks, Table::Steps, Table::Views];
-    pub fn name(self) -> &'static str {
-        ["groups", "lists", "tasks", "steps", "views"][self as usize]
-    }
-    pub fn parse(name: &str) -> Option<Table> {
-        Table::ALL.into_iter().find(|t| t.name() == name)
-    }
-}
-
-/// Names a row on this device.
-pub type RowId = (Table, String);
-
-/// An answer of the server, see rust/server/src/sync.rs.
-#[derive(Default, Debug)]
-pub struct Reply {
-    pub cursor: String,
-    pub more: bool,
-    pub reset: bool,
-    pub now: Moment,
-    /// The last revision that the device may have seen before the server was restored from a copy.
-    pub copy: i64,
-    /// Revisions of the rows that are stored now.
-    pub accepted: HashMap<RowId, i64>,
-    /// Rows with their revision in `rev`.
-    pub items: Vec<(Table, Row)>,
-    pub rejected: HashSet<RowId>,
-    /// Names and revisions of rows that cannot be read.
-    pub damaged: HashMap<String, i64>,
-    pub digest: Option<String>,
-}
 
 #[derive(Clone, Default)]
 pub struct NewTask<'a> {
@@ -65,17 +26,14 @@ type Clock = Arc<dyn Fn() -> Moment + Send + Sync>;
 /// needed for syncing.
 #[derive(Clone)]
 pub struct Database {
-    rows: [HashMap<String, Row>; 5],
-    dirty: [HashSet<String>; 5],
-    /// How far this device has read the changes on the server.
-    pub cursor: String,
+    /// The rows of the account
+    pub main: Store,
+    /// Shared lists by their ids
+    pub shared: BTreeMap<String, Shared>,
+    /// Edits of rows that have moved into a shared list on another device in the meantime. They follow the row.
+    pub(crate) moving: BTreeMap<RowId, Row>,
     /// How far the clock of the server is ahead of this device, in milliseconds.
     pub clock: i64,
-    /// Rows that the server does not accept, with the time of their last edit. They are tried again after the next edit or
-    /// start.
-    refused: HashMap<RowId, i64>,
-    /// Rows on the server that are not kept here, by their names there: forgotten deletions and what cannot be read.
-    others: HashMap<String, i64>,
     pub server: String,
     pub username: String,
     /// Changes with every sign-in, so that a late answer to a previous user is not mixed in.
@@ -90,12 +48,10 @@ pub struct Database {
 impl Default for Database {
     fn default() -> Self {
         Database {
-            rows: Default::default(),
-            dirty: Default::default(),
-            cursor: String::new(),
+            main: Store::new(&Table::ACCOUNT),
+            shared: BTreeMap::new(),
+            moving: BTreeMap::new(),
             clock: 0,
-            refused: HashMap::new(),
-            others: HashMap::new(),
             server: String::new(),
             username: String::new(),
             session: String::new(),
@@ -108,14 +64,13 @@ impl Default for Database {
 
 /// The latest time that a server may name, the year 2100: the stamps stay numbers that every app can count with.
 const LATEST: Moment = 4_102_444_800_000;
-const KEEP_DELETED: i64 = 60 * 24 * 3_600_000;
 const FORMAT: i64 = 3;
 
-fn optional(value: Option<impl Into<Value>>) -> Value {
+pub(crate) fn optional(value: Option<impl Into<Value>>) -> Value {
     value.map_or(Value::Null, Into::into)
 }
 
-fn fields<const N: usize>(fields: [(&str, Value); N]) -> Row {
+pub(crate) fn fields<const N: usize>(fields: [(&str, Value); N]) -> Row {
     fields.into_iter().map(|(k, v)| (k.to_string(), v)).collect()
 }
 
@@ -127,42 +82,27 @@ impl Database {
     pub fn account(&self) -> String {
         format!("{} {}", self.username, self.server)
     }
+    /// Edits that the server does not have yet
     pub fn pending(&self) -> usize {
-        self.dirty.iter().map(HashSet::len).sum()
-    }
-    pub fn revision(&self) -> i64 {
-        self.cursor.split('.').next().and_then(|r| r.parse().ok()).unwrap_or(0)
-    }
-    pub fn row(&self, table: Table, id: &str) -> Option<&Row> {
-        self.rows[table as usize].get(id)
+        self.main.pending() + self.shared.values().map(|s| s.store.pending()).sum::<usize>()
     }
 
     // File
 
     pub fn parse(data: &[u8]) -> Option<Database> {
         let Value::Object(mut o) = serde_json::from_slice(data).ok()? else { return None };
-        let (Some(Value::Object(mut tables)), Some(Value::Object(marks))) = (o.remove("rows"), o.remove("dirty")) else { return None };
         let current = o.int("format") == Some(FORMAT);
-        let mut db = Database::default();
-        for t in Table::ALL {
-            db.dirty[t as usize] = marks.get(t.name()).and_then(Value::as_array).into_iter().flatten().filter_map(|x| x.as_str().map(Into::into)).collect();
-            let Some(Value::Array(rows)) = tables.remove(t.name()) else { continue };
-            for row in rows {
-                let Value::Object(mut row) = row else { continue };
-                if !current {
-                    row.remove("base");
-                }
-                if row.get("id").is_some_and(Value::is_string) {
-                    db.rows[t as usize].insert(row.id().into(), row);
-                }
+        let mut db = Database { main: Store::parse(&mut o, &Table::ACCOUNT, current)?, ..Database::default() };
+        for (id, s) in o.remove("shared").and_then(|x| if let Value::Object(x) = x { Some(x) } else { None }).into_iter().flatten() {
+            if let Some(s) = Shared::parse(s) {
+                db.shared.insert(id, s);
             }
         }
-        db.cursor = o.text("cursor").into();
-        db.others = o.get("others").and_then(Value::as_object).into_iter().flatten().filter_map(|(k, v)| Some((k.clone(), rows::number(v)?))).collect();
-        if !current {
-            db.start_over(); // The versions before the encryption counted the changes in another way.
+        for x in o.get("moving").and_then(Value::as_array).into_iter().flatten() {
+            if let (Some(t), Some(row)) = (x[0].as_str().and_then(Table::parse), x[1].as_object()) {
+                db.moving.insert((t, row.id().into()), row.clone());
+            }
         }
-        db.touched = false;
         db.clock = o.int("clock").unwrap_or(0);
         db.server = o.text("server").into();
         db.username = o.text("username").into();
@@ -174,26 +114,31 @@ impl Database {
     }
 
     pub fn data(&self) -> Vec<u8> {
-        // By hand, so that the rows are not copied
-        let mut out = b"{\"rows\":{".to_vec();
-        for t in Table::ALL {
-            out.extend(format!("{}\"{}\":[", if t == Table::Groups { "" } else { "," }, t.name()).bytes());
-            for (i, row) in self.rows[t as usize].values().enumerate() {
-                if i > 0 {
-                    out.push(b',');
-                }
-                serde_json::to_writer(&mut out, row).unwrap();
-            }
-            out.push(b']');
+        let mut out = b"{".to_vec();
+        self.main.save(&mut out);
+        out.extend(b"\"shared\":{");
+        for (n, (id, s)) in self.shared.iter().enumerate() {
+            out.extend(format!("{}{}:", if n == 0 { "" } else { "," }, json!(id)).bytes());
+            s.save(&mut out);
         }
-        let marks: Map<String, Value> = Table::ALL.iter().map(|t| (t.name().into(), self.dirty[*t as usize].iter().cloned().collect())).collect();
         let rest = json!({
-            "dirty": marks, "format": FORMAT, "cursor": self.cursor, "others": self.others, "clock": self.clock, "server": self.server,
-            "username": self.username, "session": self.session, "settings": self.settings,
+            "format": FORMAT, "clock": self.clock, "server": self.server, "username": self.username, "session": self.session, "settings": self.settings,
+            "moving": self.moving.iter().map(|((t, _), row)| json!([t.name(), row])).collect::<Vec<_>>(),
         });
         out.extend(b"},");
         out.extend(&serde_json::to_vec(&rest).unwrap()[1..]);
         out
+    }
+
+    /// There is something to save.
+    pub(crate) fn is_touched(&self) -> bool {
+        self.touched || self.main.touched || self.shared.values().any(|s| s.store.touched)
+    }
+
+    pub(crate) fn saved(&mut self) {
+        self.touched = false;
+        self.main.touched = false;
+        self.shared.values_mut().for_each(|s| s.store.touched = false);
     }
 
     // Account
@@ -229,101 +174,34 @@ impl Database {
 
     // Sync
 
-    fn may_go(&self, t: Table, id: &str) -> Option<&Row> {
-        let row = self.row(t, id)?;
-        (self.refused.is_empty() || self.refused.get(&(t, id.to_string())) != Some(&row.updated())).then_some(row)
+    /// `None` are the rows of the account.
+    pub(crate) fn store(&self, place: Option<&str>) -> Option<&Store> {
+        place.map_or(Some(&self.main), |id| self.shared.get(id).map(|s| &s.store))
     }
 
-    /// Whether there is something to send.
-    pub fn is_waiting(&self) -> bool {
-        Table::ALL.iter().any(|t| self.dirty[*t as usize].iter().any(|id| self.may_go(*t, id).is_some()))
+    pub(crate) fn store_mut(&mut self, place: Option<&str>) -> Option<&mut Store> {
+        match place {
+            None => Some(&mut self.main),
+            Some(id) => self.shared.get_mut(id).map(|s| &mut s.store),
+        }
     }
 
-    /// Rows to send. A list goes after its tasks: otherwise the other devices would think that they are to be kept.
-    pub fn outgoing(&self) -> Vec<(Table, Row)> {
-        self.outgoing_up_to(300, 1_000_000)
+    /// Whether there is something to send or to read.
+    pub fn is_waiting(&self, place: Option<&str>) -> bool {
+        self.store(place).is_some_and(|s| s.is_waiting(|t, id| self.is_held(place, t, id)))
     }
 
-    pub(crate) fn outgoing_up_to(&self, limit: usize, size: i64) -> Vec<(Table, Row)> {
-        let waiting = Table::ALL.into_iter().flat_map(|t| self.dirty[t as usize].iter().filter_map(move |id| Some((t, self.may_go(t, id)?))));
-        let (last, first): (Vec<_>, Vec<_>) = waiting.partition(|(t, row)| *t == Table::Lists && row.is_deleted());
-        let mut room = size;
-        first.into_iter().chain(last).take(limit).take_while(|(_, row)| {
-            let fits = room > 0;
-            room -= 300 + row.text("note").len() as i64 * 3 / 2;
-            fits
-        }).map(|(t, row)| (t, row.clone())).collect()
+    pub fn outgoing(&self, place: Option<&str>) -> Vec<(Table, Row)> {
+        self.store(place).map_or(Vec::new(), |s| s.outgoing(|t, id| self.is_held(place, t, id), 300, 1_000_000))
     }
 
     /// Takes in the answer of the server to `sent`.
-    pub fn merge(&mut self, reply: &Reply, sent: &[(Table, Row)]) {
-        self.touched = true;
-        // The server was restored from a copy: every row is compared anew, and what it lacks is sent again.
-        if reply.reset {
-            self.start_over();
+    pub fn merge(&mut self, place: Option<&str>, reply: &Reply, sent: &[(Table, Row)], keys: &Keys) {
+        let late = if place.is_none() { self.late(reply) } else { Vec::new() };
+        if let Some(s) = self.store_mut(place) {
+            s.merge_all(reply, sent, keys);
         }
-        for (t, before) in sent {
-            let name = (*t, before.id().to_string());
-            if reply.rejected.contains(&name) {
-                self.refused.insert(name.clone(), before.updated());
-            }
-            let Some(rev) = reply.accepted.get(&name) else { continue };
-            let Some(row) = self.rows[*t as usize].get_mut(&name.1) else { continue };
-            self.refused.remove(&name);
-            row.remove("base");
-            if row.updated() == before.updated() {
-                self.dirty[*t as usize].remove(&name.1);
-                *row = row.wire();
-            } else if row.contains_key("note") && row.version() != before.version() {
-                // The note that has just been accepted is what the next edit started from.
-                row.insert("base".into(), before.note_base());
-            }
-            row.insert("rev".into(), (*rev).into());
-        }
-        for (t, remote) in &reply.items {
-            let id = remote.id().to_string();
-            let local = self.rows[*t as usize].get(&id);
-            if local.is_some_and(|l| l.rev() >= remote.rev()) {
-                continue;
-            }
-            self.refused.remove(&(*t, id.clone()));
-            let edited = self.dirty[*t as usize].contains(&id); // here and not sent yet, or not compared yet
-            // Later versions never have earlier stamps. If this one has, the server has given out an old version as a new one.
-            let old = !edited && local.is_some_and(|l| remote.updated() < l.updated());
-            if let Some(local) = local.filter(|_| edited || old) {
-                let merged = merge(local, remote, !old && local.rev() > 0, old || local.rev() < 0 && remote.rev() <= reply.copy);
-                if !same_rows(&merged.wire(), &remote.wire()) {
-                    self.dirty[*t as usize].insert(id.clone());
-                    self.rows[*t as usize].insert(id, merged);
-                    continue;
-                }
-            }
-            self.dirty[*t as usize].remove(&id);
-            self.rows[*t as usize].insert(id, remote.clone());
-        }
-        self.cursor = reply.cursor.clone();
-    }
-
-    /// Takes notice of the names in the answer that say nothing about the row. If a damaged row is here, it is sent again.
-    pub fn merge_all(&mut self, reply: &Reply, sent: &[(Table, Row)], keys: &Keys) {
-        self.merge(reply, sent);
-        if !self.others.is_empty() {
-            for (t, row) in &reply.items {
-                self.others.remove(&keys.name(*t, row.id()));
-            }
-        }
-        if reply.damaged.is_empty() {
-            return;
-        }
-        let here: HashMap<String, RowId> = Table::ALL.into_iter().flat_map(|t| self.rows[t as usize].keys().map(move |id| (keys.name(t, id), (t, id.clone())))).collect();
-        for (name, rev) in &reply.damaged {
-            if let Some((t, id)) = here.get(name) {
-                self.rows[*t as usize].get_mut(id).unwrap().insert("rev".into(), (*rev).into());
-                self.dirty[*t as usize].insert(id.clone());
-            } else {
-                self.others.insert(name.clone(), *rev);
-            }
-        }
+        self.follow_moves(late);
     }
 
     /// Sets the clock by the server, which looked at its own at some moment between `asked` and now. Nobody knows when, so a
@@ -339,72 +217,32 @@ impl Database {
 
     /// After everything has been read. Gives the same result on every device that does it.
     pub fn settle(&mut self) {
-        let home = match self.default_list() {
+        self.join_late();
+        let home = match self.home() {
             Some(list) => list.id().to_string(),
             None => {
                 let id = named("default list");
                 let new = json!({"name": "Tasks", "is_default": true, "deleted": false, "position": 0, "show_completed": true, "created_at": 0});
-                self.write(Table::Lists, &id, new.as_object().unwrap());
+                self.write(None, Table::Lists, &id, new.as_object().unwrap());
                 id
             }
         };
-        for task in self.tasks() {
-            let old = self.row(Table::Lists, task.list());
-            if old.is_some_and(|l| !l.is_deleted()) {
-                continue;
+        let tasks: Vec<Row> = self.main.all_live(Table::Tasks).cloned().collect();
+        for task in tasks {
+            let old = self.main.row(Table::Lists, task.text("list_id"));
+            if old.is_some_and(|l| !l.is_deleted() || self.main.live(Table::Spaces, l.text("moved")).is_some()) {
+                continue; // or the list is shared, and the task follows it as soon as it is here
             }
             // The list was deleted on one device while another one added or edited a task in it.
-            let at = task.0.stamp("list_id").max(old.map_or(0, |l| l.updated())) + 1;
-            self.rows[Table::Tasks as usize].insert(task.id().into(), task.0.with("list_id", home.as_str().into(), at));
-            self.dirty[Table::Tasks as usize].insert(task.id().into());
-            self.touched = true;
-        }
-    }
-
-    /// Checksum of the names and revisions, the same as on the server when both have the same data.
-    pub fn digest(&self, keys: &Keys) -> String {
-        let one = |name: &str, rev: i64| u64::from_be_bytes(sha256(format!("{name}/{rev}"))[..8].try_into().unwrap());
-        let others = self.others.iter().map(|(name, rev)| one(name, *rev));
-        let rows = Table::ALL.into_iter().flat_map(|t| self.rows[t as usize].iter().filter(|(_, r)| r.rev() > 0).map(move |(id, r)| one(&keys.name(t, id), r.rev())));
-        hex(&others.chain(rows).fold(0u64, u64::wrapping_add).to_be_bytes())
-    }
-
-    /// Compares every row with the server anew.
-    pub fn start_over(&mut self) {
-        for t in Table::ALL {
-            for (id, row) in &mut self.rows[t as usize] {
-                self.dirty[t as usize].insert(id.clone());
-                let rev = if row.rev() == 0 { 0 } else { -1 };
-                row.insert("rev".into(), rev.into());
-            }
-        }
-        self.others.clear();
-        self.cursor.clear();
-        self.touched = true;
-    }
-
-    /// Old deletions do not have to take up space on every device.
-    pub fn forget_deletions(&mut self, keys: &Keys) {
-        let oldest = (self.time)() - KEEP_DELETED;
-        for t in Table::ALL {
-            let dirty = &self.dirty[t as usize];
-            let old: Vec<String> = self.rows[t as usize].iter().filter(|(id, r)| r.is_deleted() && r.updated() < oldest && !dirty.contains(*id)).map(|(id, _)| id.clone()).collect();
-            for id in old {
-                let row = self.rows[t as usize].remove(&id).unwrap();
-                self.others.insert(keys.name(t, &id), row.rev());
-                self.touched = true;
-            }
+            let at = task.stamp("list_id").max(old.map_or(0, |l| l.updated())) + 1;
+            self.main.put(Table::Tasks, task.with("list_id", home.as_str().into(), at));
         }
     }
 
     // Reading
 
-    fn live(&self, t: Table, id: &str) -> Option<&Row> {
-        self.row(t, id).filter(|r| !r.is_deleted())
-    }
-
     fn all<E: Entity>(&self, t: Table) -> Vec<E> {
-        let mut found: Vec<E> = self.rows[t as usize].values().filter(|r| !r.is_deleted()).map(|r| E::from(r.clone())).collect();
+        let mut found: Vec<E> = self.main.all_live(t).cloned().chain(self.shared_rows(t)).map(E::from).collect();
         found.sort_by(|a, b| a.position().total_cmp(&b.position()).then_with(|| a.id().cmp(b.id())));
         found
     }
@@ -425,13 +263,17 @@ impl Database {
         self.steps().into_iter().filter(|s| s.task() == task).collect()
     }
     pub fn task(&self, id: &str) -> Option<TaskItem> {
-        self.live(Table::Tasks, id).cloned().map(TaskItem)
+        self.seen(Table::Tasks, id).map(TaskItem)
     }
     pub fn list(&self, id: &str) -> Option<TaskList> {
-        self.live(Table::Lists, id).cloned().map(TaskList)
+        self.seen(Table::Lists, id).map(TaskList)
     }
     pub fn default_list(&self) -> Option<TaskList> {
-        self.lists().into_iter().find(TaskList::is_default)
+        self.home().cloned().map(TaskList)
+    }
+    fn home(&self) -> Option<&Row> {
+        let position = |r: &Row| r.get("position").and_then(Value::as_f64).unwrap_or(0.0);
+        self.main.all_live(Table::Lists).filter(|r| r.flag("is_default")).min_by(|a, b| position(a).total_cmp(&position(b)).then_with(|| a.id().cmp(b.id())))
     }
 
     /// Built-in views get the same id on every device.
@@ -443,36 +285,32 @@ impl Database {
     pub fn theme(&self, view: &View) -> Option<String> {
         match view {
             View::List(id) => self.list(id)?.color().map(Into::into),
-            _ => self.live(Table::Views, &self.view_id(view.kind()))?.get("color")?.as_str().map(Into::into),
+            _ => self.main.live(Table::Views, &self.view_id(view.kind()))?.get("color")?.as_str().map(Into::into),
         }
     }
 
     // Editing
 
-    fn write(&mut self, t: Table, id: &str, fields: &Row) {
-        let empty = Row::new();
-        let old = self.rows[t as usize].get(id).unwrap_or(&empty);
-        // A new edit is always later than the previous one, even if the device clock is behind.
-        let at = ((self.time)() + self.clock).max(old.updated() + 1);
-        let row = old.edited(id, fields, at);
-        self.rows[t as usize].insert(id.into(), row);
-        self.dirty[t as usize].insert(id.into());
-        self.touched = true;
+    pub(crate) fn write(&mut self, place: Option<&str>, t: Table, id: &str, fields: &Row) {
+        let now = (self.time)() + self.clock;
+        if let Some(s) = self.store_mut(place) {
+            s.write(t, id, fields, now);
+        }
     }
 
-    pub(crate) fn add(&mut self, t: Table, id: &str, fields: Row) {
+    pub(crate) fn add(&mut self, place: Option<&str>, t: Table, id: &str, fields: Row) {
         let mut whole = Row::new();
         whole.insert("created_at".into(), (self.time)().into());
         whole.insert("deleted".into(), false.into());
         whole.extend(fields);
-        self.write(t, id, &whole);
+        self.write(place, t, id, &whole);
     }
 
     /// Fields that belong together are given together, even if some of them stay the same.
     pub fn edit(&mut self, t: Table, id: &str, fields: &Row) {
-        let Some(old) = self.live(t, id) else { return };
+        let Some(old) = self.seen(t, id) else { return };
         if fields.iter().any(|(f, v)| !same(old.get(f).unwrap_or(&Value::Null), v)) {
-            self.write(t, id, fields);
+            self.apply(t, id, fields.clone());
         }
     }
 
@@ -485,18 +323,18 @@ impl Database {
             return self.change(Table::Lists, id, [("color", optional(key))]);
         }
         let id = self.view_id(view.kind());
-        self.write(Table::Views, &id, &fields([("kind", view.kind().into()), ("color", optional(key)), ("deleted", false.into())]));
+        self.write(None, Table::Views, &id, &fields([("kind", view.kind().into()), ("color", optional(key)), ("deleted", false.into())]));
     }
 
     pub fn add_group(&mut self, name: &str) -> String {
         let (id, position) = (random_id(), bottom(&self.groups()));
-        self.add(Table::Groups, &id, fields([("name", name.into()), ("position", position.into())]));
+        self.add(None, Table::Groups, &id, fields([("name", name.into()), ("position", position.into())]));
         id
     }
 
     pub fn add_list(&mut self, name: &str, group: Option<&str>) -> String {
         let (id, position) = (random_id(), bottom(&self.lists()));
-        self.add(Table::Lists, &id, fields([("name", name.into()), ("group_id", optional(group)), ("position", position.into()), ("show_completed", true.into())]));
+        self.add(None, Table::Lists, &id, fields([("name", name.into()), ("group_id", optional(group)), ("position", position.into()), ("show_completed", true.into())]));
         id
     }
 
@@ -513,8 +351,7 @@ impl Database {
         let due = new.due.or(new.recurrence.is_some().then_some(today));
         let position = self.tasks().iter().map(Entity::position).fold(1.0, f64::min) - 1.0;
         let id = random_id();
-        self.add(Table::Tasks, &id, fields([
-            ("list_id", list.into()),
+        self.put_task(&id, &list, fields([
             ("title", new.title.into()),
             ("note", "".into()),
             ("is_completed", false.into()),
@@ -530,7 +367,7 @@ impl Database {
 
     pub fn add_step(&mut self, title: &str, task: &str) -> String {
         let (id, position) = (random_id(), bottom(&self.steps_of(task)));
-        self.add(Table::Steps, &id, fields([("task_id", task.into()), ("title", title.into()), ("is_completed", false.into()), ("position", position.into())]));
+        self.put_step(&id, task, fields([("title", title.into()), ("is_completed", false.into()), ("position", position.into())]));
         id
     }
 
@@ -539,7 +376,8 @@ impl Database {
         let Some(task) = self.task(id) else { return };
         let new = short_note(&merge_text(from, task.note(), text));
         if new != task.note() {
-            self.write(Table::Tasks, id, &fields([("note", new.into())]));
+            let place = self.place(Table::Tasks, id);
+            self.write(place.as_deref(), Table::Tasks, id, &fields([("note", new.into())]));
         }
     }
 
@@ -577,23 +415,13 @@ impl Database {
 
     pub(crate) fn set_done_at(&mut self, id: &str, done: bool, now: Moment) {
         let Some(task) = self.task(id).filter(|t| t.is_done() != done) else { return };
-        let rule = task.recurrence().filter(|_| done);
-        let mut new = fields([("is_completed", done.into()), ("completed_at", optional(done.then_some(now)))]);
-        if rule.is_some() {
-            new.insert("recurrence".into(), Value::Null);
-        }
-        self.write(Table::Tasks, id, &new);
-        let Some(rule) = rule else { return };
+        let Some(rule) = task.recurrence().filter(|_| done) else { return self.finish(id, done, now, None) };
         let today = Day::at(now);
         let due = task.due().unwrap_or(today);
         let next = rule.next(due, today);
         // Same id on every device: completing the task twice offline creates no duplicate.
         let next_id = named(&format!("{id}/{}", next.iso()));
-        if self.row(Table::Tasks, &next_id).is_some() {
-            return;
-        }
-        let mut copy = task.0.clone();
-        copy.extend(fields([
+        let new = fields([
             ("is_completed", false.into()),
             ("completed_at", Value::Null),
             ("my_day", Value::Null),
@@ -601,18 +429,49 @@ impl Database {
             ("reminder_at", optional(task.reminder().map(|r| later(r, next - due, &chrono::Local)))),
             ("recurrence", rule.anchored(due).encode().into()),
             ("created_at", now.into()),
-        ]));
-        self.write(Table::Tasks, &next_id, &copy);
-        // The note goes on from here: if another device has made the same task, the two notes have a common past.
-        let new = &self.rows[Table::Tasks as usize][&next_id];
-        let mut stamps = new.stamps();
-        stamps.insert("note".into(), task.0.stamp("note"));
-        let row = pack(&next_id, new.fields(), &stamps, &task.0.was());
-        self.rows[Table::Tasks as usize].insert(next_id.clone(), row);
-        for step in self.steps_of(id) {
-            let mut copy = step.0.clone();
-            copy.extend(fields([("task_id", next_id.as_str().into()), ("is_completed", false.into())]));
-            self.write(Table::Steps, &named(&format!("{next_id}/{}", step.id())), &copy);
+        ]);
+        self.finish(id, done, now, Some((&next_id, new)));
+    }
+
+    /// Ticks a task off. If it repeats, `next` are the id of the next one and the fields that are different there.
+    pub(crate) fn finish(&mut self, id: &str, done: bool, now: Moment, next: Option<(&str, Row)>) {
+        let place = self.place(Table::Tasks, id);
+        let here = place.as_deref();
+        let Some(old) = self.store(here).and_then(|s| s.live(Table::Tasks, id)).cloned() else { return };
+        let mut new = fields([("is_completed", done.into()), ("completed_at", optional(done.then_some(now)))]);
+        if next.is_some() {
+            new.insert("recurrence".into(), Value::Null);
+        }
+        if let Some(list) = here {
+            new.insert("completed_by".into(), optional(done.then(|| self.member(list))));
+        }
+        self.write(here, Table::Tasks, id, &new);
+        let Some((next, mut new)) = next else { return };
+        if self.store(here).is_some_and(|s| s.row(Table::Tasks, next).is_none()) {
+            if here.is_some() {
+                // The reminder and the star of a shared task are a matter of each member, see `follow`.
+                new.retain(|f, _| !crate::shared::PERSONAL.contains(&f.as_str()));
+                new.extend(fields([("from", id.into()), ("completed_by", Value::Null)]));
+            }
+            let mut copy = old.clone();
+            copy.extend(new);
+            self.write(here, Table::Tasks, next, &copy);
+            // The note goes on from here: if another device has made the same task, the two notes have a common past.
+            let store = self.store_mut(here).unwrap();
+            let new = &store.rows[Table::Tasks as usize][next];
+            let mut stamps = new.stamps();
+            stamps.insert("note".into(), old.stamp("note"));
+            let row = pack(next, new.fields(), &stamps, &old.was());
+            store.put(Table::Tasks, row);
+            let steps: Vec<Row> = store.all_live(Table::Steps).filter(|s| s.text("task_id") == id).cloned().collect();
+            for step in steps {
+                let mut copy = step.clone();
+                copy.extend(fields([("task_id", next.into()), ("is_completed", false.into())]));
+                self.write(here, Table::Steps, &named(&format!("{next}/{}", step.id())), &copy);
+            }
+        }
+        if let Some(list) = here {
+            self.follow(list);
         }
     }
 
@@ -621,12 +480,19 @@ impl Database {
     }
 
     pub fn restore(&mut self, task: &TaskItem) {
-        let mut row = task.0.clone();
+        let (mut row, place) = (task.0.clone(), self.shared_list(task.list()));
         row.insert("deleted".into(), false.into());
-        self.write(Table::Tasks, task.id(), &row);
+        if place.is_some() {
+            row.retain(|f, _| !crate::shared::PERSONAL.contains(&f.as_str()));
+        }
+        self.write(place.as_deref(), Table::Tasks, task.id(), &row);
     }
 
+    /// A list of the account. A shared one is left instead, see `Syncer::leave`.
     pub fn delete_list(&mut self, id: &str) {
+        if self.shared_list(id).is_some() {
+            return;
+        }
         for task in self.tasks().iter().filter(|t| t.list() == id) {
             self.delete(Table::Tasks, task.id());
         }
@@ -649,16 +515,18 @@ impl Database {
             let (id, count) = (new.id(), usize::from(*t == Table::Tasks));
             let mut whole = fields([("deleted", false.into()), ("todo", crate::import::marks(new, *t).into())]);
             whole.extend(new.clone());
-            match self.row(*t, id) {
+            if self.place(*t, id).is_some() {
+                result.same += count; // it is in a shared list now, and what happens to it there is up to the members
+                continue;
+            }
+            match self.main.row(*t, id) {
                 None => {
-                    self.rows[*t as usize].insert(id.into(), whole);
-                    self.dirty[*t as usize].insert(id.into());
-                    self.touched = true;
+                    self.main.put(*t, whole);
                     result.added += count;
                 }
                 Some(old) if old.is_deleted() => {
                     if restore {
-                        self.write(*t, id, &whole);
+                        self.write(None, *t, id, &whole);
                         result.added += count;
                     } else {
                         result.deleted += count;
@@ -667,7 +535,7 @@ impl Database {
                 Some(old) => {
                     let new = crate::import::imported(old, new, *t);
                     if !new.is_empty() {
-                        self.write(*t, id, &new);
+                        self.write(None, *t, id, &new);
                     }
                     if new.keys().any(|f| f != "todo") { result.changed += count } else { result.same += count }
                 }
@@ -685,7 +553,7 @@ impl Database {
         let position = match (previous, next) {
             (Some(a), Some(b)) if b - a < 1e-6 => {
                 for (i, x) in shown.iter().enumerate() {
-                    self.write(t, x.id(), &fields([("position", (i as f64).into())]));
+                    self.apply(t, x.id(), fields([("position", (i as f64).into())]));
                 }
                 return;
             }
@@ -693,7 +561,7 @@ impl Database {
             (Some(a), None) => a + 1.0,
             (None, b) => b.unwrap_or(0.0) - 1.0,
         };
-        self.write(t, shown[to].id(), &fields([("position", position.into())]));
+        self.apply(t, shown[to].id(), fields([("position", position.into())]));
     }
 }
 

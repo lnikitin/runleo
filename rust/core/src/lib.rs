@@ -14,14 +14,17 @@ mod notes;
 mod queries;
 mod recurrence;
 mod rows;
+mod shared;
+mod sharing;
 mod storage;
+mod store;
 mod sync;
 #[cfg(test)]
 mod tests;
 
 pub use api::{Api, ApiError, AuthOptions, SignIn};
 pub use connector::{Access, answer, serve};
-pub use database::{Database, NewTask, Reply, RowId, Table};
+pub use database::{Database, NewTask};
 pub use day::{Day, Moment, now};
 pub use entities::{Entity, ListGroup, Sort, Step, TaskItem, TaskList, View};
 pub use import::{Brought, ImportError, MicrosoftToDo, TodoAccess, TodoData, convert};
@@ -31,5 +34,8 @@ pub use notes::{join_text, merge_text};
 pub use queries::{Found, Reminder, Suggestions};
 pub use recurrence::{Frequency, Recurrence};
 pub use rows::{Row, merge, same, same_rows};
+pub use shared::{Link, Shared};
 pub use storage::Storage;
+pub use store::{Reply, RowId, Store, Table};
+pub use sharing::{Look, Members};
 pub use sync::{CODE_SAVED, Syncer, TokenStore};

@@ -394,7 +394,7 @@ class Answer:
 
 
 @pytest.mark.parametrize("name", ["a_list_for_several_people", "somebody_is_removed", "leaving_and_stopping", "moving_tasks", "edits_from_before_the_sharing_follow", "repeating_tasks_keep_the_reminders_of_everybody",
-                                  "visitors", "strangers", "an_account_is_deleted", "open_devices_hear_of_shared_lists", "nothing_is_lost_between_people"])
+                                  "visitors", "strangers", "a_damaged_card", "an_account_is_deleted", "open_devices_hear_of_shared_lists", "nothing_is_lost_between_people"])
 def test_shared_lists(base, name, monkeypatch):
     for x in "XY":
         monkeypatch.setattr(test_spaces, x, str(uuid.uuid4()))

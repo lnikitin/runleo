@@ -15,7 +15,7 @@ const SERVICE: [&str; 6] = ["rev", "base", "id", "updated_at", "stamps", "was"];
 /// Moving a task in its list does not bring it back after it was deleted on another device.
 const SILENT: [&str; 3] = ["deleted", "position", "created_at"];
 /// Deleted means deleted: nothing of this is kept.
-const TEXTS: [&str; 4] = ["title", "name", "note", "was"];
+const TEXTS: [&str; 6] = ["title", "name", "note", "was", "secret", "private"];
 const MAX_NOTE: usize = 100_000;
 const MAX_WAS: usize = 100;
 

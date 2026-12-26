@@ -1,4 +1,4 @@
-use crate::{ApiError, Syncer};
+use crate::{ApiError, Row, Syncer};
 use native_tls::TlsConnector;
 use polling::{Event, Events, Poller};
 use std::net::{TcpStream, ToSocketAddrs};
@@ -161,9 +161,9 @@ impl Shared {
             let mut asked = true;
             loop {
                 match line.next(Duration::from_secs(if asked { 12 } else { 25 })) {
-                    Next::Message(rev) => {
+                    Next::Message(news) => {
                         (heard, asked) = (true, false);
-                        if rev.is_some_and(|rev| rev > self.syncer.storage.read().revision()) {
+                        if news.is_some_and(|n| self.syncer.storage.read().is_news(&n)) {
                             self.work.ring();
                         }
                     }
@@ -181,8 +181,8 @@ impl Shared {
 }
 
 enum Next {
-    /// With the revision of the last change
-    Message(Option<i64>),
+    /// What it says
+    Message(Option<Row>),
     Silence,
     End,
 }
@@ -211,8 +211,8 @@ macro_rules! stream {
 stream!(TcpStream, self => self.get_ref());
 stream!(native_tls::TlsStream<TcpStream>, self => self.get_ref().get_ref());
 
-/// An open connection to the server, a WebSocket. The server sends the revision of the last change over it, right away and
-/// after every change.
+/// An open connection to the server, a WebSocket. The server sends the revisions of the last changes over it, of the account and
+/// of the shared lists, right away and after every change.
 struct Line {
     stream: Box<dyn Stream>,
     poller: Arc<Poller>,
@@ -252,8 +252,7 @@ impl Line {
         loop {
             match self.stream.read() {
                 Ok(Message::Text(text)) => {
-                    let message: Option<serde_json::Value> = serde_json::from_str(&text).ok();
-                    return Next::Message(message.and_then(|v| v.get("rev").and_then(crate::rows::number)));
+                    return Next::Message(serde_json::from_str(&text).ok());
                 }
                 Ok(Message::Close(_)) => return Next::End,
                 Ok(_) => return Next::Message(None),

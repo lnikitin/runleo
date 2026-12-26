@@ -110,8 +110,8 @@ fn digest() {
     let (rules, keys) = (shared("rules.json"), Keys::random());
     let mut db = Database::default();
     let damaged = cases!(rules["digest"], "items").iter().map(|x| (text(&x["id"]).into(), x["rev"].as_i64().unwrap())).collect();
-    db.merge_all(&Reply { cursor: "1.1.x".into(), damaged, ..Reply::default() }, &[], &keys);
-    assert_eq!(db.digest(&keys), text(&rules["digest"]["sum"]));
+    db.merge(None, &Reply { cursor: "1.1.x".into(), damaged, ..Reply::default() }, &[], &keys);
+    assert_eq!(db.main.digest(&keys), text(&rules["digest"]["sum"]));
 }
 
 #[test]
@@ -162,7 +162,7 @@ fn histories() {
         r
     };
     for history in shared("histories.json").as_array().unwrap() {
-        let (mut db, mut sent, mut reading) = (Database::default(), HashMap::new(), false);
+        let (mut db, mut sent, keys) = (Database::default(), HashMap::new(), Keys::random());
         db.signed_in("s", "u");
         let steps = history["steps"].as_array().unwrap();
         for (i, step) in steps.iter().enumerate() {
@@ -171,7 +171,7 @@ fn histories() {
             db.time = Arc::new(move || time);
             let fields = step.get("fields").map(row).unwrap_or_default();
             if let Some(x) = step.get("add") {
-                db.add(table(&x[0]), text(&x[1]), fields);
+                db.add(None, table(&x[0]), text(&x[1]), fields);
             } else if let Some(x) = step.get("edit") {
                 db.edit(table(&x[0]), text(&x[1]), &fields);
             }
@@ -179,9 +179,8 @@ fn histories() {
                 db.set_note(text(id), text(&step["text"]), text(&step["start"]));
             }
             if let Some(request) = step.get("send") {
-                assert_eq!(text(&request["cursor"]), db.cursor, "{place}");
-                reading |= db.cursor.is_empty();
-                let mine = if reading { Vec::new() } else { db.outgoing() };
+                assert_eq!(text(&request["cursor"]), db.main.cursor, "{place}");
+                let mine = db.outgoing(None);
                 let expected: HashMap<RowId, Row> = cases!(request, "items").iter().map(|x| ((table(&x[0]), text(&x[2]["id"]).to_string()), with_rev(&x[2], &x[1]))).collect();
                 assert_eq!(mine.len(), expected.len(), "{place}");
                 for (t, r) in &mine {
@@ -202,16 +201,15 @@ fn histories() {
                     items: cases!(r, "items").iter().map(|x| (table(&x[0]), with_rev(&x[2], &x[1]))).collect(),
                     ..Reply::default()
                 };
-                db.merge(&reply, &sent[&(number as usize)]);
+                db.merge(None, &reply, &sent[&(number as usize)], &keys);
                 db.set_clock(reply.now, steps[number as usize]["at"].as_i64().unwrap());
-                reading = reply.more && (reading || reply.reset);
             }
             if step.get("settle").is_some() {
                 db.settle();
             }
             for (t, rows) in step.get("rows").and_then(Value::as_object).into_iter().flatten() {
                 for (id, expected) in rows.as_object().unwrap() {
-                    let have = db.row(Table::parse(t).unwrap(), id);
+                    let have = db.main.row(Table::parse(t).unwrap(), id);
                     assert!(have.is_some_and(|r| same_rows(r, expected.as_object().unwrap())), "{place}, {t} {id}: {have:?}\n{expected}");
                 }
             }
@@ -227,7 +225,7 @@ fn seeded() -> Database {
     let mut db = Database::default();
     db.signed_in("https://s", "lev");
     let list = row(&json!({"id": "home", "name": "Задачи", "is_default": true, "position": 0, "updated_at": 1, "deleted": false, "rev": 1}));
-    db.merge(&Reply { cursor: "1.1.x".into(), items: vec![(Table::Lists, list)], ..Reply::default() }, &[]);
+    db.merge(None, &Reply { cursor: "1.1.x".into(), items: vec![(Table::Lists, list)], ..Reply::default() }, &[], &Keys::random());
     db
 }
 
@@ -237,11 +235,11 @@ fn task<'a>(title: &'a str) -> NewTask<'a> {
 
 /// The server has taken everything in.
 fn accept(db: &mut Database, sent: Option<Vec<(Table, Row)>>) {
-    let sent = sent.unwrap_or_else(|| db.outgoing());
-    let start = db.revision();
+    let sent = sent.unwrap_or_else(|| db.outgoing(None));
+    let start = db.main.revision();
     let accepted = sent.iter().enumerate().map(|(i, (t, r))| ((*t, r.id().to_string()), start + 1 + i as i64)).collect();
     let rev = start + sent.len() as i64;
-    db.merge(&Reply { cursor: format!("{rev}.{rev}.x"), accepted, ..Reply::default() }, &sent);
+    db.merge(None, &Reply { cursor: format!("{rev}.{rev}.x"), accepted, ..Reply::default() }, &sent, &Keys::random());
 }
 
 fn ids(tasks: &[TaskItem]) -> Vec<&str> {
@@ -327,15 +325,15 @@ fn edit_during_a_request() {
     accept(&mut db, None);
     assert_eq!(db.pending(), 0);
     db.change(Table::Tasks, &id, [("title", "Первое".into()), ("extra", 5.into())]);
-    let sent = db.outgoing();
+    let sent = db.outgoing(None);
     db.change(Table::Tasks, &id, [("title", "Новое".into())]); // while the request is on its way
     db.set_note(&id, "текст", "");
     accept(&mut db, Some(sent));
     assert_eq!(db.task(&id).unwrap().title(), "Новое");
-    let waiting = db.outgoing();
-    assert_eq!((&waiting[0].1["extra"], waiting[0].1.rev(), &waiting[0].1["base"]["note"]), (&json!(5), db.revision(), &json!("")));
+    let waiting = db.outgoing(None);
+    assert_eq!((&waiting[0].1["extra"], waiting[0].1.rev(), &waiting[0].1["base"]["note"]), (&json!(5), db.main.revision(), &json!("")));
     accept(&mut db, None);
-    assert!(db.outgoing().is_empty() && !db.row(Table::Tasks, &id).unwrap().contains_key("base"));
+    assert!(db.outgoing(None).is_empty() && !db.main.row(Table::Tasks, &id).unwrap().contains_key("base"));
     db.change(Table::Tasks, &id, [("title", "Новое".into())]);
     db.set_note(&id, "текст", "");
     assert_eq!(db.pending(), 0); // nothing has changed
@@ -350,12 +348,12 @@ fn undo_of_a_deletion_is_an_edit() {
     db.reorder(Table::Tasks, db.tasks(), 1, 0); // the last change before the deletion is only a move
     let before = db.task(&id).unwrap();
     db.delete(Table::Tasks, &id);
-    let deletion = db.outgoing()[0].1.wire();
+    let deletion = db.outgoing(None)[0].1.wire();
     assert!(!deletion.contains_key("title")); // deleted means deleted
     accept(&mut db, None);
-    assert!(!db.row(Table::Tasks, &id).unwrap().contains_key("title"));
+    assert!(!db.main.row(Table::Tasks, &id).unwrap().contains_key("title"));
     db.restore(&before);
-    let back = &db.outgoing()[0].1;
+    let back = &db.outgoing(None)[0].1;
     assert_eq!((back.text("title"), &merge(back, &deletion, true, false)["deleted"]), ("Билеты", &json!(false)));
 }
 
@@ -363,30 +361,32 @@ fn undo_of_a_deletion_is_an_edit() {
 fn refused_damaged_and_forgotten_rows() {
     let mut db = seeded();
     let bad = db.add_task(task("bad")).unwrap();
-    db.merge(&Reply { cursor: "2.2.x".into(), rejected: HashSet::from([(Table::Tasks, bad.clone())]), ..Reply::default() }, &db.outgoing());
-    assert!(db.outgoing().is_empty() && !db.is_waiting() && db.pending() == 1);
+    let sent = db.outgoing(None);
+    db.merge(None, &Reply { cursor: "2.2.x".into(), rejected: HashSet::from([(Table::Tasks, bad.clone())]), ..Reply::default() }, &sent, &Keys::random());
+    assert!(db.outgoing(None).is_empty() && !db.is_waiting(None) && db.pending() == 1);
     db.change(Table::Tasks, &bad, [("title", "better".into())]);
-    assert_eq!(db.outgoing().len(), 1);
+    assert_eq!(db.outgoing(None).len(), 1);
 
     let (mut db, keys) = (seeded(), Keys::random());
     let (id, old) = (db.add_task(task("Т")).unwrap(), db.add_task(task("Старая")).unwrap());
     accept(&mut db, None);
-    let sum = db.digest(&keys);
+    let sum = db.main.digest(&keys);
     // The row on the server cannot be read, but it is here: it goes there again.
     let damaged = HashMap::from([(keys.name(Table::Tasks, &id), 7), ("unknown".into(), 6)]);
-    db.merge_all(&Reply { cursor: "7.7.x".into(), damaged, ..Reply::default() }, &[], &keys);
-    assert_eq!(db.outgoing().iter().map(|(_, r)| r.rev()).collect::<Vec<_>>(), [7]);
-    assert_ne!(db.digest(&keys), sum);
+    db.merge(None, &Reply { cursor: "7.7.x".into(), damaged, ..Reply::default() }, &[], &keys);
+    assert_eq!(db.outgoing(None).iter().map(|(_, r)| r.rev()).collect::<Vec<_>>(), [7]);
+    assert_ne!(db.main.digest(&keys), sum);
     accept(&mut db, None);
     // Old deletions are only remembered by their names.
     db.delete(Table::Tasks, &old);
     accept(&mut db, None);
-    let before = db.digest(&keys);
+    let before = db.main.digest(&keys);
     db.time = Arc::new(|| now() + 61 * 24 * 3_600_000);
-    db.forget_deletions(&keys);
-    assert!(db.row(Table::Tasks, &old).is_none());
-    assert_eq!(db.digest(&keys), before);
-    assert_eq!(Database::parse(&db.data()).unwrap().digest(&keys), before);
+    let now = (db.time)();
+    db.main.forget_deletions(&keys, now);
+    assert!(db.main.row(Table::Tasks, &old).is_none());
+    assert_eq!(db.main.digest(&keys), before);
+    assert_eq!(Database::parse(&db.data()).unwrap().main.digest(&keys), before);
 }
 
 #[test]
@@ -411,7 +411,7 @@ fn settling_and_order_of_deletions() {
     accept(&mut db, None);
     db.delete_list(&list);
     let lists = |rows: Vec<(Table, Row)>| rows.iter().filter(|(t, _)| *t == Table::Lists).count();
-    assert_eq!((lists(db.outgoing_up_to(5, 1_000_000)), lists(db.outgoing_up_to(6, 1_000_000))), (0, 1));
+    assert_eq!((lists(db.main.outgoing(|_, _| false, 5, 1_000_000)), lists(db.main.outgoing(|_, _| false, 6, 1_000_000))), (0, 1));
 }
 
 #[test]
@@ -433,7 +433,7 @@ fn device_clock() {
 fn file_of_the_first_version() {
     let text = r#"{"rows":{"lists":[{"id":"d","is_default":true,"updated_at":1}],"tasks":[{"id":"t","list_id":"d","title":"Old","updated_at":5}]},"dirty":{"tasks":["t"]},"rev":7,"server":"https://s","username":"lev","session":"x","settings":{"lang":"ru"}}"#;
     let db = Database::parse(text.as_bytes()).unwrap();
-    assert!(db.has_account() && db.cursor.is_empty() && db.pending() == 2); // everything is compared with the server
+    assert!(db.has_account() && db.main.cursor.is_empty() && db.pending() == 2); // everything is compared with the server
     assert_eq!(Database::parse(&db.data()).unwrap().task("t").unwrap().title(), "Old");
 }
 
@@ -479,7 +479,7 @@ fn reminders_and_themes() {
     db.set_theme(&View::MyDay, Some("ocean"));
     db.set_theme(&View::List("home".into()), Some("forest"));
     assert_eq!((db.theme(&View::MyDay).as_deref(), db.theme(&View::List("home".into())).as_deref(), db.theme(&View::Planned)), (Some("ocean"), Some("forest"), None));
-    assert!(db.row(Table::Views, &named("home/myday")).is_some());
+    assert!(db.main.row(Table::Views, &named("home/myday")).is_some());
 }
 
 #[test]
@@ -503,12 +503,196 @@ fn an_old_version_does_not_come_back() {
     };
     let mut db = seeded();
     let before = db.pending();
-    db.merge(&given("known", 5), &[]);
+    db.merge(None, &given("known", 5), &[], &Keys::random());
     assert_eq!(db.pending(), before);
-    db.merge(&given("older", 6), &[]);
-    let now = db.row(Table::Tasks, "r1").unwrap();
+    db.merge(None, &given("older", 6), &[], &Keys::random());
+    let now = db.main.row(Table::Tasks, "r1").unwrap();
     assert!(same_rows(&now.wire(), &row(&c["known"])) && now.rev() == 6 && db.pending() == before + 1, "{now:?}");
     let year_2100 = 4_102_444_800_000;
     db.set_clock(i64::MAX, 0);
     assert!(((db.time)() + db.clock - year_2100).abs() < 10_000);
+}
+
+// ---------- Shared lists ----------
+
+#[test]
+fn links_and_envelopes() {
+    let rules = &shared("rules.json")["shared"];
+    let keys = |v: &Value| Keys::from_secret(crate::keys::unhex(text(v)).unwrap());
+    for c in cases!(rules, "words") {
+        assert_eq!(keys(&c["secret"]).word, text(&c["word"]));
+    }
+    for c in cases!(rules, "links") {
+        let link = Link { list: text(&c["id"]).into(), secret: keys(&c["secret"]).secret };
+        assert_eq!(link.text(text(&c["web"])).unwrap(), text(&c["link"]));
+        assert_eq!(Link::find(text(&c["link"])), Some(link));
+    }
+    for c in cases!(rules, "found") {
+        assert_eq!(Link::find(text(&c[0])).is_some(), c[1] == true, "{c}");
+    }
+    let open = |c: &Value, envelope: &str| crate::shared::open_key(text(&c["private"]), text(&c["public"]), text(&c["list"]), text(&c["check"]), envelope);
+    for c in cases!(rules, "envelopes") {
+        assert_eq!(open(c, text(&c["envelope"])).map(|s| hex(&s)).as_deref(), c["secret"].as_str(), "{c}");
+    }
+    let (a, b) = (&rules["envelopes"][0], &rules["envelopes"][1]);
+    let sealed = crate::shared::seal_key(text(&a["private"]), text(&a["public"]), text(&a["list"]), &keys(&a["secret"])).unwrap();
+    assert_eq!(open(b, &sealed), Some(keys(&a["secret"]).secret));
+    assert!(crate::shared::Pair::random().public.len() == 86);
+    for c in cases!(rules, "names") {
+        assert_eq!(keys(&rules["words"][0]["secret"]).name(Table::parse(text(&c["table"])).unwrap(), text(&c["id"])), text(&c["name"]));
+    }
+}
+
+struct Pocket(std::sync::Mutex<Option<String>>, [u8; 16]);
+
+impl TokenStore for Pocket {
+    fn token(&self) -> Option<String> {
+        self.0.lock().unwrap().clone()
+    }
+    fn set_token(&self, token: Option<&str>) {
+        *self.0.lock().unwrap() = token.map(Into::into);
+    }
+    fn secret(&self, _: &str) -> Option<[u8; 16]> {
+        Some(self.1)
+    }
+    fn set_secret(&self, _: Option<&[u8; 16]>, _: &str) {}
+}
+
+/// What the server hears and answers in one step
+#[derive(Default)]
+struct Script {
+    place: String,
+    requests: std::collections::VecDeque<Value>,
+    /// Secrets by what the server knows of them
+    keys: HashMap<String, Keys>,
+}
+
+impl Script {
+    /// The rows of a request, in the order of the script
+    fn opened(&self, body: &Value) -> Vec<Value> {
+        let keys = &self.keys[body.get("key").or(body.get("word")).and_then(Value::as_str).unwrap()];
+        let mut rows: Vec<(Table, Row, Value)> = cases!(body, "items").iter().map(|x| {
+            let (t, row) = keys.open(text(&x["id"]), text(&x["data"])).unwrap();
+            (t, row, x["rev"].clone())
+        }).collect();
+        rows.sort_by(|a, b| (a.0.name(), a.1.id()).cmp(&(b.0.name(), b.1.id())));
+        rows.into_iter().map(|(t, row, rev)| json!([t.name(), rev, row])).collect()
+    }
+
+    fn answer(&mut self, path: &str, body: Option<&Value>, word: Option<&str>) -> Option<(u16, Value)> {
+        let place = &self.place;
+        let next = self.requests.pop_front().unwrap_or_else(|| panic!("{place}: nobody expects {path} {body:?}"));
+        assert_eq!((path, word), (text(&next["path"]), next["word"].as_str()), "{place}, instead of {next}");
+        let mut mine = body.cloned().unwrap_or(Value::Null);
+        if mine.get("items").is_some() {
+            mine["items"] = self.opened(body.unwrap()).into();
+        }
+        if let Some(envelopes) = mine.get("envelopes") {
+            let mut names: Vec<String> = envelopes.as_object().unwrap().keys().cloned().collect();
+            names.sort();
+            mine["envelopes"] = names.into();
+        }
+        let expected = next.get("body").unwrap_or(&Value::Null);
+        assert!(same(&mine, expected), "{place}, {path}:\n{mine}\n{expected}");
+        match next["status"].as_u64() {
+            Some(0) => None,
+            Some(status) => Some((status as u16, json!({}))),
+            None => Some((200, next["reply"].clone())),
+        }
+    }
+}
+
+/// What devices did with shared lists in the tests of server/tests/test_spaces.py: every request, and the rows after it.
+#[test]
+fn shared_histories() {
+    use std::sync::Mutex;
+    use std::sync::atomic::{AtomicI64, Ordering};
+    let all = shared("shared.json");
+    let mut keys = HashMap::new();
+    for device in all.as_array().unwrap() {
+        for k in cases!(device, "known").iter().chain([&device["secret"]]).map(|s| Keys::from_secret(crate::keys::unhex(text(s)).unwrap())) {
+            keys.insert(k.check.clone(), k.clone());
+            keys.insert(k.word.clone(), k);
+        }
+    }
+    let folder = std::env::temp_dir().join(format!("asterleo-shared-{}", std::process::id()));
+    for (n, device) in all.as_array().unwrap().iter().enumerate() {
+        let (time, script) = (Arc::new(AtomicI64::new(0)), Arc::new(Mutex::new(Script { keys: keys.clone(), ..Script::default() })));
+        let clock = time.clone();
+        let storage = Storage::with_clock(folder.join(n.to_string()), Some(Arc::new(move || clock.load(Ordering::SeqCst))));
+        storage.edit(|db| db.signed_in("https://s", "u"));
+        let mut syncer = Syncer::new(storage, Arc::new(Pocket(Mutex::new(Some("t".into())), crate::keys::unhex(text(&device["secret"])).unwrap())), false);
+        let server = script.clone();
+        syncer.stand_in = Some(Arc::new(move |path, body, word| server.lock().unwrap().answer(path, body, word)));
+        for (i, step) in cases!(device, "steps").iter().enumerate() {
+            let place = format!("{} (device {n}), step {i}, {}", device["name"], step["do"]);
+            time.store(step["at"].as_i64().unwrap(), Ordering::SeqCst);
+            {
+                let mut s = script.lock().unwrap();
+                s.place = place.clone();
+                s.requests = step.get("http").and_then(Value::as_array).into_iter().flatten().cloned().collect();
+            }
+            let mut with = step.get("with").map(row).unwrap_or_default();
+            let mut take = |f: &str| with.remove(f).unwrap_or(Value::Null);
+            let (id, table) = (take("id"), Table::parse(text(&take("table"))));
+            let id = text(&id);
+            let edit = |body: &mut dyn FnMut(&mut Database)| {
+                syncer.storage.edit(|db| body(db));
+                Ok(())
+            };
+            let secret = |v: Value| crate::keys::unhex(text(&v)).unwrap();
+            let pair = |v: Value| crate::shared::Pair { private: text(&v[0]).into(), public: text(&v[1]).into() };
+            let done = match text(&step["do"]) {
+                "add" => edit(&mut |db| db.add(None, table.unwrap(), id, with.clone())),
+                "new_task" => {
+                    let list = take("list_id");
+                    edit(&mut |db| db.put_task(id, text(&list), with.clone()))
+                }
+                "new_step" => {
+                    let task = take("task_id");
+                    edit(&mut |db| db.put_step(id, text(&task), with.clone()))
+                }
+                "change" => edit(&mut |db| db.apply(table.unwrap(), id, with.clone())),
+                "note" => edit(&mut |db| db.set_note(id, text(&with["text"]), text(&with["start"]))),
+                "finish" => {
+                    let next = take("next_id");
+                    let now = step["at"].as_i64().unwrap();
+                    edit(&mut |db| db.finish(id, true, now, next.as_str().map(|next| (next, with.clone()))))
+                }
+                "share" => syncer.share_with(id, text(&take("name")), secret(take("secret")), text(&take("member")).into(), pair(take("pair"))),
+                "join" => match Link::find(text(&take("text"))) {
+                    Some(link) => syncer.join_with(&link, text(&take("name")), text(&take("member")).into(), pair(take("pair"))),
+                    None => Ok(()),
+                },
+                "remove" => {
+                    let who: Vec<String> = take("who").as_array().unwrap().iter().map(|m| text(m).into()).collect();
+                    syncer.remove_with(id, &who, secret(take("secret")))
+                }
+                "leave" => syncer.leave(id, true),
+                "sync" => syncer.sync(take("check") == true),
+                other => panic!("{other}"),
+            };
+            assert_eq!(done.is_err(), step["fails"] == true, "{place}: {done:?}");
+            assert!(script.lock().unwrap().requests.is_empty(), "{place}: {:?} was not sent", script.lock().unwrap().requests[0]["path"]);
+            let db = syncer.storage.read();
+            assert_eq!(db.shared.keys().cloned().collect::<HashSet<_>>(), cases!(step, "stores").iter().map(|s| text(s).to_string()).collect(), "{place}");
+            for (list, tables) in step.get("rows").and_then(Value::as_object).into_iter().flatten() {
+                for (t, rows) in tables.as_object().unwrap() {
+                    for (id, expected) in rows.as_object().unwrap() {
+                        let have = db.store(Some(list.as_str()).filter(|l| !l.is_empty())).unwrap().row(Table::parse(t).unwrap(), id);
+                        assert!(have.is_some_and(|r| same_rows(r, expected.as_object().unwrap())), "{place}, {list} {t} {id}:\n{}\n{expected}", json!(have));
+                    }
+                }
+            }
+            let locked: Vec<&str> = db.shared.iter().filter(|(_, s)| s.locked).map(|(id, _)| id.as_str()).collect();
+            assert_eq!((json!(db.pending()), json!(locked)), (step["pending"].clone(), step.get("locked").cloned().unwrap_or(json!([]))), "{place}");
+            // The file keeps everything.
+            assert_eq!(serde_json::from_slice::<Value>(&Database::parse(&db.data()).unwrap().data()).unwrap()["shared"].as_object().unwrap().len(), db.shared.len());
+        }
+        let db = syncer.storage.read();
+        for (name, mine) in [("tasks", db.tasks().into_iter().map(|x| x.0).collect::<Vec<Row>>()), ("lists", db.lists().into_iter().map(|x| x.0).collect()), ("todo", db.steps().into_iter().map(|x| x.0).collect())] {
+            assert!(same(&json!(mine), &device[name]), "{} (device {n}):\n{}\n{}", device["name"], json!(mine), device[name]);
+        }
+    }
+    let _ = std::fs::remove_dir_all(folder);
 }

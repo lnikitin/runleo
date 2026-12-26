@@ -77,9 +77,9 @@ impl Storage {
         let (mut known, _file) = self.lock();
         self.load(&mut known);
         let db = Arc::make_mut(&mut known.db);
-        db.touched = false;
+        db.saved();
         let result = body(db);
-        if known.db.touched {
+        if known.db.is_touched() {
             // If the disk is full, the change stays in memory, and the next one tries again.
             known.stamp = self.save(&known.db).ok().and_then(|()| self.stamp()).or(known.stamp);
         }

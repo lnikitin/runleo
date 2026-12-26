@@ -163,9 +163,9 @@ def _link_mark(data: bytes) -> bytes:
 
 
 def link(web: str, space: str, secret: bytes) -> str:
-    """[web] is the address of the web version, as /api/auth tells it."""
+    """[web] is the address of the web version, as /api/auth tells it. Without one the link opens the app."""
     data = uuid.UUID(space).bytes + secret
-    return f"{web}#share={_url(data + _link_mark(data))}"
+    return (f"{web}#share=" if web else "asterleo://share/") + _url(data + _link_mark(data))
 
 
 def read_link(text: str) -> tuple[str, bytes] | None:
@@ -433,8 +433,13 @@ class Device:
         self.rows: dict[str, dict[str, Row]] = {t: {} for t in tables}
         self.dirty: dict[str, set[str]] = {t: set() for t in tables}
         self.cursor = ""
-        self.ahead = 0  # of the clock of the server
+        self.difference = [0]
         self.reading = False
+
+    @property
+    def ahead(self) -> int:
+        """How far the clock of the server is ahead of this device. All stores of a device know it from each other."""
+        return self.difference[0]
 
     # Editing
 
@@ -552,7 +557,7 @@ class Device:
         # The server looked at its clock at some moment between the request and the answer, and nobody knows when. So a slow
         # answer changes nothing as long as the difference known so far is possible.
         now, server = self.now(), min(reply["now"], LATEST)
-        self.ahead = max(server - now, min(server - min(request["at"], now), self.ahead))
+        self.difference[0] = max(server - now, min(server - min(request["at"], now), self.ahead))
 
     def settle(self) -> None:
         """After everything has been read. Gives the same result on every device that does it."""
@@ -643,7 +648,7 @@ class Store(Device):
                 continue
             if not self._waiting():
                 self.settle()
-            if not self._waiting():
+            if not self._waiting() and (asking or not check):
                 if not asking or reply["digest"] == self.digest():
                     return
                 check = False
@@ -720,7 +725,9 @@ class App(Store):
         """The shared list where this row is; None if it is a row of the account."""
         if self._live(table, id):
             return None
-        return next((s for k, s in sorted(self.shared.items()) if (r := s.rows[table].get(id)) and not r.get("deleted") and (table != "lists" or id == k)), None)
+        if table == "lists":
+            return self.shared.get(id)  # its deletion by a member does not count: they leave it instead
+        return next((s for _, s in sorted(self.shared.items()) if (r := s.rows[table].get(id)) and not r.get("deleted")), None)
 
     def _seen(self, space: SharedList, r: Row) -> Row:
         own = self._live("own", r["id"]) or {}
@@ -743,7 +750,7 @@ class App(Store):
     def lists(self) -> list[Row]:
         found = {r["id"]: r for r in self.live("lists")}
         for id, s in self.shared.items():
-            name = s.rows["lists"].get(id, {}).get("name", "")  # its deletion by a member does not count: they leave it instead
+            name = s.rows["lists"].get(id, {}).get("name", "")
             found.setdefault(id, {"id": id, "name": name} | {f: self.rows["spaces"][id].get(f) for f in PLACE})
         return sorted(found.values(), key=lambda r: (r.get("position", 0), r["id"]))
 
@@ -792,7 +799,7 @@ class App(Store):
             more = {k: v for k, v in fields.items() if k not in PERSONAL} | {"from": id, "completed_by": None} if s else fields
             (s or self).next(id, next_id, **more)
         by = {"completed_by": self.rows["spaces"][s.id].get("member")} if s else {}
-        (s or self).write("tasks", id, {"is_completed": True, "completed_at": self.now(), "recurrence": None} | by)
+        (s or self).write("tasks", id, {"is_completed": True, "completed_at": self.now()} | ({"recurrence": None} if next_id else {}) | by)
         if s:
             self._follow(s)
 
@@ -934,7 +941,7 @@ class App(Store):
 
     def _store(self, id: str, secret: bytes) -> SharedList:
         s = self.shared[id] = SharedList(self.now, id, secret, self.post)
-        s.held, s.ahead = lambda t, i: self._moves(s, t, i), self.ahead
+        s.held, s.difference = lambda t, i: self._moves(s, t, i), self.difference
         return s
 
     def share(self, id: str, name: str, secret: bytes | None = None, member: str | None = None, pair: tuple[str, str] | None = None) -> None:
@@ -1057,11 +1064,11 @@ class App(Store):
         while True:
             super().sync(check)
             self._open_spaces()
-            for id, r in list(self.rows["spaces"].items()):
+            for id, r in sorted(self.rows["spaces"].items()):
                 if r.get("deleted") and not r.get("done", True):
                     self._space(id, "leave")
                     self.write("spaces", id, {"done": True})
-            synced = [s for s in list(self.shared.values()) if self._sync_space(s, check)]
+            synced = [s for _, s in sorted(self.shared.items()) if self._sync_space(s, check)]
             for s in synced:
                 self._follow(s)
             self._join_late()
@@ -1071,7 +1078,7 @@ class App(Store):
 
     def _open_spaces(self) -> None:
         """Other devices of the user may have joined, left or got a new secret."""
-        for id, r in self.rows["spaces"].items():
+        for id, r in sorted(self.rows["spaces"].items()):
             s = self.shared.get(id)
             if r.get("deleted"):
                 if s:
