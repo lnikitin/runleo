@@ -237,6 +237,11 @@ fn changes_arrive_at_once(server: &str) {
     times.sort();
     println!("another device has an edit after {} ms, at most {} ms", times[10], times[19]);
     assert!(times[10] < 500 && times[19] < 1500, "{times:?}");
+    // The network swallows a request, and nobody notices for some time.
+    chaos(server, "swallow=1");
+    let lost = arrival("lost", &a, &la, &b);
+    println!("after a lost request it is there after {lost} ms");
+    assert!((5000..9000).contains(&lost), "{lost}");
     // A third of the requests fail: it takes longer, but it never stops.
     chaos(server, "rate=0.35");
     let mut times: Vec<u128> = (0..12).map(|_| arrival("bad", &a, &la, &b)).collect();

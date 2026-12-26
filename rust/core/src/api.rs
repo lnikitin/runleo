@@ -75,6 +75,45 @@ pub(crate) fn agent() -> ureq::Agent {
         .into()
 }
 
+/// How long a sync waits for an answer. It usually comes at once, so a request that the network has swallowed must not hold up
+/// the next one for long. A connection that is only slow gets twice the time after every failure.
+mod patience {
+    use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+    use std::time::Duration;
+
+    static FACTOR: AtomicU64 = AtomicU64::new(1);
+
+    pub fn time(size: usize) -> Duration {
+        Duration::from_millis((6000 + size as u64 / 16) * FACTOR.load(Relaxed))
+    }
+
+    pub fn answered() {
+        FACTOR.store(1, Relaxed);
+    }
+
+    pub fn lost() {
+        FACTOR.store((FACTOR.load(Relaxed) * 2).min(8), Relaxed);
+    }
+}
+
+/// The same as `fetch` for a sync.
+fn exchange(agent: &ureq::Agent, address: &str, headers: &[(&str, &str)], text: &str) -> Option<(u16, Vec<u8>)> {
+    let time = Some(patience::time(text.len()));
+    let request = headers.iter().fold(agent.post(address), |r, (k, v)| r.header(*k, *v)).header("Content-Type", "application/json");
+    // An answer that has begun to come has more time: a page has up to 4 MB.
+    let request = request.config().timeout_global(None).timeout_send_body(time).timeout_recv_response(time).timeout_recv_body(Some(Duration::from_secs(300))).build();
+    let mut response = match request.send(text) {
+        Err(ureq::Error::Timeout(_)) => {
+            patience::lost();
+            return None;
+        }
+        r => r.ok()?,
+    };
+    let data = response.body_mut().with_config().limit(64 << 20).read_to_vec().ok()?;
+    patience::answered();
+    Some((response.status().as_u16(), data))
+}
+
 /// Reads the whole answer; None if there was none.
 pub(crate) fn fetch(agent: &ureq::Agent, address: &str, headers: &[(&str, &str)], body: Option<(&str, &str)>) -> Option<(u16, Option<String>, Vec<u8>)> {
     let result = match body {
@@ -133,7 +172,12 @@ impl Api {
         });
         let headers: Vec<(&str, &str)> = name.iter().map(|b| ("Authorization", b.as_str())).collect();
         let text = body.map(|b| b.to_string());
-        let (status, _, data) = fetch(&self.agent, &format!("{}/api/{path}", self.server), &headers, text.as_deref().map(|t| ("application/json", t))).ok_or(ApiError::Offline)?;
+        let address = format!("{}/api/{path}", self.server);
+        let answer = match &text {
+            Some(text) if path == "key" || path.ends_with("sync") => exchange(&self.agent, &address, &headers, text),
+            _ => fetch(&self.agent, &address, &headers, text.as_deref().map(|t| ("application/json", t))).map(|(status, _, data)| (status, data)),
+        };
+        let (status, data) = answer.ok_or(ApiError::Offline)?;
         Self::judge(path, status, serde_json::from_slice(&data).unwrap_or(Value::Null))
     }
 

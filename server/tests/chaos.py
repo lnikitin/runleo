@@ -6,6 +6,7 @@
 Requests to PORT reach the real server only some of the time: they are refused, cut off before or after the server has
 done its work, answered with an error of the proxy, delayed on the way there or back, or delivered twice. The tests of the apps control it with
     /chaos?rate=0.3     how many requests go wrong; 0 switches the trouble off
+    /chaos?swallow=2    the next two syncs vanish: they do not reach the server, and nobody answers or hangs up
     /chaos?copy         makes a copy of the database
     /chaos?restore      stops the server, puts the copy back and starts the server again
     /chaos?user=NAME    adds a user with the same password, who has no key yet
@@ -37,6 +38,7 @@ ADMIN = "only-for-the-tests-0123456789"
 FOLDER = Path(tempfile.mkdtemp())
 DB, COPY = FOLDER / "asterleo.db", FOLDER / "copy.db"
 rate = 0.0
+swallow = 0
 polite = False
 process: subprocess.Popen | None = None
 # Paths that are answered here: they get the query and the body, and return the whole answer.
@@ -94,10 +96,12 @@ async def start() -> None:
 
 
 async def control(query: str) -> None:
-    global rate, polite
+    global rate, swallow, polite
     q = parse_qs(query, keep_blank_values=True)
     if "rate" in q:
         rate = float(q["rate"][0])
+    if "swallow" in q:
+        swallow = int(q["swallow"][0])
     polite = polite or "polite" in q
     if "user" in q:
         await asyncio.to_thread(add_user, q["user"][0])
@@ -166,6 +170,7 @@ async def tunnel(request: bytes, reader: asyncio.StreamReader, writer: asyncio.S
 
 
 async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    global swallow
     answer, tunneled = b"", False
     try:
         head = await reader.readuntil(b"\r\n\r\n")
@@ -187,6 +192,10 @@ async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> 
         body = await reader.readexactly(int(headers.get(b"content-length", b"0")))
         if path.path in own:
             answer = own[path.path](path.query, body)
+            return
+        if swallow and path.path.endswith("/sync"):
+            swallow -= 1
+            await reader.read()  # until the app gives up
             return
         kept = [x for x in lines[1:] if x and not x.lower().startswith((b"connection", b"expect"))]
         request = b"\r\n".join([lines[0], *kept, b"Connection: close", b"", body])

@@ -14,6 +14,7 @@ public struct Look: Sendable {
 public struct Members: Sendable {
     public struct Member: Identifiable, Hashable, Sendable {
         public let id: String, name: String, isOwner: Bool, isMe: Bool
+        public init(id: String, name: String, isOwner: Bool, isMe: Bool) { (self.id, self.name, self.isOwner, self.isMe) = (id, name, isOwner, isMe) }
     }
 
     public let people: [Member]

@@ -40,24 +40,38 @@ export function normalize(address: string): string {
 
 const text = (r: Row, field: string): string => textOf(r, field);
 
+/** How long a sync waits for an answer. It usually comes at once, so a request that the network has swallowed must not hold up
+ * the next one for long. A connection that is only slow gets twice the time after every failure. */
+let factor = 1;
+const patience = (size: number): number => (6000 + size / 16) * factor;
+/** For reading an answer that has begun to come: a page has up to 4 MB. */
+const READING = 300_000;
+
 export class Api {
   readonly server: string;
   constructor(server: string) { this.server = normalize(server); }
 
-  async call(path: string, body?: Json, who?: Who): Promise<Row> {
+  async call(path: string, body?: Json, who?: Who, sync = false): Promise<Row> {
     if (!/^https?:\/\//.test(this.server)) throw new ApiError("notAsterleo");
     const headers: Record<string, string> = who ? { Authorization: "word" in who ? `Link ${who.word}` : `Bearer ${who.token}` } : {};
-    let status: number, reply: unknown;
+    const data = body === undefined ? "" : JSON.stringify(body), stop = new AbortController();
+    let status: number, reply: unknown, silent = false, timer = setTimeout(() => { silent = true; stop.abort(); }, sync ? patience(data.length) : 30_000);
     try {
       const response = await fetch(`${this.server}/api/${path}`, {
-        ...(body === undefined ? {} : { method: "POST", body: JSON.stringify(body) }), headers: body === undefined ? headers : { ...headers, "Content-Type": "application/json" },
-        credentials: "omit", cache: "no-store", redirect: "error", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(30_000),
+        ...(body === undefined ? {} : { method: "POST", body: data }), headers: body === undefined ? headers : { ...headers, "Content-Type": "application/json" },
+        credentials: "omit", cache: "no-store", redirect: "error", referrerPolicy: "no-referrer", signal: stop.signal,
       });
       status = response.status;
+      clearTimeout(timer);
+      timer = setTimeout(() => stop.abort(), READING);
       const raw = await response.text();
       try { reply = JSON.parse(raw); } catch { reply = null; }
+      if (sync) factor = 1;
     } catch {
+      if (sync && silent) factor = Math.min(factor * 2, 8);
       throw new ApiError("offline");
+    } finally {
+      clearTimeout(timer);
     }
     // A proxy answers instead of a server that is being restarted.
     if (typeof reply !== "object" || reply === null || Array.isArray(reply)) throw new ApiError(status >= 502 && status <= 504 ? "offline" : "notAsterleo");
@@ -95,7 +109,7 @@ export class Api {
   /** Tells the server which key this device has made, if it is the first one of the account, and returns the mark of the key
    * in use. With `replaces` the user starts over because that key is lost: the server deletes all rows. */
   async key(token: string, check: string | null = null, replaces: string | null = null): Promise<string | null> {
-    const r = await this.call("key", { check, replaces }, { token }).catch((e) => {
+    const r = await this.call("key", { check, replaces }, { token }, true).catch((e) => {
       throw e instanceof ApiError && e.detail === "404" ? new ApiError("oldServer") : e;
     });
     return typeof r.check === "string" ? r.check : null;
@@ -106,7 +120,7 @@ export class Api {
     await keys.learn(changes.map(([t, row]) => [t, textOf(row, "id")]));
     const own = new Map(changes.map(([t, row]) => [keys.name(t, textOf(row, "id")), `${t}/${textOf(row, "id")}`]));
     const items = await Promise.all(changes.map(async ([t, row]) => ({ id: keys.name(t, textOf(row, "id")), rev: Math.max(0, revOf(row)), data: await keys.seal(t, row) })));
-    const r = await this.call(list === null ? "sync" : `spaces/${list}/sync`, { protocol: 3, key: keys.check, cursor, items, check }, who);
+    const r = await this.call(list === null ? "sync" : `spaces/${list}/sync`, { protocol: 3, key: keys.check, cursor, items, check }, who, true);
     if (typeof r.cursor !== "string") throw new ApiError("notAsterleo");
     const part = (name: string): [string, Json][] => Object.entries((r[name] ?? {}) as Row).flatMap(([k, v]) => (own.has(k) ? [[own.get(k)!, v]] : []));
     const number = (x: Json | undefined): number => (typeof x === "number" ? Math.trunc(x) : 0);

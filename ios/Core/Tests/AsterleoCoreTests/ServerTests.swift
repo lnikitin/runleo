@@ -338,6 +338,11 @@ final class ServerTests: XCTestCase {
         times.sort()
         print("another device has an edit after \(times[10]) ms, at most \(times[19]) ms")
         XCTAssertTrue(times[10] < 500 && times[19] < 1500, "\(times)")
+        // The network swallows a request, and nobody notices for some time.
+        try await chaos("swallow=1")
+        let lost = try await arrival("lost", from: a, to: b, by: live[0])
+        print("after a lost request it is there after \(lost) ms")
+        XCTAssertTrue((5000...9000).contains(lost), "\(lost)")
         // A third of the requests fail: it takes longer, but it never stops.
         try await chaos("rate=0.35")
         times = []

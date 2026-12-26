@@ -353,6 +353,12 @@ class ServerTest {
         println("another device has an edit after ${times[10]} ms, at most ${times.last()} ms")
         assertTrue("$times", times[10] < 500 && times.last() < 1500)
 
+        // The network swallows a request, and nobody notices for some time.
+        chaos("swallow=1")
+        val lost = arrival(a, b, live[0], "lost")
+        println("after a lost request it is there after $lost ms")
+        assertTrue("$lost", lost in 5000..9000)
+
         // A third of the requests fail: it takes longer, but it never stops.
         chaos("rate=0.35")
         val bad = (1..12).map { arrival(a, b, live[0], "bad$it") }.sorted()
