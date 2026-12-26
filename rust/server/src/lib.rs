@@ -7,6 +7,7 @@ pub mod http;
 pub mod live;
 pub mod manage;
 pub mod pages;
+pub mod spaces;
 pub mod sso;
 pub mod sync;
 pub mod upkeep;

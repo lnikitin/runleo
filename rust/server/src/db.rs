@@ -11,9 +11,20 @@ use tokio::task::spawn_blocking;
 pub type Result<T> = rusqlite::Result<T>;
 
 const SCHEMA: &str = "
+-- What belongs to one key: the rows of a user, or those of a shared list.
 -- key_check tells whether a device has the right key; the key itself never gets here. rev is the number of the last change.
 -- copy is set after a restore: the number of the last change that comes from the copy, 0 if nobody knows it.
 -- row_count and byte_count: how many rows there are in `items`, and how long their data is.
+CREATE TABLE IF NOT EXISTS stores (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    key_check  TEXT,
+    rev        INTEGER NOT NULL DEFAULT 0,
+    copy       INTEGER,
+    row_count  INTEGER NOT NULL DEFAULT 0,
+    byte_count INTEGER NOT NULL DEFAULT 0
+);
+
+-- password_hash is empty for those who sign in with Google, Microsoft or Apple; email is the address that leads to the account.
 CREATE TABLE IF NOT EXISTS users (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     username      TEXT NOT NULL UNIQUE COLLATE NOCASE,
@@ -21,13 +32,10 @@ CREATE TABLE IF NOT EXISTS users (
     created_at    INTEGER NOT NULL,
     email         TEXT,
     disabled      INTEGER NOT NULL DEFAULT 0,
-    key_check     TEXT,
-    rev           INTEGER NOT NULL DEFAULT 0,
-    copy          INTEGER,
-    row_count     INTEGER NOT NULL DEFAULT 0,
-    byte_count    INTEGER NOT NULL DEFAULT 0
+    store         INTEGER NOT NULL UNIQUE REFERENCES stores(id)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_users_email ON users(email COLLATE NOCASE);
+CREATE TRIGGER IF NOT EXISTS user_gone AFTER DELETE ON users BEGIN DELETE FROM stores WHERE id = old.store; END;
 
 -- refresh_token and client_id let the server withdraw its access to an Apple account when the user deletes theirs.
 CREATE TABLE IF NOT EXISTS identities (
@@ -52,11 +60,11 @@ CREATE INDEX IF NOT EXISTS ix_tokens_user ON tokens(user_id);
 
 -- A random mark for the state after every request that changes something. After a restore from a copy the same numbers get other marks.
 CREATE TABLE IF NOT EXISTS heads (
-    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    rev     INTEGER NOT NULL,
-    tag     TEXT NOT NULL,
-    at      INTEGER NOT NULL,
-    PRIMARY KEY (user_id, rev)
+    store INTEGER NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+    rev   INTEGER NOT NULL,
+    tag   TEXT NOT NULL,
+    at    INTEGER NOT NULL,
+    PRIMARY KEY (store, rev)
 );
 
 -- `copy`: this file was made as a copy; `restored`: since when the server has been running on such a copy.
@@ -65,31 +73,53 @@ CREATE TABLE IF NOT EXISTS marks (
     at   INTEGER NOT NULL
 );
 
--- One row of a user: a task, a list, a deletion mark… The names and the data say nothing about it.
+-- One row of a store: a task, a list, a deletion mark… The names and the data say nothing about it.
 CREATE TABLE IF NOT EXISTS items (
-    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    id      TEXT NOT NULL,
-    rev     INTEGER NOT NULL,
-    data    TEXT NOT NULL,
-    PRIMARY KEY (user_id, id)
+    store INTEGER NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+    id    TEXT NOT NULL,
+    rev   INTEGER NOT NULL,
+    data  TEXT NOT NULL,
+    PRIMARY KEY (store, id)
 );
-CREATE INDEX IF NOT EXISTS ix_items_user_rev ON items(user_id, rev);
+CREATE INDEX IF NOT EXISTS ix_items_store_rev ON items(store, rev);
+
+-- A list that several users share, see `spaces`. epoch counts its keys. invite is the hash of a word that only those know who
+-- have the key; open says whether it lets in new members and visitors. closed is the time when the owner stopped sharing.
+CREATE TABLE IF NOT EXISTS spaces (
+    store  INTEGER PRIMARY KEY REFERENCES stores(id) ON DELETE CASCADE,
+    name   TEXT NOT NULL UNIQUE,
+    epoch  INTEGER NOT NULL,
+    invite TEXT NOT NULL,
+    open   INTEGER NOT NULL DEFAULT 1,
+    closed INTEGER,
+    first  INTEGER NOT NULL DEFAULT 0
+);
+
+-- Who shares it. member is a name that the device has made up. envelope is the present key, sealed for this member by the member
+-- `sealer`. gone is the time when the member was removed: their devices have to hear of it before the entry can go.
+CREATE TABLE IF NOT EXISTS members (
+    store     INTEGER NOT NULL REFERENCES spaces(store) ON DELETE CASCADE,
+    user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    member    TEXT NOT NULL,
+    owner     INTEGER NOT NULL DEFAULT 0,
+    joined_at INTEGER NOT NULL,
+    envelope  TEXT,
+    sealer    TEXT,
+    gone      INTEGER,
+    PRIMARY KEY (store, user_id)
+);
+CREATE INDEX IF NOT EXISTS ix_members_user ON members(user_id);
 ";
 
 /// Creates what is missing. A database that was put back from a copy finds out about it here.
 pub fn prepare(conn: &mut Connection) -> Result<()> {
     let t = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     t.execute_batch(SCHEMA)?;
-    if !t.prepare("SELECT 1 FROM pragma_table_info('users') WHERE name = 'row_count'")?.exists([])? {
-        // Made by the first server, which was written in Python.
-        t.execute_batch("ALTER TABLE users ADD COLUMN row_count INTEGER NOT NULL DEFAULT 0; ALTER TABLE users ADD COLUMN byte_count INTEGER NOT NULL DEFAULT 0;
-            UPDATE users SET (row_count, byte_count) = (SELECT count(*), coalesce(sum(length(data)), 0) FROM items WHERE user_id = users.id);")?;
-    }
     if t.execute("DELETE FROM marks WHERE name = 'copy'", [])? > 0 {
         // The devices bring back what is newer than the copy, see `sync`. If it was restored before, too, only the rows that
         // have not changed since the first time count as old.
         t.execute("INSERT OR REPLACE INTO marks (name, at) VALUES ('restored', ?)", [now_ms()])?;
-        t.execute("UPDATE users SET copy = rev WHERE copy IS NULL", [])?;
+        t.execute("UPDATE stores SET copy = rev WHERE copy IS NULL", [])?;
     }
     t.commit()
 }
@@ -179,14 +209,14 @@ async fn joined<T>(task: tokio::task::JoinHandle<T>) -> T {
     }
 }
 
-/// The number for the next change in the data of the user. Call mark() at the end of the transaction.
-pub fn next_rev(t: &Connection, user: i64) -> Result<i64> {
-    t.prepare_cached("UPDATE users SET rev = rev + 1 WHERE id = ? RETURNING rev")?.query_row([user], |r| r.get(0))
+/// The number for the next change in the store. Call mark() at the end of the transaction.
+pub fn next_rev(t: &Connection, store: i64) -> Result<i64> {
+    t.prepare_cached("UPDATE stores SET rev = rev + 1 WHERE id = ? RETURNING rev")?.query_row([store], |r| r.get(0))
 }
 
 /// Marks the state after the changes. Call at the end of the transaction.
-pub fn mark(t: &Connection, user: i64) -> Result<()> {
-    t.prepare_cached("INSERT INTO heads (user_id, rev, tag, at) SELECT id, rev, lower(hex(randomblob(4))), ? FROM users WHERE id = ?")?.execute(params![now_ms(), user])?;
+pub fn mark(t: &Connection, store: i64) -> Result<()> {
+    t.prepare_cached("INSERT INTO heads (store, rev, tag, at) SELECT id, rev, lower(hex(randomblob(4))), ? FROM stores WHERE id = ?")?.execute(params![now_ms(), store])?;
     Ok(())
 }
 

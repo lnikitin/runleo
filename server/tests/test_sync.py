@@ -148,7 +148,7 @@ def test_wrong_key_and_starting_over(client):
     assert post("key", check=lost.check, replaces="0" * 32).json() == {"check": KEY.check}
     # The user has lost the code and starts over. The old data is gone, and the other devices ask for the new code.
     assert post("key", check=lost.check, replaces=KEY.check).json() == {"check": lost.check}
-    assert client.sql("SELECT count(*) FROM items") == [(0,)] and client.sql("SELECT row_count, byte_count FROM users") == [(0, 0)]
+    assert client.sql("SELECT count(*) FROM items") == [(0,)] and client.sql("SELECT row_count, byte_count FROM stores") == [(0, 0)]
     assert status(client, h) == 409
     b = device(client, h, bytes(16))
     assert titles(b) == []
@@ -188,7 +188,7 @@ def test_damaged_rows(client):
     add(a, "one", "t1")
     add(a, "two", "t2")
     client.sql("UPDATE items SET data = 'x', rev = 100 WHERE id = ?", KEY.name("tasks", "t1"))
-    client.sql("UPDATE users SET rev = 101")
+    client.sql("UPDATE stores SET rev = 101")
     b = device(client, login(client))
     assert titles(b) == ["two"] and list(b.others.values()) == [100]
     a.sync(check=True)
@@ -203,7 +203,7 @@ def test_too_large_and_too_many(make):
     assert [r["rejected"][f"{i:032x}"] for i in (1, 3)] == ["too large", "limit"] and len(r["accepted"]) == 2
     rev = r["accepted"][f"{2:032x}"]
     assert sync(client, h, r["cursor"], [(2, rev, "short"), (3, 0, "xxx")])["rejected"] == {}  # smaller is always possible
-    assert client.sql("SELECT row_count, byte_count FROM users") == client.sql("SELECT count(*), sum(length(data)) FROM items") == [(3, 10)]
+    assert client.sql("SELECT row_count, byte_count FROM stores") == client.sql("SELECT count(*), sum(length(data)) FROM items") == [(3, 10)]
     for bad in ({"id": "t1", "rev": 0, "data": "x"}, {"id": "0" * 32, "rev": -1, "data": "x"}, {"id": "0" * 32, "rev": 0}):
         assert client.post("/api/sync", {"protocol": 3, "key": KEY.check, "items": [bad]}, h).status == 422
 
@@ -258,17 +258,17 @@ def test_copy_made_by_other_means(client):
     client.sql("UPDATE heads SET tag = 'other'")
     assert sync(client, h, "1.1.12345678")["copy"] == 0
     # A device that has not been here for half a year is not a reason to think so.
-    client.sql("UPDATE users SET copy = NULL")
+    client.sql("UPDATE stores SET copy = NULL")
     client.sql("DELETE FROM heads WHERE rev = 1")
     r = sync(client, h, "1.1.12345678")
-    assert r["reset"] and r["copy"] == 2 and client.sql("SELECT copy FROM users") == [(None,)]
+    assert r["reset"] and r["copy"] == 2 and client.sql("SELECT copy FROM stores") == [(None,)]
 
 
 def test_digest(client):
     case = RULES["digest"]
     h = start(client)
     for x in case["items"]:
-        client.sql("INSERT INTO items (user_id, id, rev, data) VALUES (1, ?, ?, '')", x["id"], x["rev"])
+        client.sql("INSERT INTO items (store, id, rev, data) VALUES (1, ?, ?, '')", x["id"], x["rev"])
     assert sync(client, h, check=True)["digest"] == case["sum"]
     # A device that has missed something finds out and reads everything again.
     client.sql("DELETE FROM items")
@@ -367,5 +367,5 @@ def test_many_changes_at_the_same_time(client):
         assert sorted(revs) == list(range(2, 202))
         while json.loads(ws.recv(5))["rev"] < 201:
             pass
-    assert client.sql("SELECT rev, row_count, byte_count FROM users") == [(201, 200, sum(n % 7 + 1 for n in range(200)))]
+    assert client.sql("SELECT rev, row_count, byte_count FROM stores") == [(201, 200, sum(n % 7 + 1 for n in range(200)))]
     assert sorted(names(sync(client, devices[1]))) == list(range(200))

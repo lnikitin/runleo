@@ -2,16 +2,18 @@
 //!
 //! An app keeps a WebSocket to /api/live open, and the server sends the revision of the last change over it: right away and
 //! after every change. The changes themselves are fetched with /api/sync. The server is one process, so the list of open
-//! connections is kept in memory.
+//! connections is kept in memory. Visitors of a shared list, who have no account, wait under the number of its store with a minus.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use tokio::sync::watch;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct News {
     /// The last change
     pub rev: i64,
+    /// The last changes of shared lists; 0 if the list is not there for this user any more
+    pub spaces: HashMap<String, i64>,
     /// Goes up when a device may have lost its access: it has to be checked again.
     pub doubts: u32,
 }
@@ -48,6 +50,15 @@ impl Hub {
         }
     }
 
+    pub fn told(&self, user: i64, space: &str, rev: i64) {
+        if let Some((sender, _)) = self.rooms().get(&user) {
+            sender.send_modify(|n| {
+                let known = n.spaces.entry(space.into()).or_default();
+                *known = if rev == 0 { 0 } else { rev.max(*known) };
+            });
+        }
+    }
+
     /// A device has been signed out, the account is gone, or the key is another one.
     pub fn doubt(&self, user: i64) {
         if let Some((sender, _)) = self.rooms().get(&user) {
@@ -80,7 +91,13 @@ mod tests {
         hub.changed(1, 5);
         hub.changed(1, 4); // two changes may be reported in the wrong order
         hub.changed(3, 1); // nobody listens
-        assert!(a.news.has_changed().unwrap() && *a.news.borrow_and_update() == News { rev: 5, doubts: 0 });
+        assert!(a.news.has_changed().unwrap() && *a.news.borrow_and_update() == News { rev: 5, ..News::default() });
+        for rev in [7, 6] {
+            hub.told(1, "s", rev);
+        }
+        assert_eq!(a.news.borrow_and_update().spaces["s"], 7);
+        hub.told(1, "s", 0);
+        assert_eq!(a.news.borrow_and_update().spaces["s"], 0);
         hub.doubt(1);
         assert_eq!(b.news.borrow().doubts, 1);
         drop(a);

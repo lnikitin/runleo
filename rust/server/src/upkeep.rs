@@ -2,7 +2,7 @@
 
 use crate::config::Config;
 use crate::db::{self, Db, Result};
-use crate::{date, log, now_ms};
+use crate::{date, log, now_ms, spaces};
 use rusqlite::{Connection, params};
 use std::path::Path;
 use std::sync::Arc;
@@ -16,16 +16,17 @@ pub fn clean(t: &Connection, heads: i64) -> Result<()> {
     let old = now_ms() - DEVICE_LIFE;
     t.execute("DELETE FROM tokens WHERE last_used_at < ?", [old])?;
     // A device that comes back later than this reads everything from the beginning.
-    t.execute("DELETE FROM heads WHERE at < ? AND rev < (SELECT rev FROM users WHERE id = user_id)", [old])?;
+    t.execute("DELETE FROM heads WHERE at < ? AND rev < (SELECT rev FROM stores WHERE id = store)", [old])?;
     let many: Vec<(i64, i64)> = t
-        .prepare("SELECT user_id, count(*) FROM heads GROUP BY user_id HAVING count(*) > ?")?
+        .prepare("SELECT store, count(*) FROM heads GROUP BY store HAVING count(*) > ?")?
         .query_map([heads], |r| Ok((r.get(0)?, r.get(1)?)))?
         .collect::<Result<_>>()?;
-    for (user, count) in many {
-        t.execute("DELETE FROM heads WHERE user_id = ?1 AND rev IN (SELECT rev FROM heads WHERE user_id = ?1 ORDER BY rev LIMIT ?2)", params![user, count - heads])?;
+    for (store, count) in many {
+        t.execute("DELETE FROM heads WHERE store = ?1 AND rev IN (SELECT rev FROM heads WHERE store = ?1 ORDER BY rev LIMIT ?2)", params![store, count - heads])?;
     }
+    spaces::clean(t, old)?;
     if t.execute("DELETE FROM marks WHERE name = 'restored' AND at < ?", [now_ms() - RESTORED])? > 0 {
-        t.execute("UPDATE users SET copy = NULL", [])?;
+        t.execute("UPDATE stores SET copy = NULL", [])?;
     }
     Ok(())
 }

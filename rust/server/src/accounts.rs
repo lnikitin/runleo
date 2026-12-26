@@ -55,7 +55,8 @@ pub fn find_user(conn: &Connection, username: &str) -> Result<Option<User>> {
 /// Without a password only sign-in with Google, Microsoft or Apple works.
 pub fn create_user(conn: &Connection, username: &str, password: Option<&str>, email: Option<&str>) -> Result<i64> {
     let hash = password.map(hash_password).unwrap_or_default();
-    conn.execute("INSERT INTO users (username, password_hash, email, created_at) VALUES (?, ?, ?, ?)", params![username, hash, email, now_ms()])?;
+    let store: i64 = conn.query_row("INSERT INTO stores DEFAULT VALUES RETURNING id", [], |r| r.get(0))?;
+    conn.execute("INSERT INTO users (username, password_hash, email, created_at, store) VALUES (?, ?, ?, ?, ?)", params![username, hash, email, now_ms(), store])?;
     Ok(conn.last_insert_rowid())
 }
 
@@ -79,13 +80,15 @@ pub fn issue_token(conn: &Connection, user: i64, device_name: &str, devices: i64
 #[derive(Clone, Copy, Debug)]
 pub struct Device {
     pub user: i64,
+    /// Where the rows of the user are
+    pub store: i64,
     /// Nobody has noted for an hour that the device is in use.
     pub unseen: bool,
 }
 
 pub fn device(conn: &Connection, token: &str) -> Result<Option<Device>> {
-    conn.prepare_cached("SELECT u.id, t.last_used_at FROM tokens t JOIN users u ON u.id = t.user_id WHERE t.token_hash = ? AND NOT u.disabled")?
-        .query_row([token_hash(token)], |r| Ok(Device { user: r.get(0)?, unseen: r.get::<_, i64>(1)? < now_ms() - 3_600_000 }))
+    conn.prepare_cached("SELECT u.id, u.store, t.last_used_at FROM tokens t JOIN users u ON u.id = t.user_id WHERE t.token_hash = ? AND NOT u.disabled")?
+        .query_row([token_hash(token)], |r| Ok(Device { user: r.get(0)?, store: r.get(1)?, unseen: r.get::<_, i64>(2)? < now_ms() - 3_600_000 }))
         .optional()
 }
 

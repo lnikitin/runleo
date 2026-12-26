@@ -17,7 +17,7 @@ fn main() {
             "new" => {
                 conn = Connection::open_in_memory().unwrap();
                 db::prepare(&mut conn).unwrap();
-                conn.execute("INSERT INTO users (id, username, password_hash, created_at) VALUES (1, 'u', '', 0)", []).unwrap();
+                conn.execute("INSERT INTO stores (id) VALUES (1)", []).unwrap();
                 key(&conn, 1, Some("k"), None).unwrap();
                 limits.page = r["page"].as_u64().unwrap() as usize;
                 json!({})
@@ -35,7 +35,7 @@ fn main() {
                 t.commit().unwrap();
                 let Outcome::Done(reply) = outcome else { panic!("no answer") };
                 let real: (i64, i64) = conn.query_row("SELECT count(*), coalesce(sum(length(CAST(data AS BLOB))), 0) FROM items", [], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
-                assert_eq!(real, conn.query_row("SELECT row_count, byte_count FROM users", [], |r| Ok((r.get(0)?, r.get(1)?))).unwrap(), "the sums of the account");
+                assert_eq!(real, conn.query_row("SELECT row_count, byte_count FROM stores", [], |r| Ok((r.get(0)?, r.get(1)?))).unwrap(), "the sums of the account");
                 serde_json::to_value(&reply).unwrap()
             }
             "backup" => {

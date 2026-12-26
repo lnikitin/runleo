@@ -1,7 +1,7 @@
 //! User management from the command line, beside the running server.
 
 use crate::config::Config;
-use crate::{accounts, date, db, now_ms, sso};
+use crate::{accounts, date, db, now_ms, spaces, sso};
 use rusqlite::{Connection, params};
 use std::io::{BufRead, IsTerminal, Write};
 use std::path::Path;
@@ -82,6 +82,7 @@ fn show_stats(conn: &Connection, path: &Path) -> Result<(), Failure> {
         );
     }
     println!("Devices: {}", db::count(conn, "SELECT count(*) FROM tokens", [])?);
+    println!("Shared lists: {}  their members: {}", db::count(conn, "SELECT count(*) FROM spaces WHERE closed IS NULL", [])?, db::count(conn, "SELECT count(*) FROM members WHERE gone IS NULL", [])?);
     println!("Encrypted rows: {}", db::count(conn, "SELECT count(*) FROM items", [])?);
     println!("Database: {:.1} MB", std::fs::metadata(path)?.len() as f64 / 1e6);
     Ok(())
@@ -129,7 +130,10 @@ pub fn run(args: &[&str], config: &Config) -> Result<(), Failure> {
         "delete" => {
             confirm(&format!("Delete {} and all tasks?", user.username))?;
             let access = sso::access_to_revoke(&conn, user.id)?;
-            conn.execute("DELETE FROM users WHERE id = ?", [user.id])?;
+            let t = conn.transaction()?;
+            spaces::forget(&t, user.id)?;
+            t.execute("DELETE FROM users WHERE id = ?", [user.id])?;
+            t.commit()?;
             sso::revoke(config, &access);
         }
         _ => {
