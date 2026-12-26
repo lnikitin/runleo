@@ -315,18 +315,23 @@ pub fn s256(value: &str) -> String {
 pub struct Once<T> {
     life: Duration,
     most: usize,
-    /// All live equally long, so the oldest ones come first in the queue.
-    items: Mutex<(HashMap<String, (Instant, T)>, VecDeque<(Instant, String)>)>,
+    kept: Mutex<Kept<T>>,
+}
+
+struct Kept<T> {
+    items: HashMap<String, (Instant, T)>,
+    /// All live equally long, so the oldest ones come first.
+    queue: VecDeque<(Instant, String)>,
 }
 
 impl<T> Once<T> {
     fn new(seconds: u64, most: usize) -> Once<T> {
-        Once { life: Duration::from_secs(seconds), most, items: Mutex::new((HashMap::new(), VecDeque::new())) }
+        Once { life: Duration::from_secs(seconds), most, kept: Mutex::new(Kept { items: HashMap::new(), queue: VecDeque::new() }) }
     }
 
     pub fn put(&self, value: T) -> String {
         let (key, now) = (random::<32>(), Instant::now());
-        let (items, queue) = &mut *self.items.lock().unwrap_or_else(|e| e.into_inner());
+        let Kept { items, queue } = &mut *self.kept.lock().unwrap_or_else(|e| e.into_inner());
         while queue.front().is_some_and(|(at, _)| queue.len() >= self.most || now.duration_since(*at) >= self.life) {
             if let Some((_, old)) = queue.pop_front() {
                 items.remove(&old);
@@ -338,7 +343,7 @@ impl<T> Once<T> {
     }
 
     pub fn take(&self, key: &str) -> Option<T> {
-        let (at, value) = self.items.lock().unwrap_or_else(|e| e.into_inner()).0.remove(key)?;
+        let (at, value) = self.kept.lock().unwrap_or_else(|e| e.into_inner()).items.remove(key)?;
         (at.elapsed() < self.life).then_some(value)
     }
 }
@@ -458,11 +463,11 @@ mod tests {
     fn many_unfinished_sign_ins() {
         let once = Once::new(60, 100);
         let keys: Vec<String> = (0..150).map(|i| once.put(i)).collect();
-        assert_eq!((once.take(&keys[0]), once.take(&keys[149]), once.take(&keys[149]), once.items.lock().unwrap().0.len()), (None, Some(149), None, 99));
+        assert_eq!((once.take(&keys[0]), once.take(&keys[149]), once.take(&keys[149]), once.kept.lock().unwrap().items.len()), (None, Some(149), None, 99));
         let once = Once::new(0, 100);
         assert!(once.take(&once.put(1)).is_none());
         once.put(2);
-        assert_eq!(once.items.lock().unwrap().0.len(), 1);
+        assert_eq!(once.kept.lock().unwrap().items.len(), 1);
     }
 
     #[test]

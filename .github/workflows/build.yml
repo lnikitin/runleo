@@ -39,6 +39,11 @@ jobs:
           curl -sf -D - -o /dev/null localhost:18080/app/ | grep -qi "content-security-policy: default-src 'none'"
           curl -sf localhost:18080/api/login -H 'content-type: application/json' -d '{"username":"test","password":"test-password"}' | grep -q token
           echo "::notice title=memory::$(sudo awk '/^VmRSS/{print $2}' /proc/$PID/status) KB"
+          # The image has all it needs to talk to Google: which refuses a client that does not exist.
+          docker run -d --name google -p 18084:8080 -e RUNLEO_PUBLIC_URL=http://localhost:18084 -e RUNLEO_ALLOWED=example.com -e GOOGLE_CLIENT_ID=nobody -e GOOGLE_CLIENT_SECRET=nothing runleo
+          sleep 2; STATE=$(curl -s -c /tmp/jar -o /dev/null -w '%{redirect_url}' "http://localhost:18084/api/oauth/start/google?redirect=http://127.0.0.1:5555/&state=ssssssssssssssss&challenge=$(printf 'v%.0s' $(seq 43))" | grep -o 'state=[^&]*')
+          curl -s -b /tmp/jar -o /dev/null "http://localhost:18084/api/oauth/callback/google?$STATE&code=x"
+          docker logs google | tee /dev/stderr | grep -q "token endpoint: 4"
           docker stop -t 8 runleo && [ "$(docker inspect -f '{{.State.ExitCode}}' runleo)" = 0 ]
       - if: failure()
         run: tail -c 2500 /tmp/log.txt | python3 -c "import sys;print('::error title=log::'+sys.stdin.read().replace('%','%25').replace('\n','%0A'))"

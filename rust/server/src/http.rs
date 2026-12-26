@@ -130,18 +130,22 @@ fn header<'a>(headers: &'a HeaderMap, name: &HeaderName) -> &'a str {
     headers.get(name).and_then(|v| v.to_str().ok()).unwrap_or("")
 }
 
-/// The body is not longer than its length says, and that has been checked in front().
+/// The body is not longer than its length says, and that has been checked in front(). Whoever sends it bit by bit does not
+/// get to hold on to the connection for ever.
 async fn read(mut body: Body) -> Answer<Vec<u8>> {
-    let mut all = Vec::with_capacity(body.size_hint().lower().min(MAX_BODY) as usize);
-    loop {
-        let next = std::future::poll_fn(|cx| Pin::new(&mut body).poll_frame(cx));
-        match timeout(Duration::from_secs(30), next).await {
-            Err(_) => return Err(refuse(StatusCode::REQUEST_TIMEOUT, "The request does not end")),
-            Ok(None) => return Ok(all),
-            Ok(Some(Err(_))) => return Err(refuse(StatusCode::BAD_REQUEST, "The connection has broken off")),
-            Ok(Some(Ok(frame))) => all.extend_from_slice(&frame.into_data().unwrap_or_default()),
+    let length = body.size_hint().lower().min(MAX_BODY);
+    let all = async {
+        let mut all = Vec::with_capacity(length as usize);
+        loop {
+            match std::future::poll_fn(|cx| Pin::new(&mut body).poll_frame(cx)).await {
+                None => return Ok(all),
+                Some(Err(_)) => return Err(refuse(StatusCode::BAD_REQUEST, "The connection has broken off")),
+                Some(Ok(frame)) => all.extend_from_slice(&frame.into_data().unwrap_or_default()),
+            }
         }
-    }
+    };
+    let patience = Duration::from_secs(if length > SMALL_BODY { 600 } else { 30 });
+    timeout(patience, all).await.unwrap_or_else(|_| Err(refuse(StatusCode::REQUEST_TIMEOUT, "The request does not end")))
 }
 
 /// The fields of a small request

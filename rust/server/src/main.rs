@@ -126,10 +126,10 @@ mod rights {
 
     fn take_over(path: &Path, uid: u32) {
         let Ok(about) = path.symlink_metadata() else { return };
-        if about.uid() != uid || about.gid() != uid {
-            if let Err(e) = lchown(path, Some(uid), Some(uid)) {
-                eprintln!("{}: {e}", path.display());
-            }
+        if (about.uid(), about.gid()) != (uid, uid)
+            && let Err(e) = lchown(path, Some(uid), Some(uid))
+        {
+            eprintln!("{}: {e}", path.display());
         }
         if about.is_dir() {
             for entry in std::fs::read_dir(path).into_iter().flatten().flatten() {
