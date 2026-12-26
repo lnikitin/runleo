@@ -1,0 +1,95 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "dbcfbcd5e7cb8061f545c77c202f0a9304c32319",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "29C75F47-BD57-4B2F-8912-6AF4B445958E.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "7-connector_0_0EC7D259-9111-4B47-BA42-BE4FBE648F24.png",
+        "timestamp" : 1798289088.94
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "dbcfbcd5e7cb8061f545c77c202f0a9304c32319",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "93678529-9E77-470F-98EF-7377010BDBB9.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "7-settings_0_5651A0CD-2506-4F14-95B9-7D145DE35DB5.png",
+        "timestamp" : 1798289083.545
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "dbcfbcd5e7cb8061f545c77c202f0a9304c32319",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "00F5C251-62B0-4EB0-8E0B-AE2727D5B273.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "6-search_0_25D83C43-4A03-4DF1-B74D-7D11A5301580.png",
+        "timestamp" : 1798289080.618
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "dbcfbcd5e7cb8061f545c77c202f0a9304c32319",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "A1658B88-1047-47A2-9013-119BF068437B.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "5-list_0_1ECA0761-232A-472C-9D9F-C20A23EA49FA.png",
+        "timestamp" : 1798289077.367
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "dbcfbcd5e7cb8061f545c77c202f0a9304c32319",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "D6F75457-442A-4A20-9846-91A06F8DFAB1.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "4-planned_0_AA89197E-E899-428B-BDE5-208AB0BAEEE9.png",
+        "timestamp" : 1798289074.345
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "dbcfbcd5e7cb8061f545c77c202f0a9304c32319",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "509DBE1C-B80F-4F1A-BD99-21B8C4E84D8D.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "3-task_0_06AEEFF3-9B4E-4EE7-84F0-0C3ABE5DC955.png",
+        "timestamp" : 1798289072.638
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "dbcfbcd5e7cb8061f545c77c202f0a9304c32319",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "48C767B9-E140-4A2A-B8F1-B85FAFD1D963.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "2-new-task_0_836F4A8E-D722-4502-B971-10815293F893.png",
+        "timestamp" : 1798289065.373
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "dbcfbcd5e7cb8061f545c77c202f0a9304c32319",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "06D359A6-8843-4A07-B6ED-04FBE0A6CBB7.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "1-my-day_0_BF07939E-413C-4C64-9D98-A3BC8F156104.png",
+        "timestamp" : 1798289060.887
+      }
+    ],
+    "testIdentifier" : "MacUITests/test1Tour()",
+    "testIdentifierURL" : "test://com.apple.xcode/RunLeo/RunLeoMacUITests/MacUITests/test1Tour"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "dbcfbcd5e7cb8061f545c77c202f0a9304c32319",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "958F9F88-C0A6-41D7-992D-7A82D9C0A9FF.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "8-dark_0_FF6F82A4-9BC6-45B4-B206-9B152643ECB0.png",
+        "timestamp" : 1798289096.597
+      }
+    ],
+    "testIdentifier" : "MacUITests/test2Dark()",
+    "testIdentifierURL" : "test://com.apple.xcode/RunLeo/RunLeoMacUITests/MacUITests/test2Dark"
+  }
+]

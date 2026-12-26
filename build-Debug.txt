@@ -1,0 +1,1195 @@
+Command line invocation:
+    /Applications/Xcode_27.1.app/Contents/Developer/usr/bin/xcodebuild build-for-testing -project RunLeo.xcodeproj -scheme RunLeoMac -configuration Debug -destination platform=macOS,arch=arm64 -derivedDataPath /tmp/dd -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGN_IDENTITY=- CODE_SIGN_ENTITLEMENTS=Mac/Debug.entitlements
+
+Build settings from command line:
+    CODE_SIGN_ENTITLEMENTS = Mac/Debug.entitlements
+    CODE_SIGN_IDENTITY = -
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  RunLeoCore: /Users/runner/work/runleo/runleo/ios/Core
+
+note: Using codesigning identity override: -
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (4 targets)
+    Target 'RunLeoMacUITests' in project 'RunLeo'
+        ➜ Explicit dependency on target 'RunLeoMac' in project 'RunLeo'
+        ➜ Explicit dependency on target 'RunLeoCore-product' in project 'RunLeoCore'
+    Target 'RunLeoMac' in project 'RunLeo'
+        ➜ Explicit dependency on target 'RunLeoCore-product' in project 'RunLeoCore'
+    Target 'RunLeoCore-product' in project 'RunLeoCore'
+        ➜ Explicit dependency on target 'RunLeoCore' in project 'RunLeoCore'
+    Target 'RunLeoCore' in project 'RunLeoCore' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode_27.1.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+ExecuteExternalTool /Applications/Xcode_27.1.app/Contents/Developer/usr/bin/xcstringstool compile --dry-run --output-directory /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build /Users/runner/work/runleo/runleo/ios/Mac/InfoPlist.xcstrings
+
+ExecuteExternalTool /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_27.1.app/Contents/Developer/usr/bin/xcstringstool compile --dry-run --output-directory /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build /Users/runner/work/runleo/runleo/ios/Mac/Localizable.xcstrings
+
+ExecuteExternalTool /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: b5aa35e966005ab9f40cc5940923bf30
+Build description path: /tmp/dd/Build/Intermediates.noindex/XCBuildData/b5aa35e966005ab9f40cc5940923bf30.xcbuilddata
+CreateBuildDirectory /tmp/dd/SDKExplicitPrecompiledModules
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-create-build-directory /tmp/dd/SDKExplicitPrecompiledModules
+
+CreateBuildDirectory /tmp/dd/ModuleCache.noindex
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-create-build-directory /tmp/dd/ModuleCache.noindex
+
+CreateBuildDirectory /tmp/dd/CompilationCache.noindex
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-create-build-directory /tmp/dd/CompilationCache.noindex
+
+CreateBuildDirectory /tmp/dd/Build/Products
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-create-build-directory /tmp/dd/Build/Products
+
+CreateBuildDirectory /tmp/dd/Build/Intermediates.noindex
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-create-build-directory /tmp/dd/Build/Intermediates.noindex
+
+ClangStatCache /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk /tmp/dd/SDKStatCaches.noindex/macosx27.0-26A425-e829b21a6f8c9b70876ba0858053c0444621a33692987793de5955334bf0a0a8.sdkstatcache
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk -o /tmp/dd/SDKStatCaches.noindex/macosx27.0-26A425-e829b21a6f8c9b70876ba0858053c0444621a33692987793de5955334bf0a0a8.sdkstatcache
+
+CreateBuildDirectory /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-create-build-directory /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeo-f09c2baa1e1e8ab748f7d762b3e4b1b8-VFS/all-product-headers.yaml
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeo-f09c2baa1e1e8ab748f7d762b3e4b1b8-VFS/all-product-headers.yaml
+
+CreateBuildDirectory /tmp/dd/Build/Intermediates.noindex/PrecompiledHeaders
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-create-build-directory /tmp/dd/Build/Intermediates.noindex/PrecompiledHeaders
+
+CreateBuildDirectory /tmp/dd/Build/Intermediates.noindex/ExplicitPrecompiledModules
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-create-build-directory /tmp/dd/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+CreateBuildDirectory /tmp/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-create-build-directory /tmp/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug
+
+CreateBuildDirectory /tmp/dd/Build/Products/Debug
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-create-build-directory /tmp/dd/Build/Products/Debug
+
+CreateBuildDirectory /tmp/dd/Build/Products/Debug/PackageFrameworks
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-create-build-directory /tmp/dd/Build/Products/Debug/PackageFrameworks
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/RunLeoCore.modulemap (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/Core
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/RunLeoCore.modulemap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore_const_extract_protocols.json (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/Core
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore_const_extract_protocols.json
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore-OutputFileMap.json (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/Core
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore-OutputFileMap.json
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore.LinkFileList (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/Core
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore.LinkFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore.SwiftConstValuesFileList (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/Core
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore.SwiftFileList (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/Core
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore.SwiftFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/RunLeoCore.DependencyStaticMetadataFileList (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/Core
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/RunLeoCore.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/empty-RunLeoMacUITests.plist (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/empty-RunLeoMacUITests.plist
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests.hmap (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests.DependencyStaticMetadataFileList (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests.DependencyMetadataFileList (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests.DependencyMetadataFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests-project-headers.hmap (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests-project-headers.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests-own-target-headers.hmap (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests-own-target-headers.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests-generated-files.hmap (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests-generated-files.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests-all-target-headers.hmap (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests-all-target-headers.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests-all-non-framework-target-headers.hmap (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/ProductTypeInfoPlistAdditions.plist (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/ProductTypeInfoPlistAdditions.plist
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests_const_extract_protocols.json (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests_const_extract_protocols.json
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests.SwiftFileList (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests.SwiftFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests.SwiftConstValuesFileList (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests.LinkFileList (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests.LinkFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests-OutputFileMap.json (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests-OutputFileMap.json
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/DerivedSources/Entitlements.plist (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/DerivedSources/Entitlements.plist
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo.hmap (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo.DependencyStaticMetadataFileList (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo.DependencyMetadataFileList (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo.DependencyMetadataFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-project-headers.hmap (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-project-headers.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-own-target-headers.hmap (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-own-target-headers.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-generated-files.hmap (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-generated-files.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-all-target-headers.hmap (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-all-target-headers.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-all-non-framework-target-headers.hmap (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-DebugDylibPath-normal-arm64.txt (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-DebugDylibPath-normal-arm64.txt
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-DebugDylibInstallName-normal-arm64.txt (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-DebugDylibInstallName-normal-arm64.txt
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac_const_extract_protocols.json (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac_const_extract_protocols.json
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac-OutputFileMap.json (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac-OutputFileMap.json
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeo.SwiftFileList (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeo.SwiftFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeo.SwiftConstValuesFileList (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeo.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeo.LinkFileList (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeo.LinkFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/DerivedSources/Entitlements.plist (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/DerivedSources/Entitlements.plist
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/RunLeoCore.DependencyMetadataFileList (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/Core
+    write-file /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/RunLeoCore.DependencyMetadataFileList
+
+Copy /tmp/dd/Build/Intermediates.noindex/GeneratedModuleMaps/RunLeoCore.modulemap /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/RunLeoCore.modulemap (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/Core
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/RunLeoCore.modulemap /tmp/dd/Build/Intermediates.noindex/GeneratedModuleMaps
+
+MkDir /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/PlugIns/RunLeoMacUITests.xctest/Contents/MacOS (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    /bin/mkdir -p /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/PlugIns/RunLeoMacUITests.xctest/Contents/MacOS
+
+MkDir /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/PlugIns/RunLeoMacUITests.xctest/Contents (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    /bin/mkdir -p /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/PlugIns/RunLeoMacUITests.xctest/Contents
+
+MkDir /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/PlugIns/RunLeoMacUITests.xctest (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    /bin/mkdir -p /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/PlugIns/RunLeoMacUITests.xctest
+
+MkDir /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Resources (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    /bin/mkdir -p /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Resources
+
+MkDir /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/MacOS (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    /bin/mkdir -p /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/MacOS
+
+MkDir /tmp/dd/Build/Products/Debug/RunLeo.app/Contents (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    /bin/mkdir -p /tmp/dd/Build/Products/Debug/RunLeo.app/Contents
+
+MkDir /tmp/dd/Build/Products/Debug/RunLeo.app (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    /bin/mkdir -p /tmp/dd/Build/Products/Debug/RunLeo.app
+
+SwiftDriver RunLeoCore normal arm64 com.apple.xcode.tools.swift.compiler (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-SwiftDriver -- /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name RunLeoCore -Onone @/tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE -DXcode -plugin-path /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk -target arm64-apple-macos15.0 -g -module-cache-path /tmp/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /tmp/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /tmp/dd/Build/Products/Debug -Isystem /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib -F /tmp/dd/Build/Products/Debug -F /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /tmp/dd/SDKStatCaches.noindex/macosx27.0-26A425-e829b21a6f8c9b70876ba0858053c0444621a33692987793de5955334bf0a0a8.sdkstatcache -output-file-map /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /tmp/dd/ModuleCache.noindex -sdk-module-cache-path /tmp/dd/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /tmp/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name core -emit-const-values -const-gather-protocols-list /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore_const_extract_protocols.json -Xcc -I/tmp/dd/Build/Products/Debug/include -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/DerivedSources-normal/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/DerivedSources/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore-Swift.h -working-directory /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_Builtin_stddef-E3GL6D27T2GFAQUE62Q4CGPD8.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/ptrauth-AZ0ATPLWZ02ESN1O0R0B99DA4.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_Builtin_stdbool-204D01ME31XE47RTCBRA06LFM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_SwiftConcurrencyShims-V1R3YWS5ZI024QTB6QANQB70.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_Builtin_stdarg-2NB4RRVURVKLRQSF2EMZOOYGD.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/ptrcheck-7Z2DBM4Y4EXI9KXMOHB60VJ0R.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_Builtin_float-4JFMM4SP1C3O1TE5RVBXWDR7E.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_AvailabilityInternal-6IKFUAKQ77L5OA3B94PVQVPZV.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/SwiftShims-9030ZIR7C6P19J81SBY3HA9AA.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_DarwinFoundation1-391E94VNF5V9FGKAC79754TKG.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_Builtin_limits-BX3CUEHGFAJVYQGJUXVIHNRSX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_DarwinFoundation2-EJ971DTZV7ZS38WKKZZ60RNG5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/sys_types-DYFM8BCXB96T8KFI43V255LGZ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/string_h-C2IVM6GEXVYKZ5JVACSZR4ZZ6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_Builtin_stdint-CMUNC5CKHNU1VITK41AAQWP3G.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_DarwinFoundation3-4NZ8DRWS4TJRJNK0SOY6E4O2A.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/libDER-BZ52AICS4N8TYV0ED6M937U4I.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_Builtin_stdatomic-6BLP2I93YZY8IMC8MMBMRLUET.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_Builtin_inttypes-9FU0WQA5YOH7TS6EINP3M3FZI.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/Darwin-L8XDR3YCG4IJL2CHIEVO76GZ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/launch-BBLSYUWN7ZAQJGCD6OOQC5PUK.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/MachO-1HIV46NGTKGMM1MU6RJRCMZM7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/libkern-EF2BTS7MBYRMGJUZ8DFNTBJYE.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/ObjectiveC-ES5UV2J3MUG6HUTJEZUIBS21E.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/os_object-FYUY8KVM79Q4AVEZ942HAEAQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/os_workgroup-783P1VMIMULBU67SJWQSJ0X2I.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/Dispatch-4I688L11P7XZLXTYYU0B6SLRL.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/XPC-ABRV827MSS779O1P42693XBWG.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/CoreFoundation-79RYZWK6RS8JXQR0HC7868XPR.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/os-85JR612JNVMDW7VTJHX0R5S1.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/CFNetwork-EAQNMLGAPYWYRYJTDD70YLQ8U.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/IOKit-BNBA4331W5EKTXYS0PZDM7X3Y.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/Security-433MNX47UVGNE7NO7NUBO1XNU.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/DiskArbitration-7NAYUSID0X77I6X59AXKHNZ4Q.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/CoreServices-DNEASZIKLNWLMY83DXT1SEU20.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/Foundation-60PW63VA8A4OE9B5BZ1GLBDZD.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/LocalAuthentication-D5KG469D9CKMKOPFGE9QM4NC9.pcm
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ RunLeoCore (in target 'RunLeoCore' from project 'RunLeoCore')
+
+SwiftCompile normal arm64 (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    
+
+SwiftCompile normal arm64 Compiling\ API.swift,\ Connector.swift,\ Database.swift,\ Day.swift,\ Entities.swift /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/API.swift /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/Connector.swift /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/Database.swift /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/Day.swift /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/Entities.swift (in target 'RunLeoCore' from project 'RunLeoCore')
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/API.swift (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-SwiftPerFileCompile API.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/Connector.swift (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-SwiftPerFileCompile Connector.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/Database.swift (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-SwiftPerFileCompile Database.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/Day.swift (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-SwiftPerFileCompile Day.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/Entities.swift (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-SwiftPerFileCompile Entities.swift
+
+SwiftCompile normal arm64 Compiling\ Notes.swift,\ Queries.swift,\ Recurrence.swift,\ Rows.swift,\ Storage.swift /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/Notes.swift /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/Queries.swift /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/Recurrence.swift /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/Rows.swift /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/Storage.swift (in target 'RunLeoCore' from project 'RunLeoCore')
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/Notes.swift (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-SwiftPerFileCompile Notes.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/Queries.swift (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-SwiftPerFileCompile Queries.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/Recurrence.swift (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-SwiftPerFileCompile Recurrence.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/Rows.swift (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-SwiftPerFileCompile Rows.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/Storage.swift (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-SwiftPerFileCompile Storage.swift
+
+SwiftCompile normal arm64 Compiling\ Identifiers.swift,\ Import.swift,\ JSONValue.swift,\ Keys.swift,\ Live.swift /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/Identifiers.swift /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/Import.swift /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/JSONValue.swift /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/Keys.swift /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/Live.swift (in target 'RunLeoCore' from project 'RunLeoCore')
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/Identifiers.swift (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-SwiftPerFileCompile Identifiers.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/Import.swift (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-SwiftPerFileCompile Import.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/JSONValue.swift (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-SwiftPerFileCompile JSONValue.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/Keys.swift (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-SwiftPerFileCompile Keys.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Core/Sources/RunLeoCore/Live.swift (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-SwiftPerFileCompile Live.swift
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for RunLeoCore (in target 'RunLeoCore' from project 'RunLeoCore')
+
+SwiftDriver\ Compilation\ Requirements RunLeoCore normal arm64 com.apple.xcode.tools.swift.compiler (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name RunLeoCore -Onone @/tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE -DXcode -plugin-path /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk -target arm64-apple-macos15.0 -g -module-cache-path /tmp/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /tmp/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /tmp/dd/Build/Products/Debug -Isystem /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib -F /tmp/dd/Build/Products/Debug -F /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /tmp/dd/SDKStatCaches.noindex/macosx27.0-26A425-e829b21a6f8c9b70876ba0858053c0444621a33692987793de5955334bf0a0a8.sdkstatcache -output-file-map /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /tmp/dd/ModuleCache.noindex -sdk-module-cache-path /tmp/dd/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /tmp/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name core -emit-const-values -const-gather-protocols-list /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore_const_extract_protocols.json -Xcc -I/tmp/dd/Build/Products/Debug/include -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/DerivedSources-normal/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/DerivedSources/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore-Swift.h -working-directory /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal arm64 Compiling Notes.swift, Queries.swift, Recurrence.swift, Rows.swift, Storage.swift (in target 'RunLeoCore' from project 'RunLeoCore')
+
+SwiftMergeGeneratedHeaders /tmp/dd/Build/Intermediates.noindex/GeneratedModuleMaps/RunLeoCore-Swift.h /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore-Swift.h (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/Core
+    builtin-swiftHeaderTool -arch arm64 /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore-Swift.h -o /tmp/dd/Build/Intermediates.noindex/GeneratedModuleMaps/RunLeoCore-Swift.h
+
+Copy /tmp/dd/Build/Products/Debug/RunLeoCore.swiftmodule/arm64-apple-macos.swiftmodule /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore.swiftmodule (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/Core
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore.swiftmodule /tmp/dd/Build/Products/Debug/RunLeoCore.swiftmodule/arm64-apple-macos.swiftmodule
+
+Copy /tmp/dd/Build/Products/Debug/RunLeoCore.swiftmodule/arm64-apple-macos.swiftdoc /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore.swiftdoc (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/Core
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore.swiftdoc /tmp/dd/Build/Products/Debug/RunLeoCore.swiftmodule/arm64-apple-macos.swiftdoc
+
+SwiftDriverJobDiscovery normal arm64 Compiling API.swift, Connector.swift, Database.swift, Day.swift, Entities.swift (in target 'RunLeoCore' from project 'RunLeoCore')
+
+Copy /tmp/dd/Build/Products/Debug/RunLeoCore.swiftmodule/arm64-apple-macos.abi.json /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore.abi.json (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/Core
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore.abi.json /tmp/dd/Build/Products/Debug/RunLeoCore.swiftmodule/arm64-apple-macos.abi.json
+
+Copy /tmp/dd/Build/Products/Debug/RunLeoCore.swiftmodule/Project/arm64-apple-macos.swiftsourceinfo /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore.swiftsourceinfo (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/Core
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore.swiftsourceinfo /tmp/dd/Build/Products/Debug/RunLeoCore.swiftmodule/Project/arm64-apple-macos.swiftsourceinfo
+
+ProcessProductPackaging /Users/runner/work/runleo/runleo/ios/Mac/Debug.entitlements /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo.app.xcent (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    
+    Entitlements:
+    
+    {
+    "com.apple.security.app-sandbox" = 1;
+    "com.apple.security.get-task-allow" = 1;
+    "com.apple.security.network.client" = 1;
+}
+    
+    builtin-productPackagingUtility /Users/runner/work/runleo/runleo/ios/Mac/Debug.entitlements -entitlements -format xml -o /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo.app.xcent
+
+ProcessProductPackagingDER /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo.app.xcent /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo.app.xcent.der (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    /usr/bin/derq query -f xml -i /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo.app.xcent -o /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo.app.xcent.der --raw
+
+MkDir /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/assetcatalog_output/thinned (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    /bin/mkdir -p /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/assetcatalog_output/thinned
+
+MkDir /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/assetcatalog_output/unthinned (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    /bin/mkdir -p /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/assetcatalog_output/unthinned
+
+GenerateAssetSymbols /Users/runner/work/runleo/runleo/ios/Mac/Assets.xcassets /Users/runner/work/runleo/runleo/ios/Shared/Themes.xcassets (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    /Applications/Xcode_27.1.app/Contents/Developer/usr/bin/actool /Users/runner/work/runleo/runleo/ios/Mac/Assets.xcassets /Users/runner/work/runleo/runleo/ios/Shared/Themes.xcassets --compile /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Resources --output-format human-readable-text --notices --warnings --export-dependency-info /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/assetcatalog_dependencies --output-partial-info-plist /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/assetcatalog_generated_info.plist --app-icon AppIcon --accent-color AccentColor --enable-on-demand-resources NO --development-region en --target-device mac --minimum-deployment-target 26.0 --platform macosx --bundle-identifier io.github.lnikitin.runleo --generate-swift-asset-symbol-extensions NO --generate-swift-asset-symbols /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/DerivedSources/GeneratedAssetSymbols.swift --generate-objc-asset-symbols /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/DerivedSources/GeneratedAssetSymbols.h --generate-asset-symbol-index /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/* com.apple.actool.compilation-results */
+/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/DerivedSources/GeneratedAssetSymbols.h
+/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/DerivedSources/GeneratedAssetSymbols.swift
+
+
+CompileAssetCatalogVariant thinned /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Resources /Users/runner/work/runleo/runleo/ios/Mac/Assets.xcassets /Users/runner/work/runleo/runleo/ios/Shared/Themes.xcassets (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    /Applications/Xcode_27.1.app/Contents/Developer/usr/bin/actool /Users/runner/work/runleo/runleo/ios/Mac/Assets.xcassets /Users/runner/work/runleo/runleo/ios/Shared/Themes.xcassets --compile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/assetcatalog_output/thinned --output-format human-readable-text --notices --warnings --export-dependency-info /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/assetcatalog_dependencies_thinned --output-partial-info-plist /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/assetcatalog_generated_info.plist_thinned --app-icon AppIcon --accent-color AccentColor --enable-on-demand-resources NO --development-region en --target-device mac --minimum-deployment-target 26.0 --platform macosx
+/* com.apple.actool.compilation-results */
+/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/assetcatalog_generated_info.plist_thinned
+/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/assetcatalog_output/thinned/AppIcon.icns
+/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/assetcatalog_output/thinned/Assets.car
+
+
+SwiftDriverJobDiscovery normal arm64 Compiling Identifiers.swift, Import.swift, JSONValue.swift, Keys.swift, Live.swift (in target 'RunLeoCore' from project 'RunLeoCore')
+
+SwiftDriver\ Compilation RunLeoCore normal arm64 com.apple.xcode.tools.swift.compiler (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj
+    builtin-Swift-Compilation -- /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name RunLeoCore -Onone @/tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE -DXcode -plugin-path /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk -target arm64-apple-macos15.0 -g -module-cache-path /tmp/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /tmp/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /tmp/dd/Build/Products/Debug -Isystem /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib -F /tmp/dd/Build/Products/Debug -F /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /tmp/dd/SDKStatCaches.noindex/macosx27.0-26A425-e829b21a6f8c9b70876ba0858053c0444621a33692987793de5955334bf0a0a8.sdkstatcache -output-file-map /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /tmp/dd/ModuleCache.noindex -sdk-module-cache-path /tmp/dd/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /tmp/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name core -emit-const-values -const-gather-protocols-list /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore_const_extract_protocols.json -Xcc -I/tmp/dd/Build/Products/Debug/include -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/DerivedSources-normal/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/DerivedSources/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore-Swift.h -working-directory /Users/runner/work/runleo/runleo/ios/RunLeo.xcodeproj -experimental-emit-module-separately -disable-cmo
+
+Ld /tmp/dd/Build/Products/Debug/RunLeoCore.o normal (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/Core
+    /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-macos15.0 -r -isysroot /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk -O0 -Xlinker -no_warn_duplicate_libraries -F/tmp/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug -F/tmp/dd/Build/Products/Debug -iframework /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -filelist /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore.LinkFileList -nostdlib -Xlinker -object_path_lto -Xlinker /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore_lto.o -Xlinker -no_deduplicate -Xlinker -dependency_info -Xlinker /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/macosx -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore.swiftmodule -o /tmp/dd/Build/Products/Debug/RunLeoCore.o
+
+SwiftDriver RunLeoMac normal arm64 com.apple.xcode.tools.swift.compiler (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-SwiftDriver -- /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name RunLeoMac -Onone @/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeo.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk -target arm64-apple-macos26.0 -g -module-cache-path /tmp/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /tmp/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /tmp/dd/Build/Products/Debug -F /tmp/dd/Build/Products/Debug/PackageFrameworks -F /tmp/dd/Build/Products/Debug -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /tmp/dd/SDKStatCaches.noindex/macosx27.0-26A425-e829b21a6f8c9b70876ba0858053c0444621a33692987793de5955334bf0a0a8.sdkstatcache -output-file-map /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /tmp/dd/ModuleCache.noindex -sdk-module-cache-path /tmp/dd/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /tmp/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac_const_extract_protocols.json -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-generated-files.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-own-target-headers.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-all-non-framework-target-headers.hmap -Xcc -ivfsoverlay -Xcc /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeo-f09c2baa1e1e8ab748f7d762b3e4b1b8-VFS/all-product-headers.yaml -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-project-headers.hmap -Xcc -I/tmp/dd/Build/Products/Debug/include -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/DerivedSources-normal/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/DerivedSources/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac-Swift.h -working-directory /Users/runner/work/runleo/runleo/ios -experimental-emit-module-separately -disable-cmo
+
+ExtractAppIntentsMetadata (in target 'RunLeoCore' from project 'RunLeoCore')
+    cd /Users/runner/work/runleo/runleo/ios/Core
+    /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.1.266.1.mtJP47/Metal.xctoolchain --module-name RunLeoCore --sdk-root /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk --xcode-version 27A9275 --platform-family macOS --deployment-target 15.0 --bundle-identifier core.RunLeoCore --output /tmp/dd/Build/Products/Debug/RunLeoCore.appintents --target-triple arm64-apple-macos15.0 --binary-file /tmp/dd/Build/Products/Debug/RunLeoCore.o --dependency-file /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore_dependency_info.dat --stringsdata-file /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore.SwiftFileList --metadata-file-list /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/RunLeoCore.DependencyMetadataFileList --static-metadata-file-list /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/RunLeoCore.DependencyStaticMetadataFileList --swift-const-vals-list /tmp/dd/Build/Intermediates.noindex/RunLeoCore.build/Debug/RunLeoCore-t.build/Objects-normal/arm64/RunLeoCore.SwiftConstValuesFileList --force --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+2026-12-26 12:40:33.331 appintentsmetadataprocessor[6165:29375] Starting appintentsmetadataprocessor export
+2026-12-26 12:40:33.461 appintentsmetadataprocessor[6165:29375] Extracted no relevant App Intents symbols, skipping writing output
+
+CompileXCStrings /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/ /Users/runner/work/runleo/runleo/ios/Mac/Localizable.xcstrings (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    /Applications/Xcode_27.1.app/Contents/Developer/usr/bin/xcstringstool compile --output-directory /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build /Users/runner/work/runleo/runleo/ios/Mac/Localizable.xcstrings
+
+Ld /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/MacOS/__preview.dylib normal (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-macos26.0 -dynamiclib -isysroot /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/tmp/dd/Build/Products/Debug -F/tmp/dd/Build/Products/Debug/PackageFrameworks -F/tmp/dd/Build/Products/Debug -install_name @rpath/RunLeo.debug.dylib -rdynamic -Xlinker -no_deduplicate -Xlinker -dependency_info -Xlinker /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeo_dependency_info.dat -Xlinker -no_adhoc_codesign -o /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/MacOS/__preview.dylib
+
+CopyStringsFile /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Resources/uz.lproj/Localizable.strings /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/uz.lproj/Localizable.strings (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-copyStrings --validate --outputencoding UTF-16 --outfilename Localizable.strings --outdir /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Resources/uz.lproj -- /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/uz.lproj/Localizable.strings
+/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/uz.lproj/Localizable.strings:1:1: note: detected encoding of input file as Unicode (UTF-8) (in target 'RunLeoMac' from project 'RunLeo')
+
+CopyStringsFile /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Resources/ru.lproj/Localizable.stringsdict /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/ru.lproj/Localizable.stringsdict (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-copyStrings --validate --outputencoding UTF-16 --outfilename Localizable.stringsdict --outdir /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Resources/ru.lproj -- /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/ru.lproj/Localizable.stringsdict
+/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/ru.lproj/Localizable.stringsdict:1:1: note: detected encoding of input file as Unicode (UTF-8) (in target 'RunLeoMac' from project 'RunLeo')
+
+CopyStringsFile /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Resources/ru.lproj/Localizable.strings /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/ru.lproj/Localizable.strings (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-copyStrings --validate --outputencoding UTF-16 --outfilename Localizable.strings --outdir /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Resources/ru.lproj -- /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/ru.lproj/Localizable.strings
+/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/ru.lproj/Localizable.strings:1:1: note: detected encoding of input file as Unicode (UTF-8) (in target 'RunLeoMac' from project 'RunLeo')
+
+CopyStringsFile /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Resources/en.lproj/Localizable.stringsdict /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/en.lproj/Localizable.stringsdict (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-copyStrings --validate --outputencoding UTF-16 --outfilename Localizable.stringsdict --outdir /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Resources/en.lproj -- /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/en.lproj/Localizable.stringsdict
+/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/en.lproj/Localizable.stringsdict:1:1: note: detected encoding of input file as Unicode (UTF-8) (in target 'RunLeoMac' from project 'RunLeo')
+
+CopyStringsFile /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Resources/en.lproj/Localizable.strings /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/en.lproj/Localizable.strings (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-copyStrings --validate --outputencoding UTF-16 --outfilename Localizable.strings --outdir /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Resources/en.lproj -- /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/en.lproj/Localizable.strings
+/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/en.lproj/Localizable.strings:1:1: note: detected encoding of input file as Unicode (UTF-8) (in target 'RunLeoMac' from project 'RunLeo')
+
+CompileXCStrings /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/ /Users/runner/work/runleo/runleo/ios/Mac/InfoPlist.xcstrings (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    /Applications/Xcode_27.1.app/Contents/Developer/usr/bin/xcstringstool compile --output-directory /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build /Users/runner/work/runleo/runleo/ios/Mac/InfoPlist.xcstrings
+
+CopyStringsFile /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Resources/uz.lproj/InfoPlist.strings /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/uz.lproj/InfoPlist.strings (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-copyStrings --validate --outputencoding UTF-16 --outfilename InfoPlist.strings --outdir /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Resources/uz.lproj -- /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/uz.lproj/InfoPlist.strings
+/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/uz.lproj/InfoPlist.strings:1:1: note: detected encoding of input file as Unicode (UTF-8) (in target 'RunLeoMac' from project 'RunLeo')
+
+CopyStringsFile /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Resources/ru.lproj/InfoPlist.strings /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/ru.lproj/InfoPlist.strings (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-copyStrings --validate --outputencoding UTF-16 --outfilename InfoPlist.strings --outdir /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Resources/ru.lproj -- /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/ru.lproj/InfoPlist.strings
+/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/ru.lproj/InfoPlist.strings:1:1: note: detected encoding of input file as Unicode (UTF-8) (in target 'RunLeoMac' from project 'RunLeo')
+
+CopyStringsFile /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Resources/en.lproj/InfoPlist.strings /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/en.lproj/InfoPlist.strings (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-copyStrings --validate --outputencoding UTF-16 --outfilename InfoPlist.strings --outdir /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Resources/en.lproj -- /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/en.lproj/InfoPlist.strings
+/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/en.lproj/InfoPlist.strings:1:1: note: detected encoding of input file as Unicode (UTF-8) (in target 'RunLeoMac' from project 'RunLeo')
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/SwiftShims-3MR4VD01KDFLDCBPUIEPL52M.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_Builtin_stdarg-8M4G1T1UQ2ATLQJN354ZWAGCX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_Builtin_float-9R0P1IWVKNDO43ACJ9ZIBR754.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_AvailabilityInternal-13C9MDDU6QWU1WD4C9PHYRPGT.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_Builtin_stddef-46YX4CV4GLC6JJ3N21CNDQNQA.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/ptrcheck-79O5T8WKA0FIV7S6BGN8B09DL.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_Builtin_stdbool-DRS6EKN47ZFZIPHKIY095QGTA.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_DarwinFoundation1-1MQ4ROC45Q30H8JFQXO5VNKX8.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/DeveloperToolsSupport-672BXTU19N24R055IKJVKEWLG.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/ptrauth-CL89SK0CT53XLJ90P7AGTVEM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_Builtin_limits-78USVX3KN7URMTT6XTOT922BS.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/ActivityKit-78IV2ES4KAD2BW21LLRMMYEW5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_DarwinFoundation2-CYRT14GNNXU5TCTNQ7EWP5ZG5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/ExtensionFoundation-CKIYL1N7YAT14H5YAT4V4AOHZ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_SwiftConcurrencyShims-CMT5SVH2KAJX0UR3WK68VCXUF.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/string_h-8ECYF5RMQ06SDGHE8RZ7OIT6D.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/sys_types-B0G2KVV9JD2OIH8ZXE3UB1NA4.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_Builtin_stdint-EM53X1W6FT1OX00KIGRCACGDO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_Builtin_tgmath-DPZEIDRC23G610CYIYWCMXK0L.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_Builtin_stdatomic-874THKV8AAHN4IVGGO41UOLU0.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_Builtin_intrinsics-8IEF12UFQ6WQXTBD36G7JD30A.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_DarwinFoundation3-8BZ2CU1IHLB8T9V4V3POI7T6T.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/libDER-82BLLAX9WO5386IZ36FH1DPYX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_Builtin_inttypes-EZHJ9G1YNBBFXOJ7RCLA3E4KD.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/simd-9T4MFTOLUJCTTBPP2W2GMO6TB.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/Darwin-7MNECTZDRJ7ZM61ER1TU26Y67.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/launch-1C2TG1U48ZNP6X27IMP79TTZ3.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/CUPS-37EGC1DTZ5C129871172EXXTA.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/libkern-WN3HR6U2DZDQ8CA7OLXDCTQV.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/MachO-NMX97YSCJKX4V24GRZEJIKNR.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/Spatial-92EZSAFP6NPBY6N4882VWUGGS.pcm
+
+LinkAssetCatalog /Users/runner/work/runleo/runleo/ios/Mac/Assets.xcassets /Users/runner/work/runleo/runleo/ios/Shared/Themes.xcassets (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-linkAssetCatalog --thinned /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/assetcatalog_output/thinned --thinned-dependencies /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/assetcatalog_dependencies_thinned --thinned-info-plist-content /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/assetcatalog_generated_info.plist_thinned --unthinned /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/assetcatalog_output/unthinned --unthinned-dependencies /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/assetcatalog_dependencies_unthinned --unthinned-info-plist-content /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/assetcatalog_generated_info.plist_unthinned --output /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Resources --plist-output /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/assetcatalog_generated_info.plist
+note: Emplaced /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Resources/AppIcon.icns (in target 'RunLeoMac' from project 'RunLeo')
+note: Emplaced /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Resources/Assets.car (in target 'RunLeoMac' from project 'RunLeo')
+
+ProcessInfoPlistFile /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Info.plist /Users/runner/work/runleo/runleo/ios/Mac/Info.plist (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-infoPlistUtility /Users/runner/work/runleo/runleo/ios/Mac/Info.plist -producttype com.apple.product-type.application -genpkginfo /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/PkgInfo -expandbuildsettings -platform macosx -additionalcontentfile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/assetcatalog_generated_info.plist -o /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Info.plist
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/ObjectiveC-7TVS1P7J8IH64R4Z6OWYZVSXQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/os_object-33HGXG6O2HFJ13CJP69OIXBEP.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/os_workgroup-AXEXOSNKVX0D0VO135MSKJCYL.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/Dispatch-8EG330XW8NEYJYCC8IUUBQ8H5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/CoreFoundation-CYG8L317WRYDPZIVIEQCTWNOQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/dnssd-9X1PKG7IATIDSJE32I5EEAJO3.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/XPC-SZZM7EQLY33NPU49JMBMBTWT.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/os-3ENZRNB01XH10EN6MEJXLCVYM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/CFNetwork-CVGYS8FT7GA860LR7QPMMULQE.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/IOKit-4T7N53LPXG9XMA3Y7WO272C53.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/Security-952ZYX0O55MDZ2L7ZWSH5KEGM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/ColorSync-2R9X6SLOUK7CNTZ6Y63V3V00E.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/CoreAudioTypes-4KPD81YZ1R8242JDP70T7EX02.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/DiskArbitration-DEK7THVGNJTGORM45HCQP28WJ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/CoreGraphics-CLIFBOWICXC2JJ3JQLZA87DOP.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/CoreServices-7XLFQS4WBS2HZEXO7NQMONMK2.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/CoreText-8S27Y6VYX4QFTM26LE0GDAH96.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/ImageIO-E6OXKUTVP6FK3KEF2W0ZCXSSD.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/Foundation-95GEDXDDDPY9V25IFF6XQO11R.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/_LocationEssentials-3OWQGG38WFKQNEQ3N528ZETDK.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/DataDetection-ABA2AQT9874GK337EF5UQYLCB.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/ServiceManagement-3AKB88KXLIDRCOYWK1204R66X.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/UserNotifications-9JDMZ6NIV2ROIMHTB4W1XMTWF.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/WidgetKit-5F5JCRJFSQETX2I0339U4EKDR.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/CoreLocation-EYASQLYXKZTFUACL6FGOOF93O.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/AppIntentsTypeSupport-1PVUMZCTAE7TH3B7J1KLYIKWM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/RelevanceKit-AQ4CC7IVA8505TOOY4ZRF7YZS.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/Accessibility-1RTN0012WV6J4NOCKZ8TBKITN.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/IOSurface-C6KNZEAT7I4F6KULL85NM6ONT.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/CloudKit-47ZFLAJ4IMAZR8R10USSTTNPB.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/Intents-703HM5IDV00TULJOU9PD7O6M7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/CoreTransferable-E1LRTLUFC80QWPHGB7S366I1I.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/OpenGL-3AUIX1DNZ2JE98HESINZWATCW.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/Metal-67KQANJDDLXGJBVQFA034SCJX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/LocalAuthentication-4N5H4KH3HJ2FPKKI0PJFGD35U.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/CoreMIDI-4VLG69TJBPIJ2FIWUBDWEQCKF.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/OSLog-C8LTMKH8UEHEDTPGADKSZF5CA.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/CoreVideo-B1MPY00QMTQZ9OKCJPW51JZ5Z.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/Symbols-D6CT4A6HB6GC9CNSW04EQMPGD.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/Network-1K9KPRDJYE5OJF1H417831IYP.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/ApplicationServices-DHKCBP7NUT5D2XEJ0SNTFW55E.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/CoreAudio-E9WX2UJLE42LERNUAHW9X7AD4.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/QuartzCore-C4KUGMUVDFFTUD87GPXEQLQ5Y.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/CoreImage-6AJEWTORXKJJFQA1UHOI7O70F.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/CoreMedia-70EU06CNX9ERMRG09OF4XR3UH.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/Carbon-5LFWGO4WQB7SKDZP8SAL23U6M.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/SwiftUICore-8RGWNTL9UALQ6NJEHZNE4MF4T.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/CoreData-6NOTMOWHRMAHO6EARI3ZBJ8N9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/VideoToolbox-9ZJ5ZAZNV5EGFY1654RKR7347.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/AppIntents-97E7II4E8CU5S6LPC0WLMLSNK.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/AudioToolbox-4M1X0TDBYGSBZ8X7MKFR7BU2D.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/AppKit-2NA3H1DEFHXCP49BSQIS6HM0Q.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/UniformTypeIdentifiers-9V4OA3G8BMP89CBI8Y9UEDYGA.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/CoreSpotlight-2N8AL8UULUUUF9C8VX80OSGP6.pcm
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /tmp/dd/SDKExplicitPrecompiledModules/SwiftUICore-OHH5A6YFNL4F.swiftmodule
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/AVFAudio-EN3JYHJOD12V9J3HA2TTM74ZG.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/MediaToolbox-F4OZL79JQZWFNKJDPHHTE17CY.pcm
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /tmp/dd/SDKExplicitPrecompiledModules/AudioToolbox-3K5FC1SBL1OTZ.swiftmodule
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/AVFoundation-6F6MCO0GVFOAA2B0DVZDQ2XG2.pcm
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /tmp/dd/SDKExplicitPrecompiledModules/MediaToolbox-DUNEX3WS9Y42.swiftmodule
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/LocalAuthenticationEmbeddedUI-EZP11HF2LAAAZCVPSGGSLIATR.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/AuthenticationServices-8KGX6JFYTZ9QIDNH5VM5NTIOQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/Photos-AHPPQMY3KFYS51CZ8UYHGL82Y.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/MapKit-BE6ZY2BH3RDJMFFAWEGB34YCO.pcm
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /tmp/dd/SDKExplicitPrecompiledModules/AVFAudio-2Q273T03VAW4H.swiftmodule
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/SwiftUI-AC9RAVK2257UPF0HUPPEO96N3.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/SDKExplicitPrecompiledModules/PhotosUI-DV3SESL6KNSIATDFS8OL8B4T6.pcm
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /tmp/dd/SDKExplicitPrecompiledModules/AVFoundation-10QH1WPMMXTSQ.swiftmodule
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /tmp/dd/SDKExplicitPrecompiledModules/Photos-3NFSRBU0YYEF4.swiftmodule
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /tmp/dd/SDKExplicitPrecompiledModules/AppKit-16WPFO5R9NBVJ.swiftmodule
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /tmp/dd/SDKExplicitPrecompiledModules/MapKit-3AKD6V6N936NI.swiftmodule
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /tmp/dd/SDKExplicitPrecompiledModules/AuthenticationServices-1DUEVRMGCVQQE.swiftmodule
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /tmp/dd/SDKExplicitPrecompiledModules/SwiftUI-1HM3FO8Q5UTKM.swiftmodule
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /tmp/dd/SDKExplicitPrecompiledModules/LocalAuthenticationEmbeddedUI-3GPG4WG4XFY7J.swiftmodule
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /tmp/dd/SDKExplicitPrecompiledModules/PhotosUI-TS6UA5UFG7DP.swiftmodule
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /tmp/dd/SDKExplicitPrecompiledModules/_AppIntents_SwiftUI-Q6CONJ2B2NHC.swiftmodule
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /tmp/dd/SDKExplicitPrecompiledModules/_LocalAuthentication_SwiftUI-15V0BFJG1X3ET.swiftmodule
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /tmp/dd/SDKExplicitPrecompiledModules/_AuthenticationServices_SwiftUI-307Q4KPQZ9A9E.swiftmodule
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /tmp/dd/SDKExplicitPrecompiledModules/_PhotosUI_SwiftUI-2Q7ARRJ9HEJEC.swiftmodule
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /tmp/dd/SDKExplicitPrecompiledModules/WidgetKit-2W554FR0EE065.swiftmodule
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ RunLeoMac (in target 'RunLeoMac' from project 'RunLeo')
+
+SwiftCompile normal arm64 (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    
+
+SwiftCompile normal arm64 Compiling\ MacApp.swift,\ MacSettings.swift,\ MainWindow.swift,\ Notices.swift,\ Platform.swift,\ Reminders.swift,\ Shared.swift,\ SignInScreen.swift /Users/runner/work/runleo/runleo/ios/Mac/MacApp.swift /Users/runner/work/runleo/runleo/ios/Mac/MacSettings.swift /Users/runner/work/runleo/runleo/ios/Mac/MainWindow.swift /Users/runner/work/runleo/runleo/ios/Common/Notices.swift /Users/runner/work/runleo/runleo/ios/Common/Platform.swift /Users/runner/work/runleo/runleo/ios/Common/Reminders.swift /Users/runner/work/runleo/runleo/ios/Shared/Shared.swift /Users/runner/work/runleo/runleo/ios/Common/SignInScreen.swift (in target 'RunLeoMac' from project 'RunLeo')
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Mac/MacApp.swift (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-SwiftPerFileCompile MacApp.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Mac/MacSettings.swift (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-SwiftPerFileCompile MacSettings.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Mac/MainWindow.swift (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-SwiftPerFileCompile MainWindow.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Common/Notices.swift (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-SwiftPerFileCompile Notices.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Common/Platform.swift (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-SwiftPerFileCompile Platform.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Common/Reminders.swift (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-SwiftPerFileCompile Reminders.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Shared/Shared.swift (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-SwiftPerFileCompile Shared.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Common/SignInScreen.swift (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-SwiftPerFileCompile SignInScreen.swift
+
+SwiftCompile normal arm64 Compiling\ AppModel.swift,\ Backdrop.swift,\ Choices.swift,\ CodeScreens.swift,\ ImportScreen.swift,\ Intents.swift,\ Leaving.swift,\ ListNaming.swift /Users/runner/work/runleo/runleo/ios/Common/AppModel.swift /Users/runner/work/runleo/runleo/ios/Shared/Backdrop.swift /Users/runner/work/runleo/runleo/ios/Common/Choices.swift /Users/runner/work/runleo/runleo/ios/Common/CodeScreens.swift /Users/runner/work/runleo/runleo/ios/Common/ImportScreen.swift /Users/runner/work/runleo/runleo/ios/Shared/Intents.swift /Users/runner/work/runleo/runleo/ios/Common/Leaving.swift /Users/runner/work/runleo/runleo/ios/Common/ListNaming.swift (in target 'RunLeoMac' from project 'RunLeo')
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Common/AppModel.swift (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-SwiftPerFileCompile AppModel.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Shared/Backdrop.swift (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-SwiftPerFileCompile Backdrop.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Common/Choices.swift (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-SwiftPerFileCompile Choices.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Common/CodeScreens.swift (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-SwiftPerFileCompile CodeScreens.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Common/ImportScreen.swift (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-SwiftPerFileCompile ImportScreen.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Shared/Intents.swift (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-SwiftPerFileCompile Intents.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Common/Leaving.swift (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-SwiftPerFileCompile Leaving.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Common/ListNaming.swift (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-SwiftPerFileCompile ListNaming.swift
+
+SwiftCompile normal arm64 Compiling\ Suggestions.swift,\ TaskDetails.swift,\ TaskPane.swift,\ TaskParts.swift,\ Text.swift,\ ThemeSheet.swift,\ Themes.swift,\ GeneratedAssetSymbols.swift /Users/runner/work/runleo/runleo/ios/Common/Suggestions.swift /Users/runner/work/runleo/runleo/ios/Mac/TaskDetails.swift /Users/runner/work/runleo/runleo/ios/Mac/TaskPane.swift /Users/runner/work/runleo/runleo/ios/Common/TaskParts.swift /Users/runner/work/runleo/runleo/ios/Shared/Text.swift /Users/runner/work/runleo/runleo/ios/Common/ThemeSheet.swift /Users/runner/work/runleo/runleo/ios/Shared/Themes.swift /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'RunLeoMac' from project 'RunLeo')
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Common/Suggestions.swift (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-SwiftPerFileCompile Suggestions.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Mac/TaskDetails.swift (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-SwiftPerFileCompile TaskDetails.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Mac/TaskPane.swift (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-SwiftPerFileCompile TaskPane.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Common/TaskParts.swift (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-SwiftPerFileCompile TaskParts.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Shared/Text.swift (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-SwiftPerFileCompile Text.swift
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Common/ThemeSheet.swift (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-SwiftPerFileCompile ThemeSheet.swift
+
+SwiftCompile normal arm64 (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    
+
+SwiftCompile normal arm64 /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-SwiftPerFileCompile GeneratedAssetSymbols.swift
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for RunLeoMac (in target 'RunLeoMac' from project 'RunLeo')
+
+SwiftDriver\ Compilation\ Requirements RunLeoMac normal arm64 com.apple.xcode.tools.swift.compiler (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name RunLeoMac -Onone @/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeo.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk -target arm64-apple-macos26.0 -g -module-cache-path /tmp/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /tmp/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /tmp/dd/Build/Products/Debug -F /tmp/dd/Build/Products/Debug/PackageFrameworks -F /tmp/dd/Build/Products/Debug -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /tmp/dd/SDKStatCaches.noindex/macosx27.0-26A425-e829b21a6f8c9b70876ba0858053c0444621a33692987793de5955334bf0a0a8.sdkstatcache -output-file-map /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /tmp/dd/ModuleCache.noindex -sdk-module-cache-path /tmp/dd/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /tmp/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac_const_extract_protocols.json -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-generated-files.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-own-target-headers.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-all-non-framework-target-headers.hmap -Xcc -ivfsoverlay -Xcc /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeo-f09c2baa1e1e8ab748f7d762b3e4b1b8-VFS/all-product-headers.yaml -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-project-headers.hmap -Xcc -I/tmp/dd/Build/Products/Debug/include -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/DerivedSources-normal/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/DerivedSources/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac-Swift.h -working-directory /Users/runner/work/runleo/runleo/ios -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal arm64 Compiling MacApp.swift, MacSettings.swift, MainWindow.swift, Notices.swift, Platform.swift, Reminders.swift, Shared.swift, SignInScreen.swift (in target 'RunLeoMac' from project 'RunLeo')
+
+SwiftMergeGeneratedHeaders /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/DerivedSources/RunLeoMac-Swift.h /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac-Swift.h (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-swiftHeaderTool -arch arm64 /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac-Swift.h -o /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/DerivedSources/RunLeoMac-Swift.h
+
+Copy /tmp/dd/Build/Products/Debug/RunLeoMac.swiftmodule/arm64-apple-macos.swiftdoc /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac.swiftdoc (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac.swiftdoc /tmp/dd/Build/Products/Debug/RunLeoMac.swiftmodule/arm64-apple-macos.swiftdoc
+
+Copy /tmp/dd/Build/Products/Debug/RunLeoMac.swiftmodule/arm64-apple-macos.swiftmodule /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac.swiftmodule (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac.swiftmodule /tmp/dd/Build/Products/Debug/RunLeoMac.swiftmodule/arm64-apple-macos.swiftmodule
+
+Copy /tmp/dd/Build/Products/Debug/RunLeoMac.swiftmodule/arm64-apple-macos.abi.json /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac.abi.json (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac.abi.json /tmp/dd/Build/Products/Debug/RunLeoMac.swiftmodule/arm64-apple-macos.abi.json
+
+Copy /tmp/dd/Build/Products/Debug/RunLeoMac.swiftmodule/Project/arm64-apple-macos.swiftsourceinfo /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac.swiftsourceinfo (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac.swiftsourceinfo /tmp/dd/Build/Products/Debug/RunLeoMac.swiftmodule/Project/arm64-apple-macos.swiftsourceinfo
+
+ProcessProductPackaging /Users/runner/work/runleo/runleo/ios/Mac/Debug.entitlements /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests.xctest.xcent (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    
+    Entitlements:
+    
+    {
+    "com.apple.security.app-sandbox" = 1;
+    "com.apple.security.get-task-allow" = 1;
+    "com.apple.security.network.client" = 1;
+    "com.apple.security.temporary-exception.files.absolute-path.read-only" =     (
+        "/"
+    );
+    "com.apple.security.temporary-exception.mach-lookup.global-name" =     (
+        "com.apple.testmanagerd",
+        "com.apple.dt.testmanagerd.runner",
+        "com.apple.coresymbolicationd",
+        "com.apple.coredevice.version",
+        "com.apple.coredevice.service",
+        "com.apple.remoted"
+    );
+    "com.apple.security.temporary-exception.mach-lookup.local-name" =     (
+        "com.apple.axserver"
+    );
+    "com.apple.security.temporary-exception.sbpl" =     (
+        "(allow hid-control)",
+        "(allow signal)"
+    );
+}
+    
+    builtin-productPackagingUtility /Users/runner/work/runleo/runleo/ios/Mac/Debug.entitlements -entitlements -format xml -o /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests.xctest.xcent
+
+ProcessProductPackagingDER /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests.xctest.xcent /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests.xctest.xcent.der (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    /usr/bin/derq query -f xml -i /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests.xctest.xcent -o /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests.xctest.xcent.der --raw
+
+SwiftDriver RunLeoMacUITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-SwiftDriver -- /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name RunLeoMacUITests -Onone @/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk -target arm64-apple-macos26.0 -g -module-cache-path /tmp/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /tmp/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /tmp/dd/Build/Products/Debug -Isystem /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib -F /tmp/dd/Build/Products/Debug/PackageFrameworks -F /tmp/dd/Build/Products/Debug -F /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /tmp/dd/SDKStatCaches.noindex/macosx27.0-26A425-e829b21a6f8c9b70876ba0858053c0444621a33692987793de5955334bf0a0a8.sdkstatcache -output-file-map /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /tmp/dd/ModuleCache.noindex -sdk-module-cache-path /tmp/dd/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /tmp/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests_const_extract_protocols.json -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests-generated-files.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests-own-target-headers.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests-all-non-framework-target-headers.hmap -Xcc -ivfsoverlay -Xcc /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeo-f09c2baa1e1e8ab748f7d762b3e4b1b8-VFS/all-product-headers.yaml -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests-project-headers.hmap -Xcc -I/tmp/dd/Build/Products/Debug/include -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/DerivedSources-normal/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/DerivedSources/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests-Swift.h -working-directory /Users/runner/work/runleo/runleo/ios -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal arm64 Compiling Suggestions.swift, TaskDetails.swift, TaskPane.swift, TaskParts.swift, Text.swift, ThemeSheet.swift, Themes.swift, GeneratedAssetSymbols.swift (in target 'RunLeoMac' from project 'RunLeo')
+
+SwiftDriverJobDiscovery normal arm64 Compiling AppModel.swift, Backdrop.swift, Choices.swift, CodeScreens.swift, ImportScreen.swift, Intents.swift, Leaving.swift, ListNaming.swift (in target 'RunLeoMac' from project 'RunLeo')
+
+SwiftDriver\ Compilation RunLeoMac normal arm64 com.apple.xcode.tools.swift.compiler (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-Swift-Compilation -- /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name RunLeoMac -Onone @/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeo.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk -target arm64-apple-macos26.0 -g -module-cache-path /tmp/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /tmp/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /tmp/dd/Build/Products/Debug -F /tmp/dd/Build/Products/Debug/PackageFrameworks -F /tmp/dd/Build/Products/Debug -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /tmp/dd/SDKStatCaches.noindex/macosx27.0-26A425-e829b21a6f8c9b70876ba0858053c0444621a33692987793de5955334bf0a0a8.sdkstatcache -output-file-map /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /tmp/dd/ModuleCache.noindex -sdk-module-cache-path /tmp/dd/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /tmp/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac_const_extract_protocols.json -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-generated-files.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-own-target-headers.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-all-non-framework-target-headers.hmap -Xcc -ivfsoverlay -Xcc /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeo-f09c2baa1e1e8ab748f7d762b3e4b1b8-VFS/all-product-headers.yaml -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-project-headers.hmap -Xcc -I/tmp/dd/Build/Products/Debug/include -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/DerivedSources-normal/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/DerivedSources/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac-Swift.h -working-directory /Users/runner/work/runleo/runleo/ios -experimental-emit-module-separately -disable-cmo
+
+Ld /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/MacOS/RunLeo.debug.dylib normal (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-macos26.0 -dynamiclib -isysroot /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/tmp/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug -L/tmp/dd/Build/Products/Debug -F/tmp/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug -F/tmp/dd/Build/Products/Debug/PackageFrameworks -F/tmp/dd/Build/Products/Debug -filelist /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeo.LinkFileList -install_name @rpath/RunLeo.debug.dylib -Xlinker -rpath -Xlinker @loader_path -Xlinker -rpath -Xlinker /tmp/dd/Build/Products/Debug/PackageFrameworks -Xlinker -rpath -Xlinker @executable_path/../Frameworks -Xlinker -object_path_lto -Xlinker /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeo_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -dependency_info -Xlinker /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeo_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/macosx -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeoMac.swiftmodule -Xlinker -alias -Xlinker _main -Xlinker ___debug_main_executable_dylib_entry_point -Xlinker -no_adhoc_codesign -o /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/MacOS/RunLeo.debug.dylib
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCUIAutomation-2EFYNQRZBRECS3G188QT7QKGP.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCTest-7HLYCC09O421ZCBDY0OMHMB9F.pcm
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCUIAutomation-36O53P7XCM8AC.swiftmodule
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCTest-1GH69NUNKHRPT.swiftmodule
+
+ConstructStubExecutorLinkFileList /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-ExecutorLinkFileList-normal-arm64.txt (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    construct-stub-executor-link-file-list /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/MacOS/RunLeo.debug.dylib /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib/libPreviewsJITStubExecutor_no_swift_entry_point.a /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib/libPreviewsJITStubExecutor.a --output /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-ExecutorLinkFileList-normal-arm64.txt
+note: Using stub executor library with Swift entry point. (in target 'RunLeoMac' from project 'RunLeo')
+
+Ld /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/MacOS/RunLeo normal (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-macos26.0 -isysroot /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/tmp/dd/Build/Products/Debug -F/tmp/dd/Build/Products/Debug/PackageFrameworks -F/tmp/dd/Build/Products/Debug -Xlinker -rpath -Xlinker @executable_path -Xlinker -rpath -Xlinker @loader_path -Xlinker -rpath -Xlinker /tmp/dd/Build/Products/Debug/PackageFrameworks -Xlinker -rpath -Xlinker @executable_path/../Frameworks -rdynamic -Xlinker -no_deduplicate -e ___debug_blank_executor_main -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_dylib -Xlinker /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-DebugDylibPath-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_instlnm -Xlinker /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-DebugDylibInstallName-normal-arm64.txt -Xlinker -filelist -Xlinker /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo-ExecutorLinkFileList-normal-arm64.txt /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/MacOS/RunLeo.debug.dylib -Xlinker -no_adhoc_codesign -o /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/MacOS/RunLeo
+
+CopySwiftLibs /tmp/dd/Build/Products/Debug/RunLeo.app (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/MacOS/RunLeo.debug.dylib --scan-folder /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Frameworks --scan-folder /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/PlugIns --scan-folder /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Library/SystemExtensions --scan-folder /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Extensions --platform macosx --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.1.266.1.mtJP47/Metal.xctoolchain --toolchain /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+ExtractAppIntentsMetadata (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.1.266.1.mtJP47/Metal.xctoolchain --module-name RunLeoMac --sdk-root /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk --xcode-version 27A9275 --platform-family macOS --deployment-target 26.0 --bundle-identifier io.github.lnikitin.runleo --output /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Resources --target-triple arm64-apple-macos26.0 --binary-file /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/MacOS/RunLeo --dependency-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeo_dependency_info.dat --stringsdata-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeo.SwiftFileList --metadata-file-list /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo.DependencyMetadataFileList --static-metadata-file-list /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo.DependencyStaticMetadataFileList --swift-const-vals-list /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/Objects-normal/arm64/RunLeo.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+2026-12-26 12:41:04.578 appintentsmetadataprocessor[6894:31356] Starting appintentsmetadataprocessor export
+2026-12-26 12:41:04.675 appintentsmetadataprocessor[6894:31356] Writing Metadata.appintents
+2026-12-26 12:41:04.675 appintentsmetadataprocessor[6894:31356] Metadata root: /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/Resources/Metadata.appintents
+
+CodeSign /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/MacOS/RunLeo.debug.dylib (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/MacOS/RunLeo.debug.dylib
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ RunLeoMacUITests (in target 'RunLeoMacUITests' from project 'RunLeo')
+
+SwiftCompile normal arm64 (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    
+
+SwiftCompile normal arm64 Compiling\ SecondDevice.swift /Users/runner/work/runleo/runleo/ios/UITests/SecondDevice.swift (in target 'RunLeoMacUITests' from project 'RunLeo')
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/UITests/SecondDevice.swift (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-SwiftPerFileCompile SecondDevice.swift
+
+SwiftCompile normal arm64 Compiling\ MacUITests.swift /Users/runner/work/runleo/runleo/ios/Mac/Tests/MacUITests.swift (in target 'RunLeoMacUITests' from project 'RunLeo')
+
+SwiftCompile normal arm64 /Users/runner/work/runleo/runleo/ios/Mac/Tests/MacUITests.swift (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-SwiftPerFileCompile MacUITests.swift
+
+CodeSign /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/MacOS/__preview.dylib (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /tmp/dd/Build/Products/Debug/RunLeo.app/Contents/MacOS/__preview.dylib
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for RunLeoMacUITests (in target 'RunLeoMacUITests' from project 'RunLeo')
+
+SwiftDriver\ Compilation\ Requirements RunLeoMacUITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name RunLeoMacUITests -Onone @/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk -target arm64-apple-macos26.0 -g -module-cache-path /tmp/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /tmp/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /tmp/dd/Build/Products/Debug -Isystem /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib -F /tmp/dd/Build/Products/Debug/PackageFrameworks -F /tmp/dd/Build/Products/Debug -F /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /tmp/dd/SDKStatCaches.noindex/macosx27.0-26A425-e829b21a6f8c9b70876ba0858053c0444621a33692987793de5955334bf0a0a8.sdkstatcache -output-file-map /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /tmp/dd/ModuleCache.noindex -sdk-module-cache-path /tmp/dd/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /tmp/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests_const_extract_protocols.json -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests-generated-files.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests-own-target-headers.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests-all-non-framework-target-headers.hmap -Xcc -ivfsoverlay -Xcc /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeo-f09c2baa1e1e8ab748f7d762b3e4b1b8-VFS/all-product-headers.yaml -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests-project-headers.hmap -Xcc -I/tmp/dd/Build/Products/Debug/include -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/DerivedSources-normal/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/DerivedSources/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests-Swift.h -working-directory /Users/runner/work/runleo/runleo/ios -experimental-emit-module-separately -disable-cmo
+
+CodeSign /tmp/dd/Build/Products/Debug/RunLeo.app (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --entitlements /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMac.build/RunLeo.app.xcent --timestamp\=none --generate-entitlement-der /tmp/dd/Build/Products/Debug/RunLeo.app
+
+SwiftMergeGeneratedHeaders /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/DerivedSources/RunLeoMacUITests-Swift.h /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests-Swift.h (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-swiftHeaderTool -arch arm64 /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests-Swift.h -o /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/DerivedSources/RunLeoMacUITests-Swift.h
+
+Copy /tmp/dd/Build/Products/Debug/RunLeoMacUITests.swiftmodule/arm64-apple-macos.swiftmodule /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests.swiftmodule (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests.swiftmodule /tmp/dd/Build/Products/Debug/RunLeoMacUITests.swiftmodule/arm64-apple-macos.swiftmodule
+
+Copy /tmp/dd/Build/Products/Debug/RunLeoMacUITests.swiftmodule/arm64-apple-macos.swiftdoc /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests.swiftdoc (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests.swiftdoc /tmp/dd/Build/Products/Debug/RunLeoMacUITests.swiftmodule/arm64-apple-macos.swiftdoc
+
+Copy /tmp/dd/Build/Products/Debug/RunLeoMacUITests.swiftmodule/arm64-apple-macos.abi.json /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests.abi.json (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests.abi.json /tmp/dd/Build/Products/Debug/RunLeoMacUITests.swiftmodule/arm64-apple-macos.abi.json
+
+Copy /tmp/dd/Build/Products/Debug/RunLeoMacUITests.swiftmodule/Project/arm64-apple-macos.swiftsourceinfo /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests.swiftsourceinfo (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests.swiftsourceinfo /tmp/dd/Build/Products/Debug/RunLeoMacUITests.swiftmodule/Project/arm64-apple-macos.swiftsourceinfo
+
+RegisterExecutionPolicyException /tmp/dd/Build/Products/Debug/RunLeo.app (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-RegisterExecutionPolicyException /tmp/dd/Build/Products/Debug/RunLeo.app
+
+Validate /tmp/dd/Build/Products/Debug/RunLeo.app (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-validationUtility /tmp/dd/Build/Products/Debug/RunLeo.app -no-validate-extension -infoplist-subpath Contents/Info.plist
+
+Touch /tmp/dd/Build/Products/Debug/RunLeo.app (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    /usr/bin/touch -c /tmp/dd/Build/Products/Debug/RunLeo.app
+
+RegisterWithLaunchServices /tmp/dd/Build/Products/Debug/RunLeo.app (in target 'RunLeoMac' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-lsregisterurl --record-path /tmp/dd/Build/Intermediates.noindex/XCBuildData/registered-launchservices.txt -- /System/Library/Frameworks/CoreServices.framework/Versions/Current/Frameworks/LaunchServices.framework/Versions/Current/Support/lsregister -f -R -trusted /tmp/dd/Build/Products/Debug/RunLeo.app
+
+SwiftDriverJobDiscovery normal arm64 Compiling SecondDevice.swift (in target 'RunLeoMacUITests' from project 'RunLeo')
+
+SwiftDriverJobDiscovery normal arm64 Compiling MacUITests.swift (in target 'RunLeoMacUITests' from project 'RunLeo')
+
+SwiftDriver\ Compilation RunLeoMacUITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-Swift-Compilation -- /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name RunLeoMacUITests -Onone @/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk -target arm64-apple-macos26.0 -g -module-cache-path /tmp/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /tmp/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /tmp/dd/Build/Products/Debug -Isystem /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib -F /tmp/dd/Build/Products/Debug/PackageFrameworks -F /tmp/dd/Build/Products/Debug -F /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /tmp/dd/SDKStatCaches.noindex/macosx27.0-26A425-e829b21a6f8c9b70876ba0858053c0444621a33692987793de5955334bf0a0a8.sdkstatcache -output-file-map /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /tmp/dd/ModuleCache.noindex -sdk-module-cache-path /tmp/dd/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /tmp/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests_const_extract_protocols.json -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests-generated-files.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests-own-target-headers.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests-all-non-framework-target-headers.hmap -Xcc -ivfsoverlay -Xcc /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeo-f09c2baa1e1e8ab748f7d762b3e4b1b8-VFS/all-product-headers.yaml -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests-project-headers.hmap -Xcc -I/tmp/dd/Build/Products/Debug/include -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/DerivedSources-normal/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/DerivedSources/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests-Swift.h -working-directory /Users/runner/work/runleo/runleo/ios -experimental-emit-module-separately -disable-cmo
+
+ProcessInfoPlistFile /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/PlugIns/RunLeoMacUITests.xctest/Contents/Info.plist /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/empty-RunLeoMacUITests.plist (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-infoPlistUtility /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/empty-RunLeoMacUITests.plist -producttype com.apple.product-type.bundle.ui-testing -expandbuildsettings -platform macosx -additionalcontentfile /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/ProductTypeInfoPlistAdditions.plist -o /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/PlugIns/RunLeoMacUITests.xctest/Contents/Info.plist
+
+Ld /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/PlugIns/RunLeoMacUITests.xctest/Contents/MacOS/RunLeoMacUITests normal (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-macos26.0 -bundle -isysroot /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/tmp/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug -L/tmp/dd/Build/Products/Debug -L/Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib -F/tmp/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug -F/tmp/dd/Build/Products/Debug/PackageFrameworks -F/tmp/dd/Build/Products/Debug -iframework /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -filelist /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests.LinkFileList -Xlinker -rpath -Xlinker @loader_path -Xlinker -rpath -Xlinker /tmp/dd/Build/Products/Debug/PackageFrameworks -Xlinker -rpath -Xlinker @loader_path/../Frameworks -Xlinker -rpath -Xlinker @executable_path/Frameworks -Xlinker -rpath -Xlinker @loader_path/Frameworks -Xlinker -object_path_lto -Xlinker /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -dependency_info -Xlinker /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/macosx -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests.swiftmodule -Xlinker -needed_framework -Xlinker XCTest -framework XCTest -Xlinker -needed-lXCTestSwiftSupport -lXCTestSwiftSupport -Xlinker -no_adhoc_codesign -o /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/PlugIns/RunLeoMacUITests.xctest/Contents/MacOS/RunLeoMacUITests
+
+CopySwiftLibs /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/PlugIns/RunLeoMacUITests.xctest (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/PlugIns/RunLeoMacUITests.xctest/Contents/MacOS/RunLeoMacUITests --scan-folder /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/PlugIns/RunLeoMacUITests.xctest/Contents/Frameworks --scan-folder /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/PlugIns/RunLeoMacUITests.xctest/Contents/PlugIns --scan-folder /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/PlugIns/RunLeoMacUITests.xctest/Contents/Library/SystemExtensions --scan-folder /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/PlugIns/RunLeoMacUITests.xctest/Contents/Extensions --platform macosx --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.1.266.1.mtJP47/Metal.xctoolchain --toolchain /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/PlugIns/RunLeoMacUITests.xctest/Contents/Frameworks --strip-bitcode --scan-executable /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+ExtractAppIntentsMetadata (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.1.266.1.mtJP47/Metal.xctoolchain --module-name RunLeoMacUITests --sdk-root /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk --xcode-version 27A9275 --platform-family macOS --deployment-target 26.0 --bundle-identifier io.github.lnikitin.runleo.mac.uitests --output /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/PlugIns/RunLeoMacUITests.xctest/Contents/Resources --target-triple arm64-apple-macos26.0 --binary-file /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/PlugIns/RunLeoMacUITests.xctest/Contents/MacOS/RunLeoMacUITests --dependency-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests_dependency_info.dat --stringsdata-file /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests.SwiftFileList --metadata-file-list /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests.DependencyMetadataFileList --static-metadata-file-list /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests.DependencyStaticMetadataFileList --swift-const-vals-list /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/Objects-normal/arm64/RunLeoMacUITests.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+2026-12-26 12:41:06.799 appintentsmetadataprocessor[6910:31468] Starting appintentsmetadataprocessor export
+2026-12-26 12:41:06.802 appintentsmetadataprocessor[6910:31468] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+
+MkDir /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    /bin/mkdir -p /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app
+
+CopyAndPreserveArchs /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/MacOS/RunLeoMacUITests-Runner (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/lipo /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Xcode/Agents/XCTRunner.app/Contents/MacOS/XCTRunner -output /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/MacOS/RunLeoMacUITests-Runner -extract arm64
+
+CopyPlistFile /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/Info.plist /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Xcode/Agents/XCTRunner.app/Contents/Info.plist (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-copyPlist --validate --convert xml1 --macro-expansion WRAPPEDPRODUCTNAME RunLeoMacUITests-Runner --macro-expansion WRAPPEDPRODUCTBUNDLEIDENTIFIER io.github.lnikitin.runleo.mac.uitests.xctrunner --macro-expansion TESTPRODUCTNAME RunLeoMacUITests --macro-expansion TESTPRODUCTBUNDLEIDENTIFIER io.github.lnikitin.runleo.mac.uitests --copy-value UIDeviceFamily /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/PlugIns/RunLeoMacUITests.xctest/Contents/Info.plist --outdir /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents -- /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Xcode/Agents/XCTRunner.app/Contents/Info.plist
+
+Copy /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/PkgInfo /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Xcode/Agents/XCTRunner.app/Contents/PkgInfo (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Applications/Xcode_27.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Xcode/Agents/XCTRunner.app/Contents/PkgInfo /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents
+
+CodeSign /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/PlugIns/RunLeoMacUITests.xctest (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --entitlements /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests.xctest.xcent --timestamp\=none --generate-entitlement-der /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/PlugIns/RunLeoMacUITests.xctest
+
+CodeSign /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --entitlements /tmp/dd/Build/Intermediates.noindex/RunLeo.build/Debug/RunLeoMacUITests.build/RunLeoMacUITests.xctest.xcent --timestamp\=none --generate-entitlement-der /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app
+/tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app: replacing existing signature
+
+RegisterExecutionPolicyException /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/PlugIns/RunLeoMacUITests.xctest (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    builtin-RegisterExecutionPolicyException /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/PlugIns/RunLeoMacUITests.xctest
+
+Touch /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/PlugIns/RunLeoMacUITests.xctest (in target 'RunLeoMacUITests' from project 'RunLeo')
+    cd /Users/runner/work/runleo/runleo/ios
+    /usr/bin/touch -c /tmp/dd/Build/Products/Debug/RunLeoMacUITests-Runner.app/Contents/PlugIns/RunLeoMacUITests.xctest
+
+PruneExplicitPrecompiledModules /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /tmp/dd/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /tmp/dd/SDKExplicitPrecompiledModules
+
+note: Disabling hardened runtime with ad-hoc codesigning. (in target 'RunLeoMac' from project 'RunLeo')
+** TEST BUILD SUCCEEDED **
+

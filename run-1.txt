@@ -1,0 +1,2 @@
+sandbox_extension_issue_file_to_process failed for /tmp/dd/Build/Products/Release/RunLeo.app: 1 (Operation not permitted)
+2026-12-26 12:42:27.461 RunLeo[9892:39536] RunLeo: window after 3246 ms

@@ -1,0 +1,198 @@
+Command line invocation:
+    /Applications/Xcode_27.1.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project RunLeo.xcodeproj -scheme RunLeoMac -destination platform=macOS,arch=arm64 -derivedDataPath /tmp/dd -resultBundlePath /tmp/mac.xcresult
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  RunLeoCore: /Users/runner/work/runleo/runleo/ios/Core
+
+Writing result bundle at path:
+	/tmp/mac.xcresult
+
+2026-12-26 12:44:13.935946+0000 RunLeoMacUITests-Runner[14123:51043] [Default] Running tests...
+Test Suite 'All tests' started at 2026-12-26 12:44:14.416.
+Test Suite 'RunLeoMacUITests.xctest' started at 2026-12-26 12:44:14.417.
+Test Suite 'MacUITests' started at 2026-12-26 12:44:14.417.
+Test Case '-[RunLeoMacUITests.MacUITests test1Tour]' started.
+    t =     0.00s Start Test at 2026-12-26 12:44:14.418
+    t =     0.89s Set Up
+    t =     1.07s Open io.github.lnikitin.runleo
+    t =     1.07s     Launch io.github.lnikitin.runleo
+2026-12-26 12:44:16.107 xcodebuild[13828:50211] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 12:44:16.107 xcodebuild[13828:50211] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     2.51s         Wait for accessibility to load
+    t =     2.94s         Setting up automation session
+    t =     2.98s         Wait for io.github.lnikitin.runleo to idle
+    t =     3.87s Waiting 40.0s for Any (First Match) to exist
+    t =     4.88s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     4.88s         Checking existence of `Any (First Match)`
+    t =     6.47s Added attachment named '1-my-day'
+    t =     6.47s Type 'n' key with modifiers '⌘' (0x10)
+    t =     6.47s     Wait for io.github.lnikitin.runleo to idle
+    t =     6.47s     Find the Target Application 'io.github.lnikitin.runleo'
+    t =     6.54s     Check for interrupting elements affecting "RunLeo" Application
+    t =     6.55s     Synthesize event
+2026-12-26 12:44:20.964274+0000 RunLeoMacUITests-Runner[14123:51043] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-26 12:44:20.965381+0000 RunLeoMacUITests-Runner[14123:51043] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =     7.02s     Wait for io.github.lnikitin.runleo to idle
+    t =     7.07s Waiting 5.0s for "new-task" TextField to exist
+    t =     8.14s     Checking `Expect predicate `existsNoRetry == 1` for object "new-task" TextField`
+    t =     8.14s         Checking existence of `"new-task" TextField`
+    t =     8.29s Type 'Позвонить маме' into "new-task" TextField
+    t =     8.29s     Wait for io.github.lnikitin.runleo to idle
+    t =     8.29s     Find the "new-task" TextField
+    t =     8.38s     Check for interrupting elements affecting "new-task" TextField
+    t =     8.41s     Synthesize event
+2026-12-26 12:44:22.827789+0000 RunLeoMacUITests-Runner[14123:51043] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-26 12:44:22.830856+0000 RunLeoMacUITests-Runner[14123:51043] [DisplayManager] Found 1 displays containing rect (298.0, 657.0, 695.0, 22.0): [1]
+    t =    10.87s     Wait for io.github.lnikitin.runleo to idle
+    t =    10.96s Added attachment named '2-new-task'
+    t =    10.96s Type '' into "new-task" TextField
+    t =    10.96s     Wait for io.github.lnikitin.runleo to idle
+    t =    10.96s     Find the "new-task" TextField
+    t =    11.05s     Check for interrupting elements affecting "new-task" TextField
+    t =    11.08s     Synthesize event
+2026-12-26 12:44:25.494850+0000 RunLeoMacUITests-Runner[14123:51043] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-26 12:44:25.498525+0000 RunLeoMacUITests-Runner[14123:51043] [DisplayManager] Found 1 displays containing rect (298.0, 657.0, 503.0, 22.0): [1]
+    t =    11.41s     Wait for io.github.lnikitin.runleo to idle
+    t =    11.41s Waiting 15.0s for Any (First Match) to exist
+    t =    12.44s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    12.44s         Checking existence of `Any (First Match)`
+    t =    12.69s Waiting 15.0s for Any (First Match) to exist
+    t =    13.73s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    13.73s         Checking existence of `Any (First Match)`
+    t =    13.84s Waiting 15.0s for StaticText (First Match) to exist
+    t =    14.87s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    14.87s         Checking existence of `StaticText (First Match)`
+    t =    14.93s Click StaticText (First Match)
+    t =    14.93s     Wait for io.github.lnikitin.runleo to idle
+    t =    14.93s     Find the StaticText (First Match)
+    t =    14.99s     Check for interrupting elements affecting "Подготовить презентацию" StaticText
+    t =    15.02s     Synthesize event
+2026-12-26 12:44:29.441873+0000 RunLeoMacUITests-Runner[14123:51043] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    15.64s     Wait for io.github.lnikitin.runleo to idle
+    t =    15.76s Waiting 5.0s for "task-note" Any to exist
+    t =    16.80s     Checking `Expect predicate `existsNoRetry == 1` for object "task-note" Any`
+    t =    16.80s         Checking existence of `"task-note" Any`
+    t =    18.22s Added attachment named '3-task'
+    t =    18.22s Type '3' key with modifiers '⌘' (0x10)
+    t =    18.22s     Wait for io.github.lnikitin.runleo to idle
+    t =    18.22s     Find the Target Application 'io.github.lnikitin.runleo'
+    t =    18.30s     Check for interrupting elements affecting "RunLeo" Application
+    t =    18.30s     Synthesize event
+2026-12-26 12:44:32.717937+0000 RunLeoMacUITests-Runner[14123:51043] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-26 12:44:32.718974+0000 RunLeoMacUITests-Runner[14123:51043] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    18.89s     Wait for io.github.lnikitin.runleo to idle
+    t =    19.93s Added attachment named '4-planned'
+    t =    19.93s Waiting 15.0s for StaticText (First Match) to exist
+    t =    20.94s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    20.94s         Checking existence of `StaticText (First Match)`
+    t =    21.00s Click StaticText (First Match)
+    t =    21.00s     Wait for io.github.lnikitin.runleo to idle
+    t =    21.01s     Find the StaticText (First Match)
+    t =    21.07s     Check for interrupting elements affecting "Поездка в Ташкент" StaticText
+    t =    21.10s     Synthesize event
+2026-12-26 12:44:35.529877+0000 RunLeoMacUITests-Runner[14123:51043] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    21.89s     Wait for io.github.lnikitin.runleo to idle
+    t =    22.95s Added attachment named '5-list'
+    t =    22.95s Type 'f' key with modifiers '⌘' (0x10)
+    t =    22.95s     Wait for io.github.lnikitin.runleo to idle
+    t =    22.95s     Find the Target Application 'io.github.lnikitin.runleo'
+    t =    23.03s     Check for interrupting elements affecting "RunLeo" Application
+    t =    23.03s     Synthesize event
+2026-12-26 12:44:37.460712+0000 RunLeoMacUITests-Runner[14123:51043] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-26 12:44:37.462242+0000 RunLeoMacUITests-Runner[14123:51043] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    23.17s     Wait for io.github.lnikitin.runleo to idle
+    t =    23.18s Type 'би' into Target Application 'io.github.lnikitin.runleo'
+    t =    23.18s     Wait for io.github.lnikitin.runleo to idle
+    t =    23.20s     Find the Target Application 'io.github.lnikitin.runleo'
+    t =    23.30s     Check for interrupting elements affecting "RunLeo" Application
+    t =    23.30s     Synthesize event
+2026-12-26 12:44:37.741303+0000 RunLeoMacUITests-Runner[14123:51043] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-26 12:44:37.742398+0000 RunLeoMacUITests-Runner[14123:51043] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    23.96s     Wait for io.github.lnikitin.runleo to idle
+    t =    23.97s Waiting 15.0s for Any (First Match) to exist
+    t =    25.00s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    25.00s         Checking existence of `Any (First Match)`
+    t =    26.20s Added attachment named '6-search'
+    t =    26.20s Type ',' key with modifiers '⌘' (0x10)
+    t =    26.20s     Wait for io.github.lnikitin.runleo to idle
+    t =    26.22s     Find the Target Application 'io.github.lnikitin.runleo'
+    t =    26.28s     Check for interrupting elements affecting "RunLeo" Application
+    t =    26.28s     Synthesize event
+2026-12-26 12:44:40.703119+0000 RunLeoMacUITests-Runner[14123:51043] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-26 12:44:40.704721+0000 RunLeoMacUITests-Runner[14123:51043] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    26.66s     Wait for io.github.lnikitin.runleo to idle
+    t =    26.66s Waiting 5.0s for "recovery-code" Any to exist
+    t =    27.66s     Checking `Expect predicate `existsNoRetry == 1` for object "recovery-code" Any`
+    t =    27.66s         Checking existence of `"recovery-code" Any`
+    t =    29.13s Added attachment named '7-settings'
+    t =    29.13s Waiting 15.0s for Any (First Match) to exist
+    t =    30.14s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    30.14s         Checking existence of `Any (First Match)`
+    t =    30.16s Click Any (First Match)
+    t =    30.16s     Wait for io.github.lnikitin.runleo to idle
+    t =    30.16s     Find the Any (First Match)
+    t =    30.18s     Check for interrupting elements affecting "Claude, ChatGPT" Button
+    t =    30.20s     Synthesize event
+2026-12-26 12:44:44.620991+0000 RunLeoMacUITests-Runner[14123:51043] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    30.69s     Wait for io.github.lnikitin.runleo to idle
+    t =    30.70s Waiting 5.0s for "connector" Any to exist
+    t =    31.70s     Checking `Expect predicate `existsNoRetry == 1` for object "connector" Any`
+    t =    31.70s         Checking existence of `"connector" Any`
+    t =    31.78s Click "connector" Any
+    t =    31.78s     Wait for io.github.lnikitin.runleo to idle
+    t =    31.79s     Find the "connector" Any
+    t =    31.85s     Check for interrupting elements affecting "connector" Switch
+    t =    31.87s     Synthesize event
+2026-12-26 12:44:46.285029+0000 RunLeoMacUITests-Runner[14123:51043] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    32.42s     Wait for io.github.lnikitin.runleo to idle
+    t =    32.43s Waiting 15.0s for Any (First Match) to exist
+    t =    33.46s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    33.46s         Checking existence of `Any (First Match)`
+    t =    34.52s Added attachment named '7-connector'
+    t =    34.52s Tear Down
+Test Case '-[RunLeoMacUITests.MacUITests test1Tour]' passed (34.651 seconds).
+Test Case '-[RunLeoMacUITests.MacUITests test2Dark]' started.
+    t =     0.00s Start Test at 2026-12-26 12:44:49.070
+    t =     0.09s Set Up
+    t =     0.09s Open io.github.lnikitin.runleo
+    t =     0.10s     Launch io.github.lnikitin.runleo
+    t =     0.10s         Terminate io.github.lnikitin.runleo:14134
+2026-12-26 12:44:50.244 xcodebuild[13828:50211] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 12:44:50.244 xcodebuild[13828:50211] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     2.02s         Wait for accessibility to load
+    t =     3.06s         Setting up automation session
+    t =     3.08s         Wait for io.github.lnikitin.runleo to idle
+    t =     3.08s Waiting 40.0s for Any (First Match) to exist
+    t =     4.10s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     4.10s         Checking existence of `Any (First Match)`
+    t =     4.33s Waiting 15.0s for StaticText (First Match) to exist
+    t =     5.35s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =     5.35s         Checking existence of `StaticText (First Match)`
+    t =     5.42s Click StaticText (First Match)
+    t =     5.42s     Wait for io.github.lnikitin.runleo to idle
+    t =     5.43s     Find the StaticText (First Match)
+    t =     5.50s     Check for interrupting elements affecting "Подготовить презентацию" StaticText
+    t =     5.52s     Synthesize event
+    t =     6.17s     Wait for io.github.lnikitin.runleo to idle
+    t =     7.53s Added attachment named '8-dark'
+    t =     7.53s Tear Down
+Test Case '-[RunLeoMacUITests.MacUITests test2Dark]' passed (7.563 seconds).
+Test Suite 'MacUITests' passed at 2026-12-26 12:44:56.633.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 42.214 (42.216) seconds
+Test Suite 'RunLeoMacUITests.xctest' passed at 2026-12-26 12:44:56.634.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 42.214 (42.217) seconds
+Test Suite 'All tests' passed at 2026-12-26 12:44:56.634.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 42.214 (42.218) seconds
+2026-12-26 12:44:57.043 xcodebuild[13828:50211] [MT] IDETestOperationsObserverDebug: 44.267 elapsed -- Testing started completed.
+2026-12-26 12:44:57.043 xcodebuild[13828:50211] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-26 12:44:57.043 xcodebuild[13828:50211] [MT] IDETestOperationsObserverDebug: 44.267 sec, +44.267 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/mac.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

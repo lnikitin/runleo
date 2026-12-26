@@ -1,0 +1,12 @@
+2026-12-26 12:42:27.461 RunLeo[9892:39536] RunLeo: window after 3246 ms
+RunLeo [9892]: 64-bit    Footprint: 30 MB (16384 bytes per page)
+    phys_footprint: 30 MB
+    phys_footprint_peak: 30 MB
+2026-12-26 12:42:33.298 RunLeo[10204:40538] RunLeo: window after 862 ms
+RunLeo [10204]: 64-bit    Footprint: 28 MB (16384 bytes per page)
+    phys_footprint: 28 MB
+    phys_footprint_peak: 28 MB
+2026-12-26 12:42:41.379 RunLeo[10652:41761] RunLeo: window after 651 ms
+RunLeo [10652]: 64-bit    Footprint: 28 MB (16384 bytes per page)
+    phys_footprint: 28 MB
+    phys_footprint_peak: 29 MB
