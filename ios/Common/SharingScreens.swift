@@ -3,7 +3,8 @@ import SwiftUI
 
 /// The user has opened a link to a shared list. Without [link] it was damaged.
 struct Invitation: Identifiable {
-    let id = UUID(), link: ListLink?
+    let id = UUID()
+    let link: ListLink?
 }
 
 extension AppModel {
