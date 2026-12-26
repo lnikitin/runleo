@@ -314,6 +314,27 @@ def test_open_devices_hear_of_a_change_at_once(client):
         assert e.value.response.status_code == status
 
 
+def test_a_change_during_the_connecting_is_not_missed(client):
+    """Whatever happens first: whoever is connected at the end has heard of the last change."""
+    from concurrent.futures import ThreadPoolExecutor
+    h = start(client)
+    rnd, delay = random.Random(1), 0.0
+    with ThreadPoolExecutor(1) as pool:
+        for n in range(300):
+            def change():
+                time.sleep(delay)
+                return sync(client, h, items=[(n, 0, "a")])["accepted"][f"{n:032x}"]
+            sending = pool.submit(change)
+            started = time.perf_counter()
+            with live(client, h) as ws:
+                took = time.perf_counter() - started
+                rev = sending.result()
+                while (heard := json.loads(ws.recv(2))["rev"]) < rev:
+                    pass
+                assert heard == rev
+            delay = rnd.random() * took * 1.5
+
+
 def test_starting_over_closes_the_live_connections(client):
     a, b = start(client), login(client)
     with live(client, b) as ws:

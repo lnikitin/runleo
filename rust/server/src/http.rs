@@ -772,11 +772,12 @@ async fn live(State(app): Shared, Query(q): Query<HashMap<String, String>>, head
     };
     let (user, _) = look(app.clone()).await?;
     let mut seat = app.hub.join(user, app.config.limits.connections).ok_or_else(|| refuse(StatusCode::TOO_MANY_REQUESTS, "Too many open connections"))?;
+    // From here on nothing slips by: what changes before the next look is found by it, and what changes later waits in the seat.
+    let mut doubts = seat.news.borrow().doubts;
     let (_, mut rev) = look(app.clone()).await?;
     // There may be thousands of these connections, and each carries a few bytes.
     let ws = ws.protocols(["asterleo"]).read_buffer_size(1024).write_buffer_size(0).max_write_buffer_size(8 << 10).max_message_size(1024).max_frame_size(1024);
     Ok(ws.on_upgrade(move |mut socket: WebSocket| async move {
-        let mut doubts = seat.news.borrow_and_update().doubts;
         let mut news = true;
         loop {
             if news && send(&mut socket, format!("{{\"rev\":{rev}}}")).await.is_err() {
