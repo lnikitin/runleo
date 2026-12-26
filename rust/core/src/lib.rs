@@ -37,5 +37,5 @@ pub use rows::{Row, merge, same, same_rows};
 pub use shared::{Link, Shared};
 pub use storage::Storage;
 pub use store::{Reply, RowId, Store, Table};
-pub use sharing::{Look, Members};
+pub use sharing::{Look, Member, Members};
 pub use sync::{CODE_SAVED, Syncer, TokenStore};

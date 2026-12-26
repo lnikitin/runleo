@@ -94,6 +94,10 @@ extension Database {
             .sorted { ($0.name.lowercased(), $0.id) < ($1.name.lowercased(), $1.id) }
     }
 
+    /// How the user is called in shared lists
+    public var ownName: String { sharedIDs.compactMap { shared[$0]!.store.row(.people, member($0))?["name"]?.string }.first { !$0.isEmpty } ?? "" }
+    public mutating func setOwnName(_ list: String, _ name: String) { write(list, .people, member(list), ["name": .string(name)]) }
+
     // MARK: Editing
 
     /// An edit of a list, a task or a step, wherever it is

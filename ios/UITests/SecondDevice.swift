@@ -21,6 +21,38 @@ final class SecondDevice: @unchecked Sendable {
         try await syncer.sync()
     }
 
+    /// Somebody else with an account of their own
+    func signUp(server: String) async throws {
+        let name = "friend\(Int.random(in: 1...1_000_000_000))"
+        _ = try await URLSession.shared.data(from: URL(string: "\(server)/chaos?user=\(name)")!)
+        syncer.signIn(try await API(server: server).login(username: name, password: "test-password", device: "Phone"))
+        try await syncer.sync()
+    }
+
+    var sharing: Sharing { syncer.sharing }
+    /// The link to a list that this person shares
+    private(set) var link = ""
+
+    func share(_ name: String, task: String) async throws {
+        let list = storage.edit { db in
+            let list = db.addList(name)
+            db.addTask(task, list: list)
+            return list
+        }
+        try await sharing.share(list, as: "Анна")
+        link = try await sharing.link(to: list)
+    }
+
+    /// Until the edits of the others have come
+    func wait(until ready: @Sendable (Database) -> Bool) async throws {
+        for _ in 0..<100 {
+            try await syncer.sync()
+            if ready(storage.read()) { return }
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        throw APIError.offline
+    }
+
     /// What the user has written down: the tests of the core have made the key of this account.
     static var code: String { (try? String(contentsOfFile: "/tmp/asterleo-code", encoding: .utf8)) ?? "" }
 

@@ -206,7 +206,7 @@ final class ServerTests: XCTestCase {
         }
         let a = phones[0], b = phones[1], lists = a.edit { db in ["Поездка", "Дом"].map { db.addList($0) } }
         for (n, list) in lists.enumerated() { a.edit { db in for k in 0..<3 { db.addTask("start \(n)\(k)", list: list) } } }
-        func link(_ list: String) async throws -> Link { Link(in: try await a.syncer.sharing.link(to: list))! }
+        func link(_ list: String) async throws -> ListLink { ListLink(in: try await a.syncer.sharing.link(to: list))! }
         try await a.syncer.sharing.share(lists[0], as: "Лев")
         try await b.syncer.sync()
         for n in [2, 4] {

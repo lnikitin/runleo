@@ -34,7 +34,7 @@ struct CodeScreen: View {
                 }
                 Section {
                     VStack(spacing: 16) {
-                        if let picture { Image(decorative: picture, scale: 1).interpolation(.none).resizable().scaledToFit().frame(width: 176).padding(14).background(.white, in: .rect(cornerRadius: 16)) }
+                        QRCode(text: keys.qrText)
                         Text(lines).font(.system(.title3, design: .monospaced, weight: .semibold)).multilineTextAlignment(.center)
                             .accessibilityLabel(keys.recoveryCode).accessibilityIdentifier("code")
                     }
@@ -78,9 +78,19 @@ struct CodeScreen: View {
         return parts.prefix(4).joined(separator: " ") + "\n" + parts.dropFirst(4).joined(separator: " ")
     }
 
+}
+
+/// White also in the dark mode, or cameras cannot read it.
+struct QRCode: View {
+    let text: String
+
+    var body: some View {
+        if let picture { Image(decorative: picture, scale: 1).interpolation(.none).resizable().scaledToFit().frame(width: 176).padding(14).background(.white, in: .rect(cornerRadius: 16)) }
+    }
+
     private var picture: CGImage? {
         let filter = CIFilter.qrCodeGenerator()
-        filter.message = Data(keys.qrText.utf8)
+        filter.message = Data(text.utf8)
         guard let image = filter.outputImage else { return nil }
         return CIContext().createCGImage(image, from: image.extent)
     }

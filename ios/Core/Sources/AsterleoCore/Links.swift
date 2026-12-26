@@ -17,7 +17,7 @@ private extension Data {
 }
 
 /// The list and the secret from which its keys come
-public struct Link: Hashable, Sendable {
+public struct ListLink: Hashable, Sendable {
     public let list: String
     let secret: Data
 

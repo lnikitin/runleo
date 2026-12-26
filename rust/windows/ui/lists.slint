@@ -29,8 +29,9 @@ component SideRow inherits Rectangle {
                 for g in App.groups: MenuItem { title: g.title; activated => { App.set-group(side.id, g.id); } }
                 if side.group: MenuItem { title: T.t("Remove from group"); activated => { App.set-group(side.id, ""); } }
             }
+            if side.kind == 1: MenuItem { title: side.shared ? T.t("Members") : T.t("Share list"); activated => { App.open-share(side.id); } }
             if side.kind == 1: MenuSeparator { }
-            if side.kind == 1: MenuItem { title: T.t("Delete list"); activated => { App.delete-side(side.id); } }
+            if side.kind == 1: MenuItem { title: side.foreign ? T.t("Leave list") : T.t("Delete list"); activated => { App.delete-side(side.id); } }
         }
         Rectangle {
             x: 4px;
@@ -75,6 +76,7 @@ component SideRow inherits Rectangle {
                     Icon { source: side.open ? @image-url("icons/chevron.svg") : @image-url("icons/chevron-right.svg"); width: 16px; height: 16px; colorize: Look.weak; }
                 }
                 Label { text: side.title; horizontal-stretch: 1; font-weight: side.kind == 2 ? 600 : 400; accessible-role: none; }
+                if side.shared: VerticalLayout { alignment: center; Icon { source: @image-url("icons/people.svg"); width: 16px; height: 16px; colorize: Look.weak; } }
                 if side.count > 0: Label { text: side.count; color: Look.weak; font-size: 12px; horizontal-stretch: 0; accessible-role: none; }
             }
         }

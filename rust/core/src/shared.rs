@@ -246,6 +246,17 @@ impl Database {
         found
     }
 
+    /// How the user is called in shared lists
+    pub fn own_name(&self) -> String {
+        let names = self.shared.iter().filter_map(|(list, s)| s.store.row(Table::People, &self.member(list)));
+        names.map(|r| r.text("name").to_string()).find(|n| !n.is_empty()).unwrap_or_default()
+    }
+
+    pub fn set_own_name(&mut self, list: &str, name: &str) {
+        let member = self.member(list);
+        self.write(Some(list), Table::People, &member, &fields([("name", name.into())]));
+    }
+
     // Editing
 
     /// An edit of a list, a task or a step, wherever it is

@@ -10,7 +10,7 @@ struct TaskPane: View {
     @Environment(\.colorScheme) private var scheme
     @State private var showsThemes = false
     @State private var showsSuggestions = false
-    @State private var deleting = false
+    @State private var deleting: TaskList?
 
     var body: some View {
         @Bindable var router = router
@@ -18,6 +18,9 @@ struct TaskPane: View {
         let open = db.open(in: view, today: model.today), done = db.done(in: view, today: model.today)
         List(selection: $router.task) {
             header(theme, open: open.count, done: done.count, list: list)
+            if db.shared[list?.id ?? ""]?.locked == true {
+                LockedNotice().padding(10).frame(maxWidth: .infinity, alignment: .leading).background(theme.card(scheme), in: .rect(cornerRadius: 9)).listRowSeparator(.hidden).selectionDisabled()
+            }
             switch view {
             case .planned: sections(open, theme) { $0.due! < model.today ? tr("Overdue") : $0.due!.text(today: model.today) }
             case .all: sections(open, theme) { db.list($0.listID)?.title ?? "" }
@@ -37,9 +40,7 @@ struct TaskPane: View {
         .navigationTitle(view.title(db))
         .toolbar(removing: .title)
         .toolbar { toolbar(theme, list) }
-        .confirmationDialog(tr("Delete list?"), isPresented: $deleting) {
-            Button(tr("Delete"), role: .destructive) { if let list { withAnimation { model.edit { $0.deleteList(list.id) } } } }
-        } message: { Text(tr("“{0}” and all its tasks will be deleted permanently.", list?.title ?? "")) }
+        .modifier(ListDeleting(list: $deleting))
     }
 
     private func header(_ theme: ListTheme, open: Int, done: Int, list: TaskList?) -> some View {
@@ -48,8 +49,8 @@ struct TaskPane: View {
             Group {
                 if view == .myDay {
                     Text(model.today.fullText)
-                } else if view.listID != nil {
-                    Text(done == 0 ? taskCount(open) : "\(taskCount(open)) · \(doneCount(done))")
+                } else if let id = view.listID {
+                    Text(summary(model.db, id, open: open, done: done))
                 }
             }
             .font(.title3)
@@ -125,6 +126,7 @@ struct TaskPane: View {
                     .popover(isPresented: $showsSuggestions, arrowEdge: .bottom) { SuggestionsSheet() }
             }
             if let list {
+                if !list.isDefault { ShareListButton(list: list.id) { router.sheet = .share(list.id) }.help(tr("Share list")).accessibilityIdentifier("share") }
                 Menu(tr("Sort"), systemImage: "arrow.up.arrow.down") {
                     Picker(tr("Sort"), selection: Binding(get: { list.sort }, set: { v in
                         withAnimation { model.edit { $0.edit(.lists, list.id, ["sort_by": .init(v?.rawValue)]) } }
@@ -147,7 +149,7 @@ struct TaskPane: View {
                     if !list.isDefault {
                         Button(tr("Rename"), systemImage: "pencil") { router.naming = .list(list) }
                         Divider()
-                        Button(tr("Delete list"), systemImage: "trash", role: .destructive) { deleting = true }
+                        DeleteListButton(list: list.id) { deleting = list }
                     }
                 }
                 .help(tr("List options"))

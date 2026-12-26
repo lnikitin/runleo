@@ -176,6 +176,7 @@ export component TaskPane inherits Rectangle {
                 alignment: start;
                 HorizontalLayout {
                     if App.view == "myday" && App.search == "": HeadButton { icon: @image-url("icons/suggestions.svg"); name: T.t("Suggestions"); clicked => { App.panel = "suggestions"; } }
+                    if App.can-sort && !App.is-default: HeadButton { icon: @image-url("icons/people.svg"); name: App.list-shared ? T.t("Members") : T.t("Share list"); clicked => { App.open-share(App.view); } }
                     if App.can-sort: HeadButton {
                         icon: @image-url("icons/sort.svg");
                         name: T.t("Sort");
@@ -200,11 +201,29 @@ export component TaskPane inherits Rectangle {
                             Menu {
                                 MenuItem { title: App.shows-completed ? T.t("Hide completed") : T.t("Show completed"); activated => { App.set-shows-completed(!App.shows-completed); } }
                                 if !App.is-default: MenuItem { title: T.t("Rename"); activated => { App.name-wanted(App.view, App.title); } }
+                                if !App.is-default: MenuItem { title: App.list-shared ? T.t("Members") : T.t("Share list"); activated => { App.open-share(App.view); } }
                                 if !App.is-default: MenuSeparator { }
-                                if !App.is-default: MenuItem { title: T.t("Delete list"); activated => { App.delete-side(App.view); } }
+                                if !App.is-default: MenuItem { title: App.list-foreign ? T.t("Leave list") : T.t("Delete list"); activated => { App.delete-side(App.view); } }
                             }
                         }
                     }
+                }
+            }
+        }
+        if App.list-locked && App.search == "": Rectangle {
+            height: locked.min-height + 8px;
+            Rectangle {
+                x: 16px;
+                y: 0;
+                width: parent.width - 32px;
+                height: locked.min-height;
+                border-radius: 7px;
+                background: Look.card;
+                locked := HorizontalLayout {
+                    padding: 12px;
+                    spacing: 12px;
+                    VerticalLayout { alignment: center; Icon { source: @image-url("icons/key.svg"); colorize: Look.weak; } }
+                    Text { text: T.t("This list has a new link. Ask the owner for it. What you change until then stays on this device."); font-size: 13px; color: Look.text; wrap: word-wrap; vertical-alignment: center; }
                 }
             }
         }

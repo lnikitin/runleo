@@ -74,6 +74,9 @@ impl Program {
             app.set_panel("".into());
             app.set_code_is_new(false);
         }
+        if needed.is_empty() && app.get_panel().is_empty() {
+            self.open_invitation();
+        }
         app.set_panel_stays(!needed.is_empty() && app.get_panel() != "ask");
         if needed == "first-sync" {
             app.set_error(error.as_ref().map(words::problem).unwrap_or_default().into());
@@ -102,19 +105,11 @@ impl Program {
 
     fn show_keys(&self, app: &App, keys: &Keys) {
         app.set_code(keys.recovery_code().into());
-        if let Ok(qr) = qrcodegen::QrCode::encode_text(&keys.qr_text(), qrcodegen::QrCodeEcc::Medium) {
-            let size = qr.size();
-            let mut picture = SharedPixelBuffer::<Rgb8Pixel>::new(size as u32, size as u32);
-            for (i, p) in picture.make_mut_slice().iter_mut().enumerate() {
-                let c = if qr.get_module(i as i32 % size, i as i32 / size) { 0 } else { 255 };
-                *p = Rgb8Pixel { r: c, g: c, b: c };
-            }
-            app.set_qr(slint::Image::from_rgb8(picture));
-        }
+        app.set_qr(qr(&keys.qr_text()));
     }
 
     /// Runs outside the thread of the interface; [then] gets the result back in it.
-    fn work<T: Send + 'static>(self: &Rc<Self>, body: impl FnOnce(&Syncer) -> T + Send + 'static, then: impl FnOnce(&Rc<Program>, T) + Send + 'static) {
+    pub(crate) fn work<T: Send + 'static>(self: &Rc<Self>, body: impl FnOnce(&Syncer) -> T + Send + 'static, then: impl FnOnce(&Rc<Program>, T) + Send + 'static) {
         self.app(|a| {
             a.set_busy(true);
             a.set_error("".into());
@@ -207,7 +202,7 @@ impl Program {
         system::open(&address);
     }
 
-    /// asterleo://auth, import, myday, planned, add, done/ID, later/ID, tomorrow/ID, task/ID, list/ID
+    /// asterleo://auth, import, myday, planned, add, done/ID, later/ID, tomorrow/ID, task/ID, list/ID, share/…
     pub fn open_link(self: &Rc<Self>, link: &str) {
         let Some((path, query)) = link.trim().strip_prefix("asterleo://").map(|l| l.split_once('?').unwrap_or((l, ""))) else { return };
         let (place, id) = path.trim_end_matches('/').split_once('/').unwrap_or((path.trim_end_matches('/'), ""));
@@ -231,6 +226,7 @@ impl Program {
                     },
                 }
             }
+            "share" => self.invited(link),
             "task" => self.open_task(id),
             "list" => self.show(&format!("list:{id}")),
             "myday" | "planned" => self.show(place),
@@ -278,6 +274,7 @@ impl Program {
         self.app(|a| a.set_panel("".into()));
         match what {
             Ask::DeleteList(id) => self.edit(|db| db.delete_list(&id)),
+            Ask::Shared(list, act) => self.sharing_confirmed(&list, act),
             Ask::StartOver => self.work(|s| s.replace_key(), |p, result| {
                 match result {
                     Ok(()) => *p.error.borrow_mut() = None,
@@ -544,6 +541,18 @@ impl Program {
             });
         });
     }
+}
+
+/// An empty picture if the text is too long.
+pub(crate) fn qr(text: &str) -> slint::Image {
+    let Ok(qr) = qrcodegen::QrCode::encode_text(text, qrcodegen::QrCodeEcc::Medium) else { return slint::Image::default() };
+    let size = qr.size();
+    let mut picture = SharedPixelBuffer::<Rgb8Pixel>::new(size as u32, size as u32);
+    for (i, p) in picture.make_mut_slice().iter_mut().enumerate() {
+        let c = if qr.get_module(i as i32 % size, i as i32 / size) { 0 } else { 255 };
+        *p = Rgb8Pixel { r: c, g: c, b: c };
+    }
+    slint::Image::from_rgb8(picture)
 }
 
 /// How another program starts the connector.

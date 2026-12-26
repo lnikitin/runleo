@@ -106,8 +106,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 @MainActor @Observable
 final class Router {
     enum Sheet: Identifiable {
-        case importing
-        var id: Self { self }
+        case importing, share(String), join(Invitation)
+        var id: String {
+            switch self {
+            case .importing: "importing"
+            case .share(let list): list
+            case .join(let invitation): invitation.id.uuidString
+            }
+        }
     }
 
     var view: ViewRef = .myDay {
@@ -128,7 +134,7 @@ final class Router {
 
     func show(task id: String) { task = id }
 
-    /// asterleo://myday, planned, add, task/ID, list/ID
+    /// asterleo://myday, planned, add, task/ID, list/ID, share/…
     func open(_ url: URL) {
         guard url.scheme == "asterleo" else { return }
         let id = url.pathComponents.last ?? ""
@@ -137,6 +143,7 @@ final class Router {
         case "planned": view = .planned
         case "list": view = .list(id)
         case "task": show(task: id)
+        case "share": sheet = .join(Invitation(link: ListLink(in: url.absoluteString)))
         case "add":
             view = .myDay
             adding += 1
@@ -181,6 +188,12 @@ struct MacCommands: Commands {
                 Button(tr("Add a task"), systemImage: "plus") { show { router.adding += 1 } }.keyboardShortcut("n")
                 Button(tr("Create list"), systemImage: "list.bullet") { show { router.naming = .newList(group: nil) } }.keyboardShortcut("n", modifiers: [.command, .shift])
                 Button(tr("Create group"), systemImage: "folder.badge.plus") { show { router.naming = .newGroup } }
+                Divider()
+                if let list = router.view.listID.flatMap(model.db.list), !list.isDefault {
+                    ShareListButton(list: list.id) { show { router.sheet = .share(list.id) } }.environment(model)
+                } else {
+                    Button(tr("Share list"), systemImage: "person.crop.circle.badge.plus") {}.disabled(true)
+                }
                 Divider()
                 Button(tr("Import from Microsoft To Do"), systemImage: "square.and.arrow.down") { show { router.sheet = .importing } }
             }

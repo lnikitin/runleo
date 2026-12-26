@@ -55,6 +55,7 @@ private struct MainTabs: View {
         .overlay(alignment: .bottom) { UndoBar() }
         .sheet(item: $router.task) { TaskScreen(id: $0.id) }
         .sheet(item: $router.draft) { NewTaskSheet(draft: $0) }
+        .sheet(item: $router.invitation) { JoinSheet(invitation: $0) { (router.tab, router.lists) = (.lists, [.list($0)]) } }
         .sensoryFeedback(.success, trigger: model.db.done(in: .completed).count) { $1 > $0 }
     }
 }

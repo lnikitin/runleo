@@ -31,6 +31,15 @@ extension View {
     #endif
 }
 
+@MainActor func copy(_ text: String) {
+    #if os(iOS)
+    UIPasteboard.general.string = text
+    #else
+    NSPasteboard.general.clearContents()
+    NSPasteboard.general.setString(text, forType: .string)
+    #endif
+}
+
 /// The recovery code does not go to other devices and does not stay in the clipboard.
 @MainActor func copySecret(_ text: String) {
     #if os(iOS)

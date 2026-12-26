@@ -329,6 +329,71 @@ fn walk() {
     program.open_link(&format!("asterleo://done/{id}"));
     assert!(find("Обменять деньги").unwrap().is_done());
 
+    // A shared list: the user shares one, a friend joins and leaves with it.
+    let friend_name = format!("{name}f");
+    ureq_get(&format!("{server}/chaos?user={friend_name}"));
+    let friend = Syncer::new(Storage::new(std::env::temp_dir().join(format!("asterleo-{}", random_id()))), system::tokens("".as_ref()), true);
+    friend.sign_in(&friend.api(&server).login(&friend_name, "test-password", "phone").unwrap());
+    friend.sync(false).unwrap();
+    let trip = db().lists().iter().find(|l| l.name() == "Поездка в Ташкент").unwrap().id().to_string();
+    program.show(&format!("list:{trip}"));
+    w.rest(300);
+    w.click("Поделиться списком");
+    w.click("Ваше имя");
+    w.shortcut("a");
+    w.write("Лев");
+    w.shot("24-share");
+    w.click("Создать ссылку");
+    w.until("The link does not appear", || !w.app().get_share_link().is_empty());
+    w.shot("25-shared");
+    let link = Link::find(&w.app().get_share_link()).expect("no link");
+    assert_eq!(link.list, trip);
+    friend.join(&link, "Анна").unwrap();
+    w.until("The friend is not among the members", || w.app().get_people().iter().any(|p| p.name == "Анна"));
+    w.until("The panel is busy", || !w.app().get_busy());
+    w.shot("26-members");
+    friend.storage.edit(|db| db.set_done(&id, false));
+    friend.sync(false).unwrap();
+    w.until("The edit of the friend does not appear", || !find("Обменять 100").or(find("Обменять деньги")).unwrap().is_done());
+    w.click("Исключить из списка: Анна");
+    w.shot("27-remove");
+    w.click("Отмена");
+    assert_eq!(w.app().get_panel(), "share");
+    w.click("Исключить из списка: Анна");
+    w.click("Исключить из списка");
+    w.until("The friend is still a member", || w.app().get_people().row_count() == 1 && !w.app().get_busy());
+    friend.sync(false).unwrap();
+    assert!(friend.storage.read().shared.is_empty());
+    w.click("Закрыть общий доступ");
+    w.click("Закрыть общий доступ");
+    w.until("The list is still shared", || w.app().get_panel() == "" && db().shared.is_empty());
+    assert!(find("Обменять деньги").is_some_and(|t| t.list() == trip));
+
+    // The friend invites the user.
+    let flat = friend.storage.edit(|db| {
+        let list = db.add_list("Ремонт", None);
+        db.add_task(NewTask { title: "Купить краску", list: Some(&list), ..NewTask::default() });
+        list
+    });
+    friend.share(&flat, "Анна").unwrap();
+    let address = friend.link(&flat).unwrap();
+    program.open_link(&format!("asterleo://share/{}", address.rsplit(['=', '/']).next().unwrap()));
+    w.until("The list behind the link does not appear", || w.app().get_join_name() == "Ремонт");
+    w.shot("28-join");
+    w.click("Присоединиться");
+    w.until("The list is not there", || w.app().get_view() == format!("list:{flat}") && w.app().get_panel() == "");
+    w.rest(200);
+    w.shot("29-joined");
+    assert!(find("Купить краску").is_some());
+    w.app().invoke_open_share(format!("list:{flat}").into());
+    w.until("The members do not appear", || w.app().get_people().row_count() == 2 && !w.app().get_busy());
+    w.click("Покинуть список");
+    w.click("Покинуть");
+    w.until("The list is still there", || w.app().get_panel() == "" && db().list(&flat).is_none());
+    program.open_link("asterleo://share/damaged");
+    w.until("A damaged link is not noticed", || !w.app().get_error().is_empty());
+    w.click("Закрыть");
+
     // Dark, English, narrow
     w.app().invoke_set_mode(2);
     w.app().invoke_set_language(2);

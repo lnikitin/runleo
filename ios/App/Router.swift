@@ -10,6 +10,7 @@ final class Router {
     var lists: [ViewRef] = []
     var task: OpenTask?
     var draft: Draft?
+    var invitation: Invitation?
     /// Day chosen in Plans: a new task gets it as its due date.
     var plansDay = Day.today
 
@@ -38,7 +39,7 @@ final class Router {
         task = OpenTask(id: id)
     }
 
-    /// asterleo://myday, planned, add, task/ID, list/ID
+    /// asterleo://myday, planned, add, task/ID, list/ID, share/…
     func open(_ url: URL) {
         guard url.scheme == "asterleo" else { return }
         let id = url.pathComponents.last ?? ""
@@ -47,6 +48,7 @@ final class Router {
         case "planned": (tab, task) = (.plans, nil)
         case "list": (tab, task, lists) = (.lists, nil, [.list(id)])
         case "task": show(task: id)
+        case "share": (task, draft, invitation) = (nil, nil, Invitation(link: ListLink(in: url.absoluteString)))
         case "add":
             (tab, task) = (.myDay, nil)
             add()

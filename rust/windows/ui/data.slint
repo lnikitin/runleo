@@ -11,7 +11,11 @@ export struct Side {
     picture: image,
     group: bool,      // belongs to a group
     open: bool,       // of a group
+    shared: bool,
+    foreign: bool,    // shared by somebody else
 }
+
+export struct Person { id: string, name: string, letter: string, role: string, me: bool }
 
 export struct Choice { id: string, title: string }
 
@@ -136,7 +140,7 @@ export global App {
     callback save-picked;
 
     // Panels above everything: "", "sign-in", "first-sync", "code", "enter-code", "name", "calendar", "repeat", "import",
-    // "settings", "themes", "suggestions", "ask"
+    // "settings", "themes", "suggestions", "share", "join", "ask"
     in-out property <string> panel;
     in property <bool> panel-stays;              // it cannot be closed
     callback panel-closed;
@@ -196,6 +200,33 @@ export global App {
     callback enter-code;
     callback start-over;
     callback show-code;
+
+    // Shared lists
+    in property <bool> list-shared;              // the one that is open
+    in property <bool> list-foreign;
+    in property <bool> list-locked;
+    in property <string> share-title;            // the one in the panel
+    in property <bool> share-on;
+    in property <bool> share-owned;
+    in property <bool> share-known;              // the server has said who is in it
+    in property <bool> share-open;
+    in property <string> share-link;
+    in property <image> share-qr;
+    in property <bool> link-copied;
+    in property <[Person]> people;
+    in-out property <string> own-name;
+    callback open-share(string);
+    callback share;
+    callback copy-link;
+    callback set-link-works(bool);
+    callback new-link;
+    callback remove-member(string);
+    callback stop-sharing;
+    callback leave-list;
+    in property <string> join-name;              // "" until the list behind the link is known
+    in property <string> join-about;
+    callback join;
+    callback look-again;
 
     // Import
     in property <int> import-stage;              // 0 start, 1 reading, 2 finished

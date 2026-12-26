@@ -8,6 +8,7 @@ struct ListsScreen: View {
     @State private var showsSettings = false
     @State private var theming: ViewRef?
     @State private var deleting: TaskList?
+    @State private var sharing: TaskList?
 
     var body: some View {
         let db = model.db, groups = db.groups
@@ -46,10 +47,8 @@ struct ListsScreen: View {
         .sheet(isPresented: $showsSettings) { SettingsScreen() }
         .sheet(item: Binding(get: { theming.map(ThemeTarget.init) }, set: { theming = $0?.view })) { ThemeSheet(view: $0.view) }
         .modifier(ListNaming(what: $naming) { router.lists.append(.list($0)) })
-        .confirmationDialog(tr("Delete list?"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
-                            titleVisibility: .visible, presenting: deleting) { list in
-            Button(tr("Delete"), role: .destructive) { withAnimation { model.edit { $0.deleteList(list.id) } } }
-        } message: { Text(tr("“{0}” and all its tasks will be deleted permanently.", $0.title)) }
+        .sheet(item: $sharing) { ShareSheet(list: $0.id) }
+        .modifier(ListDeleting(list: $deleting))
     }
 
     private struct ThemeTarget: Identifiable {
@@ -104,12 +103,13 @@ struct ListsScreen: View {
                         .clipShape(.rect(cornerRadius: 12))
                     Text(l.title).lineLimit(2)
                     Spacer()
+                    if model.db.sharedList(l.id) != nil { SharedMark() }
                     if let n = counts[l.id] { Text("\(n)").foregroundStyle(.secondary) }
                 }
             }
             .listRowInsets(EdgeInsets(top: 8, leading: 10, bottom: 8, trailing: 16))
             .contextMenu { menu(l, groups) }
-            .swipeActions { Button(role: .destructive) { deleting = l } label: { Label(tr("Delete list"), systemImage: "trash") }.tint(.red) }
+            .swipeActions { DeleteListButton(list: l.id) { deleting = l }.tint(.red) }
         }
         .onMove { from, to in
             guard let i = from.first, to != i, to != i + 1 else { return }
@@ -118,6 +118,7 @@ struct ListsScreen: View {
     }
 
     @ViewBuilder private func menu(_ l: TaskList, _ groups: [ListGroup]) -> some View {
+        ShareListButton(list: l.id) { sharing = l }
         Button(tr("Theme"), systemImage: "paintpalette") { theming = .list(l.id) }
         Button(tr("Rename"), systemImage: "pencil") { naming = .list(l) }
         if !groups.isEmpty {
@@ -128,7 +129,7 @@ struct ListsScreen: View {
             if l.groupID != nil { Button(tr("Remove from group"), systemImage: "folder.badge.minus") { move(l, nil) } }
         }
         Divider()
-        Button(tr("Delete list"), systemImage: "trash", role: .destructive) { deleting = l }
+        DeleteListButton(list: l.id) { deleting = l }
     }
 
     private func move(_ l: TaskList, _ group: String?) {

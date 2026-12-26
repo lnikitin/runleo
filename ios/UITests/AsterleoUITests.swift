@@ -1,4 +1,5 @@
 import AsterleoCore
+import CoreImage
 import XCTest
 
 /// Walks through the app in the simulator against a real server on this Mac and takes pictures of the screens.
@@ -387,6 +388,67 @@ final class AsterleoUITests: XCTestCase {
         app.buttons["add-task"].firstMatch.tap()
         sleep(1)
         shot("54-dark-new-task")
+    }
+
+    /// Joins a list of somebody else and shares one with them.
+    func test7Shared() throws {
+        let friend = SecondDevice(), server = server
+        run {
+            try await friend.signUp(server: server)
+            try await friend.share("Ремонт", task: "Купить краску")
+        }
+        let flat = try XCTUnwrap(ListLink(in: friend.link)).list
+        launch("ru")
+        find("Подготовить презентацию")
+        app.open(URL(string: friend.link)!)
+        let own = app.textFields["own-name"]
+        fill(own, "Лев")
+        sleep(1)
+        shot("74-join")
+        app.buttons["join"].tap()
+        find("Купить краску", timeout: 30)
+        sleep(1)
+        shot("75-joined")
+        app.buttons.matching(NSPredicate(format: "label == 'Отметить завершённой' OR label == 'Завершить'")).firstMatch.tap()
+        run {
+            try await friend.wait { $0.tasks.contains { $0.title == "Купить краску" && $0.isDone } }
+            try await friend.edit { $0.addTask("Измерить стены", list: flat) }
+        }
+        find("Измерить стены")
+        XCTAssertEqual(Set(friend.storage.read().people(flat).map(\.name)), ["Анна", "Лев"])
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        sleep(1)
+        shot("76-shared-in-lists")
+        find("Поездка в Ташкент", in: .button).tap()
+        find("Обменять деньги")
+        press(app.buttons["share"].firstMatch, until: app.buttons["create-link"])
+        sleep(1)
+        shot("77-share")
+        app.buttons["create-link"].tap()
+        let shown = app.staticTexts["link"]
+        XCTAssert(shown.waitForExistence(timeout: 30))
+        sleep(2)
+        shot("78-shared")
+        let link = try XCTUnwrap(ListLink(in: shown.label), shown.label)
+        XCTAssertEqual(qrCodeOnTheScreen().flatMap { ListLink(in: $0) }, link)
+        run { try await friend.sharing.join(link, as: "Анна") }
+        find("Анна", timeout: 30)
+        sleep(1)
+        shot("79-members")
+        let stop = app.buttons["stop-sharing"]
+        for _ in 0..<4 where !(stop.exists && stop.isHittable) { app.swipeUp() }
+        stop.tap()
+        app.alerts.buttons["Закрыть общий доступ"].firstMatch.tap()
+        XCTAssert(app.buttons["share-close"].waitForNonExistence(timeout: 30))
+        find("Обменять деньги")
+        run { try await friend.wait { $0.list(link.list) == nil } }
+    }
+
+    private func qrCodeOnTheScreen() -> String? {
+        guard let picture = CIImage(image: XCUIScreen.main.screenshot().image) else { return nil }
+        let found = CIDetector(ofType: CIDetectorTypeQRCode, context: nil)?.features(in: picture) ?? []
+        return found.compactMap { ($0 as? CIQRCodeFeature)?.messageString }.first
     }
 
     private func dump(_ name: String) {

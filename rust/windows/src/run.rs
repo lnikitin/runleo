@@ -76,7 +76,7 @@ impl Program {
             Heard::Show => self.show_window(),
             Heard::Link(link) => {
                 self.open_link(link);
-                if ["task/", "list/", "auth", "import", "myday", "planned", "add"].iter().any(|x| link.starts_with(&format!("asterleo://{x}"))) {
+                if ["task/", "list/", "share/", "auth", "import", "myday", "planned", "add"].iter().any(|x| link.starts_with(&format!("asterleo://{x}"))) {
                     self.show_window();
                 }
             }

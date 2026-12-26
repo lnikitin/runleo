@@ -149,7 +149,8 @@ class Walk {
     page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|ERR_|NetworkError|Cross-Origin Request|access control|due to|interactive-widget|because its hash/.test(m.text())) problems.push(`${this.name}: ${m.text()}`); });
     page.on("response", (r) => { if (r.status() >= 400 && ![409, 429].includes(r.status()) && !(this.name.startsWith("visitor") && [403, 410].includes(r.status()))) problems.push(`${this.name}: ${r.status()} ${r.url()}`); });
     page.setDefaultTimeout(15_000);
-    await page.goto(address);
+    // What a person sees counts, and every caller waits for that: Firefox once did not report the end of loading.
+    await page.goto(address, { waitUntil: "commit" });
     return page;
   }
 

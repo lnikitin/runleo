@@ -96,6 +96,7 @@ fun ShareSheet(list: String, close: () -> Unit) {
     var asking by remember { mutableStateOf<Asking?>(null) }
     var naming by remember { mutableStateOf(false) }
     if (copied) LaunchedEffect(Unit) { delay(2000); copied = false }
+    if (db.list(list) == null) return LaunchedEffect(Unit) { close() }
 
     /** Does something with the list and shows how it is then. */
     fun run(act: (Sharing.() -> Unit)? = null) {

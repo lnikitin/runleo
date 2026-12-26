@@ -21,7 +21,13 @@ struct MainWindow: View {
             }
         }
         .searchable(text: $router.query, isPresented: $router.searching, placement: .sidebar, prompt: tr("Search"))
-        .sheet(item: $router.sheet) { _ in ImportScreen() }
+        .sheet(item: $router.sheet) { sheet in
+            switch sheet {
+            case .importing: ImportScreen()
+            case .share(let list): ShareSheet(list: list)
+            case .join(let invitation): JoinSheet(invitation: invitation) { router.view = .list($0) }
+            }
+        }
         .modifier(ListNaming(what: $router.naming) { router.view = .list($0) })
         // The list may be deleted on another device.
         .onChange(of: router.view.listID.map { model.db.list($0) == nil } ?? false, initial: true) { _, gone in if gone { router.view = .myDay } }
@@ -77,9 +83,7 @@ struct Sidebar: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
         }
-        .confirmationDialog(tr("Delete list?"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { list in
-            Button(tr("Delete"), role: .destructive) { withAnimation { model.edit { $0.deleteList(list.id) } } }
-        } message: { Text(tr("“{0}” and all its tasks will be deleted permanently.", $0.title)) }
+        .modifier(ListDeleting(list: $deleting))
     }
 
     private func isOpen(_ group: ListGroup) -> Binding<Bool> {
@@ -87,7 +91,15 @@ struct Sidebar: View {
     }
 
     private func row(_ view: ViewRef, count: Int, @ViewBuilder icon: () -> some View) -> some View {
-        Label { Text(view.title(model.db)).lineLimit(1) } icon: { icon() }
+        Label {
+            HStack {
+                Text(view.title(model.db)).lineLimit(1)
+                if let list = view.listID, model.db.sharedList(list) != nil {
+                    Spacer(minLength: 4)
+                    SharedMark()
+                }
+            }
+        } icon: { icon() }
             .badge(count)
             .tag(view)
     }
@@ -112,6 +124,7 @@ struct Sidebar: View {
     }
 
     @ViewBuilder private func menu(_ list: TaskList, _ groups: [ListGroup]) -> some View {
+        ShareListButton(list: list.id) { router.sheet = .share(list.id) }
         Button(tr("Rename"), systemImage: "pencil") { router.naming = .list(list) }
         Button(tr("Theme"), systemImage: "paintpalette") { theming = .list(list.id) }
         if !groups.isEmpty {
@@ -122,7 +135,7 @@ struct Sidebar: View {
             if list.groupID != nil { Button(tr("Remove from group"), systemImage: "folder.badge.minus") { move(list, nil) } }
         }
         Divider()
-        Button(tr("Delete list"), systemImage: "trash", role: .destructive) { deleting = list }
+        DeleteListButton(list: list.id) { deleting = list }
     }
 
     private func move(_ list: TaskList, _ group: String?) {

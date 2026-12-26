@@ -122,4 +122,46 @@ final class MacUITests: XCTestCase {
         sleep(1)
         shot("8-dark")
     }
+
+    func test3Shared() throws {
+        let friend = SecondDevice(), server = server
+        run {
+            try await friend.signUp(server: server)
+            try await friend.share("Ремонт", task: "Купить краску")
+        }
+        launch()
+        find("Подготовить презентацию", timeout: 40)
+        click("Поездка в Ташкент")
+        let share = app.descendants(matching: .any)["share"].firstMatch
+        XCTAssert(share.waitForExistence(timeout: 10))
+        share.click()
+        let name = app.textFields["own-name"]
+        XCTAssert(name.waitForExistence(timeout: 10))
+        name.click()
+        name.typeKey("a", modifierFlags: .command)
+        name.typeText("Лев")
+        shot("9-share")
+        app.buttons["create-link"].click()
+        let shown = app.staticTexts["link"]
+        XCTAssert(shown.waitForExistence(timeout: 30))
+        sleep(1)
+        let text = (shown.value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? shown.label
+        let link = try XCTUnwrap(ListLink(in: text), text)
+        run { try await friend.sharing.join(link, as: "Анна") }
+        find("Анна", timeout: 30)
+        sleep(1)
+        shot("10-members")
+        app.typeKey(.escape, modifierFlags: [])
+        sleep(1)
+        shot("11-shared")
+
+        app.open(URL(string: friend.link)!)
+        XCTAssert(app.buttons["join"].waitForExistence(timeout: 30))
+        sleep(1)
+        shot("12-join")
+        app.buttons["join"].click()
+        find("Купить краску", timeout: 30)
+        sleep(1)
+        shot("13-joined")
+    }
 }

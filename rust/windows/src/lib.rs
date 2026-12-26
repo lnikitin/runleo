@@ -7,6 +7,7 @@ mod account;
 mod bundle;
 pub mod program;
 mod run;
+mod sharing;
 pub mod system;
 mod texts;
 pub mod themes;
