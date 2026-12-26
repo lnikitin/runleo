@@ -165,6 +165,7 @@ The connector is the app itself, started a second time without a window, so the 
 | `ios` | the apps for iPhone and Mac (Swift, SwiftUI) |
 | `android` | the app for Android (Kotlin, Compose) |
 | `web` | the [web version](web/README.md) (TypeScript, Preact) |
+| `site` | the [landing page](site/README.md) |
 | `design` | what all apps share: texts and pictures |
 | `tests` | the rules that every app has to follow |
 

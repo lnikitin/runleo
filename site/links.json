@@ -1,0 +1,10 @@
+{
+  "site": "https://asterleo.com",
+  "web": "https://app.asterleo.com",
+  "server": "https://api.asterleo.com",
+  "source": "https://github.com/lnikitin/runleo",
+  "windows": "https://github.com/lnikitin/runleo/releases/latest/download/Asterleo-Setup.exe",
+  "android": "https://github.com/lnikitin/runleo/releases/latest/download/Asterleo.apk",
+  "mac": "",
+  "iphone": ""
+}

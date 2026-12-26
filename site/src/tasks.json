@@ -1,0 +1,8 @@
+[
+  { "id": "plants", "title": "Water the plants", "about": ["Home"], "done": 450 },
+  { "id": "doctor", "title": "Book a doctor’s appointment", "about": ["Tasks"], "done": 550 },
+  { "id": "tickets", "title": "Buy tickets to Tashkent", "about": ["Trip to Tashkent"], "done": 760 },
+  { "id": "rent", "title": "Pay the rent", "about": ["Today", "repeat:Monthly", "Home", "note:"], "done": 860 },
+  { "id": "slides", "title": "Finish the presentation", "about": ["Today", "1 of 3", "Work"], "done": 1010, "star": true },
+  { "id": "parents", "title": "Call Mom and Dad", "about": ["reminder:19:00", "Tasks"], "done": 1160 }
+]

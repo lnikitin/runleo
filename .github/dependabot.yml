@@ -22,6 +22,11 @@ updates:
     cooldown: {default-days: 7}
     groups: {all: {patterns: ["*"]}}
   - package-ecosystem: npm
+    directory: /site
+    schedule: {interval: monthly}
+    cooldown: {default-days: 7}
+    groups: {all: {patterns: ["*"]}}
+  - package-ecosystem: npm
     directory: /cloud
     schedule: {interval: monthly}
     cooldown: {default-days: 7}
