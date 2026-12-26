@@ -166,12 +166,16 @@ class Model(private val app: App) {
         withContext(Dispatchers.IO) { storage.signIn(s) }
         edit { set("reminded", System.currentTimeMillis()) }
         sync()
+        live.nudge() // from now on it listens to the server
     }
 
     /** Returns false if it is the code of another account. */
     suspend fun unlock(keys: Keys): Boolean {
         val known = withContext(Dispatchers.IO) { syncer.unlock(keys) }
-        if (known) sync()
+        if (known) {
+            sync()
+            live.nudge()
+        }
         return known
     }
 
@@ -179,6 +183,7 @@ class Model(private val app: App) {
     suspend fun replaceKey() {
         withContext(Dispatchers.IO) { syncer.replaceKey() }
         sync()
+        live.nudge()
     }
 
     private suspend fun forget() {
