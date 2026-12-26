@@ -1,0 +1,34 @@
+INFO:     Started server process [1322]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:18081 (Press CTRL+C to quit)
+INFO:     127.0.0.1:49182 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53400 - "GET /api/auth HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53461 - "GET /api/oauth/start/google?redirect=runleo://auth&state=2A1dCAFq3Y9aXGI5od4XKRcjtdOoYaVEO3QjjvirbnY&challenge=Im9Fd2FDRjX8AFdPc8PD0w-z6OnrfLS1aNH5hwI4fmI&lang=ru HTTP/1.1" 302 Found
+INFO:     127.0.0.1:53461 - "GET /fake/authorize?client_id=test-client&response_type=code&scope=openid+email+profile&redirect_uri=http%3A%2F%2F127.0.0.1%3A18081%2Fapi%2Foauth%2Fcallback%2Fgoogle&state=8AqMF9ZIQfIiariPUxhLxNYk_ZNTtXeyO0F4oYQ5A5Q&nonce=hIDC-1zsZTgIaymz205QyW10XS9lAlgk&code_challenge=WlHB7tVANAVax0Nk7AnMrwBixLDEc5d5D9imcAt9-00&code_challenge_method=S256&prompt=select_account HTTP/1.1" 307 Temporary Redirect
+INFO:     127.0.0.1:53528 - "POST /fake/token HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53461 - "GET /api/oauth/callback/google?state=8AqMF9ZIQfIiariPUxhLxNYk_ZNTtXeyO0F4oYQ5A5Q&code=fake HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53537 - "POST /api/oauth/token HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53537 - "POST /api/key HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53537 - "POST /api/key HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53537 - "POST /api/sync HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53558 - "POST /api/sync HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53537 - "POST /api/sync HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53558 - "POST /api/sync HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53537 - "POST /api/sync HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53537 - "POST /api/sync HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53537 - "POST /api/sync HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53576 - "WebSocket /api/live?key=d11e16d2af6d51064821fe3529ab7c7d" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:53537 - "POST /api/sync HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53681 - "GET /api/auth HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53749 - "POST /api/sync HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53752 - "WebSocket /api/live?key=d11e16d2af6d51064821fe3529ab7c7d" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:53749 - "POST /api/sync HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53749 - "POST /api/sync HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53749 - "POST /api/sync HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54201 - "GET /api/auth HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54402 - "GET /api/auth HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54400 - "POST /api/logout HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54914 - "GET /api/auth HTTP/1.1" 200 OK

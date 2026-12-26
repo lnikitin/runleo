@@ -1,0 +1,240 @@
+Building for debugging...
+[0/7] /Users/runner/work/runleo/runleo/ios/Core/.build/arm64-apple-macosx/debug/RunLeoCorePackageTests.derived/runner.swift
+[1/7] Write sources
+[4/7] Write swift-version-7974D3F7F03D5E95.txt
+[6/18] Compiling RunLeoCore Identifiers.swift
+[7/18] Compiling RunLeoCore Import.swift
+[8/18] Compiling RunLeoCore JSONValue.swift
+[9/18] Compiling RunLeoCore Keys.swift
+[10/18] Compiling RunLeoCore Live.swift
+[11/18] Compiling RunLeoCore API.swift
+[12/18] Compiling RunLeoCore Connector.swift
+[13/18] Compiling RunLeoCore Database.swift
+[14/18] Compiling RunLeoCore Day.swift
+[15/18] Compiling RunLeoCore Entities.swift
+[16/18] Emitting module RunLeoCore
+[17/23] Compiling RunLeoCore Notes.swift
+[18/23] Compiling RunLeoCore Queries.swift
+[19/23] Compiling RunLeoCore Recurrence.swift
+[20/23] Compiling RunLeoCore Rows.swift
+[21/23] Compiling RunLeoCore Storage.swift
+[22/27] Compiling RunLeoCoreTests ConnectorTests.swift
+[23/27] Compiling RunLeoCoreTests ImportTests.swift
+[24/27] Compiling RunLeoCoreTests RulesTests.swift
+[25/27] Emitting module RunLeoCoreTests
+[26/28] Compiling RunLeoCoreTests ServerTests.swift
+[27/30] Compiling RunLeoCorePackageTests runner.swift
+[28/30] Emitting module RunLeoCorePackageTests
+[28/30] Write Objects.LinkFileList
+[29/30] Linking RunLeoCorePackageTests
+Build complete! (32.87s)
+Test Suite 'All tests' started at 2026-12-26 07:47:12.826.
+Test Suite 'RunLeoCorePackageTests.xctest' started at 2026-12-26 07:47:12.830.
+Test Suite 'ConnectorTests' started at 2026-12-26 07:47:12.830.
+Test Case '-[RunLeoCoreTests.ConnectorTests testBothGenerationsOfTheProtocol]' started.
+Test Case '-[RunLeoCoreTests.ConnectorTests testBothGenerationsOfTheProtocol]' passed (0.005 seconds).
+Test Case '-[RunLeoCoreTests.ConnectorTests testBundleForClaude]' started.
+Test Case '-[RunLeoCoreTests.ConnectorTests testBundleForClaude]' passed (2.260 seconds).
+Test Case '-[RunLeoCoreTests.ConnectorTests testTasksForAModel]' started.
+Test Case '-[RunLeoCoreTests.ConnectorTests testTasksForAModel]' passed (0.020 seconds).
+Test Suite 'ConnectorTests' passed at 2026-12-26 07:47:15.116.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 2.285 (2.286) seconds
+Test Suite 'DatabaseTests' started at 2026-12-26 07:47:15.116.
+Test Case '-[RunLeoCoreTests.DatabaseTests testAddresses]' started.
+Test Case '-[RunLeoCoreTests.DatabaseTests testAddresses]' passed (0.000 seconds).
+Test Case '-[RunLeoCoreTests.DatabaseTests testAListIsDeletedAfterItsTasks]' started.
+Test Case '-[RunLeoCoreTests.DatabaseTests testAListIsDeletedAfterItsTasks]' passed (0.001 seconds).
+Test Case '-[RunLeoCoreTests.DatabaseTests testDamagedAndForgottenRows]' started.
+Test Case '-[RunLeoCoreTests.DatabaseTests testDamagedAndForgottenRows]' passed (0.001 seconds).
+Test Case '-[RunLeoCoreTests.DatabaseTests testDeviceClock]' started.
+Test Case '-[RunLeoCoreTests.DatabaseTests testDeviceClock]' passed (0.000 seconds).
+Test Case '-[RunLeoCoreTests.DatabaseTests testDifferentFieldsOnTwoDevices]' started.
+Test Case '-[RunLeoCoreTests.DatabaseTests testDifferentFieldsOnTwoDevices]' passed (0.000 seconds).
+Test Case '-[RunLeoCoreTests.DatabaseTests testDueDateAndRepeat]' started.
+Test Case '-[RunLeoCoreTests.DatabaseTests testDueDateAndRepeat]' passed (0.000 seconds).
+Test Case '-[RunLeoCoreTests.DatabaseTests testEditDuringARequest]' started.
+Test Case '-[RunLeoCoreTests.DatabaseTests testEditDuringARequest]' passed (0.000 seconds).
+Test Case '-[RunLeoCoreTests.DatabaseTests testFileOfTheFirstVersion]' started.
+Test Case '-[RunLeoCoreTests.DatabaseTests testFileOfTheFirstVersion]' passed (0.000 seconds).
+Test Case '-[RunLeoCoreTests.DatabaseTests testNoteChangedWhileTheUserWasTyping]' started.
+Test Case '-[RunLeoCoreTests.DatabaseTests testNoteChangedWhileTheUserWasTyping]' passed (0.001 seconds).
+Test Case '-[RunLeoCoreTests.DatabaseTests testRefusedRowsDoNotBlockTheOthers]' started.
+Test Case '-[RunLeoCoreTests.DatabaseTests testRefusedRowsDoNotBlockTheOthers]' passed (0.000 seconds).
+Test Case '-[RunLeoCoreTests.DatabaseTests testReminders]' started.
+Test Case '-[RunLeoCoreTests.DatabaseTests testReminders]' passed (0.017 seconds).
+Test Case '-[RunLeoCoreTests.DatabaseTests testReorder]' started.
+Test Case '-[RunLeoCoreTests.DatabaseTests testReorder]' passed (0.002 seconds).
+Test Case '-[RunLeoCoreTests.DatabaseTests testRepeatingTask]' started.
+Test Case '-[RunLeoCoreTests.DatabaseTests testRepeatingTask]' passed (0.001 seconds).
+Test Case '-[RunLeoCoreTests.DatabaseTests testSettling]' started.
+Test Case '-[RunLeoCoreTests.DatabaseTests testSettling]' passed (0.001 seconds).
+Test Case '-[RunLeoCoreTests.DatabaseTests testStorageIsSharedBetweenProcesses]' started.
+Test Case '-[RunLeoCoreTests.DatabaseTests testStorageIsSharedBetweenProcesses]' passed (0.085 seconds).
+Test Case '-[RunLeoCoreTests.DatabaseTests testThemes]' started.
+Test Case '-[RunLeoCoreTests.DatabaseTests testThemes]' passed (0.001 seconds).
+Test Case '-[RunLeoCoreTests.DatabaseTests testUndoOfADeletionIsAnEdit]' started.
+Test Case '-[RunLeoCoreTests.DatabaseTests testUndoOfADeletionIsAnEdit]' passed (0.000 seconds).
+Test Case '-[RunLeoCoreTests.DatabaseTests testViews]' started.
+Test Case '-[RunLeoCoreTests.DatabaseTests testViews]' passed (0.001 seconds).
+Test Suite 'DatabaseTests' passed at 2026-12-26 07:47:15.232.
+	 Executed 18 tests, with 0 failures (0 unexpected) in 0.114 (0.116) seconds
+Test Suite 'ImportTests' started at 2026-12-26 07:47:15.232.
+Test Case '-[RunLeoCoreTests.ImportTests testReadsEverything]' started.
+Test Case '-[RunLeoCoreTests.ImportTests testReadsEverything]' passed (0.478 seconds).
+Test Suite 'ImportTests' passed at 2026-12-26 07:47:15.710.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.478 (0.478) seconds
+Test Suite 'RulesTests' started at 2026-12-26 07:47:15.710.
+Test Case '-[RunLeoCoreTests.RulesTests testDays]' started.
+Test Case '-[RunLeoCoreTests.RulesTests testDays]' passed (0.007 seconds).
+Test Case '-[RunLeoCoreTests.RulesTests testIdentifiersMatchTheOtherApps]' started.
+Test Case '-[RunLeoCoreTests.RulesTests testIdentifiersMatchTheOtherApps]' passed (0.001 seconds).
+Test Case '-[RunLeoCoreTests.RulesTests testJSONKeepsTypes]' started.
+Test Case '-[RunLeoCoreTests.RulesTests testJSONKeepsTypes]' passed (0.000 seconds).
+Test Case '-[RunLeoCoreTests.RulesTests testRecurrence]' started.
+Test Case '-[RunLeoCoreTests.RulesTests testRecurrence]' passed (0.000 seconds).
+Test Suite 'RulesTests' passed at 2026-12-26 07:47:15.719.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.008 (0.009) seconds
+Test Suite 'ServerTests' started at 2026-12-26 07:47:15.719.
+Test Case '-[RunLeoCoreTests.ServerTests testChangesArriveAtOnce]' started.
+2026-12-26 07:47:25.047 xctest[2011:10364] RunLeo: sync Error Domain=NSURLErrorDomain Code=-1005 "The network connection was lost." UserInfo={_kCFStreamErrorCodeKey=-4, NSUnderlyingError=0x8c08aab50 {Error Domain=kCFErrorDomainCFNetwork Code=-1005 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x8c0a08730 [0x1fa8ed208]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-4, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <3357CE64-E3D0-4CDA-A173-AF89AB98644B>.<485>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <3357CE64-E3D0-4CDA-A173-AF89AB98644B>.<485>"
+), NSLocalizedDescription=The network connection was lost., NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-26 07:47:25.047 xctest[2011:10356] RunLeo: sync Error Domain=NSURLErrorDomain Code=-1005 "The network connection was lost." UserInfo={_kCFStreamErrorCodeKey=-4, NSUnderlyingError=0x8c08aad90 {Error Domain=kCFErrorDomainCFNetwork Code=-1005 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x8c0a08a50 [0x1fa8ed208]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-4, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <EEB002E5-E306-4A1A-A91A-7AB2E4DBAB84>.<486>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <EEB002E5-E306-4A1A-A91A-7AB2E4DBAB84>.<486>"
+), NSLocalizedDescription=The network connection was lost., NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-26 07:47:25.455 xctest[2011:10359] RunLeo: sync Error Domain=NSURLErrorDomain Code=-1005 "The network connection was lost." UserInfo={_kCFStreamErrorCodeKey=-4, NSUnderlyingError=0x8c08aaa90 {Error Domain=kCFErrorDomainCFNetwork Code=-1005 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x8c0a08870 [0x1fa8ed208]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-4, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <E10DB92B-DE2F-425F-BFB6-D3678CF30581>.<488>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <E10DB92B-DE2F-425F-BFB6-D3678CF30581>.<488>"
+), NSLocalizedDescription=The network connection was lost., NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-26 07:47:25.513 xctest[2011:10358] RunLeo: sync Error Domain=NSURLErrorDomain Code=-1005 "The network connection was lost." UserInfo={_kCFStreamErrorCodeKey=-4, NSUnderlyingError=0x8c08aabb0 {Error Domain=kCFErrorDomainCFNetwork Code=-1005 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x8c0a08730 [0x1fa8ed208]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-4, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <8E782139-C645-4501-98FB-E63580EF42E8>.<490>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <8E782139-C645-4501-98FB-E63580EF42E8>.<490>"
+), NSLocalizedDescription=The network connection was lost., NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-26 07:47:26.101 xctest[2011:10356] RunLeo: sync Error Domain=NSURLErrorDomain Code=-999 "cancelled" UserInfo={NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <F1A18393-EA68-436D-B799-D68E4A03BA45>.<501>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <F1A18393-EA68-436D-B799-D68E4A03BA45>.<501>, NSLocalizedDescription=cancelled}
+2026-12-26 07:47:26.101 xctest[2011:10352] RunLeo: sync Error Domain=NSURLErrorDomain Code=-999 "cancelled" UserInfo={NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <C8F45113-11DD-487B-ACC9-703BC76487BE>.<502>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <C8F45113-11DD-487B-ACC9-703BC76487BE>.<502>, NSLocalizedDescription=cancelled}
+Test Case '-[RunLeoCoreTests.ServerTests testChangesArriveAtOnce]' passed (10.383 seconds).
+Test Case '-[RunLeoCoreTests.ServerTests testErrors]' started.
+2026-12-26 07:47:26.154 xctest[2011:10359] RunLeo: auth Error Domain=NSURLErrorDomain Code=-1004 "Could not connect to the server." UserInfo={_kCFStreamErrorCodeKey=61, NSUnderlyingError=0x8c08aaa60 {Error Domain=kCFErrorDomainCFNetwork Code=-1004 "(null)" UserInfo={_NSURLErrorNWPathKey=satisfied (Path is satisfied), viable, interface: lo0, _kCFStreamErrorCodeKey=61, _kCFStreamErrorDomainKey=1}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <8483AD55-81B5-4E8E-B018-59A2E7AFC1E2>.<506>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <8483AD55-81B5-4E8E-B018-59A2E7AFC1E2>.<506>"
+), NSLocalizedDescription=Could not connect to the server., NSErrorFailingURLStringKey=http://127.0.0.1:1/api/auth, NSErrorFailingURLKey=http://127.0.0.1:1/api/auth, _kCFStreamErrorDomainKey=1}
+Test Case '-[RunLeoCoreTests.ServerTests testErrors]' passed (0.123 seconds).
+Test Case '-[RunLeoCoreTests.ServerTests testLostCode]' started.
+Test Case '-[RunLeoCoreTests.ServerTests testLostCode]' passed (0.281 seconds).
+Test Case '-[RunLeoCoreTests.ServerTests testNothingIsLostOnABadConnection]' started.
+2026-12-26 07:47:27.192 xctest[2011:10352] RunLeo: sync Error Domain=NSURLErrorDomain Code=-1017 "cannot parse response" UserInfo={_kCFStreamErrorCodeKey=-1, NSUnderlyingError=0x8c08a9ec0 {Error Domain=kCFErrorDomainCFNetwork Code=-1017 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x8c0a08550 [0x1fa8ed208]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-1, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <DEAC481D-36AF-46F4-8FDA-E232E4FF2642>.<568>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <DEAC481D-36AF-46F4-8FDA-E232E4FF2642>.<568>"
+), NSLocalizedDescription=cannot parse response, NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-26 07:47:27.612 xctest[2011:10356] RunLeo: sync Error Domain=NSURLErrorDomain Code=-1005 "The network connection was lost." UserInfo={_kCFStreamErrorCodeKey=-4, NSUnderlyingError=0x8c08ab0c0 {Error Domain=kCFErrorDomainCFNetwork Code=-1005 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x8c0a08be0 [0x1fa8ed208]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-4, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <9F9EFE9B-584B-4767-B7BF-EB69070A7B59>.<571>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <9F9EFE9B-584B-4767-B7BF-EB69070A7B59>.<571>"
+), NSLocalizedDescription=The network connection was lost., NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-26 07:47:27.962 xctest[2011:10364] RunLeo: sync Error Domain=NSURLErrorDomain Code=-1005 "The network connection was lost." UserInfo={_kCFStreamErrorCodeKey=-4, NSUnderlyingError=0x8c08ab2a0 {Error Domain=kCFErrorDomainCFNetwork Code=-1005 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x8c0a08cd0 [0x1fa8ed208]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-4, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <3863B3AE-1459-4F68-9B34-958D89B992A4>.<579>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <3863B3AE-1459-4F68-9B34-958D89B992A4>.<579>"
+), NSLocalizedDescription=The network connection was lost., NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-26 07:47:29.668 xctest[2011:10359] RunLeo: sync Error Domain=NSURLErrorDomain Code=-999 "cancelled" UserInfo={NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <EB9A173A-9BCC-4E9B-9CDD-7142C78036AC>.<607>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <EB9A173A-9BCC-4E9B-9CDD-7142C78036AC>.<607>, NSLocalizedDescription=cancelled}
+2026-12-26 07:47:30.046 xctest[2011:10352] RunLeo: sync Error Domain=NSURLErrorDomain Code=-1005 "The network connection was lost." UserInfo={_kCFStreamErrorCodeKey=-4, NSUnderlyingError=0x8c08aab80 {Error Domain=kCFErrorDomainCFNetwork Code=-1005 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x8c0a08820 [0x1fa8ed208]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-4, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <78ABE87B-7391-40E1-8BF3-5AE392A5EEED>.<615>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <78ABE87B-7391-40E1-8BF3-5AE392A5EEED>.<615>"
+), NSLocalizedDescription=The network connection was lost., NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-26 07:47:30.161 xctest[2011:10359] RunLeo: sync Error Domain=NSURLErrorDomain Code=-1017 "cannot parse response" UserInfo={_kCFStreamErrorCodeKey=-1, NSUnderlyingError=0x8c08aab80 {Error Domain=kCFErrorDomainCFNetwork Code=-1017 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x8c0a08be0 [0x1fa8ed208]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-1, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <DE3267BB-D27C-49F8-AB14-D11ECDB0C66A>.<617>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <DE3267BB-D27C-49F8-AB14-D11ECDB0C66A>.<617>"
+), NSLocalizedDescription=cannot parse response, NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-26 07:47:30.574 xctest[2011:10359] RunLeo: sync Error Domain=NSURLErrorDomain Code=-1005 "The network connection was lost." UserInfo={_kCFStreamErrorCodeKey=-4, NSUnderlyingError=0x8c08a9620 {Error Domain=kCFErrorDomainCFNetwork Code=-1005 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x8c0a08cd0 [0x1fa8ed208]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-4, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <3E3764EE-8823-46EB-A51D-C07A2554CC63>.<621>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <3E3764EE-8823-46EB-A51D-C07A2554CC63>.<621>"
+), NSLocalizedDescription=The network connection was lost., NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-26 07:47:30.847 xctest[2011:10356] RunLeo: sync Error Domain=NSURLErrorDomain Code=-999 "cancelled" UserInfo={NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <BA9F2F30-4391-46B4-A9A4-343AFFD976A0>.<625>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <BA9F2F30-4391-46B4-A9A4-343AFFD976A0>.<625>, NSLocalizedDescription=cancelled}
+2026-12-26 07:47:32.249 xctest[2011:10356] RunLeo: sync Error Domain=NSURLErrorDomain Code=-999 "cancelled" UserInfo={NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <81CE5B51-CDD8-46AB-A59A-8C77784E341C>.<647>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <81CE5B51-CDD8-46AB-A59A-8C77784E341C>.<647>, NSLocalizedDescription=cancelled}
+2026-12-26 07:47:33.119 xctest[2011:10356] RunLeo: sync Error Domain=NSURLErrorDomain Code=-1017 "cannot parse response" UserInfo={_kCFStreamErrorCodeKey=-1, NSUnderlyingError=0x8c08a9950 {Error Domain=kCFErrorDomainCFNetwork Code=-1017 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x8c0a08cd0 [0x1fa8ed208]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-1, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <3E1D1A10-FE79-4CFE-B396-481A4602BAFF>.<662>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <3E1D1A10-FE79-4CFE-B396-481A4602BAFF>.<662>"
+), NSLocalizedDescription=cannot parse response, NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-26 07:47:34.439 xctest[2011:10359] RunLeo: sync Error Domain=NSURLErrorDomain Code=-1005 "The network connection was lost." UserInfo={NSLocalizedDescription=The network connection was lost., NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <EAF39E6F-EFBD-4B10-88BC-7141FB7432C8>.<684>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <EAF39E6F-EFBD-4B10-88BC-7141FB7432C8>.<684>, NSUnderlyingError=0x8c08ab240 {Error Domain=kCFErrorDomainCFNetwork Code=-1005 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x8c0a08b40 [0x1fa8ed208]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}}}}
+2026-12-26 07:47:34.712 xctest[2011:10356] RunLeo: sync Error Domain=NSURLErrorDomain Code=-1005 "The network connection was lost." UserInfo={NSLocalizedDescription=The network connection was lost., NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <2584A120-8373-4378-A8B2-836299EF5C90>.<690>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <2584A120-8373-4378-A8B2-836299EF5C90>.<690>, NSUnderlyingError=0x8c08a9800 {Error Domain=kCFErrorDomainCFNetwork Code=-1005 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x8c0a08cd0 [0x1fa8ed208]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}}}}
+2026-12-26 07:47:35.810 xctest[2011:10356] RunLeo: sync Error Domain=NSURLErrorDomain Code=-999 "cancelled" UserInfo={NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <EB19A677-041C-484B-ACE2-998F56024748>.<704>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <EB19A677-041C-484B-ACE2-998F56024748>.<704>, NSLocalizedDescription=cancelled}
+2026-12-26 07:47:36.629 xctest[2011:10352] RunLeo: sync Error Domain=NSURLErrorDomain Code=-1017 "cannot parse response" UserInfo={_kCFStreamErrorCodeKey=-1, NSUnderlyingError=0x8c08aae20 {Error Domain=kCFErrorDomainCFNetwork Code=-1017 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x8c0a08b40 [0x1fa8ed208]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-1, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <BE310C8F-D380-49C2-8738-0ACED3D8E2FE>.<715>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <BE310C8F-D380-49C2-8738-0ACED3D8E2FE>.<715>"
+), NSLocalizedDescription=cannot parse response, NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-26 07:47:36.770 xctest[2011:10356] RunLeo: sync Error Domain=NSURLErrorDomain Code=-1005 "The network connection was lost." UserInfo={NSLocalizedDescription=The network connection was lost., NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <FF1F1654-D9B8-44E0-A860-B2DE9E2D1FC5>.<719>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <FF1F1654-D9B8-44E0-A860-B2DE9E2D1FC5>.<719>, NSUnderlyingError=0x8c08aabe0 {Error Domain=kCFErrorDomainCFNetwork Code=-1005 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x8c0a08cd0 [0x1fa8ed208]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}}}}
+2026-12-26 07:47:37.626 xctest[2011:10359] RunLeo: sync Error Domain=NSURLErrorDomain Code=-999 "cancelled" UserInfo={NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <D69D758D-7BDC-4049-AB8E-B03431F527D8>.<737>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <D69D758D-7BDC-4049-AB8E-B03431F527D8>.<737>, NSLocalizedDescription=cancelled}
+2026-12-26 07:47:39.102 xctest[2011:10364] RunLeo: sync Error Domain=NSURLErrorDomain Code=-1017 "cannot parse response" UserInfo={_kCFStreamErrorCodeKey=-1, NSUnderlyingError=0x8c08aab50 {Error Domain=kCFErrorDomainCFNetwork Code=-1017 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x8c0a08d20 [0x1fa8ed208]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-1, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <34606D5A-AC6A-4E81-AB65-75EA90157768>.<758>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <34606D5A-AC6A-4E81-AB65-75EA90157768>.<758>"
+), NSLocalizedDescription=cannot parse response, NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-26 07:47:39.830 xctest[2011:10352] RunLeo: sync Error Domain=NSURLErrorDomain Code=-999 "cancelled" UserInfo={NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <81721133-26A8-4D07-9501-6A97D4B2C563>.<768>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <81721133-26A8-4D07-9501-6A97D4B2C563>.<768>, NSLocalizedDescription=cancelled}
+2026-12-26 07:47:40.210 xctest[2011:10364] RunLeo: sync Error Domain=NSURLErrorDomain Code=-1005 "The network connection was lost." UserInfo={NSLocalizedDescription=The network connection was lost., NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <2C1FCBEC-B87D-4C8C-9932-C0860E73D571>.<777>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <2C1FCBEC-B87D-4C8C-9932-C0860E73D571>.<777>, NSUnderlyingError=0x8c08aaaf0 {Error Domain=kCFErrorDomainCFNetwork Code=-1005 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x8c0a08c30 [0x1fa8ed208]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}}}}
+2026-12-26 07:47:40.387 xctest[2011:10358] RunLeo: sync Error Domain=NSURLErrorDomain Code=-1005 "The network connection was lost." UserInfo={_kCFStreamErrorCodeKey=-4, NSUnderlyingError=0x8c08ab270 {Error Domain=kCFErrorDomainCFNetwork Code=-1005 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x8c0a08550 [0x1fa8ed208]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-4, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <0D2D6EB4-5474-4A7B-88FD-0C7DBC5790EB>.<783>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <0D2D6EB4-5474-4A7B-88FD-0C7DBC5790EB>.<783>"
+), NSLocalizedDescription=The network connection was lost., NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-26 07:47:42.503 xctest[2011:10356] RunLeo: sync Error Domain=NSURLErrorDomain Code=-1005 "The network connection was lost." UserInfo={NSLocalizedDescription=The network connection was lost., NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <DA74D8B2-13A0-4C06-B7B9-7BBEBBED75C5>.<798>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <DA74D8B2-13A0-4C06-B7B9-7BBEBBED75C5>.<798>, NSUnderlyingError=0x8c08ab300 {Error Domain=kCFErrorDomainCFNetwork Code=-1005 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x8c0a08d20 [0x1fa8ed208]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}}}}
+2026-12-26 07:47:44.471 xctest[2011:10352] RunLeo: sync Error Domain=NSURLErrorDomain Code=-1017 "cannot parse response" UserInfo={_kCFStreamErrorCodeKey=-1, NSUnderlyingError=0x8c08a9710 {Error Domain=kCFErrorDomainCFNetwork Code=-1017 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x8c0a08d70 [0x1fa8ed208]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-1, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <B2C391F2-E796-4DE4-BD3B-A0A5356457DC>.<834>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <B2C391F2-E796-4DE4-BD3B-A0A5356457DC>.<834>"
+), NSLocalizedDescription=cannot parse response, NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-26 07:47:46.301 xctest[2011:10358] RunLeo: sync Error Domain=NSURLErrorDomain Code=-999 "cancelled" UserInfo={NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <EC9BC570-67EA-49CE-80C0-0D1BB5746190>.<858>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <EC9BC570-67EA-49CE-80C0-0D1BB5746190>.<858>, NSLocalizedDescription=cancelled}
+2026-12-26 07:47:46.516 xctest[2011:10359] RunLeo: sync Error Domain=NSURLErrorDomain Code=-1005 "The network connection was lost." UserInfo={NSLocalizedDescription=The network connection was lost., NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <0102A875-10B3-4953-BAB3-04CF23F54C96>.<867>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <0102A875-10B3-4953-BAB3-04CF23F54C96>.<867>, NSUnderlyingError=0x8c08aae20 {Error Domain=kCFErrorDomainCFNetwork Code=-1005 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x8c0a08c80 [0x1fa8ed208]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}}}}
+Test Case '-[RunLeoCoreTests.ServerTests testNothingIsLostOnABadConnection]' passed (21.094 seconds).
+Test Case '-[RunLeoCoreTests.ServerTests testOneKeyForAnAccount]' started.
+Test Case '-[RunLeoCoreTests.ServerTests testOneKeyForAnAccount]' passed (1.073 seconds).
+Test Case '-[RunLeoCoreTests.ServerTests testTwoDevices]' started.
+Test Case '-[RunLeoCoreTests.ServerTests testTwoDevices]' passed (0.228 seconds).
+Test Suite 'ServerTests' passed at 2026-12-26 07:47:48.903.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 33.183 (33.184) seconds
+Test Suite 'SharedRulesTests' started at 2026-12-26 07:47:48.903.
+Test Case '-[RunLeoCoreTests.SharedRulesTests testAnOldVersionDoesNotComeBack]' started.
+Test Case '-[RunLeoCoreTests.SharedRulesTests testAnOldVersionDoesNotComeBack]' passed (0.001 seconds).
+Test Case '-[RunLeoCoreTests.SharedRulesTests testDigest]' started.
+Test Case '-[RunLeoCoreTests.SharedRulesTests testDigest]' passed (0.001 seconds).
+Test Case '-[RunLeoCoreTests.SharedRulesTests testEncryption]' started.
+Test Case '-[RunLeoCoreTests.SharedRulesTests testEncryption]' passed (0.003 seconds).
+Test Case '-[RunLeoCoreTests.SharedRulesTests testHistories]' started.
+Test Case '-[RunLeoCoreTests.SharedRulesTests testHistories]' passed (0.025 seconds).
+Test Case '-[RunLeoCoreTests.SharedRulesTests testIdentifiers]' started.
+Test Case '-[RunLeoCoreTests.SharedRulesTests testIdentifiers]' passed (0.001 seconds).
+Test Case '-[RunLeoCoreTests.SharedRulesTests testImportFromToDo]' started.
+Test Case '-[RunLeoCoreTests.SharedRulesTests testImportFromToDo]' passed (0.014 seconds).
+Test Case '-[RunLeoCoreTests.SharedRulesTests testMerge]' started.
+Test Case '-[RunLeoCoreTests.SharedRulesTests testMerge]' passed (0.001 seconds).
+Test Case '-[RunLeoCoreTests.SharedRulesTests testNotes]' started.
+Test Case '-[RunLeoCoreTests.SharedRulesTests testNotes]' passed (0.001 seconds).
+Test Case '-[RunLeoCoreTests.SharedRulesTests testProtection]' started.
+Test Case '-[RunLeoCoreTests.SharedRulesTests testProtection]' passed (0.002 seconds).
+Test Case '-[RunLeoCoreTests.SharedRulesTests testRecoveryCode]' started.
+Test Case '-[RunLeoCoreTests.SharedRulesTests testRecoveryCode]' passed (0.002 seconds).
+Test Case '-[RunLeoCoreTests.SharedRulesTests testRecurrence]' started.
+Test Case '-[RunLeoCoreTests.SharedRulesTests testRecurrence]' passed (0.001 seconds).
+Test Suite 'SharedRulesTests' passed at 2026-12-26 07:47:48.956.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.050 (0.053) seconds
+Test Suite 'RunLeoCorePackageTests.xctest' passed at 2026-12-26 07:47:48.956.
+	 Executed 43 tests, with 0 failures (0 unexpected) in 36.117 (36.125) seconds
+Test Suite 'All tests' passed at 2026-12-26 07:47:48.956.
+	 Executed 43 tests, with 0 failures (0 unexpected) in 36.117 (36.130) seconds
+another device has an edit after 26 ms, at most 36 ms
+on a bad connection after 28 ms, at most 2680 ms
+301 actions, 16 tasks
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: arm64e-apple-macos14.0
+✔ Test run with 0 tests in 0 suites passed after 0.001 seconds.

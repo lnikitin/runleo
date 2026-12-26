@@ -1,0 +1,6 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-26 07:58:54.199 Df RunLeo[19152:f067] (Foundation) RunLeo: key Error Domain=NSURLErrorDomain Code=-999 "отменено" UserInfo={NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/key, NSErrorFailingURLKey=http://127.0.0.1:18080/api/key, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <D4709D0D-4FDD-42CE-A504-B84822E90C2C>.<5>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <D4709D0D-4FDD-42CE-A504-B84822E90C2C>.<5>, NSLocalizedDescription=отменено}
+2026-12-26 08:08:39.856 Df log[39989:0] [com.apple.log:] log run noninteractively, parent: 3434 (launchd_sim), args: 'log' 'show' '--last' '25m' '--style' 'compact' '--predicate' 'eventMessage CONTAINS "RunLeo: "'
