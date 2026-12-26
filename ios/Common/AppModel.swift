@@ -129,6 +129,16 @@ final class AppModel {
         } catch { await synced(error as? APIError ?? .offline) }
     }
 
+    /// Something with shared lists. What it has changed is on the screen at once.
+    func sharing<T: Sendable>(_ work: @escaping @Sendable (Sharing) async throws -> T) async throws -> T {
+        defer {
+            withAnimation { reload() }
+            live.nudge()
+            Task { await outside() }
+        }
+        return try await work(Shared.syncer.sharing)
+    }
+
     private func connect() {
         running?.cancel()
         running = Task { await live.run() }
@@ -308,6 +318,16 @@ final class AppModel {
 }
 
 extension APIError {
+    /// The same for what the user does with a shared list
+    var sharingText: String {
+        switch self {
+        case .server(403): tr("The link is switched off. Ask the owner of the list for a new one.")
+        case .server(404), .server(410): tr("This list is not shared any more")
+        case .server(507): tr("There is no more room: a list can have 50 members, and an account 200 shared lists.")
+        default: text
+        }
+    }
+
     var text: String {
         switch self {
         case .offline: tr("Cannot reach the server")

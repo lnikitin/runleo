@@ -2,7 +2,7 @@ import Foundation
 
 /// A shared list as somebody sees it who only has the link.
 public struct Look: Sendable {
-    public let link: Link, name: String
+    public let link: ListLink, name: String
     /// Names of the members
     public let people: [String]
     /// The open tasks
@@ -191,11 +191,11 @@ public struct Sharing: Sendable {
         let web = (try? await syncer.api().authOptions().web) ?? storage.read().settings[Self.web]?.string ?? ""
         storage.edit { $0.set(Self.web, .string(web)) }
         guard let secret = storage.read().shared[list]?.keys.secret else { throw APIError.server(410) }
-        return Link(list: list, secret: secret).text(web: web)
+        return ListLink(list: list, secret: secret).text(web: web)
     }
 
     /// What is behind a link, for somebody who has not joined yet
-    public func look(_ link: Link) async throws -> Look {
+    public func look(_ link: ListLink) async throws -> Look {
         let keys = Keys(secret: link.secret)
         var store = RowStore(DataTable.ofSharedList), more = true
         while more {
@@ -209,9 +209,9 @@ public struct Sharing: Sendable {
     }
 
     /// The user becomes a member of the list behind the link.
-    public func join(_ link: Link, as name: String) async throws { try await join(link, as: name, member: Keys.random().hex, pair: Pocket()) }
+    public func join(_ link: ListLink, as name: String) async throws { try await join(link, as: name, member: Keys.random().hex, pair: Pocket()) }
 
-    func join(_ link: Link, as name: String, member: String, pair: Pocket) async throws {
+    func join(_ link: ListLink, as name: String, member: String, pair: Pocket) async throws {
         try await syncer.turns.run {
             try await syncer.sync()
             let db = storage.read(), list = link.list

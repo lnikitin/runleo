@@ -970,6 +970,52 @@
         }
       }
     },
+    "Copy link": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy link"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопировать ссылку"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Havolani nusxalash"
+          }
+        }
+      }
+    },
+    "Create": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создать"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yaratish"
+          }
+        }
+      }
+    },
     "Create group": {
       "extractionState": "manual",
       "localizations": {
@@ -989,6 +1035,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Guruh yaratish"
+          }
+        }
+      }
+    },
+    "Create link": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create link"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создать ссылку"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Havola yaratish"
           }
         }
       }
@@ -1614,6 +1683,29 @@
         }
       }
     },
+    "Everybody who has the link can see this list, even without an account. Whoever signs in and joins can also change it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everybody who has the link can see this list, even without an account. Whoever signs in and joins can also change it."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По ссылке список увидит любой, даже без регистрации. Менять его смогут те, кто войдёт и присоединится."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Havola orqali ro‘yxatni har kim, hatto ro‘yxatdan o‘tmasdan ham ko‘radi. Uni kirib qo‘shilganlar o‘zgartira oladi."
+          }
+        }
+      }
+    },
     "Forest": {
       "extractionState": "manual",
       "localizations": {
@@ -1982,6 +2074,52 @@
         }
       }
     },
+    "Join": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Join"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Присоединиться"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qo‘shilish"
+          }
+        }
+      }
+    },
+    "Join the list?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Join the list?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Присоединиться к списку?"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ro‘yxatga qo‘shilasizmi?"
+          }
+        }
+      }
+    },
     "Language": {
       "extractionState": "manual",
       "localizations": {
@@ -2047,6 +2185,75 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bugun kechroq"
+          }
+        }
+      }
+    },
+    "Leave": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Покинуть"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiqish"
+          }
+        }
+      }
+    },
+    "Leave list": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave list"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Покинуть список"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ro‘yxatdan chiqish"
+          }
+        }
+      }
+    },
+    "Leave list?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave list?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Покинуть список?"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ro‘yxatdan chiqasizmi?"
           }
         }
       }
@@ -2350,6 +2557,29 @@
         }
       }
     },
+    "Make a new link?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make a new link?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создать новую ссылку?"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yangi havola yaratilsinmi?"
+          }
+        }
+      }
+    },
     "Mark as completed": {
       "extractionState": "manual",
       "localizations": {
@@ -2415,6 +2645,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bajarilmagan deb belgilash"
+          }
+        }
+      }
+    },
+    "Members": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Members"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Участники"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A’zolar"
+          }
+        }
+      }
+    },
+    "Members: {0}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Members: {0}"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Участников: {0}"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A’zolar: {0}"
           }
         }
       }
@@ -2668,6 +2944,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yangi guruh"
+          }
+        }
+      }
+    },
+    "New link": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New link"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новая ссылка"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yangi havola"
           }
         }
       }
@@ -3040,6 +3339,29 @@
         }
       }
     },
+    "Only the members see it. For the server it is encrypted, like the whole list.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the members see it. For the server it is encrypted, like the whole list."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Его видят только участники. Для сервера имя зашифровано, как и весь список."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uni faqat a’zolar ko‘radi. Server uchun ism ham butun ro‘yxat kabi shifrlangan."
+          }
+        }
+      }
+    },
     "Orange": {
       "extractionState": "manual",
       "localizations": {
@@ -3082,6 +3404,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Muddati o‘tgan"
+          }
+        }
+      }
+    },
+    "Owner": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Owner"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Владелец"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Egasi"
           }
         }
       }
@@ -3592,6 +3937,29 @@
         }
       }
     },
+    "Remove from list": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from list"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Исключить из списка"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ro‘yxatdan chiqarish"
+          }
+        }
+      }
+    },
     "Remove importance": {
       "extractionState": "manual",
       "localizations": {
@@ -3634,6 +4002,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eslatmani olib tashlash"
+          }
+        }
+      }
+    },
+    "Remove {0}?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove {0}?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Исключить «{0}»?"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“{0}” chiqarilsinmi?"
           }
         }
       }
@@ -3891,6 +4282,29 @@
         }
       }
     },
+    "Send link": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send link"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправить ссылку"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Havolani yuborish"
+          }
+        }
+      }
+    },
     "Server address": {
       "extractionState": "manual",
       "localizations": {
@@ -3933,6 +4347,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sozlamalar"
+          }
+        }
+      }
+    },
+    "Share list": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share list"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поделиться списком"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ro‘yxatni ulashish"
+          }
+        }
+      }
+    },
+    "Shared list": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared list"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Общий список"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umumiy ro‘yxat"
           }
         }
       }
@@ -4351,6 +4811,52 @@
         }
       }
     },
+    "Stop sharing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop sharing"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрыть общий доступ"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ulashishni to‘xtatish"
+          }
+        }
+      }
+    },
+    "Stop sharing?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop sharing?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрыть общий доступ?"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ulashish to‘xtatilsinmi?"
+          }
+        }
+      }
+    },
     "Suggestions": {
       "extractionState": "manual",
       "localizations": {
@@ -4370,6 +4876,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Takliflar"
+          }
+        }
+      }
+    },
+    "Switch it off when everybody has joined. The members stay.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch it off when everybody has joined. The members stay."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отключите её, когда все присоединятся. Участники останутся."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hamma qo‘shilgach, uni o‘chirib qo‘ying. A’zolar qoladi."
           }
         }
       }
@@ -4512,6 +5041,29 @@
         }
       }
     },
+    "Tasks, steps, notes and due dates are shared. My Day, stars, reminders and the theme stay your own.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasks, steps, notes and due dates are shared. My Day, stars, reminders and the theme stay your own."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Общими станут задачи, шаги, заметки и сроки. «Мой день», звёздочки, напоминания и тема у каждого свои."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vazifalar, bosqichlar, izohlar va muddatlar umumiy bo‘ladi. «Mening kunim», yulduzchalar, eslatmalar va mavzu har kimda o‘ziniki."
+          }
+        }
+      }
+    },
     "Tasks: {0}": {
       "extractionState": "manual",
       "localizations": {
@@ -4627,6 +5179,144 @@
         }
       }
     },
+    "The link is damaged. Copy it once more as a whole.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The link is damaged. Copy it once more as a whole."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ссылка повреждена. Скопируйте её ещё раз целиком."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Havola buzilgan. Uni yana bir marta to‘liq nusxalang."
+          }
+        }
+      }
+    },
+    "The link is switched off. Ask the owner of the list for a new one.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The link is switched off. Ask the owner of the list for a new one."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ссылка отключена. Попросите у владельца списка новую."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Havola o‘chirilgan. Ro‘yxat egasidan yangisini so‘rang."
+          }
+        }
+      }
+    },
+    "The link works": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The link works"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ссылка работает"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Havola ishlaydi"
+          }
+        }
+      }
+    },
+    "The list appears on all your devices, and you can change it together with the others.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The list appears on all your devices, and you can change it together with the others."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Список появится на всех ваших устройствах, и вы сможете менять его вместе с остальными."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ro‘yxat barcha qurilmalaringizda paydo bo‘ladi va uni boshqalar bilan birga o‘zgartira olasiz."
+          }
+        }
+      }
+    },
+    "The list disappears from the devices of this member and gets a new link. What they have already seen cannot be taken back.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The list disappears from the devices of this member and gets a new link. What they have already seen cannot be taken back."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Список исчезнет с устройств этого участника и получит новую ссылку. То, что он уже видел, отозвать нельзя."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ro‘yxat bu a’zoning qurilmalaridan yo‘qoladi va yangi havola oladi. U ko‘rib ulgurganini qaytarib bo‘lmaydi."
+          }
+        }
+      }
+    },
+    "The list disappears from your devices. With a link from the owner you can join again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The list disappears from your devices. With a link from the owner you can join again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Список исчезнет с ваших устройств. Вернуться можно по ссылке от владельца."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ro‘yxat qurilmalaringizdan yo‘qoladi. Egasi bergan havola bilan qaytish mumkin."
+          }
+        }
+      }
+    },
     "The list is empty": {
       "extractionState": "manual",
       "localizations": {
@@ -4646,6 +5336,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ro‘yxat bo‘sh"
+          }
+        }
+      }
+    },
+    "The list stays with you and disappears from the devices of the other members.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The list stays with you and disappears from the devices of the other members."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Список останется у вас и исчезнет у остальных участников."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ro‘yxat sizda qoladi, boshqa a’zolarda esa yo‘qoladi."
+          }
+        }
+      }
+    },
+    "The old link stops working for good. The members stay.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The old link stops working for good. The members stay."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Старая ссылка перестанет работать навсегда. Участники останутся."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eski havola butunlay ishlamay qoladi. A’zolar qoladi."
           }
         }
       }
@@ -4788,6 +5524,29 @@
         }
       }
     },
+    "There is no more room: a list can have 50 members, and an account 200 shared lists.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no more room: a list can have 50 members, and an account 200 shared lists."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Места больше нет: в списке может быть до 50 участников, а в аккаунте до 200 общих списков."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joy qolmadi: ro‘yxatda 50 tagacha a’zo, akkauntda 200 tagacha umumiy ro‘yxat bo‘lishi mumkin."
+          }
+        }
+      }
+    },
     "This account has no access. Ask the server administrator to add it.": {
       "extractionState": "manual",
       "localizations": {
@@ -4853,6 +5612,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu boshqa hisobning kodi"
+          }
+        }
+      }
+    },
+    "This list has a new link. Ask the owner for it. What you change until then stays on this device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This list has a new link. Ask the owner for it. What you change until then stays on this device."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У этого списка новая ссылка. Попросите её у владельца. До тех пор ваши изменения останутся на этом устройстве."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu ro‘yxatning havolasi yangilangan. Uni egasidan so‘rang. Shu vaqtgacha o‘zgartirishlaringiz shu qurilmada qoladi."
+          }
+        }
+      }
+    },
+    "This list is not shared any more": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This list is not shared any more"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "К этому списку больше нет общего доступа"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu ro‘yxat endi ulashilmaydi"
           }
         }
       }
@@ -5271,6 +6076,29 @@
         }
       }
     },
+    "Without a name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without a name"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без имени"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ismsiz"
+          }
+        }
+      }
+    },
     "Without https:// your password could be read on its way. Only a server in your own network may do without it.": {
       "extractionState": "manual",
       "localizations": {
@@ -5382,6 +6210,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kecha"
+          }
+        }
+      }
+    },
+    "You": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вы"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siz"
           }
         }
       }
@@ -5520,6 +6371,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ma’lumotlaringiz serverda qoladi."
+          }
+        }
+      }
+    },
+    "Your name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your name"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваше имя"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ismingiz"
           }
         }
       }
@@ -5727,6 +6601,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "{0}/{1}"
+          }
+        }
+      }
+    },
+    "“{0}” and all its tasks will be deleted for all members.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“{0}” and all its tasks will be deleted for all members."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Список «{0}» и все его задачи будут удалены у всех участников."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“{0}” ro‘yxati va uning barcha vazifalari hamma a’zolarda o‘chiriladi."
           }
         }
       }

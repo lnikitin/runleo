@@ -11,10 +11,10 @@ final class SharedTests: XCTestCase {
         for c in cases("words") { XCTAssertEqual(Self.keys(c["secret"]).word, c["word"]!.string) }
         for c in cases("links") {
             let secret = Self.keys(c["secret"]).secret
-            XCTAssertEqual(Link(list: c["id"]!.string!, secret: secret).text(web: c["web"]!.string!), c["link"]!.string)
-            XCTAssertEqual(Link(in: c["link"]!.string!), Link(list: c["id"]!.string!, secret: secret))
+            XCTAssertEqual(ListLink(list: c["id"]!.string!, secret: secret).text(web: c["web"]!.string!), c["link"]!.string)
+            XCTAssertEqual(ListLink(in: c["link"]!.string!), ListLink(list: c["id"]!.string!, secret: secret))
         }
-        for x in rules["found"]!.array!.map({ $0.array! }) { XCTAssertEqual(Link(in: x[0].string!) != nil, x[1].bool, x[0].string!) }
+        for x in rules["found"]!.array!.map({ $0.array! }) { XCTAssertEqual(ListLink(in: x[0].string!) != nil, x[1].bool, x[0].string!) }
         let keys = Self.keys(cases("words")[0]["secret"])
         for c in cases("names") { XCTAssertEqual(keys.name(DataTable(rawValue: c["table"]!.string!)!, c["id"]!.string!), c["name"]!.string) }
     }
@@ -95,7 +95,7 @@ final class SharedTests: XCTestCase {
                     case "note": storage.edit { $0.setNote(id, text("text"), from: text("start")) }
                     case "finish": storage.edit { $0.finish(id, true, at: script.time, next: with["next_id"]?.string, fields) }
                     case "share": try await sharing.share(id, as: text("name"), keys: Self.keys(with["secret"]), member: text("member"), pair: pair!)
-                    case "join": if let link = Link(in: text("text")) { try await sharing.join(link, as: text("name"), member: text("member"), pair: pair!) }
+                    case "join": if let link = ListLink(in: text("text")) { try await sharing.join(link, as: text("name"), member: text("member"), pair: pair!) }
                     case "remove": try await sharing.remove(with["who"]!.array!.map { $0.string! }, from: id, keys: Self.keys(with["secret"]))
                     case "leave": try await sharing.leave(id, keep: true)
                     case "sync": try await syncer.sync(check: with["check"]?.bool == true)

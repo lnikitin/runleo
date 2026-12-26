@@ -21,6 +21,9 @@ function NameField({ name, set }: { name: string; set: (name: string) => void })
 export function Share() {
   const app = useApp(), { db, state } = app, { list, members, link } = state.sharing!, { busy } = state, [name, setName] = useState(app.ownName), [copied, setCopied] = useState(false), title = listName(db.list(list)), here = db.people(list).map((p) => p.id).join();
   useEffect(() => { if (members && members.people.map((p) => p.id).sort().join() !== here.split(",").sort().join()) app.refreshShare(list); }, [here]); // somebody has joined at this moment
+  const gone = !db.list(list);
+  useEffect(() => { if (gone) app.close(); }, [gone]);
+  if (gone) return null;
   if (!db.sharedList(list)) {
     return (
       <Dialog title={tr("Share list")} wide={480}>

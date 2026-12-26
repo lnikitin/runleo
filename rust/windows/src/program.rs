@@ -35,6 +35,7 @@ pub(crate) const CODE_LATER: &str = "code_later";
 #[derive(Clone, PartialEq)]
 pub(crate) enum Ask {
     DeleteList(String),
+    Shared(String, sharing::Act),
     SignOut,
     SignOutEverywhere,
     DeleteAccount,
@@ -80,6 +81,7 @@ pub struct Program {
     pub(crate) live: RefCell<Option<Live>>,
     pub(crate) error: RefCell<Option<ApiError>>,
     pub(crate) account: account::State,
+    pub(crate) sharing: sharing::State,
     view: RefCell<View>,
     pub(crate) ask: RefCell<Option<Ask>>,
     draft: RefCell<Draft>,
@@ -100,7 +102,7 @@ pub struct Program {
     pub(crate) leaving: Timer,
 }
 
-fn update<T: PartialEq + Clone + 'static>(model: &VecModel<T>, new: Vec<T>) {
+pub(crate) fn update<T: PartialEq + Clone + 'static>(model: &VecModel<T>, new: Vec<T>) {
     // Only what has changed: the texts that are being typed stay as they are.
     let count = new.len();
     for (i, x) in new.into_iter().enumerate() {
@@ -123,7 +125,7 @@ fn choice(id: impl AsRef<str>, title: impl AsRef<str>) -> Choice {
     Choice { id: s(id), title: s(title) }
 }
 
-fn trimmed(text: &str, limit: usize) -> String {
+pub(crate) fn trimmed(text: &str, limit: usize) -> String {
     text.trim().chars().take(limit).collect()
 }
 
@@ -148,6 +150,7 @@ impl Program {
             live: RefCell::default(),
             error: RefCell::default(),
             account: account::State::default(),
+            sharing: sharing::State::default(),
             view: RefCell::new(View::MyDay),
             ask: RefCell::default(),
             draft: RefCell::default(),
@@ -171,6 +174,7 @@ impl Program {
         program.connect_models(ui);
         program.connect_callbacks(ui);
         program.connect_account(ui);
+        program.connect_sharing(ui);
         program.refresh();
         // My Day starts fresh at midnight. A timer of a sleeping computer stands still, so it looks often.
         program.clock.start(TimerMode::Repeated, Duration::from_secs(20), || {
@@ -325,6 +329,7 @@ impl Program {
         self.show_lines(&app, &db);
         self.show_task(&app, &db);
         self.show_suggestions(&db);
+        self.show_sharing(&app, &db);
         self.show_look(&ui, &db);
         self.schedule(&db);
     }
@@ -347,6 +352,8 @@ impl Program {
             picture,
             group,
             open: false,
+            shared: view.list().is_some_and(|id| db.shared_list(id).is_some()),
+            foreign: view.list().is_some_and(|id| db.shared_list(id).is_some() && !db.owns(id)),
         }
     }
 
@@ -454,8 +461,11 @@ impl Program {
         let list = view.list().and_then(|id| db.list(id));
         let counts = match &view {
             View::MyDay => words::full_date(today),
-            View::List(_) if done.is_empty() => words::task_count(open.len()),
-            View::List(_) => format!("{} · {}", words::task_count(open.len()), words::done_count(done.len())),
+            View::List(id) => {
+                let done = (!done.is_empty()).then(|| words::done_count(done.len()));
+                let members = db.shared_list(id).map(|l| trf("Members: {0}", &[&db.people(&l).len()]));
+                [Some(words::task_count(open.len())), done, members].into_iter().flatten().collect::<Vec<_>>().join(" · ")
+            }
             _ => String::new(),
         };
         let (title, text) = match view {
@@ -649,7 +659,9 @@ impl Program {
     }
 
     pub(crate) fn close_panel(self: &Rc<Self>) {
+        let panel = self.app(|a| a.get_panel()).unwrap_or_default();
         self.open_panel("");
+        self.sharing_closed(&panel, *self.naming.borrow() == "me");
         self.refresh();
     }
 
@@ -703,6 +715,9 @@ impl Program {
             return;
         }
         self.open_panel("");
+        if what == "me" {
+            return self.rename_me(&name);
+        }
         let rename = |t: Table, id: &str| self.edit(|db| db.change(t, id, [("name", name.as_str().into())]));
         match what.split_once(':') {
             Some(("list", id)) => rename(Table::Lists, id),
@@ -941,6 +956,7 @@ impl Program {
                 "group" => "New group",
                 x if x.starts_with("list-in:") => "New list",
                 x if x.starts_with("group:") => "Group name",
+                "me" => "Your name",
                 _ => "List name",
             };
             p.naming.replace(what.into());
@@ -954,6 +970,9 @@ impl Program {
         on!(app, on_delete_side, |p, id| match id.split_once(':') {
             Some(("group", id)) => p.edit(|db| db.delete_group(id)),
             Some((_, id)) => {
+                if p.db().shared_list(id).is_some() {
+                    return p.ask_to_leave(id);
+                }
                 let name = p.db().list(id).as_ref().map(words::list).unwrap_or_default();
                 p.ask(Ask::DeleteList(id.into()), "Delete list?", trf("“{0}” and all its tasks will be deleted permanently.", &[&name]), "Delete")
             }

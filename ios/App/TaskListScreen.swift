@@ -14,7 +14,8 @@ struct TaskListScreen: View {
     @State private var showsSuggestions = false
     @State private var importing = false
     @State private var renaming = false
-    @State private var deleting = false
+    @State private var deleting: TaskList?
+    @State private var sharing = false
     @State private var name = ""
 
     private var theme: ListTheme { model.db.listTheme(view) }
@@ -37,7 +38,13 @@ struct TaskListScreen: View {
             .sheet(isPresented: $showsThemes) { ThemeSheet(view: view) }
             .sheet(isPresented: $showsSuggestions) { SuggestionsSheet() }
             .sheet(isPresented: $importing) { ImportScreen() }
-            .modifier(ListDialogs(list: list, renaming: $renaming, deleting: $deleting, name: $name))
+            .sheet(isPresented: $sharing) { if let list { ShareSheet(list: list.id) } }
+            .alert(tr("List name"), isPresented: $renaming) {
+                TextField(tr("List name"), text: $name)
+                Button(tr("Cancel"), role: .cancel) {}
+                Button(tr("Save")) { model.rename(.lists, list?.id, name) }
+            }
+            .modifier(ListDeleting(list: $deleting) { dismiss() })
             .onChange(of: view.listID != nil && list == nil) { _, gone in if gone { dismiss() } }  // deleted on another device
     }
 
@@ -46,6 +53,7 @@ struct TaskListScreen: View {
         let open = db.open(in: view, today: model.today), done = db.done(in: view, today: model.today)
         return List {
             header(theme, open: open.count, done: done.count, list: list)
+            if db.shared[list?.id ?? ""]?.locked == true { Section { LockedNotice().listRowBackground(theme.card(scheme)) } }
             if open.isEmpty, done.isEmpty { empty(theme) }
             switch view {
             case .all: sections(open, theme) { db.list($0.listID)?.title ?? "" }
@@ -67,8 +75,8 @@ struct TaskListScreen: View {
                 Group {
                     if view == .myDay {
                         Text(model.today.fullText)
-                    } else if view.listID != nil {
-                        Text(done == 0 ? taskCount(open) : "\(taskCount(open)) · \(doneCount(done))")
+                    } else if let id = view.listID {
+                        Text(summary(model.db, id, open: open, done: done))
                     }
                 }
                 .font(.subheadline.weight(.medium))
@@ -152,6 +160,11 @@ struct TaskListScreen: View {
                 Button { showsSuggestions = true } label: { BarIcon(tr("Suggestions"), "lightbulb", theme) }
             }
             if let list {
+                if !list.isDefault {
+                    let shared = model.db.sharedList(list.id) != nil
+                    Button { sharing = true } label: { BarIcon(shared ? tr("Members") : tr("Share list"), shared ? "person.2" : "person.crop.circle.badge.plus", theme) }
+                        .accessibilityIdentifier("share")
+                }
                 Menu {
                     Picker(tr("Sort"), selection: Binding(get: { list.sort }, set: { v in
                         withAnimation { model.edit { $0.edit(.lists, list.id, ["sort_by": .init(v?.rawValue)]) } }
@@ -171,7 +184,7 @@ struct TaskListScreen: View {
                             renaming = true
                         }
                         Divider()
-                        Button(tr("Delete list"), systemImage: "trash", role: .destructive) { deleting = true }
+                        DeleteListButton(list: list.id) { deleting = list }
                     }
                 } label: { BarIcon(tr("List options"), "ellipsis", theme) }
             } else {
@@ -185,31 +198,6 @@ struct TaskListScreen: View {
     private func move(_ shown: [TaskItem], _ from: IndexSet, _ to: Int) {
         guard let i = from.first, to != i, to != i + 1 else { return }
         model.edit { $0.reorder(.tasks, shown, from: i, to: to > i ? to - 1 : to) }
-    }
-}
-
-/// Renaming and deleting a list.
-private struct ListDialogs: ViewModifier {
-    let list: TaskList?
-    @Binding var renaming: Bool
-    @Binding var deleting: Bool
-    @Binding var name: String
-    @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-
-    func body(content: Content) -> some View {
-        content
-            .alert(tr("List name"), isPresented: $renaming) {
-                TextField(tr("List name"), text: $name)
-                Button(tr("Cancel"), role: .cancel) {}
-                Button(tr("Save")) { model.rename(.lists, list?.id, name) }
-            }
-            .confirmationDialog(tr("Delete list?"), isPresented: $deleting, titleVisibility: .visible) {
-                Button(tr("Delete"), role: .destructive) {
-                    dismiss()
-                    if let list { model.edit { $0.deleteList(list.id) } }
-                }
-            } message: { Text(tr("“{0}” and all its tasks will be deleted permanently.", list?.title ?? "")) }
     }
 }
 

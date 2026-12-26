@@ -68,7 +68,7 @@ pub fn capital(text: &str) -> String {
 }
 
 /// Inside a phrase, where Russian and Uzbek need a small letter.
-fn in_phrase(text: &str) -> String {
+pub fn in_phrase(text: &str) -> String {
     if is_english() { text.into() } else { first(text, |c| c.to_lowercase().collect()) }
 }
 
@@ -219,6 +219,16 @@ pub fn created(at: Moment, done: Option<Moment>, today: Day) -> String {
     match done {
         Some(done) => trf("Completed: {0}", &[&in_phrase(&day(Day::at(done), today))]),
         None => trf("Created: {0}", &[&format!("{} {}", date(Day::at(at)), Day::at(at).year())]),
+    }
+}
+
+/// The same for what the user does with a shared list
+pub fn sharing_problem(e: &ApiError) -> String {
+    match e {
+        ApiError::Server(403) => tr("The link is switched off. Ask the owner of the list for a new one.").into(),
+        ApiError::Server(404 | 410) => tr("This list is not shared any more").into(),
+        ApiError::Server(507) => tr("There is no more room: a list can have 50 members, and an account 200 shared lists.").into(),
+        _ => problem(e),
     }
 }
 
