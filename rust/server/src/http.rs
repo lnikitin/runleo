@@ -594,7 +594,13 @@ fn done() -> Response {
 
 async fn logout(State(app): Shared, headers: HeaderMap) -> Answer {
     let (token, hub) = (bearer(&headers)?, app.hub.clone());
-    app.db.write_then(move |t| Ok::<_, Refusal>(accounts::revoke_token(t, &token)?), move |user| user.map(|u| hub.doubt(u))).await?;
+    if let Some(user) = app.db.write(move |t| Ok::<_, Refusal>(accounts::revoke_token(t, &token)?)).await? {
+        // The app closes its live connection itself as soon as it has this answer. If it does not, that is done here.
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_secs(3)).await;
+            hub.doubt(user);
+        });
+    }
     Ok(done())
 }
 

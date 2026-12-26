@@ -11,6 +11,9 @@ use tokio::task::spawn_blocking;
 pub type Result<T> = rusqlite::Result<T>;
 
 const SCHEMA: &str = "
+-- key_check tells whether a device has the right key; the key itself never gets here. rev is the number of the last change.
+-- copy is set after a restore: the number of the last change that comes from the copy, 0 if nobody knows it.
+-- row_count and byte_count: how many rows there are in `items`, and how long their data is.
 CREATE TABLE IF NOT EXISTS users (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     username      TEXT NOT NULL UNIQUE COLLATE NOCASE,
@@ -18,13 +21,9 @@ CREATE TABLE IF NOT EXISTS users (
     created_at    INTEGER NOT NULL,
     email         TEXT,
     disabled      INTEGER NOT NULL DEFAULT 0,
-    -- Tells whether a device has the right key; the key itself never gets here.
     key_check     TEXT,
-    -- The number of the last change
     rev           INTEGER NOT NULL DEFAULT 0,
-    -- Set after a restore: the number of the last change that comes from the copy, 0 if nobody knows it
     copy          INTEGER,
-    -- How many rows there are in `items`, and how long their data is
     row_count     INTEGER NOT NULL DEFAULT 0,
     byte_count    INTEGER NOT NULL DEFAULT 0
 );
