@@ -1,0 +1,11 @@
+Asterleo 1.3.0, bb7846af79c5: 192 KB of program and style
+Asterleo 1.3.0, 251f6da5f07f: 192 KB of program and style
+chromium: google in 0.8 s
+another device is on the screen after 13 ms, at most 33 ms
+an edit is on the phone after 72,74 ms
+back online: sent after 73 ms
+Asterleo 1.3.0, bb7846af79c5: 192 KB of program and style
+chromium: desktop in 28.6 s
+chromium: small in 3.8 s
+chromium: attacked in 1.8 s
+passed
