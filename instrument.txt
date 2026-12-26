@@ -1,0 +1,144 @@
+INSTRUMENTATION_STATUS: class=io.github.lnikitin.runleo.uitest.AppTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+io.github.lnikitin.runleo.uitest.AppTest:
+INSTRUMENTATION_STATUS: test=test1SignIn
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=io.github.lnikitin.runleo.uitest.AppTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=test1SignIn
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=io.github.lnikitin.runleo.uitest.AppTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=test2Tour
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=io.github.lnikitin.runleo.uitest.AppTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: BySelector [TEXT='^.*\QПодготовить презентацию\E.*$'] is not on the screen
+	at io.github.lnikitin.runleo.uitest.AppTest.find(AppTest.kt:70)
+	at io.github.lnikitin.runleo.uitest.AppTest.text(AppTest.kt:71)
+	at io.github.lnikitin.runleo.uitest.AppTest.text$default(AppTest.kt:71)
+	at io.github.lnikitin.runleo.uitest.AppTest.test2Tour(AppTest.kt:198)
+
+INSTRUMENTATION_STATUS: stream=
+Error in test2Tour(io.github.lnikitin.runleo.uitest.AppTest):
+java.lang.AssertionError: BySelector [TEXT='^.*\QПодготовить презентацию\E.*$'] is not on the screen
+	at io.github.lnikitin.runleo.uitest.AppTest.find(AppTest.kt:70)
+	at io.github.lnikitin.runleo.uitest.AppTest.text(AppTest.kt:71)
+	at io.github.lnikitin.runleo.uitest.AppTest.text$default(AppTest.kt:71)
+	at io.github.lnikitin.runleo.uitest.AppTest.test2Tour(AppTest.kt:198)
+
+INSTRUMENTATION_STATUS: test=test2Tour
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=io.github.lnikitin.runleo.uitest.AppTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=test3Live
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: sync=to the phone after [646, 290, 365, 674, 310] ms, from the phone after [311, 616, 255, 299, 721] ms
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=io.github.lnikitin.runleo.uitest.AppTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=test3Live
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=io.github.lnikitin.runleo.uitest.AppTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=test4Reminder
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=io.github.lnikitin.runleo.uitest.AppTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=test4Reminder
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=io.github.lnikitin.runleo.uitest.AppTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=test5Widgets
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=io.github.lnikitin.runleo.uitest.AppTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=test5Widgets
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=io.github.lnikitin.runleo.uitest.AppTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=test6Looks
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=io.github.lnikitin.runleo.uitest.AppTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=test6Looks
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=io.github.lnikitin.runleo.uitest.AppTest
+INSTRUMENTATION_STATUS: current=7
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=test8Store
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=io.github.lnikitin.runleo.uitest.AppTest
+INSTRUMENTATION_STATUS: current=7
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=test8Store
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=io.github.lnikitin.runleo.uitest.AppTest
+INSTRUMENTATION_STATUS: current=8
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=test9Google
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=io.github.lnikitin.runleo.uitest.AppTest
+INSTRUMENTATION_STATUS: current=8
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=test9Google
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+
+Time: 243.909
+There was 1 failure:
+1) test2Tour(io.github.lnikitin.runleo.uitest.AppTest)
+java.lang.AssertionError: BySelector [TEXT='^.*\QПодготовить презентацию\E.*$'] is not on the screen
+	at io.github.lnikitin.runleo.uitest.AppTest.find(AppTest.kt:70)
+	at io.github.lnikitin.runleo.uitest.AppTest.text(AppTest.kt:71)
+	at io.github.lnikitin.runleo.uitest.AppTest.text$default(AppTest.kt:71)
+	at io.github.lnikitin.runleo.uitest.AppTest.test2Tour(AppTest.kt:198)
+
+FAILURES!!!
+Tests run: 8,  Failures: 1
+
+
+INSTRUMENTATION_CODE: -1
