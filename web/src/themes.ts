@@ -21,7 +21,7 @@ const light = (id: string, name: string, tint: string, light: string): Theme => 
 export const THEMES: readonly Theme[] = [
   picture("philippines", key("Philippines"), "#b4452f"), picture("uzbekistan", key("Uzbekistan"), "#0f7280"), picture("russia", key("Russia"), "#335f99"),
   picture("mountains", key("Mountains"), "#2a6a8c"), picture("forest", key("Forest"), "#26694f"), picture("autumn", key("Autumn"), "#a9501c"), picture("ocean", key("Ocean"), "#0d658f"),
-  picture("space", key("Space"), "#6a3fa3"), picture("desert", key("Desert"), "#b03a48"), picture("city", key("Night city"), "#434c9c"),
+  picture("space", key("Space"), "#6a3fa3"), picture("desert", key("Desert"), "#b03a48"), picture("city", key("Night city"), "#434c9c"), picture("constellation", key("Constellation"), "#2f4b8f"),
   color("teal", key("Teal"), "#0f766e"), color("blue", key("Blue"), "#4a6fb5"), color("purple", key("Purple"), "#7a5da8"), color("pink", key("Pink"), "#b34d78"),
   color("red", key("Red"), "#b4483c"), color("orange", key("Orange"), "#af5f21"), color("green", key("Green"), "#3f7d46"), color("grey", key("Grey"), "#5b6673"),
   light("light_teal", key("Light teal"), "#0b5f58", "#d3ede9"), light("light_blue", key("Light blue"), "#35568f", "#dce7f8"), light("light_purple", key("Light purple"), "#61458d", "#e9e0f6"),

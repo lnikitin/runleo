@@ -24,6 +24,7 @@
   "Completed tasks appear here.": ["Здесь появятся завершённые задачи.", "Bajarilgan vazifalar shu yerda ko‘rinadi."],
   "Completed: {0}": ["Завершено: {0}", "Bajarilgan: {0}"],
   "Connecting…": ["Подключение…", "Ulanmoqda…"],
+  "Constellation": ["Созвездие", "Yulduz turkumi"],
   "Continue": ["Продолжить", "Davom etish"],
   "Continue with Apple": ["Войти с Apple", "Apple orqali kirish"],
   "Continue with Google": ["Войти через Google", "Google orqali kirish"],

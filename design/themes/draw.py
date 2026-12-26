@@ -13,6 +13,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).parents[2]
+sys.path.insert(0, str(ROOT / "design"))
+import icon  # noqa: E402  the constellation is the one of the icon
 XCODE = {"author": "xcode", "version": 1}
 SIZES = {"tall": (1080, 2160), "wide": (2400, 1500)}
 
@@ -837,7 +839,57 @@ def city(w, h):
     return o
 
 
-SCENES = {f.__name__: f for f in (philippines, uzbekistan, russia, mountains, forest, autumn, ocean, space, desert, city)}
+# ---------- Constellation: Leo in the night sky, as on the icon ----------
+
+
+def constellation(w, h, done=8):
+    """`done` stars of eight shine, the last one is Regulus. A picture of the theme shows all of them."""
+    r, u = random.Random(8), h / 1000
+    tall = w < h
+    k, ox, oy = (w / 1080 * 1.06, w * .49, h * .685) if tall else (h / 1500 * .84, w * .57, h * .665)
+    at = lambda q: (ox + (q[0] - 505) * k, oy + (q[1] - 425) * k)
+    rx, ry = at(icon.REGULUS)
+    o = ["<defs>", f'<radialGradient id="sky" gradientUnits="userSpaceOnUse" cx="{rx:.0f}" cy="{ry:.0f}" r="{(h if tall else w) * .74:.0f}"><stop offset="0" stop-color="#4668AC"/><stop offset=".34" stop-color="#25407C"/><stop offset=".72" stop-color="#14224F"/><stop offset="1" stop-color="#0B1230"/></radialGradient>',
+         glow("shine", "#BFD3FF", .75), grad("silver", [(0, "#FFFFFF"), (.5, "#E6EBF7"), (1, "#B4C0DE")], .5, 1), "</defs>", f'<rect width="{w}" height="{h}" fill="url(#sky)"/>']
+    for q in (215, 340, 500, 700, 950, 1260, 1640):
+        o.append(f'<circle cx="{rx:.0f}" cy="{ry:.0f}" r="{q * k:.0f}" fill="none" stroke="#9DB0DC" stroke-width="{1.7 * k:.1f}" stroke-opacity=".30"/>')
+    places = [at(q) for q in icon.STARS.values()]
+    near = [(q, 60 * k) for q in places] + [((a[0] + (b[0] - a[0]) * t / 8, a[1] + (b[1] - a[1]) * t / 8), 26 * k) for a, b in ((at(a), at(b)) for a, b in icon.segments()) for t in range(9)] + [((rx, ry), 190 * k)]
+    free = lambda q: all(math.dist(q, c) > far for c, far in near)
+    for i in range(54):  # rows of fine stars that run out from Regulus
+        a, d = 360 / 54 * i + r.uniform(-2, 2), (215 + r.uniform(0, 40)) * k
+        while d < max(w, h) * 1.1:
+            q = icon.at(d, a + 3 * math.sin(d / 90 / k), rx, ry)
+            d += r.uniform(26, 50) * k
+            if 0 < q[0] < w and 0 < q[1] < h and free(q):
+                o.append(f'<circle cx="{q[0]:.0f}" cy="{q[1]:.0f}" r="{r.choice((1.3, 1.8, 2.6)) * k:.1f}" fill="#D3DEF8" opacity="{r.choice((.35, .5, .8))}"/>')
+    n = 0
+    while n < (16 if tall else 26):  # and some larger ones
+        q = r.uniform(.03, .97) * w, r.uniform(.03, .97) * h
+        if free(q) and math.dist(q, (rx, ry)) > 260 * k:
+            n += 1
+            o.append(path(icon.star(*q, r.uniform(7, 14) * k, .2), "#E6EBF7", opacity=r.choice((.45, .7, .95))))
+    order = ["denebola", "chertan", "zosma", "algieba", "adhafera", "rasalas", "algenubi", None]
+    lit = set(order[:done])
+    for a, b in icon.LINES:
+        (x1, y1), (x2, y2) = at(icon.place(a, False)), at(icon.place(b, False))
+        on = a in lit and b in lit
+        o.append(f'<path d="M{x1:.1f},{y1:.1f}L{x2:.1f},{y2:.1f}" stroke="#B9C7EA" stroke-width="{(13 if on else 2.6) * k:.1f}" stroke-opacity="{1 if on else .45}" stroke-linecap="round"/>')
+    for name in order:
+        x, y = at(icon.place(name, False))
+        q, waist = (228 * .76 * k, .31) if name is None else (icon.SIZE[name] * .84 * k, .225)
+        d = icon.star(x, y, q, waist)
+        if name in lit:
+            o.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{q * (1.7 if name is None else 2.1):.1f}" fill="url(#shine)"/>')
+            o.append(path(d, "url(#silver)", stroke="url(#silver)", stroke_width=f"{icon.soft(q):.1f}", stroke_linejoin="round"))
+        else:
+            o.append(path(d, "#25407C", stroke="#D5DEF3", stroke_width=f"{3.4 * k:.1f}", stroke_linejoin="round", fill_opacity=".75"))
+        if name is None and name in lit:
+            o.append(path("M" + "L".join(map(icon.p, icon.tick(x, y, 116 * k))), stroke="#14224F", stroke_width=f"{35 * k:.1f}", stroke_linecap="round", stroke_linejoin="round"))
+    return o
+
+
+SCENES = {f.__name__: f for f in (philippines, uzbekistan, russia, mountains, forest, autumn, ocean, space, desert, city, constellation)}
 
 
 def main():
