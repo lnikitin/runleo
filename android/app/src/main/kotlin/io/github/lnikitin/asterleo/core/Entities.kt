@@ -62,10 +62,25 @@ class ViewSettings(row: Row) : Entity(row) {
     val color = row["color"].string
 }
 
+/** A row that no screen shows */
+class Plain(row: Row) : Entity(row)
+
 enum class Table(internal val make: (Row) -> Entity) {
-    GROUPS(::ListGroup), LISTS(::TaskList), TASKS(::TaskItem), STEPS(::Step), VIEWS(::ViewSettings);
+    GROUPS(::ListGroup), LISTS(::TaskList), TASKS(::TaskItem), STEPS(::Step), VIEWS(::ViewSettings),
+    /** Shared lists with their secrets */
+    SPACES(::Plain),
+    /** What the user alone decides about tasks in shared lists */
+    OWN(::Plain),
+    /** Members of a shared list */
+    PEOPLE(::Plain);
 
     val key = name.lowercase()
+
+    internal companion object {
+        /** Those of an account and those of a shared list */
+        val ACCOUNT = listOf(GROUPS, LISTS, TASKS, STEPS, VIEWS, SPACES, OWN)
+        val SHARED = listOf(LISTS, TASKS, STEPS, PEOPLE)
+    }
 }
 
 /** What a screen shows: a built-in view or a list. */

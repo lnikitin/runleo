@@ -33,10 +33,25 @@ sealed class ApiException : Exception() {
 class SignIn(val server: String, val username: String, val token: String)
 
 /** @property todo null if the server is not set up for the import from Microsoft To Do */
-class AuthOptions(val providers: List<String> = emptyList(), val terms: Boolean = false, val todo: TodoAccess? = null)
+class AuthOptions(
+    val providers: List<String> = emptyList(), val terms: Boolean = false, val todo: TodoAccess? = null,
+    /** The address of the web version, for links to shared lists. Empty if there is none. */
+    val web: String = "",
+)
+
+/** Who asks: a device, or somebody who only has the link to a shared list and knows its word. */
+internal sealed interface Who {
+    class Token(val token: String) : Who
+    class Link(val word: String) : Who
+}
+
+/** Answers instead of a server: path, body and word -> status and answer, null without a connection */
+internal typealias StandIn = (String, Row?, String?) -> Pair<Int, Row>?
 
 /** All calls block, so they are made outside the main thread. */
-class Api(address: String) {
+class Api internal constructor(address: String, private val standIn: StandIn?) {
+    constructor(address: String) : this(address, null)
+
     val server = normalize(address)
 
     @Volatile
@@ -45,7 +60,8 @@ class Api(address: String) {
     /** Breaks off the call that is running in another thread: it ends with [ApiException.Offline]. */
     fun abort() { current?.disconnect() }
 
-    private fun call(path: String, body: Row? = null, token: String? = null, timeout: Int = 30): Row {
+    internal fun call(path: String, body: Row? = null, who: Who? = null, timeout: Int = 30): Row {
+        if (standIn != null) return (standIn.invoke(path, body, (who as? Who.Link)?.word) ?: throw ApiException.Offline()).let { (status, reply) -> judge(path, status, reply) }
         val url = runCatching { URI("$server/api/$path").toURL() }.getOrNull()?.takeIf { !it.host.isNullOrEmpty() } ?: throw ApiException.NotAsterleo()
         if (!isProtected(server)) throw if (url.protocol == "http") ApiException.NotProtected() else ApiException.NotAsterleo()
         val connection = url.openConnection() as? HttpURLConnection ?: throw ApiException.NotAsterleo()
@@ -56,7 +72,11 @@ class Api(address: String) {
             connection.connectTimeout = 10_000
             connection.readTimeout = timeout * 1000
             connection.useCaches = false
-            if (token != null) connection.setRequestProperty("Authorization", "Bearer $token")
+            when (who) {
+                is Who.Token -> connection.setRequestProperty("Authorization", "Bearer ${who.token}")
+                is Who.Link -> connection.setRequestProperty("Authorization", "Link ${who.word}")
+                null -> Unit
+            }
             if (body != null) {
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json")
@@ -72,6 +92,10 @@ class Api(address: String) {
             current = null
             connection.disconnect()
         }
+        return judge(path, status, reply)
+    }
+
+    private fun judge(path: String, status: Int, reply: Row?): Row {
         // A proxy answers instead of a server that is being restarted.
         if (reply == null) throw if (status in 502..504) ApiException.Offline() else ApiException.NotAsterleo()
         throw when (status) {
@@ -88,7 +112,7 @@ class Api(address: String) {
     fun authOptions(): AuthOptions = try {
         val r = call("auth", timeout = 20)
         val todo = r["todo"].obj?.let { TodoAccess(it["client"].string.orEmpty(), it["tenant"].string.orEmpty()) }
-        AuthOptions((r["providers"].array ?: throw ApiException.NotAsterleo()).mapNotNull { it.string }, r["terms"].bool == true, todo)
+        AuthOptions((r["providers"].array ?: throw ApiException.NotAsterleo()).mapNotNull { it.string }, r["terms"].bool == true, todo, r["web"].string.orEmpty())
     } catch (e: ApiException.Server) {
         if (e.status == 404) AuthOptions() else throw e // servers before version 1.1 accept only passwords
     }
@@ -105,8 +129,8 @@ class Api(address: String) {
     fun exchange(code: String, verifier: String, device: String) =
         signIn("oauth/token", row("code" to code, "verifier" to verifier, "device_name" to device))
 
-    fun signOut(token: String, everywhere: Boolean = false) { call(if (everywhere) "logout/all" else "logout", emptyMap(), token) }
-    fun deleteAccount(token: String) { call("account/delete", emptyMap(), token) }
+    fun signOut(token: String, everywhere: Boolean = false) { call(if (everywhere) "logout/all" else "logout", emptyMap(), Who.Token(token)) }
+    fun deleteAccount(token: String) { call("account/delete", emptyMap(), Who.Token(token)) }
 
     /** Address that opens the sign-in page of [provider]. */
     fun startUrl(provider: String, state: String, verifier: String, language: String): String {
@@ -120,15 +144,17 @@ class Api(address: String) {
      * key in use. With [replaces] the user starts over because that key is lost: the server deletes all rows.
      */
     fun key(token: String, check: String? = null, replaces: String? = null): String? = try {
-        call("key", row("check" to check, "replaces" to replaces), token)["check"].string
+        call("key", row("check" to check, "replaces" to replaces), Who.Token(token))["check"].string
     } catch (e: ApiException.Server) {
         throw if (e.status == 404) ApiException.OldServer() else e
     }
 
-    fun sync(keys: Keys, cursor: String, changes: Changes, token: String, check: Boolean = false): Reply {
+    /** The rows of the account, or with [list] those of a shared list */
+    internal fun sync(list: String?, keys: Keys, cursor: String, changes: Changes, who: Who, check: Boolean = false): Reply {
+        val mine = if (list == null) Table.ACCOUNT else Table.SHARED
         val names = changes.flatMap { (t, rows) -> rows.map { r -> r["id"].string!!.let { keys.name(t, it) to RowId(t, it) } } }.toMap()
         val items = changes.flatMap { (t, rows) -> rows.map { r -> row("id" to keys.name(t, r["id"].string!!), "rev" to maxOf(r.rev, 0), "data" to keys.seal(t, r)) } }
-        val r = call("sync", row("protocol" to 3, "key" to keys.check, "cursor" to cursor, "items" to items, "check" to check), token)
+        val r = call(if (list == null) "sync" else "spaces/$list/sync", row("protocol" to 3, "key" to keys.check, "cursor" to cursor, "items" to items, "check" to check), who)
         val damaged = HashMap<String, Long>()
         return Reply(
             r["cursor"].string ?: throw ApiException.NotAsterleo(),
@@ -137,7 +163,7 @@ class Api(address: String) {
             r["items"].array.orEmpty().mapNotNull { x ->
                 val item = x.obj.orEmpty()
                 val name = item["id"].string.orEmpty()
-                val open = keys.open(name, item["data"].string.orEmpty())
+                val open = keys.open(name, item["data"].string.orEmpty())?.takeIf { it.first in mine } // rows of other tables have no business there
                 if (open == null) damaged[name] = item["rev"].long ?: 0
                 open?.let { (t, row) -> t to row + row("rev" to item["rev"]) }
             },

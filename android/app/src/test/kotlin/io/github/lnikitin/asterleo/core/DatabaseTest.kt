@@ -17,14 +17,16 @@ import org.junit.Test
 fun seeded() = Database().apply {
     signedIn("https://s", "lev", "token")
     val home = row("id" to "home", "name" to "Задачи", "is_default" to true, "position" to 0, "updated_at" to 1, "deleted" to false)
-    merge(Reply("1.1.x", items = listOf(Table.LISTS to home + row("rev" to 1))), emptyMap())
+    merge(null, Reply("1.1.x", items = listOf(Table.LISTS to home + row("rev" to 1))), emptyMap(), anyKeys)
 }
 
 /** The server has taken everything in. */
-fun Database.accept(sent: Changes = outgoing()) {
-    var rev = revision
+internal val anyKeys = Keys(ByteArray(16))
+
+fun Database.accept(sent: Changes = outgoing(null)) {
+    var rev = main.revision
     val accepted = sent.flatMap { (t, rows) -> rows.map { RowId(t, it["id"].string!!) to ++rev } }.toMap()
-    merge(Reply("$rev.$rev.x", accepted = accepted), sent)
+    merge(null, Reply("$rev.$rev.x", accepted = accepted), sent, anyKeys)
 }
 
 class DatabaseTest {
@@ -139,17 +141,17 @@ class DatabaseTest {
         db.accept()
         assertEquals(0, db.pending)
         db.edit(Table.TASKS, id, "title" to "Первое", "extra" to 5)
-        val sent = db.outgoing()
+        val sent = db.outgoing(null)
         db.edit(Table.TASKS, id, "title" to "Новое") // while the request is on its way
         db.setNote(id, "текст", "")
         db.accept(sent)
         assertEquals("Новое", db.task(id)?.title)
-        val row = db.outgoing().getValue(Table.TASKS).single()
+        val row = db.outgoing(null).getValue(Table.TASKS).single()
         assertEquals(json(5), row["extra"]) // unknown fields are kept
-        assertEquals(db.revision, row.rev)
+        assertEquals(db.main.revision, row.rev)
         assertEquals("", row["base"].obj!!["note"].string)
         db.accept()
-        assertTrue(db.outgoing().isEmpty() && "base" !in db.row(Table.TASKS, id)!!)
+        assertTrue(db.outgoing(null).isEmpty() && "base" !in db.main.row(Table.TASKS, id)!!)
         db.edit(Table.TASKS, id, "title" to "Новое")
         db.setNote(id, "текст", "")
         assertEquals(0, db.pending) // nothing has changed
@@ -174,11 +176,11 @@ class DatabaseTest {
         db.edit(Table.TASKS, id, "is_important" to true)
         other.setDue(id, today)
         // The edit of the other device arrives first and is later than ours.
-        val theirs = other.outgoing().getValue(Table.TASKS).single().wire() + row("rev" to 9)
-        db.merge(Reply("9.9.x", items = listOf(Table.TASKS to theirs)), emptyMap())
+        val theirs = other.outgoing(null).getValue(Table.TASKS).single().wire() + row("rev" to 9)
+        db.merge(null, Reply("9.9.x", items = listOf(Table.TASKS to theirs)), emptyMap(), anyKeys)
         assertTrue(db.task(id)!!.isImportant)
         assertEquals(today, db.task(id)!!.due)
-        assertEquals(9, db.outgoing().getValue(Table.TASKS).single().rev)
+        assertEquals(9, db.outgoing(null).getValue(Table.TASKS).single().rev)
     }
 
     @Test
@@ -190,12 +192,12 @@ class DatabaseTest {
         db.reorder(Table.TASKS, db.tasks, 1, 0) // the last change before the deletion is only a move
         val before = db.task(id)!!
         db.delete(Table.TASKS, id)
-        val deletion = db.outgoing().getValue(Table.TASKS).single().wire()
+        val deletion = db.outgoing(null).getValue(Table.TASKS).single().wire()
         assertNull(deletion["title"]) // deleted means deleted
         db.accept()
-        assertNull(db.row(Table.TASKS, id)!!["title"])
+        assertNull(db.main.row(Table.TASKS, id)!!["title"])
         db.restore(before)
-        val back = db.outgoing().getValue(Table.TASKS).single()
+        val back = db.outgoing(null).getValue(Table.TASKS).single()
         assertEquals("Билеты", back["title"].string)
         assertEquals(false, mergeRows(back, deletion, linear = true, copied = false)["deleted"].bool)
     }
@@ -204,12 +206,12 @@ class DatabaseTest {
     fun refusedRowsDoNotBlockTheOthers() {
         val db = seeded()
         val bad = db.addTask("bad")!!
-        db.merge(Reply("2.2.x", rejected = setOf(RowId(Table.TASKS, bad))), db.outgoing())
-        assertTrue(db.outgoing().isEmpty() && !db.isWaiting && db.pending == 1)
+        db.merge(null, Reply("2.2.x", rejected = setOf(RowId(Table.TASKS, bad))), db.outgoing(null), anyKeys)
+        assertTrue(db.outgoing(null).isEmpty() && !db.isWaiting(null) && db.pending == 1)
         db.addTask("good")
-        assertEquals(listOf("good"), db.outgoing().getValue(Table.TASKS).map { it["title"].string })
+        assertEquals(listOf("good"), db.outgoing(null).getValue(Table.TASKS).map { it["title"].string })
         db.edit(Table.TASKS, bad, "title" to "better")
-        assertEquals(2, db.outgoing().getValue(Table.TASKS).size)
+        assertEquals(2, db.outgoing(null).getValue(Table.TASKS).size)
     }
 
     @Test
@@ -219,21 +221,21 @@ class DatabaseTest {
         val id = db.addTask("Т")!!
         val old = db.addTask("Старая")!!
         db.accept()
-        val sum = db.digest(keys)
+        val sum = db.main.digest(keys)
         // The row on the server cannot be read, but it is here: it goes there again.
-        db.merge(Reply("7.7.x", damaged = mapOf(keys.name(Table.TASKS, id) to 7, "unknown" to 6)), emptyMap(), keys)
-        assertEquals(7, db.outgoing().getValue(Table.TASKS).single().rev)
-        assertTrue(db.digest(keys) != sum)
+        db.merge(null, Reply("7.7.x", damaged = mapOf(keys.name(Table.TASKS, id) to 7, "unknown" to 6)), emptyMap(), keys)
+        assertEquals(7, db.outgoing(null).getValue(Table.TASKS).single().rev)
+        assertTrue(db.main.digest(keys) != sum)
         db.accept()
         // Old deletions are only remembered by their names.
         db.delete(Table.TASKS, old)
         db.accept()
-        val before = db.digest(keys)
+        val before = db.main.digest(keys)
         db.time = { System.currentTimeMillis() + 61 * 24 * 3600_000L }
-        db.forgetDeletions(keys)
-        assertNull(db.row(Table.TASKS, old))
-        assertEquals(before, db.digest(keys))
-        assertEquals(before, Database.decode(db.encode())!!.digest(keys))
+        db.main.forgetDeletions(keys, db.time())
+        assertNull(db.main.row(Table.TASKS, old))
+        assertEquals(before, db.main.digest(keys))
+        assertEquals(before, Database.decode(db.encode())!!.main.digest(keys))
     }
 
     @Test
@@ -258,8 +260,8 @@ class DatabaseTest {
         repeat(5) { db.addTask("$it", list) }
         db.accept()
         db.deleteList(list)
-        assertNull(db.outgoing(limit = 5)[Table.LISTS])
-        assertEquals(1, db.outgoing(limit = 6).getValue(Table.LISTS).size)
+        assertNull(db.main.outgoing(limit = 5) { _, _ -> false }[Table.LISTS])
+        assertEquals(1, db.main.outgoing(limit = 6) { _, _ -> false }.getValue(Table.LISTS).size)
     }
 
     @Test
@@ -286,7 +288,7 @@ class DatabaseTest {
         db.signedIn("https://s", "lev", "new")
         assertEquals(1, db.tasks.size)
         db.signedIn("https://s", "anna", "x")
-        assertTrue(db.tasks.isEmpty() && db.cursor.isEmpty() && db.pending == 0)
+        assertTrue(db.tasks.isEmpty() && db.main.cursor.isEmpty() && db.pending == 0)
     }
 
     @Test
@@ -302,7 +304,7 @@ class DatabaseTest {
         assertEquals("ocean", db.theme(ViewRef.MyDay))
         assertEquals("forest", db.theme(ViewRef.Of("home")))
         assertNull(db.theme(ViewRef.Planned))
-        assertEquals(Identifiers.named("home/myday"), db.outgoing().getValue(Table.VIEWS).single()["id"].string)
+        assertEquals(Identifiers.named("home/myday"), db.outgoing(null).getValue(Table.VIEWS).single()["id"].string)
     }
 
     @Test
@@ -318,7 +320,7 @@ class DatabaseTest {
         val vault = MemoryVault()
         val a = Storage(folder, vault)
         a.edit { signedIn("https://s", "lev", "t") }
-        a.edit { merge(Reply("1.1.x", items = listOf(Table.LISTS to row("id" to "home", "is_default" to true, "updated_at" to 1, "rev" to 1))), emptyMap()) }
+        a.edit { merge(null, Reply("1.1.x", items = listOf(Table.LISTS to row("id" to "home", "is_default" to true, "updated_at" to 1, "rev" to 1))), emptyMap(), anyKeys) }
         assertTrue(a.save())
         val id = a.edit { addTask("Из файла", due = today) }!!
         val snapshot = a.db
@@ -332,7 +334,7 @@ class DatabaseTest {
         assertEquals(41, b.tasks.size)
         assertEquals(a.db.task(id), b.task(id))
         assertEquals(41, b.pending)
-        assertEquals("1.1.x", b.cursor)
+        assertEquals("1.1.x", b.main.cursor)
         a.edit { set("x", 1) }
         a.save()
         File(folder, "asterleo.json").writeText("{") // a damaged file: the previous copy is used
@@ -346,7 +348,7 @@ class DatabaseTest {
             "dirty":{"tasks":["t"]},"rev":7,"server":"https://s","username":"lev","token":"x","settings":{"lang":"ru"}}"""
         val db = Database.decode(text)!!
         assertEquals("Old", db.tasks.single().title)
-        assertTrue(db.signedIn && db.cursor.isEmpty() && db.pending == 2) // everything is compared with the server
+        assertTrue(db.signedIn && db.main.cursor.isEmpty() && db.pending == 2) // everything is compared with the server
         assertEquals("ru", db.settings["lang"].string)
         assertNull(Database.decode("{"))
         assertNotNull(Database.decode(db.encode()))

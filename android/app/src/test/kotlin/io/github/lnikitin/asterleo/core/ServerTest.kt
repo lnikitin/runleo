@@ -38,7 +38,7 @@ class ServerTest {
     }
 
     /** A phone. Its clock may be wrong, and its app may be closed at any moment. */
-    inner class Device(private val skew: Long = 0) {
+    inner class Device(private val skew: Long = 0, name: String = "test") {
         val vault = MemoryVault()
         private val folder = Files.createTempDirectory("device").toFile()
         lateinit var storage: Storage
@@ -50,12 +50,12 @@ class ServerTest {
 
         init {
             start()
-            storage.signIn(Api(server).login("test", "test-password", "kotlin"))
+            storage.signIn(Api(server).login(name, "test-password", "kotlin"))
             try {
                 syncer.sync()
-                code = storage.keys!!.recoveryCode // the first device has made the key
+                codes[name] = storage.keys!!.recoveryCode // the first device has made the key
             } catch (_: ApiException.NeedsKey) {
-                assertTrue(syncer.unlock(Keys.read(code)!!))
+                assertTrue(syncer.unlock(Keys.read(codes.getValue(name))!!))
                 syncer.sync()
             }
         }
@@ -101,8 +101,8 @@ class ServerTest {
         assertEquals(false, b.db.settings[Syncer.CODE_SAVED].bool)
         assertTrue(runCatching { a.syncer.sync() }.exceptionOrNull() is ApiException.NeedsKey && a.storage.keys == null)
         assertTrue(runCatching { a.syncer.sync() }.exceptionOrNull() is ApiException.NeedsKey)
-        code = b.storage.keys!!.recoveryCode
-        assertTrue(a.syncer.unlock(Keys.read(code)!!))
+        codes["test"] = b.storage.keys!!.recoveryCode
+        assertTrue(a.syncer.unlock(Keys.read(codes.getValue("test"))!!))
         for (d in listOf(a, b)) d.syncer.sync(check = true)
         assertEquals("Без сети", b.db.task(offline)?.title)
         assertEquals(a.db.tasks.map { it.row }, b.db.tasks.map { it.row })
@@ -111,7 +111,7 @@ class ServerTest {
         a.syncer.sync()
     }
 
-    private companion object { var code = "" }
+    private companion object { val codes = HashMap<String, String>() }
 
     @Test
     fun repeatingTaskFinishedOnTwoDevices() {
@@ -211,7 +211,7 @@ class ServerTest {
         println("$counter actions, ${devices[0].db.tasks.size} tasks")
         for (d in devices) {
             assertEquals(0, d.db.pending)
-            assertEquals(devices[0].db.digest(devices[0].storage.keys!!), d.db.digest(d.storage.keys!!))
+            assertEquals(devices[0].db.main.digest(devices[0].storage.keys!!), d.db.main.digest(d.storage.keys!!))
             assertEquals(devices[0].db.tasks, d.db.tasks)
         }
         val db = devices[0].db
@@ -236,6 +236,102 @@ class ServerTest {
             if (later > time + close) assertNotNull("$id was edited after it had been deleted", db.task(id))
             if (later < time - close) assertEquals("$id was deleted", null, db.task(id))
         }
+    }
+
+    /**
+     * Three people with two devices each, on a bad connection: they share lists, join them, change the secret and edit the same
+     * tasks. The server is restored from a copy in between.
+     */
+    @Test
+    fun nothingIsLostBetweenPeople() {
+        val random = Random((System.getenv("ASTERLEO_TEST_SEED")?.toLong() ?: 7) + 1000)
+        val devices = listOf(0L to 40 * 60_000L, -3 * 3600_000L to 700L, 0L to -86_400_000L).flatMapIndexed { n, (first, second) ->
+            val name = "p${System.currentTimeMillis() % 1_000_000_000}$n"
+            chaos("user=$name")
+            listOf(Device(first, name), Device(second, name))
+        }
+        val (a, b) = devices
+        val lists = listOf("Поездка", "Дом").map { a.edit { addList(it) } }
+        for ((n, list) in lists.withIndex()) repeat(3) { k -> a.edit { addTask("start $n$k", list) } }
+        fun join(d: Device, list: String) = d.syncer.sharing.join(Link.find(a.syncer.sharing.link(list))!!, "Гость")
+        a.syncer.sharing.share(lists[0], "Лев")
+        b.syncer.sync()
+        for (n in listOf(2, 4)) {
+            join(devices[n], lists[0])
+            devices[n + 1].syncer.sync()
+            assertEquals(3, devices[n + 1].db.tasks.count { it.listId == lists[0] })
+        }
+        val look = devices[2].syncer.sharing.look(Link.find(a.syncer.sharing.link(lists[0]))!!)
+        assertEquals(listOf("Поездка", 3, 3), listOf(look.name, look.people.size, look.tasks.size))
+
+        val titles = HashMap<String, MutableList<Pair<Long, String>>>()
+        val lines = HashMap<String, MutableSet<String>>()
+        val moved = HashSet<String>()
+        val deeds = IntArray(3)
+        val began = System.nanoTime()
+        val end = began + TimeUnit.SECONDS.toNanos(System.getenv("ASTERLEO_TEST_SECONDS")?.toLong() ?: 40)
+        var (counter, copied, restored) = Triple(0, false, false)
+        chaos("rate=0.3")
+        while (System.nanoTime() < end) {
+            val n = ++counter
+            val k = random.nextInt(6)
+            val d = devices[k]
+            val now = System.currentTimeMillis()
+            val task = d.db.tasks.randomOrNull(random) ?: continue
+            val list = d.db.lists.random(random).id
+            fun tried(deed: Int, body: () -> Unit) { if (runCatching(body).isSuccess) deeds[deed]++ }
+            when (random.nextInt(24)) {
+                in 0..2 -> if (d.db.tasks.size < 20) titles[d.edit { addTask("new $n", list)!! }] = mutableListOf(now to "new $n")
+                in 3..7 -> {
+                    d.edit { edit(Table.TASKS, task.id, "title" to "title $n") }
+                    titles.getOrPut(task.id) { ArrayList() }.add(now to "title $n")
+                }
+                in 8..11 -> {
+                    d.edit { setNote(task.id, "${task.note}\nline $n", task.note) }
+                    lines.getOrPut(task.id) { HashSet() }.add("line $n")
+                }
+                12, 13 -> d.edit { setDone(task.id, !task.isDone) }
+                14 -> d.edit { edit(Table.TASKS, task.id, "is_important" to !task.isImportant) }
+                15 -> if (task.listId != list && random.nextBoolean()) {
+                    d.edit { edit(Table.TASKS, task.id, "list_id" to list) }
+                    moved += task.id // if others edit it in the old place at that moment, it stays there for them, too
+                }
+                16 -> d.start()
+                17, 18 -> if (k < 2) tried(0) { d.syncer.sharing.share(lists[1], "Лев") }
+                19, 20 -> if (k > 1 && lists[1] in a.db.shared && lists[1] !in d.db.shared) tried(1) { join(d, lists[1]) }
+                21 -> if (k < 2) tried(2) { d.syncer.sharing.remove(lists[0], emptyList()) }
+            }
+            if (random.nextInt(3) > 0) d.syncInBackground(check = random.nextInt(10) == 0)
+            if (random.nextInt(8) == 0) d.syncer.abort()
+            Thread.sleep(random.nextLong(60))
+            val part = (System.nanoTime() - began).toDouble() / (end - began)
+            if (!copied && part > 0.35) { chaos("copy"); copied = true }
+            if (!restored && part > 0.7) { chaos("restore"); restored = true }
+        }
+        chaos("rate=0")
+        repeat(4) { for (d in devices) d.syncer.sync(check = true) }
+        println("$counter actions, with shared lists: shared ${deeds[0]}, joined ${deeds[1]}, new secrets ${deeds[2]}")
+        // Whoever has missed a new secret on the way gets a new link.
+        for ((n, d) in devices.withIndex()) for (list in d.db.shared.filterValues { it.locked }.keys) {
+            println("device $n needs a new link")
+            join(d, list)
+        }
+        repeat(4) { for (d in devices) d.syncer.sync(check = true) }
+        for ((one, two) in devices.chunked(2)) {
+            assertEquals(one.db.tasks, two.db.tasks)
+            assertEquals(one.db.lists, two.db.lists)
+        }
+        for (list in lists) {
+            val all = devices.filter { list in it.db.shared }.map { d -> d.db.tasks.filter { it.listId == list && it.id !in moved }.map { listOf(it.id, it.title, it.note, it.isDone) } }
+            assertEquals("$all", if (all.isEmpty()) 0 else 1, all.toSet().size)
+        }
+        assertTrue(lists[0] in devices[4].db.shared && devices.all { it.db.pending == 0 })
+        val found = devices.flatMap { it.db.tasks }.associateBy { it.id }
+        for ((id, writes) in titles) if (id !in moved) {
+            assertNotNull("$id is lost: $writes", found[id])
+            assertTrue("${found[id]!!.title} instead of $writes", writes.any { it.first >= writes.last().first - 2500 && it.second == found[id]!!.title })
+        }
+        for ((id, expected) in lines) if (id !in moved) assertTrue("$expected are not all in ${found[id]!!.note}", found[id]!!.note.lines().containsAll(expected))
     }
 
     @Test

@@ -22,8 +22,10 @@ class Keys(val secret: ByteArray) {
     /** What the server knows: it tells a right code from a wrong one. */
     val check = derive("check").copyOf(16).hex()
 
-    /** HKDF with SHA-256. */
-    private fun derive(purpose: String) = hmac(hmac("asterleo".toByteArray(), secret), purpose.toByteArray() + 1)
+    /** For a shared list: whoever says it to the server has the link. */
+    internal val word = derive("word").copyOf(16).hex()
+
+    private fun derive(purpose: String) = derive(secret, purpose)
 
     /** The name of a row on the server. Nobody can tell the id or the table from it. */
     fun name(table: Table, id: String) = hmac(names, "${table.key}/$id".toByteArray()).copyOf(16).hex()
@@ -67,7 +69,11 @@ class Keys(val secret: ByteArray) {
         private const val QR = "ASTERLEO:"
         private val random = SecureRandom()
 
-        fun new() = Keys(ByteArray(16).also(random::nextBytes))
+        fun new() = Keys(bytes(16))
+        internal fun bytes(count: Int) = ByteArray(count).also(random::nextBytes)
+
+        /** HKDF with SHA-256. */
+        internal fun derive(secret: ByteArray, purpose: String) = hmac(hmac("asterleo".toByteArray(), secret), purpose.toByteArray() + 1)
 
         /** The key from what the user has typed or scanned, or null if there is a mistake in it. */
         fun read(text: String): Keys? {
@@ -89,10 +95,11 @@ class Keys(val secret: ByteArray) {
         private fun hmac(key: ByteArray, message: ByteArray): ByteArray =
             Mac.getInstance("HmacSHA256").run { init(SecretKeySpec(key, "HmacSHA256")); doFinal(message) }
 
-        private fun ByteArray.hex() = joinToString("") { "%02x".format(it) }
     }
 }
 
+internal fun ByteArray.hex() = joinToString("") { "%02x".format(it) }
+internal fun unhex(text: String): ByteArray? = runCatching { text.chunked(2).map { it.toInt(16).toByte() }.toByteArray() }.getOrNull()
 internal fun sha256(bytes: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(bytes)
 
 /** Where the secret is kept on this device. */
