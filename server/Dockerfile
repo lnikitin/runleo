@@ -24,4 +24,4 @@ VOLUME /data
 EXPOSE 8080
 HEALTHCHECK CMD python -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/api/health')"
 # It starts as root only to take over a data folder from an earlier version, and goes on without any rights.
-CMD ["sh", "-c", "[ $(id -u) != 0 ] || { chown -R runleo:runleo /data && set -- setpriv --reuid=runleo --regid=runleo --clear-groups --no-new-privs --bounding-set=-all; }; exec \"$@\" uvicorn app.main:app --host 0.0.0.0 --port 8080 --timeout-graceful-shutdown 5 --ws-max-size 1024 --proxy-headers", "start"]
+CMD ["sh", "-c", "umask 077; [ $(id -u) != 0 ] || { chown -R runleo:runleo /data && set -- setpriv --reuid=runleo --regid=runleo --clear-groups --no-new-privs --bounding-set=-all; }; exec \"$@\" uvicorn app.main:app --host 0.0.0.0 --port 8080 --timeout-graceful-shutdown 5 --ws-max-size 1024 --proxy-headers", "start"]
