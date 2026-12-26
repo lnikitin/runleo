@@ -4,18 +4,18 @@ This folder is the server of the public service. It answers the same requests as
 
 ## How it is built
 
-Every account is a small object of its own (`src/account.ts`) with a private SQLite database, its devices and its live connections. A request carries the address of the object in its token, so it goes straight there and never touches the data of anybody else. A second kind of object (`src/name.ts`) knows which account belongs to a Google, Microsoft or Apple identity or to an email address; it is asked only when somebody signs in.
+Every account is a small object of its own (`src/account.ts`) with a private SQLite database, its devices and its live connections. A request carries the address of the object in its token, so it goes straight there and never touches the data of anybody else. A shared list is an object of the same kind (`src/space.ts`) that belongs to nobody alone: it has its own rows, knows which accounts are its members, and tells them when something has changed. A third kind of object (`src/name.ts`) knows which account belongs to a Google, Microsoft or Apple identity or to an email address; it is asked only when somebody signs in.
 
 | Question | Answer |
 | --- | --- |
 | What happens when there are more people? | There are more objects. Cloudflare places and runs them; nothing has to be added by hand. |
 | Where does an account live? | In the region where its owner first signed in. A person in Manila gets a database in Asia, a person in Berlin in Europe. |
 | What if a data center fails? | Cloudflare keeps every write in several data centers and starts the object in another one. The apps keep working without a connection and send their changes afterwards. |
-| What if data is damaged by a mistake? | An account can be returned to any moment of the last 30 days: `admin.mjs rewind`. Devices then send again what they have and the server lacks. |
+| What if data is damaged by a mistake? | An account or a shared list can be returned to any moment of the last 30 days: `admin.mjs rewind`. Devices then send again what they have and the server lacks. |
 | What if Cloudflare is not an option at all? | The own server speaks the same protocol. The apps can be pointed at another address, and every device holds a full copy of its tasks. |
 | What does an idle phone cost? | Nothing. The live connection sleeps between the changes. |
 
-One changed task costs about four written rows. The free plan includes 100,000 written rows a day, which is about 25,000 changes a day; an import of 300 tasks takes about 600 rows. The free plan stops answering when a daily limit is reached and starts again the next day, and the apps send everything then. The paid plan has no such stop.
+One changed task costs about four written rows, and in a shared list one more for every member. The free plan includes 100,000 written rows a day, which is about 25,000 changes a day; an import of 300 tasks takes about 600 rows. The free plan stops answering when a daily limit is reached and starts again the next day, and the apps send everything then. The paid plan has no such stop.
 
 ## Setting it up
 

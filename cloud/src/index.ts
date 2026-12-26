@@ -1,16 +1,20 @@
 import type { Account } from "./account";
 import type { Name } from "./name";
+import type { Space } from "./space";
 import * as sso from "./sso";
-import { Refusal, type Settings, checkSize, json, random, readToken, sha256, text, tokenOf, webUrl } from "./tools";
+import { Refusal, type Settings, checkSize, json, random, readToken, sha256, text, tokenOf, webUrl, wordOf } from "./tools";
 
 export { Account } from "./account";
 export { Name } from "./name";
+export { Space } from "./space";
 
 export interface Env extends Settings {
   ACCOUNT: DurableObjectNamespace<Account>;
   NAME: DurableObjectNamespace<Name>;
+  SPACE: DurableObjectNamespace<Space>;
   ASSETS?: Fetcher;
   SIGN_IN?: RateLimit;
+  VISIT?: RateLimit;
 }
 
 const VERSION = "1.3.0";
@@ -18,6 +22,7 @@ let secret: Uint8Array | undefined; // kept while this copy of the program runs
 
 const account = (env: Env, id: string) => env.ACCOUNT.get(env.ACCOUNT.idFromName(id));
 const name = (env: Env, key: string) => env.NAME.get(env.NAME.idFromName(key));
+const space = (env: Env, id: string) => env.SPACE.get(env.SPACE.idFromName(id));
 const newAccount = (): string => random(16);
 
 async function sealing(env: Env): Promise<Uint8Array> {
@@ -79,7 +84,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     throw new Refusal(429, "Too many sign-ins from this network, try again in a minute", { "Retry-After": "60" });
   switch (path) {
     case "GET /api/health": return Response.json({ app: "asterleo", version: VERSION });
-    case "GET /api/auth": return Response.json({ providers: Object.keys(sso.providers(env)), apple: sso.appleReady(env), terms: !!(env.ASTERLEO_OPERATOR && env.ASTERLEO_CONTACT), todo: sso.todoImport(env) });
+    case "GET /api/auth": return Response.json({ providers: Object.keys(sso.providers(env)), apple: sso.appleReady(env), terms: !!(env.ASTERLEO_OPERATOR && env.ASTERLEO_CONTACT), todo: sso.todoImport(env), web: webUrl(env) });
     case "POST /api/sync": case "POST /api/key": case "GET /api/live": case "POST /api/logout": case "POST /api/logout/all": {
       // The account checks the token itself. Nothing here depends on how many accounts there are.
       const token = readToken(tokenOf(request));
@@ -113,6 +118,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     }
     case "POST /api/admin": return Response.json(await administer(request, env, ctx));
   }
+  const shared = /^\/api\/spaces(?:\/([^/]+)(?:\/(?:join|key|open|leave|sync|live))?)?$/.exec(url.pathname);
+  if (shared) return toSpace(request, env, shared[1]);
   const oauth = /^(GET|POST) \/api\/oauth\/(start|callback)\/(google|microsoft|apple)$/.exec(path);
   if (oauth && sso.providers(env)[oauth[3]]) {
     if (oauth[2] === "start" && oauth[1] === "GET") return begin(request, env, oauth[3]);
@@ -120,6 +127,30 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   }
   if (url.pathname.startsWith("/api/") || !env.ASSETS) throw new Refusal(404, "Not Found");
   return env.ASSETS.fetch(request);
+}
+
+// ---------- Shared lists ----------
+
+const LIST = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+
+/** Finds out who asks, and hands the request on to the list. [id] is missing when a new one is made. */
+async function toSpace(request: Request, env: Env, id?: string): Promise<Response> {
+  const body = id || request.method !== "POST" ? undefined : await json(request), who = tokenOf(request), word = wordOf(request);
+  id ??= body && text(body, "id", 36);
+  if (!id || !LIST.test(id)) throw new Refusal(body ? 422 : 404, body ? "id is wrong" : "Not Found");
+  const inner = body ? new Request(new URL(`/api/spaces/${id}`, request.url), { method: "POST", headers: request.headers, body: JSON.stringify(body) }) : new Request(request);
+  inner.headers.delete("Asterleo-Account");
+  inner.headers.set("Asterleo-Word", word);
+  if (word) {
+    if (env.VISIT && !(await env.VISIT.limit({ key: address(request) })).success) throw new Refusal(429, "Too many requests", { "Retry-After": "20" });
+    if (!/\/(sync|live)$/.test(new URL(request.url).pathname)) throw new Refusal(401, "Sign-in required");
+    return space(env, id).fetch(inner);
+  }
+  const token = readToken(who), known = token ? await account(env, token.account).enter(who, body || inner.url.endsWith("/join") ? id : undefined) : "stranger";
+  if (known === "stranger") throw new Refusal(401, "Sign-in required");
+  if (known === "full") throw new Refusal(507, "There is no room for more");
+  inner.headers.set("Asterleo-Account", token!.account);
+  return space(env, id).fetch(inner);
 }
 
 // ---------- Sign-in ----------
@@ -192,7 +223,8 @@ async function signIn(env: Env, provider: string, person: sso.Person): Promise<s
 }
 
 async function erase(env: Env, ctx: ExecutionContext, id: string): Promise<void> {
-  const { names, apple } = await account(env, id).erase();
+  const { names, apple, spaces } = await account(env, id).erase();
+  for (const s of spaces) await space(env, s).forgetAccount(id);
   for (const n of names) await name(env, n).release(id);
   if (names.length) await name(env, "accounts").count(-1);
   ctx.waitUntil(sso.revoke(env, apple));
@@ -214,6 +246,12 @@ function page(language: string, url = ""): Response {
 
 // ---------- Administration ----------
 
+function moment(body: Record<string, unknown>): number {
+  const time = Date.parse(text(body, "time", 40));
+  if (!time) throw new Refusal(422, "time is wrong");
+  return time;
+}
+
 /** For cloud/admin.mjs. [name] is an email address or the name of a user with a password. */
 async function administer(request: Request, env: Env, ctx: ExecutionContext): Promise<object> {
   if (!env.ADMIN_TOKEN || env.ADMIN_TOKEN.length < 24 || !sha256(tokenOf(request)).equals(sha256(env.ADMIN_TOKEN))) throw new Refusal(404, "Not Found");
@@ -228,18 +266,17 @@ async function administer(request: Request, env: Env, ctx: ExecutionContext): Pr
     await user.setPassword(password);
     return { ok: true };
   }
+  if (action === "rewind" && LIST.test(who)) {
+    await space(env, who).rewind(moment(body)).catch(() => null);
+    return { ok: true };
+  }
   const id = (await name(env, `email:${who}`).account()) ?? (await name(env, `user:${who}`).account());
   if (!id) throw new Refusal(404, "There is no such user");
   switch (action) {
     case "show": return { account: id, ...(await account(env, id).stats()) };
     case "disable": case "enable": return { ok: await account(env, id).setDisabled(action === "disable") };
     case "delete": await erase(env, ctx, id); return { ok: true };
-    case "rewind": {
-      const time = Date.parse(text(body, "time", 40));
-      if (!time) throw new Refusal(422, "time is wrong");
-      await account(env, id).rewind(time).catch(() => null); // the object stops in the middle of the call
-      return { ok: true };
-    }
+    case "rewind": await account(env, id).rewind(moment(body)).catch(() => null); return { ok: true }; // the object stops in the middle of the call
   }
   throw new Refusal(422, "There is no such action");
 }
