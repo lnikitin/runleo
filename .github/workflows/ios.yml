@@ -28,7 +28,7 @@ jobs:
       RUNLEO_TEST_SSO_SERVER: http://127.0.0.1:18081
       RUNLEO_TEST_MICROSOFT: http://127.0.0.1:18083
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
       - run: python3 ios/tools/strings.py --check
       - name: Servers for the tests
@@ -103,7 +103,7 @@ jobs:
     permissions: {contents: write} # for the report
     env: {RUNLEO_TEST_SERVER: "http://127.0.0.1:18080"}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
       - name: Server for the tests
         working-directory: server
@@ -162,7 +162,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
       - name: Build and upload
         working-directory: ios
