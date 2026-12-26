@@ -1,0 +1,7 @@
+{
+  // The landing page on Cloudflare: only files, no program.
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "asterleo-site",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "dist", "not_found_handling": "404-page" }
+}
