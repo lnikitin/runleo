@@ -1,7 +1,7 @@
-import type { Reply } from "./database.ts";
 import type { TodoAccess } from "./import.ts";
 import type { Keys } from "./keys.ts";
-import { type Json, type Row, type Table, revOf, textOf } from "./rows.ts";
+import { ACCOUNT, type Json, type Row, SHARED, type Table, revOf, textOf } from "./rows.ts";
+import type { Reply } from "./rowstore.ts";
 
 /** - notAsterleo: something else answers at this address
  * - oldServer: the server has to be updated; oldApp is the other way round
@@ -26,7 +26,12 @@ export interface AuthOptions {
   terms: boolean;
   /** null if the server is not set up for the import from Microsoft To Do. */
   todo: TodoAccess | null;
+  /** The address of the web version, for links to shared lists. Empty if there is none. */
+  web: string;
 }
+
+/** Who asks: a device, or somebody who only has the link to a shared list and knows its word. */
+export type Who = { token: string } | { word: string };
 
 export function normalize(address: string): string {
   const s = address.trim().replace(/\/+$/, "");
@@ -39,9 +44,9 @@ export class Api {
   readonly server: string;
   constructor(server: string) { this.server = normalize(server); }
 
-  async #call(path: string, body?: Json, token?: string): Promise<Row> {
+  async call(path: string, body?: Json, who?: Who): Promise<Row> {
     if (!/^https?:\/\//.test(this.server)) throw new ApiError("notAsterleo");
-    const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+    const headers: Record<string, string> = who ? { Authorization: "word" in who ? `Link ${who.word}` : `Bearer ${who.token}` } : {};
     let status: number, reply: unknown;
     try {
       const response = await fetch(`${this.server}/api/${path}`, {
@@ -65,13 +70,13 @@ export class Api {
   }
 
   async authOptions(): Promise<AuthOptions> {
-    const r = await this.#call("auth"), todo = r.todo as Row | null;
+    const r = await this.call("auth"), todo = r.todo as Row | null;
     if (!Array.isArray(r.providers)) throw new ApiError("notAsterleo");
-    return { providers: r.providers.filter((p) => typeof p === "string"), terms: r.terms === true, todo: todo ? { client: text(todo, "client"), tenant: text(todo, "tenant") } : null };
+    return { providers: r.providers.filter((p) => typeof p === "string"), terms: r.terms === true, todo: todo ? { client: text(todo, "client"), tenant: text(todo, "tenant") } : null, web: text(r, "web") };
   }
 
   async #signIn(path: string, body: Json): Promise<SignIn> {
-    const r = await this.#call(path, body), token = text(r, "token"), username = text(r, "username");
+    const r = await this.call(path, body), token = text(r, "token"), username = text(r, "username");
     if (!token || !username) throw new ApiError("notAsterleo");
     return { server: this.server, username, token };
   }
@@ -79,8 +84,8 @@ export class Api {
   login(username: string, password: string, device: string): Promise<SignIn> { return this.#signIn("login", { username, password, device_name: device }); }
   /** Finishes a sign-in with a provider with the one-time code. */
   exchange(code: string, verifier: string, device: string): Promise<SignIn> { return this.#signIn("oauth/token", { code, verifier, device_name: device }); }
-  async signOut(token: string, everywhere: boolean): Promise<void> { await this.#call(everywhere ? "logout/all" : "logout", {}, token); }
-  async deleteAccount(token: string): Promise<void> { await this.#call("account/delete", {}, token); }
+  async signOut(token: string, everywhere: boolean): Promise<void> { await this.call(everywhere ? "logout/all" : "logout", {}, { token }); }
+  async deleteAccount(token: string): Promise<void> { await this.call("account/delete", {}, { token }); }
 
   /** Address that opens the sign-in page of `provider`. */
   startUrl(provider: string, redirect: string, state: string, challenge: string, language: string): string {
@@ -90,17 +95,18 @@ export class Api {
   /** Tells the server which key this device has made, if it is the first one of the account, and returns the mark of the key
    * in use. With `replaces` the user starts over because that key is lost: the server deletes all rows. */
   async key(token: string, check: string | null = null, replaces: string | null = null): Promise<string | null> {
-    const r = await this.#call("key", { check, replaces }, token).catch((e) => {
+    const r = await this.call("key", { check, replaces }, { token }).catch((e) => {
       throw e instanceof ApiError && e.detail === "404" ? new ApiError("oldServer") : e;
     });
     return typeof r.check === "string" ? r.check : null;
   }
 
-  async sync(keys: Keys, cursor: string, changes: [Table, Row][], token: string, check: boolean): Promise<Reply> {
+  /** The rows of the account, or with `list` those of a shared list */
+  async sync(list: string | null, keys: Keys, cursor: string, changes: [Table, Row][], who: Who, check: boolean): Promise<Reply> {
     await keys.learn(changes.map(([t, row]) => [t, textOf(row, "id")]));
     const own = new Map(changes.map(([t, row]) => [keys.name(t, textOf(row, "id")), `${t}/${textOf(row, "id")}`]));
     const items = await Promise.all(changes.map(async ([t, row]) => ({ id: keys.name(t, textOf(row, "id")), rev: Math.max(0, revOf(row)), data: await keys.seal(t, row) })));
-    const r = await this.#call("sync", { protocol: 3, key: keys.check, cursor, items, check }, token);
+    const r = await this.call(list === null ? "sync" : `spaces/${list}/sync`, { protocol: 3, key: keys.check, cursor, items, check }, who);
     if (typeof r.cursor !== "string") throw new ApiError("notAsterleo");
     const part = (name: string): [string, Json][] => Object.entries((r[name] ?? {}) as Row).flatMap(([k, v]) => (own.has(k) ? [[own.get(k)!, v]] : []));
     const number = (x: Json | undefined): number => (typeof x === "number" ? Math.trunc(x) : 0);
@@ -111,7 +117,8 @@ export class Api {
     const got = (Array.isArray(r.items) ? r.items : []) as Row[], opened = await Promise.all(got.map((x) => keys.open(text(x, "id"), text(x, "data"))));
     opened.forEach((found, i) => {
       const rev = number(got[i].rev);
-      if (found) reply.items.push([found[0], { ...found[1], rev }]);
+      // Rows of other tables have no business there.
+      if (found && (list === null ? ACCOUNT : SHARED).includes(found[0])) reply.items.push([found[0], { ...found[1], rev }]);
       else reply.damaged.set(text(got[i], "id"), rev);
     });
     return reply;

@@ -19,10 +19,13 @@ export class Keys implements KeptKeys {
   readonly check: string;
   readonly names: CryptoKey;
   readonly rows: CryptoKey;
+  /** For a shared list: whoever says it to the server has the link. */
+  readonly word: string;
   /** Names of rows on the server, as far as they are needed at once */
   #known = new Map<string, string>();
 
-  constructor(kept: KeptKeys) {
+  constructor(kept: KeptKeys, word = "") {
+    this.word = word;
     this.check = kept.check;
     this.names = kept.names;
     this.rows = kept.rows;
@@ -31,12 +34,12 @@ export class Keys implements KeptKeys {
   static async fromSecret(secret: Uint8Array<ArrayBuffer>): Promise<Keys> {
     const main = await crypto.subtle.importKey("raw", secret, "HKDF", false, ["deriveKey", "deriveBits"]);
     const from = (purpose: string) => ({ name: "HKDF", hash: "SHA-256", salt: utf8("asterleo"), info: utf8(purpose) });
-    const [names, rows, check] = await Promise.all([
+    const [names, rows, check, word] = await Promise.all([
       crypto.subtle.deriveKey(from("ids"), main, { name: "HMAC", hash: "SHA-256", length: 256 }, false, ["sign"]),
       crypto.subtle.deriveKey(from("rows"), main, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]),
-      crypto.subtle.deriveBits(from("check"), main, 128),
+      crypto.subtle.deriveBits(from("check"), main, 128), crypto.subtle.deriveBits(from("word"), main, 128),
     ]);
-    return new Keys({ names, rows, check: hex(new Uint8Array(check)) });
+    return new Keys({ names, rows, check: hex(new Uint8Array(check)) }, hex(new Uint8Array(word)));
   }
 
   get kept(): KeptKeys {

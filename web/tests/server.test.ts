@@ -7,6 +7,7 @@ import { Api, ApiError } from "../src/core/api.ts";
 import { Database } from "../src/core/database.ts";
 import { day, isoDay } from "../src/core/day.ts";
 import type { Task } from "../src/core/entities.ts";
+import { findLink } from "../src/core/links.ts";
 import type { KeptKeys } from "../src/core/keys.ts";
 import { Live } from "../src/core/live.ts";
 import { every } from "../src/core/recurrence.ts";
@@ -100,6 +101,7 @@ test("against a server", { skip: !server, timeout: 280_000 }, async (t) => {
   await t.test("one key", oneKey);
   await t.test("changes arrive at once", changesArriveAtOnce);
   await t.test("nothing is lost", nothingIsLost);
+  await t.test("nothing is lost between people", nothingIsLostBetweenPeople);
 });
 
 async function errors(): Promise<void> {
@@ -232,17 +234,21 @@ async function changesArriveAtOnce(): Promise<void> {
   await a.syncer.sync();
 }
 
-/** Five devices edit the same tasks while requests get lost, programs are closed, clocks are wrong and the server is restored
- * from a copy. At the end everyone must have the same data and every edit. */
-async function nothingIsLost(): Promise<void> {
-  let state = BigInt(process.env.ASTERLEO_TEST_SEED ?? 7);
+function dice(more: number): (sides: number) => number {
+  let state = BigInt(process.env.ASTERLEO_TEST_SEED ?? 7) + BigInt(more);
   const mask = (1n << 64n) - 1n;
-  const roll = (sides: number): number => {
+  return (sides) => {
     state = (state + 0x9e3779b97f4a7c15n) & mask;
     let z = ((state ^ (state >> 30n)) * 0xbf58476d1ce4e5b9n) & mask;
     z = ((z ^ (z >> 27n)) * 0x94d049bb133111ebn) & mask;
     return Number((z ^ (z >> 31n)) % BigInt(sides));
   };
+}
+
+/** Five devices edit the same tasks while requests get lost, programs are closed, clocks are wrong and the server is restored
+ * from a copy. At the end everyone must have the same data and every edit. */
+async function nothingIsLost(): Promise<void> {
+  const roll = dice(0);
   const devices: Device[] = [];
   for (const skew of [0, 40 * 60_000, -3 * 3_600_000, 700, -86_400_000]) devices.push(await Device.make(skew));
   await devices[1].window(); // two windows
@@ -320,8 +326,8 @@ async function nothingIsLost(): Promise<void> {
   const db = devices[0].db, keys = devices[0].syncer.keys()!;
   console.log(`${n} actions, ${db.tasks.length} tasks`);
   for (const d of devices) {
-    await d.syncer.keys()!.learn(d.db.names());
-    assert.deepEqual([d.db.pending, d.db.digest(d.syncer.keys()!)], [0, db.digest(keys)]);
+    await d.syncer.keys()!.learn(d.db.main.names());
+    assert.deepEqual([d.db.pending, d.db.main.digest(d.syncer.keys()!)], [0, db.main.digest(keys)]);
     assert.deepEqual(rows(d), rows(devices[0]));
   }
   // Two devices may set the same field almost at once; which of them is later is known only up to the clocks.
@@ -340,4 +346,99 @@ async function nothingIsLost(): Promise<void> {
     assert.ok(later <= at + close || db.task(id), `${id} was edited after it had been deleted`);
     assert.ok(later >= at - close || !db.task(id), `${id} was deleted`);
   }
+}
+
+/** Three people with two devices each, on a bad connection: they share lists, join them, change the secret and edit the same
+ * tasks. The server is restored from a copy in between. */
+async function nothingIsLostBetweenPeople(): Promise<void> {
+  await chaos("rate=0");
+  const roll = dice(1000), devices: Device[] = [];
+  for (const [n, skews] of [[0, 40 * 60_000], [-3 * 3_600_000, 700], [0, -86_400_000]].entries()) {
+    const name = `p${Date.now() % 1_000_000_000}${n}`;
+    await chaos(`user=${name}`);
+    const first = await Device.blank(name, skews[0]), second = await Device.blank(name, skews[1]);
+    await first.syncer.sync();
+    assert.equal(await second.syncer.unlock(first.syncer.code!), true);
+    await second.syncer.sync();
+    devices.push(first, second);
+  }
+  await devices[1].window();
+  const lists = ["Поездка", "Дом"].map((name) => devices[0].edit((db) => db.addList(name)));
+  const add = (d: Device, list: string, title: string): string => d.edit((db) => db.addTask({ title, list }))!;
+  lists.forEach((list, n) => [0, 1, 2].forEach((k) => add(devices[0], list, `start ${n}${k}`)));
+  const join = async (d: Device, list: string): Promise<void> => d.syncer.sharing.join(findLink(await devices[0].syncer.sharing.link(list, "https://app.example.com/"))!, "Гость");
+  await devices[0].syncer.sharing.share(lists[0], "Лев");
+  await devices[1].syncer.sync();
+  for (const n of [2, 4]) {
+    await join(devices[n], lists[0]);
+    await devices[n + 1].syncer.sync();
+    assert.equal(devices[n + 1].db.tasks.filter((t) => t.list === lists[0]).length, 3);
+  }
+  const look = await devices[2].syncer.sharing.look(findLink(await devices[0].syncer.sharing.link(lists[0], ""))!);
+  assert.deepEqual([look.name, look.people.length, look.tasks.length], ["Поездка", 3, 3]);
+
+  const titles = new Map<string, [number, string][]>(), lines = new Map<string, Set<string>>(), moved = new Set<string>(), syncs: Promise<unknown>[] = [], deeds = { shared: 0, joined: 0, renewed: 0 };
+  const began = Date.now(), length = Number(process.env.ASTERLEO_TEST_SECONDS ?? 20) * 1000;
+  let [n, copied, restored] = [0, false, false];
+  await chaos("rate=0.3");
+  while (Date.now() < began + length) {
+    n++;
+    const k = roll(6), d = devices[k], w = d.windows[roll(d.windows.length)], db = w.store.db, edit = <T>(body: (db: Database) => T): T => w.store.edit(body), at = Date.now();
+    const list = db.lists[roll(db.lists.length)].id, t = db.tasks[roll(Math.max(1, db.tasks.length))], what = roll(24), { sharing } = w;
+    if (t && what < 3 && db.tasks.length < 20) titles.set(edit((db) => db.addTask({ title: `new ${n}`, list }))!, [[at, `new ${n}`]]);
+    else if (t && what >= 3 && what < 8) {
+      edit((db) => db.edit("tasks", t.id, { title: `title ${n}` }));
+      (titles.get(t.id) ?? titles.set(t.id, []).get(t.id)!).push([at, `title ${n}`]);
+    } else if (t && what >= 8 && what < 12) {
+      edit((db) => db.setNote(t.id, `${t.note}\nline ${n}`, t.note));
+      (lines.get(t.id) ?? lines.set(t.id, new Set()).get(t.id)!).add(`line ${n}`);
+    } else if (t && (what === 12 || what === 13)) edit((db) => db.setDone(t.id, !t.isDone));
+    else if (t && what === 14) edit((db) => db.edit("tasks", t.id, { is_important: !t.isImportant }));
+    else if (t && what === 15 && t.list !== list && !roll(2)) {
+      edit((db) => db.edit("tasks", t.id, { list_id: list }));
+      moved.add(t.id); // if others edit it in the old place at that moment, it stays there for them, too
+    } else if (what === 16) {
+      const two = d.windows.length > 1;
+      await d.restart();
+      if (two) await d.window();
+    } else if ((what === 17 || what === 18) && k < 2) await sharing.share(lists[1], "Лев").then(() => deeds.shared++, () => {});
+    else if ((what === 19 || what === 20) && k > 1 && devices[0].db.shared.has(lists[1]) && !db.shared.has(lists[1])) await join(d, lists[1]).then(() => deeds.joined++, () => {});
+    else if (what === 21 && k < 2) await sharing.remove(lists[0], []).then(() => deeds.renewed++, () => {});
+    if (roll(3)) syncs.push(d.windows[roll(d.windows.length)].sync(!roll(10)).catch(() => {}));
+    await sleep(roll(60));
+    const part = (Date.now() - began) / length;
+    if (!copied && part > 0.35) {
+      copied = true;
+      await chaos("copy");
+    }
+    if (!restored && part > 0.7) {
+      restored = true;
+      await chaos("restore");
+    }
+  }
+  await Promise.all(syncs);
+  await chaos("rate=0");
+  const settle = async (): Promise<void> => { for (let i = 0; i < 4; i++) for (const d of devices) await d.syncer.sync(true); };
+  await settle();
+  console.log(`${n} actions with shared lists: ${JSON.stringify(deeds)}`);
+  // Whoever has missed a new secret on the way gets a new link.
+  for (const [n, d] of devices.entries()) for (const list of d.db.sharedIds.filter((id) => d.db.shared.get(id)!.locked)) {
+    console.log(`device ${n} needs a new link`);
+    await join(d, list);
+  }
+  await settle();
+  for (const n of [0, 2, 4]) {
+    assert.deepEqual(rows(devices[n]), rows(devices[n + 1]));
+    assert.deepEqual(devices[n].db.lists.map((l) => l.row), devices[n + 1].db.lists.map((l) => l.row));
+  }
+  const common = (d: Device, list: string) => d.db.tasks.filter((t) => t.list === list && !moved.has(t.id)).map((t) => [t.id, t.title, t.note, t.isDone]);
+  for (const list of lists) for (const d of devices) if (d.db.shared.has(list) && devices[0].db.shared.has(list)) assert.deepEqual(common(d, list), common(devices[0], list));
+  assert.ok(devices[4].db.shared.has(lists[0]) && devices.every((d) => d.db.pending === 0));
+  const found = new Map(devices.flatMap((d) => d.db.tasks.map((t): [string, Task] => [t.id, t])));
+  for (const [id, writes] of titles) {
+    if (moved.has(id)) continue;
+    assert.ok(found.has(id), `${id} is lost`);
+    assert.ok(writes.some(([at, x]) => at >= writes.at(-1)![0] - 2500 && x === found.get(id)!.title), `${found.get(id)!.title} instead of ${JSON.stringify(writes)}`);
+  }
+  for (const [id, expected] of lines) if (!moved.has(id)) assert.deepEqual([...expected].filter((l) => !found.get(id)!.note.split("\n").includes(l)), []);
 }

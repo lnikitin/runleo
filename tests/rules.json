@@ -262,14 +262,14 @@
    },
    "result": {
     "due_date": "2026-12-25",
-    "deleted": false,
     "title": "new",
+    "deleted": false,
     "note": "",
     "id": "t",
     "updated_at": 30,
     "stamps": {
-     "deleted": 5,
      "title": 20,
+     "deleted": 5,
      "note": 5
     },
     "rev": 2
@@ -299,8 +299,8 @@
     "deleted": false
    },
    "result": {
-    "deleted": false,
     "title": "second",
+    "deleted": false,
     "id": "t",
     "updated_at": 21,
     "stamps": {
@@ -327,8 +327,8 @@
     "deleted": false
    },
    "result": {
-    "deleted": false,
     "title": "there",
+    "deleted": false,
     "id": "t",
     "updated_at": 20,
     "rev": 2
@@ -360,8 +360,8 @@
     "deleted": true
    },
    "result": {
-    "deleted": true,
     "title": "edited",
+    "deleted": true,
     "note": "",
     "id": "t",
     "updated_at": 30,
@@ -410,10 +410,10 @@
     "deleted": true
    },
    "result": {
-    "is_important": true,
-    "deleted": false,
     "position": 1.5,
+    "is_important": true,
     "title": "x",
+    "deleted": false,
     "note": "text",
     "id": "t",
     "updated_at": 40,
@@ -456,14 +456,14 @@
     "deleted": true
    },
    "result": {
-    "deleted": true,
     "position": 2.5,
     "title": "x",
+    "deleted": true,
     "id": "t",
     "updated_at": 40,
     "stamps": {
-     "deleted": 30,
-     "title": 5
+     "title": 5,
+     "deleted": 30
     },
     "rev": 2
    }
@@ -496,14 +496,14 @@
     "deleted": false
    },
    "result": {
+    "is_default": true,
     "name": "Tasks 2",
     "deleted": false,
-    "is_default": true,
     "id": "t",
     "updated_at": 40,
     "stamps": {
-     "name": 30,
-     "is_default": 5
+     "is_default": 5,
+     "name": 30
     },
     "rev": 2
    }
@@ -546,14 +546,14 @@
     ]
    },
    "result": {
-    "deleted": false,
     "title": "x",
+    "deleted": false,
     "note": "a\nc\nb",
     "id": "t",
     "updated_at": 42,
     "stamps": {
-     "deleted": 5,
-     "title": 5
+     "title": 5,
+     "deleted": 5
     },
     "was": [
      "BLm0dBDe",
@@ -606,14 +606,14 @@
     ]
    },
    "result": {
-    "deleted": false,
     "title": "x",
+    "deleted": false,
     "note": "abc",
     "id": "t",
     "updated_at": 40,
     "stamps": {
-     "deleted": 5,
-     "title": 5
+     "title": 5,
+     "deleted": 5
     },
     "was": [
      "Dv64Ipue",
@@ -654,8 +654,8 @@
     "deleted": false
    },
    "result": {
-    "deleted": false,
     "title": "x",
+    "deleted": false,
     "note": "a\nb",
     "id": "t",
     "updated_at": 40,
@@ -704,14 +704,14 @@
     ]
    },
    "result": {
-    "deleted": false,
     "title": "x",
+    "deleted": false,
     "note": "a",
     "id": "t",
     "updated_at": 40,
     "stamps": {
-     "deleted": 5,
-     "title": 5
+     "title": 5,
+     "deleted": 5
     },
     "was": [
      "ifglz11S"
@@ -751,14 +751,14 @@
     "deleted": false
    },
    "result": {
-    "deleted": false,
     "title": "x",
+    "deleted": false,
     "note": "a\nb",
     "id": "t",
     "updated_at": 40,
     "stamps": {
-     "deleted": 5,
-     "title": 5
+     "title": 5,
+     "deleted": 5
     },
     "rev": 2,
     "base": {
@@ -795,14 +795,14 @@
     "deleted": false
    },
    "result": {
-    "deleted": false,
     "title": "x",
+    "deleted": false,
     "note": "a\nb",
     "id": "t",
     "updated_at": 40,
     "stamps": {
-     "deleted": 5,
-     "title": 5
+     "title": 5,
+     "deleted": 5
     },
     "rev": 2
    }
@@ -842,14 +842,14 @@
     "deleted": false
    },
    "result": {
-    "deleted": false,
     "title": "x",
+    "deleted": false,
     "note": "b\nc",
     "id": "t",
     "updated_at": 51,
     "stamps": {
-     "deleted": 5,
-     "title": 5
+     "title": 5,
+     "deleted": 5
     },
     "was": [
      "UPcKRUNx",
@@ -890,14 +890,14 @@
     "deleted": false
    },
    "result": {
-    "deleted": false,
     "title": "x",
+    "deleted": false,
     "note": "a\nc\nb",
     "id": "t",
     "updated_at": 42,
     "stamps": {
-     "deleted": 5,
-     "title": 5
+     "title": 5,
+     "deleted": 5
     },
     "was": [
      "TMhFOv71",
@@ -941,14 +941,14 @@
     ]
    },
    "result": {
-    "deleted": false,
     "title": "x",
+    "deleted": false,
     "note": "c",
     "id": "t",
     "updated_at": 41,
     "stamps": {
-     "deleted": 5,
-     "title": 5
+     "title": 5,
+     "deleted": 5
     },
     "was": [
      "bUGM4tsn",
@@ -982,8 +982,8 @@
     "deleted": false
    },
    "result": {
-    "deleted": false,
     "title": "x",
+    "deleted": false,
     "note": "a",
     "id": "t",
     "updated_at": 40,
@@ -2613,7 +2613,8 @@
     "list": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
     "check": "0677e2a02325923d2f6a44dac88c1fa8",
     "envelope": "AQABAgMEBQYHCAkKC7LmfQuYaDOdSoyzTsvyrsmBG1ETUrB5P+BrUR/wY3LT",
-    "secret": "00000000000000000000000000000000"
+    "secret": "00000000000000000000000000000000",
+    "own": "VQ9HEAPz35fD31Bqx5f2ch-xoft7j2-D0iRJimXIjiQTYJPXAS5QmnNxXL0LAKPMD_S1wBs_-hlqsfsycDa45g"
    },
    {
     "private": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE",
@@ -2621,7 +2622,8 @@
     "list": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
     "check": "0677e2a02325923d2f6a44dac88c1fa8",
     "envelope": "AQABAgMEBQYHCAkKC7LmfQuYaDOdSoyzTsvyrsmBG1ETUrB5P+BrUR/wY3LT",
-    "secret": "00000000000000000000000000000000"
+    "secret": "00000000000000000000000000000000",
+    "own": "b_A7lJJBzh2t1DUZ5pYOCoW0GmmgXDKBA6orzhWUyhY8T3U6Vb8B3FP2wLDH7ueLQMb_fSWpbiKCuYnO9xwUSg"
    },
    {
     "private": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI",
@@ -2629,7 +2631,8 @@
     "list": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
     "check": "0677e2a02325923d2f6a44dac88c1fa8",
     "envelope": "AQABAgMEBQYHCAkKC7LmfQuYaDOdSoyzTsvyrsmBG1ETUrB5P+BrUR/wY3LT",
-    "secret": null
+    "secret": null,
+    "own": "VQ9HEAPz35fD31Bqx5f2ch-xoft7j2-D0iRJimXIjiQTYJPXAS5QmnNxXL0LAKPMD_S1wBs_-hlqsfsycDa45g"
    },
    {
     "private": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM",
@@ -2637,7 +2640,8 @@
     "list": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
     "check": "0677e2a02325923d2f6a44dac88c1fa8",
     "envelope": "AQABAgMEBQYHCAkKC7LmfQuYaDOdSoyzTsvyrsmBG1ETUrB5P+BrUR/wY3LT",
-    "secret": null
+    "secret": null,
+    "own": "WRq3ceu8_W2cuQlNEGUordGmnUTCwfYn8InsWLnGGt-fTmq_DQRcDGk6PGitfJfKcr5k3vSib-zSY92YqSeA8A"
    },
    {
     "private": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI",
@@ -2645,7 +2649,8 @@
     "list": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4e",
     "check": "0677e2a02325923d2f6a44dac88c1fa8",
     "envelope": "AQABAgMEBQYHCAkKC7LmfQuYaDOdSoyzTsvyrsmBG1ETUrB5P+BrUR/wY3LT",
-    "secret": null
+    "secret": null,
+    "own": "VQ9HEAPz35fD31Bqx5f2ch-xoft7j2-D0iRJimXIjiQTYJPXAS5QmnNxXL0LAKPMD_S1wBs_-hlqsfsycDa45g"
    },
    {
     "private": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI",
@@ -2653,7 +2658,8 @@
     "list": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
     "check": "38caf546d7c3dffa8889ee34c206a3c2",
     "envelope": "AQABAgMEBQYHCAkKC7LmfQuYaDOdSoyzTsvyrsmBG1ETUrB5P+BrUR/wY3LT",
-    "secret": null
+    "secret": null,
+    "own": "VQ9HEAPz35fD31Bqx5f2ch-xoft7j2-D0iRJimXIjiQTYJPXAS5QmnNxXL0LAKPMD_S1wBs_-hlqsfsycDa45g"
    },
    {
     "private": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI",
@@ -2661,7 +2667,8 @@
     "list": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
     "check": "0677e2a02325923d2f6a44dac88c1fa8",
     "envelope": "AQABAgMEBQYHCAkKC7LmfQuYaDOdSoyzTsvyrsmBG1ETUrB5P+BrUR/wY3LS",
-    "secret": null
+    "secret": null,
+    "own": "VQ9HEAPz35fD31Bqx5f2ch-xoft7j2-D0iRJimXIjiQTYJPXAS5QmnNxXL0LAKPMD_S1wBs_-hlqsfsycDa45g"
    },
    {
     "private": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI",
@@ -2669,7 +2676,8 @@
     "list": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
     "check": "0677e2a02325923d2f6a44dac88c1fa8",
     "envelope": "x",
-    "secret": null
+    "secret": null,
+    "own": "VQ9HEAPz35fD31Bqx5f2ch-xoft7j2-D0iRJimXIjiQTYJPXAS5QmnNxXL0LAKPMD_S1wBs_-hlqsfsycDa45g"
    },
    {
     "private": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI",
@@ -2677,7 +2685,8 @@
     "list": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
     "check": "0677e2a02325923d2f6a44dac88c1fa8",
     "envelope": "",
-    "secret": null
+    "secret": null,
+    "own": "VQ9HEAPz35fD31Bqx5f2ch-xoft7j2-D0iRJimXIjiQTYJPXAS5QmnNxXL0LAKPMD_S1wBs_-hlqsfsycDa45g"
    },
    {
     "private": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI",
@@ -2685,7 +2694,8 @@
     "list": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
     "check": "0677e2a02325923d2f6a44dac88c1fa8",
     "envelope": "AQABAgMEBQYHCAkKC7LmfQuYaDOdSoyzTsvyrsmBG1ETUrB5P+BrUR/wY3LT",
-    "secret": null
+    "secret": null,
+    "own": "VQ9HEAPz35fD31Bqx5f2ch-xoft7j2-D0iRJimXIjiQTYJPXAS5QmnNxXL0LAKPMD_S1wBs_-hlqsfsycDa45g"
    },
    {
     "private": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI",
@@ -2693,7 +2703,8 @@
     "list": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
     "check": "0677e2a02325923d2f6a44dac88c1fa8",
     "envelope": "AQABAgMEBQYHCAkKC7LmfQuYaDOdSoyzTsvyrsmBG1ETUrB5P+BrUR/wY3LT",
-    "secret": null
+    "secret": null,
+    "own": "VQ9HEAPz35fD31Bqx5f2ch-xoft7j2-D0iRJimXIjiQTYJPXAS5QmnNxXL0LAKPMD_S1wBs_-hlqsfsycDa45g"
    },
    {
     "private": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI",
@@ -2701,7 +2712,8 @@
     "list": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
     "check": "0677e2a02325923d2f6a44dac88c1fa8",
     "envelope": "AQABAgMEBQYHCAkKC7LmfQuYaDOdSoyzTsvyrsmBG1ETUrB5P+BrUR/wY3LT",
-    "secret": null
+    "secret": null,
+    "own": "VQ9HEAPz35fD31Bqx5f2ch-xoft7j2-D0iRJimXIjiQTYJPXAS5QmnNxXL0LAKPMD_S1wBs_-hlqsfsycDa45g"
    }
   ],
   "names": [
