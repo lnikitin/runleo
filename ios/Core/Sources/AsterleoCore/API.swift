@@ -27,19 +27,27 @@ public struct AuthOptions: Equatable, Sendable {
     public var terms = false
     /// Nil if the server is not set up for the import from Microsoft To Do.
     public var todo: TodoAccess?
-    public init(providers: [String] = [], apple: Bool = false, terms: Bool = false, todo: TodoAccess? = nil) {
-        (self.providers, self.apple, self.terms, self.todo) = (providers, apple, terms, todo)
+    /// The address of the web version, empty if the server has none.
+    public var web = ""
+    public init(providers: [String] = [], apple: Bool = false, terms: Bool = false, todo: TodoAccess? = nil, web: String = "") {
+        (self.providers, self.apple, self.terms, self.todo, self.web) = (providers, apple, terms, todo, web)
     }
 }
+
+/// Who asks: a device, or somebody who only has the link to a shared list and knows its word.
+enum Who: Sendable { case token(String), link(String) }
+
+/// Answers instead of a server in tests: path, body and word -> status and answer, nil without a connection
+typealias StandIn = @Sendable (String, Row?, String?) -> (Int, Row)?
 
 public struct API: Sendable {
     public let server: String
     let session: URLSession
+    private let standIn: StandIn?
 
-    public init(server: String, session: URLSession = .shared) {
-        self.server = Self.normalize(server)
-        self.session = session
-    }
+    public init(server: String, session: URLSession = .shared) { self.init(server: server, session: session, standIn: nil) }
+
+    init(server: String, session: URLSession, standIn: StandIn?) { (self.server, self.session, self.standIn) = (Self.normalize(server), session, standIn) }
 
     public static func normalize(_ address: String) -> String {
         var s = address.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -62,11 +70,21 @@ public struct API: Sendable {
         return host.range(of: "^[a-z][a-z0-9_-]*$", options: .regularExpression) != nil || [".local", ".lan", ".home.arpa", ".internal", ".ts.net"].contains { host.hasSuffix($0) }
     }
 
-    private func call(_ path: String, body: Row? = nil, token: String? = nil, timeout: TimeInterval = 30) async throws -> Row {
+    func call(_ path: String, body: Row? = nil, who: Who? = nil, timeout: TimeInterval = 30) async throws -> Row {
+        if let standIn {
+            var word: String?
+            if case .link(let w) = who { word = w }
+            guard let (status, reply) = standIn(path, body, word) else { throw APIError.offline }
+            return try judge(path, status, reply)
+        }
         guard let url = URL(string: "\(server)/api/\(path)"), url.host != nil else { throw APIError.notAsterleo }
         guard Self.isProtected(server) else { throw url.scheme == "http" ? APIError.notProtected : .notAsterleo }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
-        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        switch who {
+        case .token(let token): request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        case .link(let word): request.setValue("Link \(word)", forHTTPHeaderField: "Authorization")
+        case nil: break
+        }
         if let body {
             request.httpMethod = "POST"
             request.httpBody = try JSONValue.object(body).data()
@@ -89,6 +107,10 @@ public struct API: Sendable {
             // A proxy answers instead of a server that is being restarted.
             throw (502...504).contains(status) ? APIError.offline : .notAsterleo
         }
+        return try judge(path, status, reply)
+    }
+
+    private func judge(_ path: String, _ status: Int, _ reply: Row) throws -> Row {
         switch status {
         case 200: return reply
         case 401: throw path == "login" ? APIError.wrongPassword : path == "oauth/token" ? .signInFailed : .unauthorized
@@ -106,7 +128,7 @@ public struct API: Sendable {
             let r = try await call("auth", timeout: 20)
             guard let providers = r["providers"]?.array else { throw APIError.notAsterleo }
             let todo = r["todo"]?.object.map { TodoAccess(client: $0["client"]?.string ?? "", tenant: $0["tenant"]?.string ?? "") }
-            return AuthOptions(providers: providers.compactMap(\.string), apple: r["apple"]?.bool == true, terms: r["terms"]?.bool == true, todo: todo)
+            return AuthOptions(providers: providers.compactMap(\.string), apple: r["apple"]?.bool == true, terms: r["terms"]?.bool == true, todo: todo, web: r["web"]?.string ?? "")
         } catch APIError.server(404) {
             return AuthOptions()  // servers before version 1.1 accept only passwords
         }
@@ -132,10 +154,10 @@ public struct API: Sendable {
     }
 
     public func signOut(token: String, everywhere: Bool = false) async throws {
-        _ = try await call(everywhere ? "logout/all" : "logout", body: [:], token: token)
+        _ = try await call(everywhere ? "logout/all" : "logout", body: [:], who: .token(token))
     }
 
-    public func deleteAccount(token: String) async throws { _ = try await call("account/delete", body: [:], token: token) }
+    public func deleteAccount(token: String) async throws { _ = try await call("account/delete", body: [:], who: .token(token)) }
 
     /// Address that opens the sign-in page of [provider].
     public func startURL(provider: String, state: String, challenge: String, language: String) -> URL? {
@@ -150,28 +172,31 @@ public struct API: Sendable {
     /// Tells the server which key this device has made, if it is the first one of the account, and returns the mark of the
     /// key in use. With [replaces] the user starts over because that key is lost: the server deletes all rows.
     func key(token: String, check: String? = nil, replaces: String? = nil) async throws -> String? {
-        do { return try await call("key", body: ["check": .init(check), "replaces": .init(replaces)], token: token)["check"]?.string } catch APIError.server(404) {
+        do { return try await call("key", body: ["check": .init(check), "replaces": .init(replaces)], who: .token(token))["check"]?.string } catch APIError.server(404) {
             throw APIError.oldServer
         }
     }
 
-    func sync(keys: Keys, cursor: String, changes: [DataTable: [Row]], token: String, check: Bool) async throws -> Reply {
+    /// The rows of the account, or with [list] those of a shared list
+    func sync(list: String?, keys: Keys, cursor: String, changes: Changes, who: Who, check: Bool) async throws -> Reply {
         var names: [String: RowID] = [:], items: [JSONValue] = []
         for (t, table) in changes {
             for r in table {
-                let id = r["id"]?.string ?? "", name = keys.name(t, id)
-                names[name] = RowID(table: t, id: id)
+                let name = keys.name(t, r.id)
+                names[name] = RowID(table: t, id: r.id)
                 items.append(.object(["id": .string(name), "rev": .int(Swift.max(r.rev, 0)), "data": .string(try keys.seal(t, r))]))
             }
         }
-        let r = try await call("sync", body: ["protocol": 3, "key": .string(keys.check), "cursor": .string(cursor), "items": .array(items), "check": .bool(check)], token: token)
+        let body: Row = ["protocol": 3, "key": .string(keys.check), "cursor": .string(cursor), "items": .array(items), "check": .bool(check)]
+        let r = try await call(list.map { "spaces/\($0)/sync" } ?? "sync", body: body, who: who), kinds = list == nil ? DataTable.ofAccount : DataTable.ofSharedList
         guard let cursor = r["cursor"]?.string else { throw APIError.notAsterleo }
         var reply = Reply(cursor: cursor, more: r["more"]?.bool == true, reset: r["reset"]?.bool == true, now: r["now"]?.int ?? 0, copy: r["copy"]?.int ?? 0, digest: r["digest"]?.string)
         for (name, rev) in r["accepted"]?.object ?? [:] { if let row = names[name] { reply.accepted[row] = rev.int } }
         reply.rejected = Set((r["rejected"]?.object ?? [:]).keys.compactMap { names[$0] })
         for case .object(let x) in r["items"]?.array ?? [] {
             guard let name = x["id"]?.string, let rev = x["rev"] else { continue }
-            if let (t, row) = keys.open(name, x["data"]?.string ?? "") { reply.items.append((t, row.merging(["rev": rev]) { $1 })) } else { reply.damaged[name] = rev.int }
+            // Rows of other tables have no business there.
+            if let (t, row) = keys.open(name, x["data"]?.string ?? ""), kinds.contains(t) { reply.items.append((t, row.adding(["rev": rev]))) } else { reply.damaged[name] = rev.int }
         }
         return reply
     }
@@ -194,10 +219,21 @@ public struct Syncer: Sendable {
     let makesKeys: Bool
     /// Everything that makes, checks or replaces the key.
     private let gate = Gate()
+    /// What the user does with shared lists goes one after the other.
+    let turns = Gate()
+    private let standIn: StandIn?
 
     public init(storage: Storage, tokens: TokenStore, session: URLSession = .shared, makesKeys: Bool = true) {
-        (self.storage, self.tokens, self.session, self.makesKeys) = (storage, tokens, session, makesKeys)
+        self.init(storage: storage, tokens: tokens, session: session, makesKeys: makesKeys, standIn: nil)
     }
+
+    init(storage: Storage, tokens: TokenStore, session: URLSession = .shared, makesKeys: Bool = true, standIn: StandIn?) {
+        (self.storage, self.tokens, self.session, self.makesKeys, self.standIn) = (storage, tokens, session, makesKeys, standIn)
+    }
+
+    public var sharing: Sharing { Sharing(syncer: self) }
+    func api() -> API { api(storage.read()) }
+    private func api(_ db: Database) -> API { API(server: db.server, session: session, standIn: standIn) }
 
     /// False until the user has written down the recovery code that this device has made.
     public static let codeSaved = "code_saved"
@@ -220,27 +256,55 @@ public struct Syncer: Sendable {
     /// Sends local changes and takes in those from other devices. Returns when both sides have the same data. It may be
     /// broken off at any point and started again. With [check] the checksums are compared as well, and if they differ, all
     /// rows are compared one by one.
+    ///
+    /// First the rows of the account, because they tell which shared lists there are, and then those of each shared list. A
+    /// list that makes trouble does not keep the others from going on.
     public func sync(check: Bool = false) async throws {
-        var reading = false  // from the beginning: first find out what the server has, then send only what it lacks
-        var checked = !check
-        while true {
-            guard let token = tokens.token() else { return }
-            let start = storage.read()
-            guard start.hasAccount else { return }
-            let api = API(server: start.server, session: session)
-            let keys = try await gate.run {
-                if let known = self.keys(of: start) { return known }
-                return try await self.makeKey(api, token, start.account)
+        var first = true
+        while try await exchange(nil, check: check && first) {
+            storage.edit { $0.openSpaces() }
+            try await sharing.passOnLeaving()
+            var trouble: APIError?, synced: [String] = []
+            for list in storage.read().sharedIDs {
+                do {
+                    if try await sharing.sync(list, check: check && first) { synced.append(list) }
+                } catch let e as APIError where e != .offline && e != .unauthorized { trouble = e }
             }
-            if start.cursor.isEmpty { reading = true }
-            let sent = reading ? [:] : start.outgoing()
-            let reply: Reply, asked = start.time()
+            let again = storage.edit { [synced] db -> Bool in
+                for list in synced { db.follow(list) }
+                db.joinLate()
+                return db.isWaiting() || synced.contains { db.isWaiting($0) }
+            }
+            if !again {
+                if let trouble { throw trouble }
+                return
+            }
+            first = false
+        }
+    }
+
+    /// The same for the rows of the account, or those of the shared list [place]. False if they are not here any more.
+    func exchange(_ place: String?, check: Bool) async throws -> Bool {
+        var checked = !check, refusals = 0
+        while true {
+            let start = storage.read()
+            guard let token = tokens.token(), start.hasAccount, let store = start.store(place) else { return false }
+            let api = api(start), keys: Keys
+            if let place { keys = start.shared[place]!.keys } else {
+                keys = try await gate.run {
+                    if let known = self.keys(of: start) { return known }
+                    return try await self.makeKey(api, token, start.account)
+                }
+            }
+            let sent = start.outgoing(place), reply: Reply, asked = start.time()
             do {
-                reply = try await api.sync(keys: keys, cursor: start.cursor, changes: sent, token: token, check: !checked && sent.isEmpty)
+                reply = try await api.sync(list: place, keys: keys, cursor: store.cursor, changes: sent, who: .token(token), check: !checked && sent.isEmpty)
             } catch APIError.unauthorized {
                 if tokens.token() == token { tokens.setToken(nil) }
                 throw APIError.unauthorized
-            } catch APIError.needsKey {
+            } catch APIError.needsKey where place == nil {
+                refusals += 1
+                if refusals > 3 { throw APIError.server(409) }  // it says one thing and then another
                 let known = try await gate.run { () -> Bool in
                     let known = try await api.key(token: token)
                     if known == keys.check { return true }
@@ -254,25 +318,30 @@ public struct Syncer: Sendable {
                 if known { continue }
                 throw APIError.needsKey
             }
-            let done = storage.edit { db -> Bool in
-                guard db.session == start.session, tokens.secret(of: start.account) == keys.secret else { return true }  // signed out in the meantime
+            if reply.more, reply.cursor == store.cursor { throw APIError.notAsterleo }  // this would never end
+            let done = storage.edit { db -> Bool? in
+                // Signed out in the meantime: the answer belongs to nobody.
+                guard db.session == start.session, place != nil || tokens.secret(of: start.account) == keys.secret else { return nil }
                 // A widget has synced while this request was on its way. Its answer is newer, so ask again.
-                guard db.cursor == start.cursor else { return false }
-                db.merge(reply, sent: sent, keys: keys)
+                guard db.store(place)?.cursor == store.cursor, place.map({ db.shared[$0]?.keys == keys }) != false else { return false }
+                db.merge(place, reply, sent: sent, keys: keys)
                 db.setClock(server: reply.now, asked: asked)
-                reading = reply.more && (reading || reply.reset)
                 // An edit in the meantime changes the sum, so only quiet moments count.
-                if reply.more || db.cursor.isEmpty || db.isWaiting { return false }
-                db.settle()
-                if db.isWaiting { return false }
+                if reply.more || db.isWaiting(place) { return false }
+                if place == nil { db.settle() }
+                if db.isWaiting(place) { return false }
                 if let digest = reply.digest {
                     checked = true
-                    db.forgetDeletions(keys)
-                    if digest != db.digest(keys) { db.startOver() }
+                    let now = db.time()
+                    db.change(place) {
+                        $0.forgetDeletions(keys, now: now)
+                        if digest != $0.digest(keys) { $0.startOver() }
+                    }
                 }
-                return checked && !db.cursor.isEmpty
+                return checked && db.store(place)?.cursor.isEmpty == false
             }
-            if done { return }
+            guard let done else { return false }
+            if done { return true }
         }
     }
 
@@ -294,13 +363,13 @@ public struct Syncer: Sendable {
 
     private func use(_ keys: Keys) async throws -> Bool {
         guard let token = tokens.token() else { throw APIError.unauthorized }
-        let db = storage.read(), api = API(server: db.server, session: session)
+        let db = storage.read(), api = api(db)
         var known = try await api.key(token: token)
         if known == nil { known = try await api.key(token: token, check: keys.check) }
         guard known == keys.check else { return false }
         tokens.setSecret(keys.secret, of: db.account)
         storage.edit {
-            $0.startOver()
+            $0.main.startOver()
             $0.set(Self.codeSaved, true)
         }
         return true
@@ -311,11 +380,11 @@ public struct Syncer: Sendable {
 
     private func makeAnotherKey() async throws {
         guard let token = tokens.token() else { throw APIError.unauthorized }
-        let db = storage.read(), api = API(server: db.server, session: session)
+        let db = storage.read(), api = api(db)
         let old = try await api.key(token: token), keys = Keys.new()
         tokens.setSecret(keys.secret, of: db.account)
         storage.edit {
-            $0.startOver()
+            $0.main.startOver()
             $0.set(Self.codeSaved, false)
         }
         guard try await api.key(token: token, check: keys.check, replaces: old) == keys.check else { throw APIError.needsKey }

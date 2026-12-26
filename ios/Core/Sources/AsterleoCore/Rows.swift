@@ -12,13 +12,14 @@ private let service = local.union(["id", "updated_at", "stamps", "was"])
 private let silent: Set<String> = ["deleted", "position", "created_at"]
 
 /// Deleted means deleted: nothing of this is kept.
-private let texts: Set<String> = ["title", "name", "note", "was"]
+private let texts: Set<String> = ["title", "name", "note", "was", "secret", "private"]
 let maxNote = 100_000
 private let maxWas = 100
 
 private struct Note { var text: String, at: Int64, was: [String] }
 
 extension Row {
+    var id: String { self["id"]?.string ?? "" }
     var updated: Int64 { self["updated_at"]?.int ?? 0 }
     var rev: Int64 { self["rev"]?.int ?? 0 }
     var isDeleted: Bool { self["deleted"]?.bool == true }
@@ -56,6 +57,24 @@ extension Row {
     func with(_ field: String, _ value: JSONValue, at: Int64) -> Row {
         Self.pack(self["id"]?.string ?? "", fields.merging([field: value]) { $1 }, stamps.merging([field: at]) { $1 }, was: was).merging(kept) { $1 }
     }
+
+    func adding(_ new: Row) -> Row { merging(new) { $1 } }
+
+    /// The row with the stamps that it had, but not with these fields and not with what is only known on this device
+    func without(_ names: Set<String>) -> Row {
+        var row = filter { !local.contains($0.key) && !names.contains($0.key) }
+        let stamps = (self["stamps"]?.object ?? [:]).filter { !names.contains($0.key) }
+        row["stamps"] = stamps.isEmpty ? nil : .object(stamps)
+        return row
+    }
+
+    func only(_ names: Set<String>) -> Row {
+        let known = filter { names.contains($0.key) }
+        return .pack(id, known, [String: Int64](uniqueKeysWithValues: known.keys.map { ($0, stamp($0)) }), was: [])
+    }
+
+    /// The fields with these names, and the others
+    func split(_ names: Set<String>) -> (Row, Row) { (filter { names.contains($0.key) }, filter { !names.contains($0.key) }) }
 
     private static func newest(_ marks: [String]) -> [String] {
         var seen: Set<String> = []

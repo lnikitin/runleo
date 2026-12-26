@@ -12,18 +12,23 @@ public struct Keys: Equatable, Sendable {
     private let names: Data, rows: Data
     /// What the server knows: it tells a right code from a wrong one.
     let check: String
+    /// For a shared list: whoever says it to the server has the link.
+    let word: String
 
     public init(secret: Data) {
         self.secret = secret
-        /// HKDF with SHA-256.
-        let main = Self.hmac(Data("asterleo".utf8), secret)
-        func derive(_ purpose: String) -> Data { Self.hmac(main, Data(purpose.utf8) + [1]) }
-        names = derive("ids")
-        rows = derive("rows")
-        check = derive("check").prefix(16).hex
+        names = Self.derive(secret, "ids")
+        rows = Self.derive(secret, "rows")
+        check = Self.derive(secret, "check").prefix(16).hex
+        word = Self.derive(secret, "word").prefix(16).hex
     }
 
-    static func new() -> Keys { Keys(secret: SymmetricKey(size: .bits128).withUnsafeBytes { Data($0) }) }
+    static func new() -> Keys { Keys(secret: random()) }
+    /// 16 random bytes
+    static func random() -> Data { SymmetricKey(size: .bits128).withUnsafeBytes { Data($0) } }
+
+    /// HKDF with SHA-256.
+    static func derive(_ secret: Data, _ purpose: String) -> Data { hmac(hmac(Data("asterleo".utf8), secret), Data(purpose.utf8) + [1]) }
 
     private static func hmac(_ key: Data, _ message: Data) -> Data { Data(HMAC<SHA256>.authenticationCode(for: message, using: SymmetricKey(data: key))) }
 
