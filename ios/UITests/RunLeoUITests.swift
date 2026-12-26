@@ -78,6 +78,15 @@ final class RunLeoUITests: XCTestCase {
 
     private func press(_ name: String) { app.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch.tap() }
 
+    /// Presses until the result is there: on a slow machine a tap can come while the screen still moves, and is lost.
+    private func press(_ button: XCUIElement, until result: XCUIElement, line: UInt = #line) {
+        for _ in 0..<4 {
+            if button.exists, button.isHittable { button.tap() }
+            if result.waitForExistence(timeout: 15) { return }
+        }
+        XCTFail("\(result) did not appear", line: line)
+    }
+
     private func signIn() {
         // The app remembers the server of the previous test.
         if app.buttons["Другой сервер"].waitForExistence(timeout: 10) { press("Другой сервер") }
@@ -122,9 +131,8 @@ final class RunLeoUITests: XCTestCase {
         shot("02-first-start")
 
         // Everything from Microsoft To Do
-        app.buttons["import"].firstMatch.tap()
         let microsoft = app.buttons["with-microsoft"]
-        XCTAssert(microsoft.waitForExistence(timeout: 20))
+        press(app.buttons["import"].firstMatch, until: microsoft)
         sleep(1)
         shot("02-import")
         microsoft.tap()
