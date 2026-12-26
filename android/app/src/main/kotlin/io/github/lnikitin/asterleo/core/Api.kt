@@ -2,6 +2,7 @@ package io.github.lnikitin.asterleo.core
 
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
 import java.net.URI
 import java.net.URLEncoder
 import java.security.MessageDigest
@@ -48,6 +49,19 @@ internal sealed interface Who {
 /** Answers instead of a server: path, body and word -> status and answer, null without a connection */
 internal typealias StandIn = (String, Row?, String?) -> Pair<Int, Row>?
 
+/**
+ * How long a sync waits for an answer. It usually comes at once, so a request that the network has swallowed must not hold up
+ * the next one for long. A connection that is only slow gets twice the time after every failure.
+ */
+internal object Patience {
+    @Volatile
+    private var factor = 1
+
+    fun millis(size: Int) = (6000 + size / 16) * factor
+    fun answered() { factor = 1 }
+    fun lost() { factor = minOf(factor * 2, 8) }
+}
+
 /** All calls block, so they are made outside the main thread. */
 class Api internal constructor(address: String, private val standIn: StandIn?) {
     constructor(address: String) : this(address, null)
@@ -60,30 +74,35 @@ class Api internal constructor(address: String, private val standIn: StandIn?) {
     /** Breaks off the call that is running in another thread: it ends with [ApiException.Offline]. */
     fun abort() { current?.disconnect() }
 
-    internal fun call(path: String, body: Row? = null, who: Who? = null, timeout: Int = 30): Row {
+    internal fun call(path: String, body: Row? = null, who: Who? = null, timeout: Int = 30, sync: Boolean = false): Row {
         if (standIn != null) return (standIn.invoke(path, body, (who as? Who.Link)?.word) ?: throw ApiException.Offline()).let { (status, reply) -> judge(path, status, reply) }
         val url = runCatching { URI("$server/api/$path").toURL() }.getOrNull()?.takeIf { !it.host.isNullOrEmpty() } ?: throw ApiException.NotAsterleo()
         if (!isProtected(server)) throw if (url.protocol == "http") ApiException.NotProtected() else ApiException.NotAsterleo()
+        val data = body?.let { json(it).toString().toByteArray() }
         val connection = url.openConnection() as? HttpURLConnection ?: throw ApiException.NotAsterleo()
         val status: Int
         val reply: Row?
         current = connection
         try {
             connection.connectTimeout = 10_000
-            connection.readTimeout = timeout * 1000
+            connection.readTimeout = if (sync) Patience.millis(data?.size ?: 0) else timeout * 1000
             connection.useCaches = false
             when (who) {
                 is Who.Token -> connection.setRequestProperty("Authorization", "Bearer ${who.token}")
                 is Who.Link -> connection.setRequestProperty("Authorization", "Link ${who.word}")
                 null -> Unit
             }
-            if (body != null) {
+            if (data != null) {
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json")
-                connection.outputStream.use { it.write(json(body).toString().toByteArray()) }
+                connection.outputStream.use { it.write(data) }
             }
             status = connection.responseCode
             reply = (if (status < 400) connection.inputStream else connection.errorStream)?.use { parseObject(it.readBytes().decodeToString()) }
+            if (sync) Patience.answered()
+        } catch (_: SocketTimeoutException) {
+            if (sync) Patience.lost()
+            throw ApiException.Offline()
         } catch (_: IOException) {
             throw ApiException.Offline()
         } catch (_: RuntimeException) { // thrown by some versions of Android when the connection is broken off
@@ -144,7 +163,7 @@ class Api internal constructor(address: String, private val standIn: StandIn?) {
      * key in use. With [replaces] the user starts over because that key is lost: the server deletes all rows.
      */
     fun key(token: String, check: String? = null, replaces: String? = null): String? = try {
-        call("key", row("check" to check, "replaces" to replaces), Who.Token(token))["check"].string
+        call("key", row("check" to check, "replaces" to replaces), Who.Token(token), sync = true)["check"].string
     } catch (e: ApiException.Server) {
         throw if (e.status == 404) ApiException.OldServer() else e
     }
@@ -154,7 +173,7 @@ class Api internal constructor(address: String, private val standIn: StandIn?) {
         val mine = if (list == null) Table.ACCOUNT else Table.SHARED
         val names = changes.flatMap { (t, rows) -> rows.map { r -> r["id"].string!!.let { keys.name(t, it) to RowId(t, it) } } }.toMap()
         val items = changes.flatMap { (t, rows) -> rows.map { r -> row("id" to keys.name(t, r["id"].string!!), "rev" to maxOf(r.rev, 0), "data" to keys.seal(t, r)) } }
-        val r = call(if (list == null) "sync" else "spaces/$list/sync", row("protocol" to 3, "key" to keys.check, "cursor" to cursor, "items" to items, "check" to check), who)
+        val r = call(if (list == null) "sync" else "spaces/$list/sync", row("protocol" to 3, "key" to keys.check, "cursor" to cursor, "items" to items, "check" to check), who, sync = true)
         val damaged = HashMap<String, Long>()
         return Reply(
             r["cursor"].string ?: throw ApiException.NotAsterleo(),

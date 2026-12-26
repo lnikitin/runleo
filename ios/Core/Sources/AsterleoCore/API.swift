@@ -37,6 +37,18 @@ public struct AuthOptions: Equatable, Sendable {
 /// Who asks: a device, or somebody who only has the link to a shared list and knows its word.
 enum Who: Sendable { case token(String), link(String) }
 
+/// How long a sync waits for an answer. It usually comes at once, so a request that the network has swallowed must not hold up
+/// the next one for long. A connection that is only slow gets twice the time after every failure.
+final class Patience: @unchecked Sendable {
+    static let shared = Patience()
+    private let lock = NSLock()
+    private var factor = 1.0
+
+    func seconds(_ size: Int) -> TimeInterval { lock.withLock { (6 + Double(size) / 16_000) * factor } }
+    func answered() { lock.withLock { factor = 1 } }
+    func lost() { lock.withLock { factor = min(factor * 2, 8) } }
+}
+
 /// Answers instead of a server in tests: path, body and word -> status and answer, nil without a connection
 typealias StandIn = @Sendable (String, Row?, String?) -> (Int, Row)?
 
@@ -70,7 +82,7 @@ public struct API: Sendable {
         return host.range(of: "^[a-z][a-z0-9_-]*$", options: .regularExpression) != nil || [".local", ".lan", ".home.arpa", ".internal", ".ts.net"].contains { host.hasSuffix($0) }
     }
 
-    func call(_ path: String, body: Row? = nil, who: Who? = nil, timeout: TimeInterval = 30) async throws -> Row {
+    func call(_ path: String, body: Row? = nil, who: Who? = nil, timeout: TimeInterval = 30, sync: Bool = false) async throws -> Row {
         if let standIn {
             var word: String?
             if case .link(let w) = who { word = w }
@@ -90,13 +102,16 @@ public struct API: Sendable {
             request.httpBody = try JSONValue.object(body).data()
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
+        if sync { request.timeoutInterval = Patience.shared.seconds(request.httpBody?.count ?? 0) }
         let data: Data, response: URLResponse
         do {
             do { (data, response) = try await session.data(for: request) } catch let e as URLError where e.code == .networkConnectionLost {
                 // The connection was kept from an earlier request, and the server had closed it in the meantime.
                 (data, response) = try await session.data(for: request)
             }
+            if sync { Patience.shared.answered() }
         } catch {
+            if sync, (error as? URLError)?.code == .timedOut { Patience.shared.lost() }
             #if DEBUG
             NSLog("Asterleo: \(path.prefix(12)) \(error)")
             #endif
@@ -172,7 +187,7 @@ public struct API: Sendable {
     /// Tells the server which key this device has made, if it is the first one of the account, and returns the mark of the
     /// key in use. With [replaces] the user starts over because that key is lost: the server deletes all rows.
     func key(token: String, check: String? = nil, replaces: String? = nil) async throws -> String? {
-        do { return try await call("key", body: ["check": .init(check), "replaces": .init(replaces)], who: .token(token))["check"]?.string } catch APIError.server(404) {
+        do { return try await call("key", body: ["check": .init(check), "replaces": .init(replaces)], who: .token(token), sync: true)["check"]?.string } catch APIError.server(404) {
             throw APIError.oldServer
         }
     }
@@ -188,7 +203,7 @@ public struct API: Sendable {
             }
         }
         let body: Row = ["protocol": 3, "key": .string(keys.check), "cursor": .string(cursor), "items": .array(items), "check": .bool(check)]
-        let r = try await call(list.map { "spaces/\($0)/sync" } ?? "sync", body: body, who: who), kinds = list == nil ? DataTable.ofAccount : DataTable.ofSharedList
+        let r = try await call(list.map { "spaces/\($0)/sync" } ?? "sync", body: body, who: who, sync: true), kinds = list == nil ? DataTable.ofAccount : DataTable.ofSharedList
         guard let cursor = r["cursor"]?.string else { throw APIError.notAsterleo }
         var reply = Reply(cursor: cursor, more: r["more"]?.bool == true, reset: r["reset"]?.bool == true, now: r["now"]?.int ?? 0, copy: r["copy"]?.int ?? 0, digest: r["digest"]?.string)
         for (name, rev) in r["accepted"]?.object ?? [:] { if let row = names[name] { reply.accepted[row] = rev.int } }

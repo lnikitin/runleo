@@ -89,6 +89,13 @@ class AppTest {
         pause(300)
     }
 
+    /** The keyboard may still type into the field that has just lost the focus. */
+    private fun account(password: String) = repeat(3) {
+        if (it > 0 && id("username").text == "test") return
+        type(id("username"), "test")
+        type(id("password"), password)
+    }
+
     private fun launch(link: String? = null) {
         val intent = if (link == null) context.packageManager.getLaunchIntentForPackage(APP)!!
         else Intent(Intent.ACTION_VIEW, Uri.parse("asterleo://$link")).setClassName(APP, "$APP.MainActivity")
@@ -120,8 +127,7 @@ class AppTest {
         if (device.hasObject(By.res("another-server"))) id("another-server").click()
         type(id("server"), server)
         press("connect", "username")
-        type(id("username"), "test")
-        type(id("password"), "test-password")
+        account("test-password")
         // The account has a key already: this device gets it from the recovery code.
         press("sign-in", "code-entry")
         type(id("code-entry", 30), SecondDevice.code(context.cacheDir).readText())
@@ -151,8 +157,7 @@ class AppTest {
         shot("02-wrong-address")
         type(id("server"), server)
         press("connect", "username")
-        type(id("username"), "test")
-        type(id("password"), "wrong-password")
+        account("wrong-password")
         press("sign-in", "error")
         shot("03-wrong-password")
         type(id("password"), "test-password")
@@ -172,8 +177,7 @@ class AppTest {
         id("settings").click()
         find(By.res("sign-out")).click()
         id("yes").click()
-        type(id("username"), "test")
-        type(id("password"), "test-password")
+        account("test-password")
         id("sign-in").click()
         type(id("code-entry", 30), code.dropLast(1) + if (code.last() == '7') '8' else '7')
         pause()

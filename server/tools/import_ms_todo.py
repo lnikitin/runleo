@@ -24,6 +24,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+import asterleo
 from asterleo import MAX_NOTE, App, connect, read_code, recovery_code
 
 GRAPH = "https://graph.microsoft.com/v1.0/me/todo/lists"

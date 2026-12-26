@@ -217,6 +217,11 @@ async function changesArriveAtOnce(): Promise<void> {
   times.sort((x, y) => x - y);
   console.log(`another device has an edit after ${times[10].toFixed()} ms, at most ${times[19].toFixed()} ms`);
   assert.ok(times[10] < 500 && times[19] < 1500, `${times}`);
+  // The network swallows a request, and nobody notices for some time.
+  await chaos("swallow=1");
+  const lost = await arrival("lost", a, la, b);
+  console.log(`after a lost request it is there after ${lost.toFixed()} ms`);
+  assert.ok(lost > 5000 && lost < 9000, `${lost}`);
   // A third of the requests fail: it takes longer, but it never stops.
   await chaos("rate=0.35");
   for (let n = 0; n < 12; n++) bad.push(await arrival("bad", a, la, b));

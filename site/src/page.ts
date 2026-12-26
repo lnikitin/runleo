@@ -104,7 +104,7 @@ ${scene("night", "city", "23:45", "Lights out. Nobody reads your list", "Every t
 <section class="move" id="move">
 <div class="wide"><div class="words"><h2>Microsoft To&nbsp;Do closes on June&nbsp;30,&nbsp;2027</h2>
 <p>Sign in and press Import. Lists, tasks, steps, notes, dates, reminders and repeats come with you, and your old account stays as it was. You can import again later: nothing doubles.</p>
-<p>Two things Asterleo does not have: shared lists and attachments.</p>
+<p>Lists that you share there are private here at first: send a new link, and everybody is back. One thing Asterleo does not have is attachments.</p>
 <p>On Windows and Mac, Claude and ChatGPT can work with the lists that you allow, through a connector on your own computer.</p></div>
 <img src="desk.webp" srcset="desk-small.webp 1000w, desk.webp 1800w" sizes="(min-width: 960px) 620px, 92vw" alt="Asterleo on a computer: lists on the left, My Day over an autumn landscape, a task with steps, a due date and a note on the right" loading="lazy" width="1800" height="1132"></div>
 </section>
