@@ -121,6 +121,10 @@ export class SharedLists {
   owns(list: string): boolean { return this.main.row("spaces", list)?.owner === true; }
 
   /** Members with the names that they have given themselves */
+  /** How the user is called in shared lists */
+  get ownName(): string { return [...this.shared].map(([list, s]) => textOf(s.store.row("people", this.member(list)) ?? {}, "name")).find(Boolean) ?? ""; }
+  setOwnName(list: string, name: string): void { this.write(list, "people", this.member(list), { name }); }
+
   people(list: string): { id: string; name: string }[] {
     const all = (this.store(list)?.allLive("people") ?? []).map((r) => ({ id: textOf(r, "id"), name: textOf(r, "name") }));
     return all.sort((a, b) => a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1));

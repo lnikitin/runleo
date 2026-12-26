@@ -8,13 +8,12 @@ import { FREQUENCIES, every } from "../core/recurrence.ts";
 import { qrCode } from "../qr.ts";
 import { THEMES, photoKey, small, themeOf } from "../themes.ts";
 import { LANGUAGES, dayName, listName, month, time, tr, weekdays } from "../words.ts";
-import { Button, Dialog, Icon, IconButton, Problem, Switch, useApp } from "./parts.tsx";
-
-const Buttons = ({ children }: { children: preact.ComponentChildren }) => <div class="buttons">{children}</div>;
+import { Share } from "./sharing.tsx";
+import { Button, Buttons, Dialog, Icon, IconButton, Problem, QR, Switch, useApp } from "./parts.tsx";
 
 export function Panels() {
   const { panel } = useApp().state;
-  const all = { settings: Settings, themes: Themes, suggestions: Suggestions, import: Import, code: Code, "enter-code": EnterCode, name: Name, ask: Ask, date: Calendar, repeat: Repeat };
+  const all = { settings: Settings, themes: Themes, suggestions: Suggestions, import: Import, code: Code, "enter-code": EnterCode, name: Name, ask: Ask, date: Calendar, repeat: Repeat, share: Share };
   const One = panel ? all[panel] : null;
   return One && <One key={panel} />;
 }
@@ -42,7 +41,7 @@ function Ask() {
   return (
     <Dialog title={q.title} wide={420}>
       <p>{q.text}</p>
-      <Buttons><Button data-first onClick={() => app.close()}>{tr("Cancel")}</Button><Button kind="danger" onClick={() => (app.close(), q.act())}>{q.yes}</Button></Buttons>
+      <Buttons><Button data-first onClick={() => (app.close(), q.back?.())}>{tr("Cancel")}</Button><Button kind="danger" onClick={() => (app.close(), q.act())}>{q.yes}</Button></Buttons>
     </Dialog>
   );
 }
@@ -146,14 +145,13 @@ function Suggestions() {
 export function Code({ first = false }: { first?: boolean }) {
   const app = useApp(), { code } = app.syncer, [copied, setCopied] = useState(false);
   if (!code) return <Dialog title={tr("Recovery code")}><p>{tr("The browser keeps the key and gives it to nobody, not even to this page. You will find the code in Asterleo on your phone or computer.")}</p></Dialog>;
-  const dark = qrCode(qrText(code)), path = dark.flatMap((row, y) => row.map((on, x) => (on ? `M${x} ${y}h1v1h-1z` : ""))).join("");
   const copy = (): void => void navigator.clipboard.writeText(code).then(() => setCopied(true));
   return (
     <Dialog title={tr("Save your recovery code")} wide={480} stays={first}>
       <Problem />
       <p>{tr("Your tasks are encrypted on this device before they are sent. Nobody else can read them, not even the server.")}</p>
       <div class="code">
-        <svg viewBox="-3 -3 31 31" width="150" height="150" shape-rendering="crispEdges" role="img" aria-label="QR"><rect x="-3" y="-3" width="31" height="31" fill="white" /><path d={path} fill="black" /></svg>
+        <QR dark={qrCode(qrText(code))} />
         <div><output>{code}</output><Button icon={copied ? "check" : "copy"} onClick={copy}>{copied ? tr("Copied") : tr("Copy")}</Button></div>
       </div>
       <p>{tr("If you lose all your devices, only this code brings your tasks back. Keep it in a password manager or on paper.")}</p>

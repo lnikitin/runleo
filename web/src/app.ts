@@ -7,13 +7,16 @@ import { type Day, type Moment, dayAt, later, today } from "./core/day.ts";
 import { type Task, type View, listOf } from "./core/entities.ts";
 import { randomId, secretText, sha256, urlSafe } from "./core/hash.ts";
 import { ImportError, MicrosoftToDo, type TodoAccess, type TodoData, convert } from "./core/import.ts";
+import { type Link, findLink, linkText } from "./core/links.ts";
 import { Live } from "./core/live.ts";
 import { reminders } from "./core/queries.ts";
 import type { Recurrence } from "./core/recurrence.ts";
+import type { Look, Members } from "./core/sharing.ts";
 import { Store } from "./core/store.ts";
 import { CODE_SAVED, Syncer } from "./core/sync.ts";
+import { Visit } from "./core/visit.ts";
 import { photoKey } from "./themes.ts";
-import { problem as explain, language, listName, setLanguage, tr } from "./words.ts";
+import { problem as explain, language, listName, setLanguage, sharingProblem, tr } from "./words.ts";
 
 /** The address of the sync server: the one that this version was built for, or the one that this page comes from. */
 const meta = (name: string): string => document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.content ?? "";
@@ -23,15 +26,19 @@ const HERE = `${location.origin}${location.pathname}`;
 const MICROSOFT = meta("asterleo-microsoft"); // a stand-in for the tests
 export const VERSION = meta("asterleo-version");
 
-export type Panel = "" | "settings" | "themes" | "suggestions" | "import" | "code" | "enter-code" | "name" | "ask" | "date" | "repeat";
+export type Panel = "" | "settings" | "themes" | "suggestions" | "import" | "code" | "enter-code" | "name" | "ask" | "date" | "repeat" | "share";
 export type Stage = "sign-in" | "save-code" | "enter-code" | "first-sync" | "ready";
 
 export interface Item { title: string; icon?: string; checked?: boolean; disabled?: boolean; danger?: boolean; line?: boolean; items?: Item[]; act?: () => void }
-export interface Question { title: string; text: string; yes: string; act: () => void }
+export interface Question { title: string; text: string; yes: string; act: () => void; back?: () => void }
 /** The day or the rule that is being chosen */
 export interface Picking { kind: "due" | "reminder" | "repeat"; day: Day | null; at: Moment | null; rule: Recurrence | null; done: (value: Day | Moment | Recurrence) => void }
 export interface Naming { title: string; name: string; done: (name: string) => void }
 export interface Import { stage: "before" | "reading" | "done"; access: TodoAccess | null; missing: boolean; done: number; all: number; tasks: number; result: Brought | null; data: TodoData | null }
+/** The list whose members and link are shown. `link` is empty until it is known, and for those who do not invite. */
+export interface Sharing { list: string; members: Members | null; link: string }
+/** A shared list that the user has come to with a link. Without `link` it was damaged. */
+export interface Visiting { link: Link | null; look: Look | null; problem: string; signIn: boolean }
 
 interface State {
   view: View;
@@ -46,6 +53,8 @@ interface State {
   picking: Picking | null;
   naming: Naming | null;
   importing: Import;
+  sharing: Sharing | null;
+  visiting: Visiting | null;
   /** What went wrong with the last thing that the user did */
   problem: string;
   busy: boolean;
@@ -65,7 +74,7 @@ export class App {
   readonly safe: BrowserSafe;
   readonly syncer: Syncer;
   state: State = {
-    view: "myday", task: "", lists: false, search: "", panel: "", menu: null, asking: null, picking: null, naming: null, importing: NO_IMPORT, problem: "", busy: false, options: null, undo: null,
+    view: "myday", task: "", lists: false, search: "", panel: "", menu: null, asking: null, picking: null, naming: null, importing: NO_IMPORT, sharing: null, visiting: null, problem: "", busy: false, options: null, undo: null,
     today: today(), update: null, install: null, full: false,
   };
   /** Why the last sync did not work */
@@ -77,6 +86,7 @@ export class App {
   #offline: ReturnType<typeof setTimeout> | undefined;
   #undo: ReturnType<typeof setTimeout> | undefined;
   #cancelled = false;
+  #visit: Visit | null = null;
 
   private constructor(store: Store, safe: BrowserSafe) {
     this.store = store;
@@ -132,7 +142,12 @@ export class App {
     this.#drawing = true;
     queueMicrotask(() => {
       this.#drawing = false;
-      const { view, task } = this.state, list = listOf(view), { db } = this;
+      const { db } = this, link = this.state.visiting?.link, joined = link && db.defaultList ? db.shared.get(link.list) : null;
+      if (link && joined && !joined.locked) {
+        this.endVisit();
+        this.show(`list:${link.list}`);
+      }
+      const { view, task } = this.state, list = listOf(view);
       // The list or the task may have been deleted on another device.
       if (list !== null && db.defaultList && !db.list(list)) this.state = { ...this.state, view: "myday" };
       if (task && !db.task(task)) this.state = { ...this.state, task: "" };
@@ -185,6 +200,7 @@ export class App {
   }
 
   #route(): void {
+    if (location.hash.startsWith("#share=")) return this.#open(findLink(location.hash));
     const [, view = "", task = ""] = location.hash.split("/").map(decodeURIComponent), known = ["myday", "important", "planned", "all", "completed"].includes(view) || view.startsWith("list:");
     if (view === "done" && task) this.edit((db) => db.setDone(task, true)); // the button of a reminder
     if (view === "task" && task) return this.show("myday", task);
@@ -236,16 +252,17 @@ export class App {
     if (box && box.left > innerWidth / 2) this.state.menu!.x = box.right;
   }
 
-  ask(title: string, text: string, yes: string, act: () => void): void { this.update({ panel: "ask", asking: { title, text, yes, act }, menu: null }); }
+  ask(title: string, text: string, yes: string, act: () => void, back?: () => void): void { this.update({ panel: "ask", asking: { title, text, yes, act, back }, menu: null }); }
   name(title: string, name: string, done: (name: string) => void): void { this.update({ panel: "name", naming: { title, name, done }, menu: null }); }
   pick(picking: Picking): void { this.update({ panel: picking.kind === "repeat" ? "repeat" : "date", picking, menu: null }); }
-  close(): void { this.update({ panel: "", problem: "", asking: null, naming: null, picking: null }); }
+  close(): void { this.update({ panel: "", problem: "", asking: null, naming: null, picking: null, sharing: null }); }
 
   newList(group: string | null = null): void {
     this.name(tr("New list"), "", (name) => this.show(`list:${this.edit((db) => db.addList(name, group))}`));
   }
 
   deleteList(id: string): void {
+    if (this.db.sharedList(id)) return this.leaveList(id);
     this.ask(tr("Delete list?"), tr("“{0}” and all its tasks will be deleted permanently.", listName(this.db.list(id))), tr("Delete"), () => {
       this.edit((db) => db.deleteList(id));
       if (this.state.view === `list:${id}`) this.show("myday");
@@ -269,12 +286,12 @@ export class App {
   }
 
   /** Does something that takes a while and shows what went wrong. */
-  async work<T>(body: () => Promise<T>): Promise<T | undefined> {
+  async work<T>(body: () => Promise<T>, words = explain): Promise<T | undefined> {
     this.update({ busy: true, problem: "" });
     try {
       return await body();
     } catch (e) {
-      this.update({ problem: explain(e) });
+      this.update({ problem: words(e) });
     } finally {
       this.update({ busy: false });
     }
@@ -290,6 +307,7 @@ export class App {
 
   #signedIn(s: SignIn): void {
     this.error = null;
+    if (this.state.visiting) history.replaceState(null, "", this.#address()); // the way to the list is not needed in the address any more
     this.syncer.signIn(s);
     this.edit((db) => db.set("terms", this.state.options?.terms ?? null));
     this.syncNow();
@@ -303,15 +321,15 @@ export class App {
   /** The page of Google or Microsoft takes the place of this one and comes back with a one-time code. */
   signInWith(provider: string): void {
     const state = secretText(), verifier = secretText();
-    journey.begin({ state, verifier });
+    journey.begin({ state, verifier, link: this.state.visiting?.link });
     location.assign(new Api(SERVER).startUrl(provider, HERE, state, urlSafe(sha256(verifier)), language));
   }
 
   /** The user comes back from Google or Microsoft. */
   async #arrived(): Promise<void> {
-    const q = new URLSearchParams(location.search), kept = journey.end<{ state: string; verifier: string; access?: TodoAccess }>(), code = q.get("code"), error = q.get("error");
+    const q = new URLSearchParams(location.search), kept = journey.end<{ state: string; verifier: string; access?: TodoAccess; link?: Link }>(), code = q.get("code"), error = q.get("error");
     if (!location.search) return;
-    history.replaceState(null, "", `${location.pathname}#/`);
+    history.replaceState(null, "", kept?.link ? linkText(kept.link, location.pathname) : `${location.pathname}#/`);
     this.#route();
     if (!kept || kept.state !== q.get("state")) return;
     if (!kept.access) {
@@ -363,6 +381,101 @@ export class App {
       this.error = null;
       this.syncNow();
     }));
+  }
+
+  // Shared lists
+
+  /** Somebody has given the user a link. Without an account they only look. */
+  #open(link: Link | null): void {
+    this.#visit?.stop();
+    this.state = { ...this.state, lists: false, menu: null, search: "", visiting: { link, look: null, problem: link ? "" : tr("The link is damaged. Copy it once more as a whole."), signIn: false } };
+    // Whoever has the link can read the list, so it does not stay in the address.
+    if (this.stage !== "sign-in") history.replaceState(null, "", this.#address());
+    this.#visit = link && new Visit(this.syncer.sharing, link, this.db.server || SERVER, (look, e) => {
+      const now = this.state.visiting;
+      // Without a connection the last state stays, but not if the link does not work any more.
+      const over = e instanceof ApiError && e.problem === "server";
+      if (now) this.update({ visiting: { ...now, look: over ? null : (look ?? now.look), problem: look ? "" : sharingProblem(e) } });
+    });
+    this.changed();
+  }
+
+  lookAgain(): void { this.#visit?.again(); }
+
+  endVisit(): void {
+    this.#visit?.stop();
+    this.#visit = null;
+    this.state = { ...this.state, visiting: null, problem: "" };
+    if (location.hash.startsWith("#share=")) history.replaceState(null, "", this.#address());
+    this.changed();
+  }
+
+  /** How the user was called in the last shared list, or something to begin with */
+  get ownName(): string {
+    const { settings, ownName, username } = this.db, [name, host] = username.split("@");
+    if (typeof settings.own_name === "string") return settings.own_name;
+    return ownName || (host === "privaterelay.appleid.com" ? "" : name.split(/[._]/).map((x) => x.charAt(0).toUpperCase() + x.slice(1)).join(" "));
+  }
+
+  join(name: string): Promise<void> {
+    const link = this.state.visiting?.link;
+    return this.work(async () => {
+      if (!link) return;
+      this.edit((db) => db.set("own_name", name));
+      await this.syncer.sharing.join(link, name);
+    }, sharingProblem) as Promise<void>;
+  }
+
+  openShare(list: string): void {
+    this.update({ panel: "share", sharing: { list, members: null, link: "" }, problem: "", menu: null });
+    if (this.db.sharedList(list)) void this.#share(list);
+  }
+
+  /** Does something with a shared list and shows how it is then. */
+  async #share(list: string, act?: () => Promise<unknown>): Promise<void> {
+    const { sharing } = this.syncer;
+    if (this.state.sharing?.list !== list) this.update({ panel: "share", sharing: { list, members: null, link: "" } });
+    await this.work(async () => {
+      await act?.();
+      if (!this.db.sharedList(list)) return this.close();
+      const members = await sharing.members(list), link = this.db.owns(list) && members.open ? await sharing.link(list, HERE) : "";
+      if (this.state.sharing?.list === list) this.update({ sharing: { list, members, link } });
+    }, sharingProblem);
+  }
+
+  share(list: string, name: string): void {
+    this.edit((db) => db.set("own_name", name));
+    void this.#share(list, () => this.syncer.sharing.share(list, name));
+  }
+  setOpen(list: string, on: boolean): void { void this.#share(list, () => this.syncer.sharing.setOpen(list, on)); }
+
+  newLink(list: string): void {
+    this.ask(tr("Make a new link?"), tr("The old link stops working for good. The members stay."), tr("Create"), () => void this.#share(list, () => this.syncer.sharing.remove(list, [])), () => this.openShare(list));
+  }
+
+  removeMember(list: string, id: string, name: string): void {
+    this.ask(tr("Remove {0}?", name), tr("The list disappears from the devices of this member and gets a new link. What they have already seen cannot be taken back."), tr("Remove from list"),
+      () => void this.#share(list, () => this.syncer.sharing.remove(list, [id])), () => this.openShare(list));
+  }
+
+  stopSharing(list: string): void {
+    this.ask(tr("Stop sharing?"), tr("The list stays with you and disappears from the devices of the other members."), tr("Stop sharing"), () => void this.#share(list, () => this.syncer.sharing.leave(list, true)), () => this.openShare(list));
+  }
+
+  /** A member leaves the list, and the owner deletes it for all. */
+  leaveList(list: string): void {
+    const owner = this.db.owns(list), text = owner ? tr("“{0}” and all its tasks will be deleted for all members.", listName(this.db.list(list))) : tr("The list disappears from your devices. With a link from the owner you can join again.");
+    this.ask(owner ? tr("Delete list?") : tr("Leave list?"), text, owner ? tr("Delete") : tr("Leave"), () => void this.#share(list, () => this.syncer.sharing.leave(list, false)));
+  }
+
+  renameMe(list: string): void {
+    this.name(tr("Your name"), this.ownName, (name) => {
+      this.edit((db) => {
+        db.set("own_name", name);
+        db.setOwnName(list, name);
+      });
+      this.openShare(list);
+    });
   }
 
   // Import from Microsoft To Do

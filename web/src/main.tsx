@@ -7,6 +7,7 @@ import { AppContext, Menu } from "./ui/parts.tsx";
 import { Code, EnterCode, FirstSync, Panels } from "./ui/panels.tsx";
 import { Details } from "./ui/details.tsx";
 import { Sidebar } from "./ui/sidebar.tsx";
+import { Join, Visitor } from "./ui/sharing.tsx";
 import { SignIn } from "./ui/signin.tsx";
 import { Tasks } from "./ui/tasks.tsx";
 import { setLanguage, tr } from "./words.ts";
@@ -23,11 +24,12 @@ function Root({ app }: { app: App }) {
   return (
     <AppContext.Provider value={app}>
       <div class={`app${image ? " pictured" : ""}${light ? " light" : ""}${stage === "ready" || stage === "save-code" ? "" : " single"}${state.lists ? " at-lists" : ""}${task ? " with-task" : ""}`} style={back}>
-        {stage === "sign-in" && <SignIn />}
+        {stage === "sign-in" && (state.visiting && !state.visiting.signIn ? <Visitor /> : <SignIn />)}
         {(stage === "first-sync" || stage === "enter-code") && <FirstSync />}
         {(stage === "ready" || stage === "save-code") && <><Sidebar under={under} /><Tasks onDrag={setUnder} />{task && <Details key="details" task={task} />}</>}
       </div>
       {stage === "save-code" && !state.panel && <Code first />}
+      {stage === "ready" && !state.panel && state.visiting && <Join />}
       {stage === "enter-code" && !state.panel && <EnterCode first />}
       <Panels />
       {state.menu && <Menu />}

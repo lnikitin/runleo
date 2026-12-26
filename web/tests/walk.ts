@@ -1,5 +1,7 @@
 /** Walks through the web version in a real browser against the real server: node tests/walk.ts
  *
+ * With the names of parts only these are walked: node tests/walk.ts together
+ *
  * ASTERLEO_BROWSER   chromium (the default), firefox or webkit
  * ASTERLEO_CHROME    the program to start instead of the one that Playwright brings
  * ASTERLEO_SHOTS     a folder for pictures */
@@ -145,7 +147,7 @@ class Walk {
     page.on("pageerror", (e) => problems.push(`${this.name}: ${e.stack ?? e.message}`));
     // Only the engine of Safari complains about the style that Playwright adds for a picture.
     page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|ERR_|NetworkError|Cross-Origin Request|access control|due to|interactive-widget|because its hash/.test(m.text())) problems.push(`${this.name}: ${m.text()}`); });
-    page.on("response", (r) => { if (r.status() >= 400 && ![409, 429].includes(r.status())) problems.push(`${this.name}: ${r.status()} ${r.url()}`); });
+    page.on("response", (r) => { if (r.status() >= 400 && ![409, 429].includes(r.status()) && !(this.name.startsWith("visitor") && [403, 410].includes(r.status()))) problems.push(`${this.name}: ${r.status()} ${r.url()}`); });
     page.setDefaultTimeout(15_000);
     await page.goto(address);
     return page;
@@ -178,7 +180,8 @@ async function main(): Promise<void> {
   const engine = { chromium, firefox, webkit }[kind]!;
   const browser = await engine.launch({ executablePath: process.env.ASTERLEO_CHROME, args: kind === "chromium" ? ["--force-color-profile=srgb"] : [] });
   try {
-    for (const part of [google, desktop, small, attacked]) {
+    const only = process.argv.slice(2);
+    for (const part of [google, desktop, small, together, attacked].filter((p) => !only.length || only.includes(p.name))) {
       const begin = performance.now();
       await part(browser);
       console.log(`${kind}: ${part.name} in ${((performance.now() - begin) / 1000).toFixed(1)} s`);
@@ -455,6 +458,104 @@ async function small(browser: Browser): Promise<void> {
   await page.locator(".side", { hasText: "Planned" }).tap();
   await w.shot("37-english");
   await w.context.close();
+}
+
+/** Two people and a list: one shares it, the other one looks at it without an account, signs in and joins. */
+async function together(browser: Browser): Promise<void> {
+  const [first, second] = ["a", "b"].map((x) => `${x}${Date.now() % 1_000_000_000}`);
+  await chaos(`rate=0&user=${first}`);
+  await chaos(`user=${second}`);
+  const signIn = async (w: Walk, name: string): Promise<string> => {
+    await w.page.getByPlaceholder(tr("Username")).fill(name);
+    await w.page.getByPlaceholder(tr("Password")).fill("test-password");
+    await w.page.keyboard.press("Enter");
+    await w.text(tr("Save your recovery code")).waitFor();
+    const code = (await w.page.locator("output").textContent())!;
+    await w.click(tr("I have saved the code"));
+    return code;
+  };
+  const a = await Walk.open(browser, "owner", at(PAGE)), dialog = a.page.locator("dialog");
+  const mine = await Phone.open(first, await signIn(a, first));
+  await mine.edit(fill);
+  const list = mine.db.lists.find((l) => l.name === "Поездка в Ташкент")!.id, packing = mine.task("Собрать чемодан 🧳")!.id;
+  await mine.edit((db) => {
+    db.addStep("Паспорт", packing);
+    db.addStep("Зарядка", packing);
+    db.edit("tasks", packing, { note: "Не больше 23 кг" });
+  });
+
+  // The owner shares the list
+  await a.page.getByRole("link", { name: /Поездка в Ташкент/ }).click();
+  await a.click(tr("Share list"));
+  await dialog.getByLabel(tr("Your name")).fill("Лев");
+  await a.shot("40-share");
+  await a.click(tr("Create link"));
+  const link = await dialog.getByLabel(tr("Link to the list")).inputValue();
+  assert(link.startsWith(`${at(PAGE)}/#share=`), link);
+  await a.shot("41-shared");
+  await a.page.keyboard.press("Escape");
+  await a.page.getByText(tr("Members: {0}", 1)).waitFor();
+  await mine.sync();
+  assert(mine.db.shared.has(list) && mine.task("Обменять деньги")?.list === list);
+
+  // Somebody with the link looks at it, and sees every change at once
+  const phoneScreen = { viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, hasTouch: true, ...(kind === "firefox" ? {} : { isMobile: true }) };
+  const looking = await Walk.open(browser, "visitor on a phone", link, { ...phoneScreen, colorScheme: "dark" }), b = await Walk.open(browser, "visitor", link);
+  for (const w of [looking, b]) await w.task("Обменять деньги").waitFor();
+  await b.page.getByRole("button", { name: /Собрать чемодан/ }).click();
+  await b.text("Не больше 23 кг").waitFor();
+  await b.shot("42-visitor");
+  await looking.shot("43-visitor-phone");
+  await mine.edit((db) => db.edit("tasks", mine.task("Обменять деньги")!.id, { title: "Обменять 200 долларов" }));
+  await b.task("Обменять 200 долларов").waitFor();
+  assert.equal(await b.page.getByRole("checkbox").count(), 0);
+  // A damaged link says so.
+  const wrong = await Walk.open(browser, "damaged link", link.slice(0, -1));
+  await wrong.page.getByText(tr("The link is damaged. Copy it once more as a whole.")).waitFor();
+  await wrong.context.close();
+
+  // They sign in and join
+  await b.click(tr("Sign in and join"));
+  await b.page.getByText(tr("To join “{0}”, sign in", "Поездка в Ташкент")).waitFor();
+  await b.shot("44-sign-in-to-join");
+  const theirs = await Phone.open(second, await signIn(b, second));
+  await b.page.getByText(tr("Join the list?")).waitFor();
+  assert(!b.page.url().includes("share="), "the link stays in the address");
+  await b.page.getByLabel(tr("Your name")).fill("Анна");
+  await b.task("Обменять 200 долларов").waitFor({ state: "detached" });
+  await b.shot("45-join");
+  await b.click(tr("Join"));
+  await b.task("Обменять 200 долларов").waitFor();
+  await b.shot("46-joined");
+  await b.task("Обменять 200 долларов").getByRole("checkbox").click();
+  await a.page.locator(".tasks .task", { hasText: "Обменять 200 долларов" }).getByRole("checkbox", { checked: true }).waitFor();
+  // What is the user's own stays with them.
+  await b.task("Собрать чемодан 🧳").getByRole("button", { name: tr("Mark as important") }).click();
+  await until("The star does not reach the other device", async () => (await theirs.sync(), theirs.db.task(packing)?.isImportant));
+  await mine.sync();
+  assert.equal(mine.db.task(packing)!.isImportant, false);
+
+  // The owner sees the members, switches the link off and removes one
+  await a.click(tr("Members"));
+  await dialog.getByText("Анна").waitFor();
+  await a.shot("47-members");
+  await dialog.getByRole("switch").click();
+  await dialog.getByLabel(tr("Link to the list")).waitFor({ state: "detached" });
+  await looking.page.getByText(tr("The link is switched off. Ask the owner of the list for a new one.")).waitFor();
+  await looking.shot("48-link-off");
+  await dialog.getByRole("button", { name: `${tr("Remove from list")}: Анна` }).click();
+  await a.shot("49-remove");
+  await a.click(tr("Remove from list"));
+  await dialog.getByText("Анна").waitFor({ state: "detached" });
+  await b.page.getByRole("link", { name: /Поездка в Ташкент/ }).waitFor({ state: "detached" });
+
+  // The list is again one of the account
+  await a.click(tr("Stop sharing"));
+  await a.click(tr("Stop sharing"));
+  await dialog.waitFor({ state: "detached" });
+  await a.task("Обменять 200 долларов").waitFor();
+  await until("The list is still shared on the other device", async () => (await mine.sync(), !mine.db.shared.size && mine.task("Обменять 200 долларов")?.isDone));
+  for (const w of [a, b, looking]) await w.context.close();
 }
 
 /** If somebody did manage to get something into the page, the browser would still not run it or let anything out. */
