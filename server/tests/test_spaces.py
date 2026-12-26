@@ -24,7 +24,7 @@ class Person:
 
     def __init__(self, c, name: str, clock=lambda: int(time.time() * 1000)):
         self.c, self.name, self.clock, self.secret = c, name, clock, name.encode().ljust(16)[:16]
-        if name != "lev":
+        if name != "lev" or not c.db:
             c.manage("adduser", name, keys="correct horse\n")
         self.trouble = lambda: ""
         self.server_time = None  # another clock than the real one
@@ -56,14 +56,14 @@ def people(c, *names):
     return [Person(c, n) for n in names]
 
 
-def make_list(app, id=X, *titles, name="Trip"):
+def make_list(app, id, *titles, name="Trip"):
     app.add("lists", id, name=name, position=5.0, show_completed=True, color="ocean")
     for n, title in enumerate(titles):
         app.new_task(f"t{n}", id, title=title, position=float(n), is_important=False)
 
 
-def seen(app, list_id=X):
-    return [t["title"] for t in app.tasks() if t["list_id"] == list_id]
+def seen(app, list_id=None):
+    return [t["title"] for t in app.tasks() if t["list_id"] == (list_id or X)]
 
 
 def names(app):
@@ -168,7 +168,7 @@ def test_somebody_is_removed(client):
         e.join(old, "Eve")
     assert x.value.status == 403
     known = Keys(before)
-    assert all(known.open(id, data) is None for id, data in client.sql("SELECT id, data FROM items"))
+    assert not client.db or all(known.open(id, data) is None for id, data in client.sql("SELECT id, data FROM items"))
     # With a new link she can come back.
     e.join(a.link(X, WEB), "Eve")
     assert seen(e) == ["Tickets and visas"]
@@ -201,7 +201,7 @@ def test_leaving_and_stopping(client):
         assert names(d) == ["Tasks", "Trip"] and seen(d) == ["Tickets", "Hotel on the beach"] and not d.shared
         assert [t["is_important"] for t in d.live("tasks")] == [False, True] and not d.live("own") and d.live("lists")[1]["color"] == "ocean"
     assert names(c) == ["Tasks"] and not c.shared and not c.live("own")
-    assert client.sql("SELECT count(*) FROM items WHERE store = (SELECT store FROM spaces)") == [(0,)]
+    assert not client.db or client.sql("SELECT count(*) FROM items WHERE store = (SELECT store FROM spaces)") == [(0,)]
     # Shared once more
     a.share(X, "Lev")
     with pytest.raises(Refused):
@@ -318,8 +318,9 @@ def test_visitors(client):
         assert e.value.status == 401
         a._space(X, "open", open=False)
         with pytest.raises(ConnectionClosed):
-            while True:
-                ws.recv(5)
+            while json.loads(ws.recv(5))["rev"] != 2**53 - 1:  # Cloudflare says so first and takes some seconds to close
+                pass
+            raise ConnectionClosed(None, None)
     v.dirty["tasks"].clear()
     with pytest.raises(Refused) as e:
         v.sync()
@@ -427,7 +428,7 @@ def test_an_account_is_deleted(client):
     assert seen(b) == seen(c) == ["Tickets"] and c.shared[X].keys.secret == b.shared[X].keys.secret and not c.shared[X].locked
     for d in (c, b):
         d.post("account/delete", {})
-    assert client.sql("SELECT (SELECT count(*) FROM spaces), (SELECT count(*) FROM members), (SELECT count(*) FROM items), (SELECT count(*) FROM stores)") == [(0, 0, 0, 0)]
+    assert not client.db or client.sql("SELECT (SELECT count(*) FROM spaces), (SELECT count(*) FROM members), (SELECT count(*) FROM items), (SELECT count(*) FROM stores)") == [(0, 0, 0, 0)]
 
 
 def test_open_devices_hear_of_shared_lists(client):

@@ -9,7 +9,7 @@ const actions = {
   disable: "NAME    signs the user out everywhere and does not let them in; the data stays",
   enable: "NAME    lets them in again",
   delete: "NAME    deletes the account",
-  rewind: "NAME TIME    returns an account to how it was at TIME (2026-12-25T18:00Z), up to 30 days ago",
+  rewind: "NAME TIME    returns an account, or a shared list by its number, to how it was at TIME (2026-12-25T18:00Z), up to 30 days ago",
 };
 const [action, name, time] = process.argv.slice(2), { ASTERLEO_URL: url, ADMIN_TOKEN: token } = process.env;
 if (!(action in actions) || !url || !token || (action !== "stats" && !name)) {

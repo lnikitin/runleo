@@ -59,6 +59,13 @@ export function tokenOf(request: Request): string {
   return scheme.toLowerCase() === "bearer" ? token ?? "" : "";
 }
 
+/** The word of a link to a shared list: whoever has it may look without an account. A browser sends it like a token to /live. */
+export function wordOf(request: Request): string {
+  const [scheme, word] = (request.headers.get("Authorization") ?? "").split(" ");
+  if (scheme.toLowerCase() === "link") return word ?? "";
+  return /^\/api\/spaces\/[^/]+\/live$/.test(new URL(request.url).pathname) ? tokenOf(request) : "";
+}
+
 /** Throws if the body is larger, before it is read. Returns its size. */
 export function checkSize(request: Request, limit = 64 * 1024): number {
   const length = request.headers.get("Content-Length");

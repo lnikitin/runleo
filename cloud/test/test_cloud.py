@@ -21,6 +21,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import uuid
 import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -30,8 +31,9 @@ import pytest
 import websockets
 
 ROOT = Path(__file__).parents[2]
-sys.path.insert(0, str(ROOT / "server/tools"))
+sys.path[:0] = [str(ROOT / "server/tools"), str(ROOT / "server/tests")]
 import asterleo  # noqa: E402
+import test_spaces  # noqa: E402
 from asterleo import Keys, new_secret  # noqa: E402
 
 ADMIN = "only-for-the-tests-0123456789"
@@ -363,9 +365,45 @@ def test_web_version(base, user):
     assert exchange(base, *browse(base, {"sub": "9", "email": "web@gmail.com"}, "https://app.example.com/"))["username"] == "web@gmail.com"
 
 
+class Cloud:
+    """The cloud server for the tests of the own one: every test has its users for itself."""
+    db = None
+
+    def __init__(self, base):
+        self.base, self.port = base, urlsplit(base).port
+
+    def manage(self, action, name, keys):
+        for body in {"action": "delete"}, {"action": "add", "password": keys.strip()}:
+            r = call(f"{self.base}/api/admin", body | {"name": name}, ADMIN, **self.somewhere())
+        assert r[0] == 200, r
+
+    def post(self, path, body=None, headers=None):
+        return Answer(*call(self.base + path, body or {}, **self.somewhere(), **(headers or {})))
+
+    def get(self, path, headers=None):
+        return Answer(*call(self.base + path, **self.somewhere(), **(headers or {})))
+
+    def somewhere(self):
+        """The sign-ins of one network are limited."""
+        return {"CF_Connecting_IP": f"2001:db8:{secrets.token_hex(2)}:{secrets.token_hex(2)}::1"}
+
+
+class Answer:
+    def __init__(self, status, headers, text):
+        self.status, self.headers, self.text, self.json = status, headers, text, lambda: json.loads(text)
+
+
+@pytest.mark.parametrize("name", ["a_list_for_several_people", "somebody_is_removed", "leaving_and_stopping", "moving_tasks", "edits_from_before_the_sharing_follow", "repeating_tasks_keep_the_reminders_of_everybody",
+                                  "visitors", "strangers", "an_account_is_deleted", "open_devices_hear_of_shared_lists", "nothing_is_lost_between_people"])
+def test_shared_lists(base, name, monkeypatch):
+    for x in "XY":
+        monkeypatch.setattr(test_spaces, x, str(uuid.uuid4()))
+    getattr(test_spaces, f"test_{name}")(Cloud(base))
+
+
 def test_strangers(base):
     assert admin(base, token="x" * 30, action="stats")[0] == 404
-    assert call(f"{base}/api/auth")[2] == json.dumps({"providers": ["google"], "apple": False, "terms": False, "todo": {"client": "m", "tenant": "common"}}, separators=(",", ":"))
+    assert call(f"{base}/api/auth")[2] == json.dumps({"providers": ["google"], "apple": False, "terms": False, "todo": {"client": "m", "tenant": "common"}, "web": "https://app.example.com/"}, separators=(",", ":"))
     for path in ("api/oauth/start/google?redirect=https://evil.example&state=" + "s" * 20 + "&challenge=" + "c" * 43, "api/oauth/start/google"):
         assert call(f"{base}/{path}")[0] == 400
     assert call(f"{base}/api/oauth/start/microsoft")[0] == 404 and call(f"{base}/nothing")[0] == 404
