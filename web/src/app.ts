@@ -431,6 +431,8 @@ export class App {
     if (this.db.sharedList(list)) void this.#share(list);
   }
 
+  refreshShare(list: string): void { void this.#share(list); }
+
   /** Does something with a shared list and shows how it is then. */
   async #share(list: string, act?: () => Promise<unknown>): Promise<void> {
     const { sharing } = this.syncer;

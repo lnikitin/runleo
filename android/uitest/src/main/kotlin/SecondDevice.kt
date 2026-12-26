@@ -15,17 +15,19 @@ import java.io.File
 import java.time.LocalDate
 import java.util.UUID
 
-/** The user's other device: fills the account with tasks and later changes them. */
-class SecondDevice(folder: File, server: String) {
+/** The user's other device: fills the account with tasks and later changes them. Or that of somebody else, with the name [user]. */
+class SecondDevice(folder: File, server: String, user: String? = null) {
     private val storage = Storage(File(folder, "${UUID.randomUUID()}"), object : Vault {
         override fun load() = null
         override fun save(secret: ByteArray?) {}
     })
     private val syncer = Syncer(storage)
+    val sharing get() = syncer.sharing
 
     init {
-        storage.signIn(Api(server).login("test", "test-password", "Tablet"))
-        check(syncer.unlock(Keys.read(code(folder).readText())!!))
+        if (user != null) java.net.URI("$server/chaos?user=$user").toURL().readText()
+        storage.signIn(Api(server).login(user ?: "test", "test-password", "Tablet"))
+        if (user == null) check(syncer.unlock(Keys.read(code(folder).readText())!!))
         syncer.sync()
     }
 

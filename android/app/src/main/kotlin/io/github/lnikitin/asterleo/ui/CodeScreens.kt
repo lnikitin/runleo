@@ -162,7 +162,7 @@ fun CodeScreen(first: Boolean = false, close: () -> Unit) {
 }
 
 @Composable
-private fun QrCode(text: String, modifier: Modifier) {
+internal fun QrCode(text: String, modifier: Modifier) {
     val code = remember(text) { QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0, mapOf(EncodeHintType.MARGIN to 0)) }
     Canvas(modifier.aspectRatio(1f).semantics { contentDescription = "QR" }) {
         val n = code.width

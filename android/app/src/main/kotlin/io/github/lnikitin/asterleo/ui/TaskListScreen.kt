@@ -102,6 +102,7 @@ fun TaskListScreen(view: ViewRef, rail: Boolean) {
     val selected = (router.stack.lastOrNull { it is Screen.Task } as Screen.Task?)?.id
     var themes by remember { mutableStateOf(false) }
     var suggestions by remember { mutableStateOf(false) }
+    var sharing by remember { mutableStateOf(false) }
     val reorder = rememberReorder(state, { open.map { it.id } }) { _, from, to -> model.edit { reorder(Table.TASKS, open, from, to) } }
         .takeIf { list?.sort == null && view != ViewRef.All && view != ViewRef.Completed }
 
@@ -116,11 +117,14 @@ fun TaskListScreen(view: ViewRef, rail: Boolean) {
                     Column(Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 14.dp)) {
                         Text(view.title(db), Modifier.semantics { heading() }, color, style = if (view == ViewRef.MyDay) Type.Huge else Type.Title)
                         val under = if (view == ViewRef.MyDay) today.fullText else if (list == null) null
-                        else if (done.isEmpty()) taskCount(open.size) else "${taskCount(open.size)} · ${doneCount(done.size)}"
+                        else listOfNotNull(
+                            taskCount(open.size), if (done.isEmpty()) null else doneCount(done.size), db.sharedList(list.id)?.let { tr("Members: {0}", db.people(it).size) },
+                        ).joinToString(" · ")
                         if (under != null) Text(under, color = color, style = Type.Strong)
                     }
                 }
                 item("notice") { SyncNotice(Modifier.widthIn(max = 720.dp).padding(bottom = 10.dp)) }
+                if (list != null && db.shared[list.id]?.locked == true) item("locked") { LockedNotice(Modifier.widthIn(max = 720.dp).padding(bottom = 10.dp)) }
                 if (view == ViewRef.MyDay && done.isNotEmpty()) item("progress") { Progress(done.size, open.size) }
                 if (list?.sort != null) item("sort") {
                     Row(Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(bottom = 8.dp)) {
@@ -180,12 +184,14 @@ fun TaskListScreen(view: ViewRef, rail: Boolean) {
                 }
             }
             if (view == ViewRef.MyDay) RoundButton(Icons.Bulb, tr("Suggestions"), { suggestions = true })
+            if (list != null && db.sharedList(list.id) != null) RoundButton(Icons.People, tr("Members"), { sharing = true }, Modifier.testTag("members"))
             if (list != null) SortButton(list)
-            OptionsButton(view, list) { themes = true }
+            OptionsButton(view, list, { sharing = true }) { themes = true }
         }
     }
     if (themes) ThemeSheet(view) { themes = false }
     if (suggestions) SuggestionsSheet { suggestions = false }
+    if (sharing && list != null) ShareSheet(list.id) { sharing = false }
 }
 
 /** Pulling a list down syncs at once. */
@@ -264,7 +270,7 @@ private fun SortButton(list: io.github.lnikitin.asterleo.core.TaskList) {
 }
 
 @Composable
-fun OptionsButton(view: ViewRef, list: io.github.lnikitin.asterleo.core.TaskList?, chooseTheme: () -> Unit) {
+fun OptionsButton(view: ViewRef, list: io.github.lnikitin.asterleo.core.TaskList?, share: () -> Unit = {}, chooseTheme: () -> Unit) {
     val model = LocalModel.current
     val router = LocalRouter.current
     var open by remember { mutableStateOf(false) }
@@ -281,8 +287,9 @@ fun OptionsButton(view: ViewRef, list: io.github.lnikitin.asterleo.core.TaskList
                 }
                 if (!list.isDefault) {
                     MenuItem(tr("Rename"), Icons.Pencil) { open = false; naming = true }
+                    if (model.db.sharedList(list.id) == null) MenuItem(tr("Share list"), Icons.People) { open = false; share() }
                     HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                    MenuItem(tr("Delete list"), Icons.Trash, danger = true) { open = false; deleting = true }
+                    DeleteItem(list) { open = false; deleting = true }
                 }
             }
         }
