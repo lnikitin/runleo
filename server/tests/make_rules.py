@@ -164,9 +164,10 @@ def shared() -> dict:
              (two, public_one, a, Keys(SECRETS[0]).check, sealed), (two, public_one, a, check, base64.b64encode(raw[:-1] + bytes([raw[-1] ^ 1])).decode()), (two, public_one, a, check, "x"), (two, public_one, a, check, ""),
              (two, "", a, check, sealed), (two, "AAAA", a, check, sealed), (two, public_one[:-2] + "AA", a, check, sealed)]
     opened = [asterleo.open_key(*c) for c in cases]
+    own = {one: public_one, two: public_two, other: public_other}
     return {"words": [{"secret": s.hex(), "word": Keys(s).word} for s in SECRETS], "links": links,
             "found": [[t, bool(asterleo.read_link(t))] for t in (text, f"Look: {text}\nBye", text.replace(f"{web}#share=", "asterleo://share/"), "", web, text[:-1], text + "x", text.replace("share=", "share=A"), text.replace("share", "chare"), text[:-4] + "AAAA")],
-            "envelopes": [dict(zip(("private", "public", "list", "check", "envelope", "secret"), (*c, o and o.hex()))) for c, o in zip(cases, opened)],
+            "envelopes": [dict(zip(("private", "public", "list", "check", "envelope", "secret"), (*c, o and o.hex()))) | {"own": own[c[0]]} for c, o in zip(cases, opened)],
             "names": [{"table": t, "id": "x", "name": Keys(SECRETS[0]).name(t, "x")} for t in ("spaces", "own", "people")]}
 
 

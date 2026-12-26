@@ -3,18 +3,23 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { Database, type Reply } from "../src/core/database.ts";
+import { Database } from "../src/core/database.ts";
 import { day, dayAt, isoDay, later, nextMonday, parseDay, timeOn, weekday } from "../src/core/day.ts";
-import { hex, named, sha1, sha256, utf8 } from "../src/core/hash.ts";
+import { hex, named, sha1, sha256, unhex, utf8 } from "../src/core/hash.ts";
 import { convert, imported, marks } from "../src/core/import.ts";
 import { Keys, qrText, readCode, recoveryCode } from "../src/core/keys.ts";
+import { findLink, linkText, newPair, openKey, sealKey } from "../src/core/links.ts";
 import { joinText, mergeText } from "../src/core/notes.ts";
 import * as queries from "../src/core/queries.ts";
 import { encodeRule, every, nextDay, parseRule } from "../src/core/recurrence.ts";
 import { type Row, type Table, merge, revOf, same, textOf, version, wire } from "../src/core/rows.ts";
+import type { Reply } from "../src/core/rowstore.ts";
+import { Store } from "../src/core/store.ts";
+import { Syncer } from "../src/core/sync.ts";
 
 const shared = (name: string): any => JSON.parse(readFileSync(new URL(`../../tests/${name}`, import.meta.url), "utf8"));
 const rules = shared("rules.json");
+const anyKeys = await Keys.fromSecret(new Uint8Array(16));
 const reply = (r: Partial<Reply>): Reply => ({ cursor: "", more: false, reset: false, now: 0, copy: 0, accepted: new Map(), items: [], rejected: new Set(), damaged: new Map(), digest: null, ...r });
 
 /** The time zone of the program */
@@ -52,10 +57,10 @@ test("days", () => {
 
 test("an old version does not come back", () => {
   const { known, older } = rules.rollback, db = new Database(), given = (row: Row, rev: number) => reply({ cursor: `${rev}.${rev}.x`, items: [["tasks", { ...row, rev }]] });
-  db.merge(given(known, 5), []);
+  db.merge(null, given(known, 5), [], anyKeys);
   const before = db.pending;
-  db.merge(given(older, 6), []);
-  const now = db.row("tasks", "r1")!;
+  db.merge(null, given(older, 6), [], anyKeys);
+  const now = db.main.row("tasks", "r1")!;
   assert.ok(same(wire(now), known) && revOf(now) === 6);
   assert.deepEqual([before, db.pending], [0, 1]);
   db.setClock(9e15, 0);
@@ -111,8 +116,8 @@ test("encryption", async () => {
 
 test("digest", async () => {
   const db = new Database(), keys = await Keys.fromSecret(crypto.getRandomValues(new Uint8Array(16)));
-  db.mergeAll(reply({ cursor: "1.1.x", damaged: new Map(rules.digest.items.map((x: any) => [x.id, x.rev])) }), [], keys);
-  assert.equal(db.digest(keys), rules.digest.sum);
+  db.merge(null, reply({ cursor: "1.1.x", damaged: new Map(rules.digest.items.map((x: any) => [x.id, x.rev])) }), [], keys);
+  assert.equal(db.main.digest(keys), rules.digest.sum);
 });
 
 test("import from To Do", () => {
@@ -149,7 +154,7 @@ test("import from To Do", () => {
 /** What a device did in the simulations of server/tests/test_model.py, step by step. */
 test("histories", () => {
   for (const history of shared("histories.json")) {
-    let db = new Database(), reading = false;
+    let db = new Database();
     const sent = new Map<number, [Table, Row][]>();
     db.signedIn("s", "u");
     history.steps.forEach((step: any, i: number) => {
@@ -160,9 +165,8 @@ test("histories", () => {
       else if (step.edit) db.edit(step.edit[0], step.edit[1], step.fields);
       if (step.note) db.setNote(step.note, step.text, step.start);
       if (step.send) {
-        assert.equal(step.send.cursor, db.cursor, place);
-        reading ||= db.cursor === "";
-        const mine = reading ? [] : db.outgoing(), expected = new Map<string, Row>(step.send.items.map(([t, rev, r]: any) => [`${t}/${r.id}`, { ...r, rev }]));
+        assert.equal(step.send.cursor, db.main.cursor, place);
+        const mine = db.outgoing(null), expected = new Map<string, Row>(step.send.items.map(([t, rev, r]: any) => [`${t}/${r.id}`, { ...r, rev }]));
         assert.equal(mine.length, expected.size, place);
         for (const [t, r] of mine) assert.ok(same({ ...wire(r), rev: Math.max(0, revOf(r)) }, expected.get(`${t}/${r.id}`)!), place);
         sent.set(i, mine);
@@ -170,13 +174,12 @@ test("histories", () => {
       if (step.take !== undefined && step.reply) {
         const r = step.reply;
         const got = reply({ ...r, accepted: new Map(r.accepted.map(([t, id, rev]: any) => [`${t}/${id}`, rev])), items: r.items.map(([t, rev, x]: any) => [t, { ...x, rev }]), rejected: new Set(), damaged: new Map(), digest: null });
-        db.merge(got, sent.get(step.take)!);
+        db.merge(null, got, sent.get(step.take)!, anyKeys);
         db.setClock(got.now, history.steps[step.take].at);
-        reading = got.more && (reading || got.reset);
       }
       if (step.settle) db.settle();
       for (const [t, rows] of Object.entries<any>(step.rows ?? {})) {
-        for (const [id, expected] of Object.entries<any>(rows)) assert.ok(same(db.row(t as Table, id), expected), `${place}, ${t} ${id}: ${JSON.stringify(db.row(t as Table, id))}\n${JSON.stringify(expected)}`);
+        for (const [id, expected] of Object.entries<any>(rows)) assert.ok(same(db.main.row(t as Table, id), expected), `${place}, ${t} ${id}: ${JSON.stringify(db.main.row(t as Table, id))}\n${JSON.stringify(expected)}`);
       }
       if (step.pending !== undefined) assert.equal(db.pending, step.pending, place);
     });
@@ -187,14 +190,14 @@ test("histories", () => {
 function seeded(): Database {
   const db = new Database();
   db.signedIn("https://s", "lev");
-  db.merge(reply({ cursor: "1.1.x", items: [["lists", { id: "home", name: "Задачи", is_default: true, position: 0, updated_at: 1, deleted: false, rev: 1 }]] }), []);
+  db.merge(null, reply({ cursor: "1.1.x", items: [["lists", { id: "home", name: "Задачи", is_default: true, position: 0, updated_at: 1, deleted: false, rev: 1 }]] }), [], anyKeys);
   return db;
 }
 
 /** The server has taken everything in. */
-function accept(db: Database, sent = db.outgoing()): void {
-  const start = db.revision, rev = start + sent.length;
-  db.merge(reply({ cursor: `${rev}.${rev}.x`, accepted: new Map(sent.map(([t, r], i) => [`${t}/${textOf(r, "id")}`, start + 1 + i])) }), sent);
+function accept(db: Database, sent = db.outgoing(null)): void {
+  const start = db.main.revision, rev = start + sent.length;
+  db.merge(null, reply({ cursor: `${rev}.${rev}.x`, accepted: new Map(sent.map(([t, r], i) => [`${t}/${textOf(r, "id")}`, start + 1 + i])) }), sent, anyKeys);
 }
 
 test("a repeating task", () => {
@@ -256,11 +259,101 @@ test("an edit during a request", () => {
   accept(db);
   assert.equal(db.pending, 0);
   db.edit("tasks", id, { title: "Первое", extra: 5 });
-  const sent = db.outgoing();
+  const sent = db.outgoing(null);
   db.edit("tasks", id, { title: "Второе" });
   accept(db, sent);
-  assert.deepEqual([db.pending, db.task(id)!.title, db.row("tasks", id)!.extra], [1, "Второе", 5]);
+  assert.deepEqual([db.pending, db.task(id)!.title, db.main.row("tasks", id)!.extra], [1, "Второе", 5]);
   accept(db);
   assert.equal(db.pending, 0);
   assert.equal(utf8("я").length, 2);
+});
+
+test("links and envelopes", async () => {
+  const c = rules.shared, keys = (secret: string) => Keys.fromSecret(unhex(secret));
+  for (const x of c.words) assert.equal((await keys(x.secret)).word, x.word);
+  for (const x of c.links) {
+    assert.equal(linkText({ list: x.id, secret: x.secret }, x.web), x.link);
+    assert.deepEqual(findLink(x.link), { list: x.id, secret: x.secret });
+  }
+  for (const [text, found] of c.found) assert.equal(findLink(text) !== null, found, text);
+  const open = (x: any, envelope = x.envelope) => openKey({ private: x.private, public: x.own }, x.public, x.list, x.check, envelope);
+  for (const x of c.envelopes) assert.equal(await open(x), x.secret);
+  const [a, b] = c.envelopes, sealed = await sealKey({ private: a.private, public: a.own }, a.public, a.list, a.secret, a.check);
+  assert.equal(await open(b, sealed!), a.secret);
+  assert.equal(await sealKey(await newPair(), "AAAA", a.list, a.secret, a.check), null);
+  assert.equal((await newPair()).public.length, 86);
+  const first = await keys(c.words[0].secret);
+  await first.learn(c.names.map((x: any) => [x.table, x.id]));
+  for (const x of c.names) assert.equal(first.name(x.table, x.id), x.name);
+});
+
+/** What devices did with shared lists in the tests of server/tests/test_spaces.py: every request, and the rows after it. */
+test("shared histories", async () => {
+  const all = shared("shared.json"), known = new Map<string, Keys>(), real = globalThis.fetch;
+  for (const device of all) for (const secret of [device.secret, ...device.known]) {
+    const keys = await Keys.fromSecret(unhex(secret));
+    known.set(keys.check, keys).set(keys.word, keys);
+  }
+  let place = "", requests: any[] = [], time = 0, wrong: unknown = null;
+  globalThis.fetch = (async (address: string, about: RequestInit) => {
+    const path = address.slice("https://s/api/".length), next = requests.shift(), word = /^Link (.*)/.exec((about.headers as Record<string, string>).Authorization)?.[1];
+    try {
+      assert.ok(next, `${place}: nobody expects ${path} ${about.body}`);
+      const body = about.body ? JSON.parse(about.body as string) : undefined;
+      if (body?.items) {
+        const keys = known.get(body.key ?? body.word)!, opened = await Promise.all(body.items.map(async (x: any) => [await keys.open(x.id, x.data), x.rev]));
+        body.items = opened.map(([[t, row], rev]: any) => [t, rev, row]).sort((a: any, b: any) => (a[0] + "/" + a[2].id < b[0] + "/" + b[2].id ? -1 : 1));
+      }
+      if (body?.envelopes) body.envelopes = Object.keys(body.envelopes).sort();
+      assert.deepEqual([path, word], [next.path, next.word], place);
+      assert.ok(same(body, next.body), `${place}, ${path}:\n${JSON.stringify(body)}\n${JSON.stringify(next.body)}`);
+    } catch (e) {
+      wrong ??= e;
+    }
+    if (!next || next.status === 0) throw new TypeError("no connection");
+    return new Response(JSON.stringify(next.reply ?? {}), { status: next.status ?? 200 });
+  }) as typeof fetch;
+  try {
+    for (const [n, device] of all.entries()) {
+      let kept = "";
+      const keys = await Keys.fromSecret(unhex(device.secret)), store = await Store.open({ lock: (body) => body(), read: async () => null, write: async (_, text) => void (kept = text) }, () => time);
+      const syncer = new Syncer(store, { token: "t", setToken: () => {}, keys: () => keys.kept, setKeys: () => {}, code: () => null, setCode: () => {} }), { sharing } = syncer;
+      store.edit((db) => db.signedIn("https://s", "u"));
+      for (const [i, step] of device.steps.entries()) {
+        [place, requests, time] = [`${device.name} (device ${n}), step ${i}, ${step.do}`, [...(step.http ?? [])], step.at];
+        const { id, table, ...rest } = step.with ?? {}, db = (body: (db: Database) => unknown) => async () => void store.edit(body);
+        const { list_id, task_id, next_id, ...fields } = rest, pair = rest.pair && { private: rest.pair[0], public: rest.pair[1] };
+        const deeds: Record<string, () => Promise<void>> = {
+          add: db((db) => db.add(table, id, rest)),
+          new_task: db((db) => db.putTask(id, list_id, fields)),
+          new_step: db((db) => db.putStep(id, task_id, fields)),
+          change: db((db) => db.apply(table, id, rest)),
+          note: db((db) => db.setNote(id, rest.text, rest.start)),
+          finish: db((db) => db.finish(id, true, time, next_id ? [next_id, fields] : null)),
+          share: () => sharing.share(id, rest.name, rest.secret, rest.member, pair),
+          join: async () => { const link = findLink(rest.text); if (link) await sharing.join(link, rest.name, rest.member, pair); },
+          remove: () => sharing.remove(id, rest.who, rest.secret),
+          leave: () => sharing.leave(id, true),
+          sync: () => syncer.sync(rest.check === true),
+        };
+        const failed = await deeds[step.do]().then(() => false, (e) => e);
+        if (wrong) throw wrong;
+        assert.equal(!!failed, step.fails === true, `${place}: ${failed?.stack}`);
+        assert.equal(requests.length, 0, `${place}: ${requests[0]?.path} was not sent`);
+        assert.deepEqual(store.db.sharedIds, [...step.stores].sort(), place);
+        for (const [list, tables] of Object.entries<any>(step.rows ?? {})) for (const [t, rows] of Object.entries<any>(tables)) for (const [id, expected] of Object.entries<any>(rows)) {
+          const have = store.db.store(list || null)!.row(t as Table, id);
+          assert.ok(same(have, expected), `${place}, ${list} ${t} ${id}:\n${JSON.stringify(have)}\n${JSON.stringify(expected)}`);
+        }
+        const locked = store.db.sharedIds.filter((id) => store.db.shared.get(id)!.locked);
+        assert.deepEqual([store.db.pending, locked], [step.pending, step.locked ?? []], place);
+      }
+      await store.save();
+      for (const db of [store.db, Database.parse(kept)]) {
+        for (const [name, mine] of [["tasks", db.tasks], ["lists", db.lists], ["todo", db.steps]] as const) assert.ok(same(mine.map((x) => x.row) as any, device[name]), `${device.name}: ${name}`);
+      }
+    }
+  } finally {
+    globalThis.fetch = real;
+  }
 });

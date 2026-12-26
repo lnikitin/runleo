@@ -10,8 +10,13 @@ export type Json = null | boolean | number | string | Json[] | { [field: string]
 export type Row = Readonly<Record<string, Json>>;
 type Draft = Record<string, Json>;
 
-export const TABLES = ["groups", "lists", "tasks", "steps", "views"] as const;
+/** spaces: shared lists with their secrets; own: what the user alone decides about tasks in shared lists; people: members of a
+ * shared list */
+export const TABLES = ["groups", "lists", "tasks", "steps", "views", "spaces", "own", "people"] as const;
 export type Table = (typeof TABLES)[number];
+/** Those of an account and those of a shared list */
+export const ACCOUNT: readonly Table[] = ["groups", "lists", "tasks", "steps", "views", "spaces", "own"];
+export const SHARED: readonly Table[] = ["lists", "tasks", "steps", "people"];
 
 /** They stay on this device. */
 const LOCAL = ["rev", "base"];
@@ -19,7 +24,7 @@ const SERVICE = new Set(["rev", "base", "id", "updated_at", "stamps", "was"]);
 /** Moving a task in its list does not bring it back after it was deleted on another device. */
 const SILENT = new Set(["deleted", "position", "created_at"]);
 /** Deleted means deleted: nothing of this is kept. */
-const TEXTS = new Set(["title", "name", "note", "was"]);
+const TEXTS = new Set(["title", "name", "note", "was", "secret", "private"]);
 const MAX_NOTE = 100_000, MAX_WAS = 100;
 
 const isObject = (v: Json | undefined): v is { [field: string]: Json } => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -94,6 +99,18 @@ export function edited(old: Row, id: string, change: Row, at: number): Row {
   const row = pack(id, { ...fieldsOf(old), ...fresh }, stamps, noted ? newest([...wasOf(old), version(old)]) : wasOf(old));
   if (noted) row.base = noteBase(old);
   return keep(old, row);
+}
+
+/** The row with the stamps that it had, but not with these fields and not with what is only known on this device */
+export function without(r: Row, ...names: readonly string[]): Row {
+  const { stamps, ...rest } = Object.fromEntries(Object.entries(r).filter(([f]) => !LOCAL.includes(f) && !names.includes(f)));
+  const kept = isObject(stamps) ? Object.entries(stamps).filter(([f]) => !names.includes(f)) : [];
+  return kept.length ? { ...rest, stamps: Object.fromEntries(kept) } : rest;
+}
+
+export function only(r: Row, ...names: readonly string[]): Row {
+  const known = names.filter((f) => f in r);
+  return pack(textOf(r, "id"), Object.fromEntries(known.map((f) => [f, r[f]])), Object.fromEntries(known.map((f) => [f, stamp(r, f)])), []);
 }
 
 /** The note goes on from another row: the two have a common past. */

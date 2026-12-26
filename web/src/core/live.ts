@@ -137,8 +137,7 @@ export class Live {
       line.onmessage = (m) => {
         [heard, asked] = [true, false];
         watch();
-        const rev = m.data === "pong" ? 0 : (JSON.parse(String(m.data)) as { rev?: number }).rev;
-        if (rev && rev > store.db.revision) this.#work.ring();
+        if (m.data !== "pong" && store.db.isNews(JSON.parse(String(m.data)))) this.#work.ring();
       };
       watch();
     });

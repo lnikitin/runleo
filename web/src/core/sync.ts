@@ -1,8 +1,10 @@
 import { Api, ApiError, type SignIn } from "./api.ts";
-import type { Database, Reply } from "./database.ts";
-import { random } from "./hash.ts";
+import type { Database } from "./database.ts";
+import { random, unhex } from "./hash.ts";
 import { Keys, readCode, recoveryCode } from "./keys.ts";
-import { textOf } from "./rows.ts";
+import { type Table, textOf } from "./rows.ts";
+import type { Reply } from "./rowstore.ts";
+import { Sharing } from "./sharing.ts";
 import type { Safe, Store } from "./store.ts";
 
 /** False until the user has written down the recovery code that this device has made. */
@@ -11,7 +13,10 @@ export const CODE_SAVED = "code_saved";
 export class Syncer {
   readonly store: Store;
   readonly safe: Safe;
+  readonly sharing = new Sharing(this);
   #known: Keys | null = null;
+  /** Those of shared lists, by their secrets */
+  readonly #ofLists = new Map<string, Promise<Keys>>();
   /** Everything that makes, checks or replaces the key goes one after the other: of two keys made at once, one would be lost. */
   readonly #gate: <T>(body: () => Promise<T>) => Promise<T>;
 
@@ -25,6 +30,13 @@ export class Syncer {
     const kept = db.hasAccount ? this.safe.keys(db.account) : null;
     if (!kept) return null;
     return this.#known?.check === kept.check ? this.#known : (this.#known = new Keys(kept)); // it remembers names
+  }
+
+  api(server = this.store.db.server): Api { return new Api(server); }
+
+  /** The keys of a shared list, from its secret in hex */
+  keysOf(secret: string): Promise<Keys> {
+    return this.#ofLists.get(secret) ?? this.#ofLists.set(secret, Keys.fromSecret(unhex(secret))).get(secret)!;
   }
 
   signIn(s: SignIn): void {
@@ -45,56 +57,81 @@ export class Syncer {
 
   /** Sends local changes and takes in those from other devices. Resolves when both sides have the same data. It may be broken
    * off at any point and started again. With `check` the checksums are compared as well, and if they differ, all rows are
-   * compared one by one. */
+   * compared one by one.
+   *
+   * First the rows of the account, because they tell which shared lists there are, and then those of each shared list. A list
+   * that makes trouble does not keep the others from going on. */
   async sync(check = false): Promise<void> {
-    let reading = false; // from the beginning: first find out what the server has, then send only what it lacks
+    for (let again = true; again; check = false) {
+      if (!(await this.exchange(null, check))) return;
+      this.store.edit((db) => db.openSpaces());
+      await this.sharing.passOnLeaving();
+      const synced: string[] = [];
+      let trouble: unknown = null;
+      for (const list of this.store.db.sharedIds) try {
+        if (await this.sharing.sync(list, check)) synced.push(list);
+      } catch (e) {
+        if (!(e instanceof ApiError) || e.problem === "offline" || e.problem === "unauthorized") throw e;
+        trouble = e;
+      }
+      again = this.store.edit((db) => {
+        for (const list of synced) db.follow(list);
+        db.joinLate();
+        return db.isWaiting(null) || synced.some((list) => db.isWaiting(list));
+      });
+      if (!again && trouble) throw trouble;
+    }
+  }
+
+  /** The same for the rows of the account, or those of the shared list `place`. False if they are not here any more. */
+  async exchange(place: string | null, check: boolean): Promise<boolean> {
     let checked = !check, refusals = 0;
     for (;;) {
-      const { store, safe } = this, token = safe.token, db = store.db;
-      if (!token || !db.hasAccount) return;
-      const api = new Api(db.server), { account, session, cursor } = db;
-      const keys = await this.#gate(async () => this.keys(db) ?? (await this.#makeKey(api, token, account)));
-      if (store.db.session !== session || store.db.cursor !== cursor) continue;
-      reading ||= cursor === "";
-      const sent = reading ? [] : store.db.outgoing(), asked = store.db.time();
+      const { store, safe } = this, token = safe.token, db = store.db, rows = db.store(place);
+      if (!token || !db.hasAccount || !rows) return false;
+      const api = this.api(), { account, session } = db, { cursor } = rows, secret = place === null ? null : db.shared.get(place)!.secret;
+      const keys = secret === null ? await this.#gate(async () => this.keys(db) ?? (await this.#makeKey(api, token, account))) : await this.keysOf(secret);
+      const same = (db: Database): boolean => db.session === session && db.store(place)?.cursor === cursor && (secret === null || db.shared.get(place!)?.secret === secret);
+      if (!same(store.db)) continue;
+      const sent = store.db.outgoing(place), asked = store.db.time();
       let reply: Reply;
       try {
-        reply = await api.sync(keys, cursor, sent, token, !checked && !sent.length);
+        reply = await api.sync(place, keys, cursor, sent, { token }, !checked && !sent.length);
       } catch (e) {
         const problem = e instanceof ApiError ? e.problem : null;
         if (problem === "unauthorized" && safe.token === token) safe.setToken(null);
-        if (problem !== "needsKey") throw e;
+        if (problem !== "needsKey" || place !== null) throw e;
         await this.#checkKey(api, token, account, keys);
         if (++refusals > 3) throw e; // it says one thing and then another
         continue;
       }
       if (reply.more && reply.cursor === cursor) throw new ApiError("notAsterleo"); // this would never end
-      const rows = reply.digest || reply.damaged.size ? store.db.names() : [];
-      await keys.learn([...rows, ...reply.items.map(([t, r]) => [t, textOf(r, "id")] as const)]);
+      const names = (): [Table, string][] => store.db.store(place)?.names() ?? [];
+      await keys.learn([...(reply.digest || reply.damaged.size ? names() : []), ...reply.items.map(([t, r]) => [t, textOf(r, "id")] as const)]);
       const done = store.edit((db): "over" | "again" | "check" | "ready" => {
-        if (db.session !== session || safe.keys(account)?.check !== keys.check) return "over"; // signed out in the meantime
+        if (db.session !== session || (secret === null && safe.keys(account)?.check !== keys.check)) return "over"; // signed out in the meantime
         // Another window has synced while this request was on its way. Its answer is newer, so ask again.
-        if (db.cursor !== cursor) return "again";
-        db.mergeAll(reply, sent, keys);
+        if (!same(db)) return "again";
+        db.merge(place, reply, sent, keys);
         db.setClock(reply.now, asked);
-        reading = reply.more && (reading || reply.reset);
         // An edit in the meantime changes the sum, so only quiet moments count.
-        if (reply.more || db.cursor === "" || db.isWaiting) return "again";
-        db.settle();
-        return db.isWaiting ? "again" : reply.digest ? "check" : "ready";
+        if (reply.more || db.isWaiting(place)) return "again";
+        if (place === null) db.settle();
+        return db.isWaiting(place) ? "again" : reply.digest ? "check" : "ready";
       });
-      if (done === "over") return;
+      if (done === "over") return false;
       if (done === "check") {
         checked = true;
         // A row may have been added since the names were made.
-        await keys.learn(store.db.names());
+        await keys.learn(names());
         store.edit((db) => {
-          if (db.session !== session || db.cursor !== reply.cursor || db.isWaiting) return;
-          db.forgetDeletions(keys);
-          if (reply.digest !== db.digest(keys)) db.startOver();
+          const rows = db.store(place);
+          if (db.session !== session || !rows || rows.cursor !== reply.cursor || db.isWaiting(place)) return;
+          rows.forgetDeletions(keys, db.time());
+          if (reply.digest !== rows.digest(keys)) rows.startOver();
         });
       }
-      if (done !== "again" && checked && store.db.cursor !== "") return;
+      if (done !== "again" && checked && store.db.store(place)?.cursor !== "") return true;
     }
   }
 
@@ -153,7 +190,7 @@ export class Syncer {
       if (known !== keys.check) return null;
       this.safe.setKeys(db.account, keys.kept);
       this.store.edit((db) => {
-        db.startOver();
+        db.main.startOver();
         db.set(CODE_SAVED, true);
       });
       return true;
@@ -166,7 +203,7 @@ export class Syncer {
       const { token } = this.safe, db = this.store.db;
       if (!token) throw new ApiError("unauthorized");
       const api = new Api(db.server), old = await api.key(token), keys = await this.#newKeys(db.account);
-      this.store.edit((db) => db.startOver());
+      this.store.edit((db) => db.main.startOver());
       if ((await api.key(token, keys.check, old)) !== keys.check) throw new ApiError("needsKey");
     });
   }

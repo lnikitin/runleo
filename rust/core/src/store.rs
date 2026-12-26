@@ -140,7 +140,7 @@ impl Store {
             }
         }
         s.cursor = o.text("cursor").into();
-        s.reading = s.cursor.is_empty();
+        s.reading = s.cursor.is_empty() || o.flag("reading");
         s.others = o.get("others").and_then(Value::as_object).into_iter().flatten().filter_map(|(k, v)| Some((k.clone(), rows::number(v)?))).collect();
         if !current {
             s.start_over(); // The versions before the encryption counted the changes in another way.
@@ -163,7 +163,7 @@ impl Store {
             out.push(b']');
         }
         let marks: Map<String, Value> = self.tables.iter().map(|t| (t.name().into(), self.dirty[*t as usize].iter().cloned().collect())).collect();
-        out.extend(format!("}},\"dirty\":{},\"cursor\":{},\"others\":{},", Value::Object(marks), json!(self.cursor), json!(self.others)).bytes());
+        out.extend(format!("}},\"dirty\":{},\"cursor\":{},\"reading\":{},\"others\":{},", Value::Object(marks), json!(self.cursor), self.reading, json!(self.others)).bytes());
     }
 
     // Sync

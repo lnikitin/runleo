@@ -78,17 +78,19 @@ export function unbase64(text: string): Uint8Array<ArrayBuffer> | null {
     return null;
   }
 }
+export const unUrlSafe = (text: string): Uint8Array<ArrayBuffer> | null => (/^[\w-]*$/.test(text) ? unbase64(text.replace(/-/g, "+").replace(/_/g, "/")) : null);
 export const urlSafe = (bytes: Uint8Array): string => base64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
 export const random = (count: number): Uint8Array<ArrayBuffer> => crypto.getRandomValues(new Uint8Array(count));
 /** A random text that nobody can guess, for signing in. */
 export const secretText = (): string => urlSafe(random(32));
 
+export const dashed = (h: string): string => [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join("-");
+
 function uuid(bytes: Uint8Array, version: number): string {
   bytes[6] = (bytes[6] & 0x0f) | (version << 4);
   bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const h = hex(bytes.subarray(0, 16));
-  return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join("-");
+  return dashed(hex(bytes.subarray(0, 16)));
 }
 export const randomId = (): string => uuid(random(16), 4);
 
