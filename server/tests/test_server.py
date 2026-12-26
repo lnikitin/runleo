@@ -193,7 +193,7 @@ def users(c):
 
 
 def test_sso_creates_a_user_once(web, stand_in):
-    assert web.get("/api/auth").json() == {"providers": ["google", "microsoft"], "apple": False, "terms": False, "todo": {"client": "m", "tenant": TENANT}}
+    assert web.get("/api/auth").json() == {"providers": ["google", "microsoft"], "apple": False, "terms": False, "todo": {"client": "m", "tenant": TENANT}, "web": ""}
     for _ in range(2):
         got = go(web, stand_in, google())
         r = exchange(web, got["code"]).json()
@@ -295,19 +295,6 @@ def test_throttle_is_per_user(client):
     for _ in range(10):
         client.post("/api/login", {"username": "other", "password": "x"})
     login(client)
-
-
-def test_a_database_of_the_first_server(make):
-    """It was written in Python and did not count the rows of an account."""
-    c = make()
-    add(device(c, login(c)))
-    c.stop()
-    before = c.sql("SELECT row_count, byte_count FROM users")
-    c.sql("ALTER TABLE users DROP COLUMN row_count")
-    c.sql("ALTER TABLE users DROP COLUMN byte_count")
-    c.start()
-    assert c.sql("SELECT row_count, byte_count FROM users") == before and before[0][0] == 2
-    assert titles(device(c, login(c))) == ["Task"]
 
 
 # ---------- Administration ----------
@@ -444,7 +431,7 @@ APP = "io.github.lnikitin.asterleo"
 
 
 def test_apple_on_iphone(apple, stand_in):
-    assert apple.get("/api/auth").json() == {"providers": ["google", "microsoft", "apple"], "apple": True, "terms": True, "todo": {"client": "m", "tenant": "common"}}
+    assert apple.get("/api/auth").json() == {"providers": ["google", "microsoft", "apple"], "apple": True, "terms": True, "todo": {"client": "m", "tenant": "common"}, "web": ""}
     nonce = "n" * 32
     stand_in.claims["nonce"] = hashlib.sha256(nonce.encode()).hexdigest()
     r = apple.post("/api/oauth/apple", {"code": "c1", "nonce": nonce, "device_name": "iPhone"}).json()

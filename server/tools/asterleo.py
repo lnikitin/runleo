@@ -18,6 +18,16 @@ On the device it also has
                 -1 if it has had one and the revisions have to be found out anew
     base        the note in that version, if the note has been edited here since: {note, at}
 The server gets the row encrypted, under a name from which nobody can tell the id or the table.
+
+Shared lists. A shared list is a store of its own with a secret of its own: `lists` with one row, `tasks`, `steps` and `people`,
+the members. It is synced like the rows of the account, by the same rules. The account keeps
+    spaces      one row for each shared list, with its secret, so that every device of the user has it, and with what each member
+                decides alone: the place of the list, its theme, its sorting
+    own         what each member decides alone about a task: My Day, the star, the reminder
+A member joins with a link that has the secret in its last part, which browsers do not send. When somebody is removed, the
+owner makes a new secret and seals it for each of the others with a key that only the two of them can compute (ECDH on P-256
+of the pairs that the devices make when they join). So neither the server nor the one who was removed learns it, and the
+server cannot pass off a secret of its own as the new one.
 """
 
 from __future__ import annotations
@@ -34,8 +44,10 @@ from typing import Any
 from urllib.parse import urlsplit
 
 Row = dict[str, Any]
-TABLES = ("groups", "lists", "tasks", "steps", "views")
-
+TABLES = ("groups", "lists", "tasks", "steps", "views", "spaces", "own")
+SHARED = ("lists", "tasks", "steps", "people")  # the tables of a shared list
+PERSONAL = ("my_day", "is_important", "reminder_at")  # of a shared task: they are in `own`
+PLACE = ("position", "group_id", "color", "sort_by", "show_completed")  # of a shared list: they are in `spaces`
 
 
 def protected(server: str) -> bool:
@@ -90,17 +102,21 @@ def read_code(text: str) -> bytes | None:
     return secret if _checksum(secret) == n & 0xfff else None
 
 
+def derive(secret: bytes, purpose: str) -> bytes:
+    """HKDF with SHA-256."""
+    return hmac.digest(hmac.digest(b"asterleo", secret, "sha256"), purpose.encode() + b"\1", "sha256")
+
+
 class Keys:
     def __init__(self, secret: bytes):
         self.secret = secret
         self._names = self._derive("ids")
         self._rows = self._derive("rows")
         self.check = self._derive("check")[:16].hex()
+        self.word = self._derive("word")[:16].hex()  # for the server: whoever says it has the link to this shared list
 
     def _derive(self, purpose: str) -> bytes:
-        """HKDF with SHA-256."""
-        key = hmac.digest(b"asterleo", self.secret, "sha256")
-        return hmac.digest(key, purpose.encode() + b"\1", "sha256")
+        return derive(self.secret, purpose)
 
     def name(self, table: str, id: str) -> str:
         return hmac.digest(self._names, f"{table}/{id}".encode(), "sha256")[:16].hex()
@@ -126,9 +142,76 @@ class Keys:
                 return None
             row = json.loads(self._cipher().decrypt(raw[1:13], raw[13:], f"asterleo/1/{name}".encode()))
             table = row.pop("t")
-            return (table, row) if table in TABLES and self.name(table, row["id"]) == name else None
+            return (table, row) if table in TABLES + SHARED and self.name(table, row["id"]) == name else None
         except (InvalidTag, ValueError, KeyError):
             return None
+
+
+# ---------- Links and envelopes of shared lists ----------
+
+
+def _url(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).decode().rstrip("=")
+
+
+def _unurl(text: str) -> bytes:
+    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+
+
+def _link_mark(data: bytes) -> bytes:
+    return hashlib.sha256(b"asterleo share" + data).digest()[:2]
+
+
+def link(web: str, space: str, secret: bytes) -> str:
+    """[web] is the address of the web version, as /api/auth tells it."""
+    data = uuid.UUID(space).bytes + secret
+    return f"{web}#share={_url(data + _link_mark(data))}"
+
+
+def read_link(text: str) -> tuple[str, bytes] | None:
+    """The list and its secret from a link, from the address that opens the app, or from a QR code."""
+    m = re.search(r"(?:#share=|asterleo://share/)([A-Za-z0-9_-]{46})(?![A-Za-z0-9_-])", text)
+    data = _unurl(m[1]) if m else b""
+    return (str(uuid.UUID(bytes=data[:16])), data[16:32]) if m and _link_mark(data[:32]) == data[32:] else None
+
+
+def new_pair(private: bytes | None = None) -> tuple[str, str]:
+    """A private and a public key on P-256: the number, and the two coordinates."""
+    from cryptography.hazmat.primitives.asymmetric import ec
+    key = ec.derive_private_key(int.from_bytes(private, "big"), ec.SECP256R1()) if private else ec.generate_private_key(ec.SECP256R1())
+    n = key.public_key().public_numbers()
+    return _url(key.private_numbers().private_value.to_bytes(32, "big")), _url(n.x.to_bytes(32, "big") + n.y.to_bytes(32, "big"))
+
+
+def _between(private: str, public: str, space: str, check: str) -> bytes:
+    """The same for both sides, and nobody else can compute it."""
+    from cryptography.hazmat.primitives.asymmetric import ec
+    point = _unurl(public)
+    if len(point) != 64:
+        raise ValueError
+    other = ec.EllipticCurvePublicNumbers(int.from_bytes(point[:32], "big"), int.from_bytes(point[32:], "big"), ec.SECP256R1()).public_key()
+    mine = ec.derive_private_key(int.from_bytes(_unurl(private), "big"), ec.SECP256R1())
+    return derive(mine.exchange(ec.ECDH(), other), f"share/{space}/{check}")
+
+
+def seal_key(private: str, public: str, space: str, secret: bytes, nonce: bytes | None = None) -> str:
+    """The new secret of a shared list for one member, from the owner."""
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    nonce = nonce or secrets.token_bytes(12)
+    key = _between(private, public, space, Keys(secret).check)
+    return base64.b64encode(b"\1" + nonce + AESGCM(key).encrypt(nonce, secret, f"asterleo/1/{space}".encode())).decode()
+
+
+def open_key(private: str, public: str, space: str, check: str, envelope: str) -> bytes | None:
+    """None if it is not from the one whose public key this is, or not the secret that the server talks about."""
+    from cryptography.exceptions import InvalidTag
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    try:
+        raw = base64.b64decode(envelope, validate=True)
+        secret = AESGCM(_between(private, public, space, check)).decrypt(raw[1:13], raw[13:], f"asterleo/1/{space}".encode())
+        return secret if raw[:1] == b"\1" and len(secret) == 16 and Keys(secret).check == check else None
+    except (InvalidTag, ValueError):
+        return None
 
 
 # ---------- Rows ----------
@@ -138,7 +221,7 @@ SERVICE = {"id", "updated_at", "stamps", "was"} | LOCAL
 # A task that was deleted on one device and edited later on another comes back. Moving it in a list is not such an edit.
 SILENT = {"deleted", "position", "created_at"}
 # Deleted means deleted: nothing of this is kept.
-TEXTS = {"title", "name", "note", "was"}
+TEXTS = {"title", "name", "note", "was", "secret", "private"}
 MAX_NOTE = 100_000
 LATEST = 4_102_444_800_000  # the year 2100: whatever the clock of a server says, the stamps stay numbers that every app can count with
 MAX_WAS = 100
@@ -345,10 +428,10 @@ class Device:
     Here `data` is still open: whoever carries the requests seals and opens it.
     """
 
-    def __init__(self, clock):
-        self.now = clock
-        self.rows: dict[str, dict[str, Row]] = {t: {} for t in TABLES}
-        self.dirty: dict[str, set[str]] = {t: set() for t in TABLES}
+    def __init__(self, clock, tables: tuple[str, ...] = TABLES):
+        self.now, self.tables = clock, tables
+        self.rows: dict[str, dict[str, Row]] = {t: {} for t in tables}
+        self.dirty: dict[str, set[str]] = {t: set() for t in tables}
         self.cursor = ""
         self.ahead = 0  # of the clock of the server
         self.reading = False
@@ -421,7 +504,7 @@ class Device:
         """`sent` stays here: the rows as they were when they were sent."""
         if not self.cursor:
             self.reading = True  # first find out what the server has, then send only what it lacks
-        sent = {} if self.reading else {(t, i): self.rows[t][i] for t in TABLES for i in sorted(self.dirty[t])}
+        sent = {} if self.reading else {(t, i): self.rows[t][i] for t in self.tables for i in sorted(self.dirty[t])}
         return {"cursor": self.cursor, "sent": sent, "at": self.now()}
 
     def start_over(self) -> None:
@@ -480,7 +563,7 @@ class Device:
             home = self.rows["lists"][id]
         for id, r in self.rows["tasks"].items():
             old = self.rows["lists"].get(r.get("list_id"), {"deleted": True})
-            if not r.get("deleted") and old.get("deleted"):
+            if not r.get("deleted") and old.get("deleted") and not self._awaits(r):
                 # The list was deleted on one device while another one added or edited a task in it.
                 stamps = {f: stamp(r, f) for f in r if f not in SERVICE}
                 stamps["list_id"] = max(stamps.get("list_id", 0), old.get("updated_at", 0)) + 1
@@ -488,26 +571,39 @@ class Device:
                 self.rows["tasks"][id] = _pack(id, values, stamps, r.get("was", [])) | {k: r[k] for k in LOCAL if k in r}
                 self.dirty["tasks"].add(id)
 
+    def _awaits(self, task: Row) -> bool:
+        return False
+
     def pending(self) -> int:
         return sum(len(d) for d in self.dirty.values())
 
 
-class App(Device):
-    """A device that talks to a server. [post] sends a JSON body to a path of the API and returns the answer."""
+class Refused(Exception):
+    """The server has answered, but not with what was asked for."""
+
+    def __init__(self, status: int):
+        super().__init__(status)
+        self.status = status
+
+
+class Store(Device):
+    """A device that syncs the rows of one secret. [post] sends a JSON body to a path of the API and returns the answer, or
+    raises Refused. Without a body it only asks, and with a word it speaks as somebody who has the link to a shared list."""
 
     LIMIT, SIZE = 300, 1_500_000  # of one request
 
-    def __init__(self, clock, keys: Keys, post):
-        super().__init__(clock)
-        self.keys, self.post = keys, post
+    def __init__(self, clock, keys: Keys, post, tables: tuple[str, ...] = TABLES, path: str = "sync"):
+        super().__init__(clock, tables)
+        self.keys, self.post, self.path = keys, post, path
         self.others: dict[str, int] = {}  # rows on the server that are not kept here: forgotten deletions and what cannot be read
         self.refused: dict[tuple[str, str], int] = {}  # not accepted; tried again after the next edit
+        self.held = lambda t, id: False  # rows that have to wait
 
     def request(self) -> dict[str, Any]:
         request = super().request()
-        waiting = [(k, r) for k, r in request["sent"].items() if self.refused.get(k) != r["updated_at"]]
+        waiting = [(k, r) for k, r in request["sent"].items() if self._may_go(*k)]
         # A list goes after its tasks: otherwise the other devices would think that the tasks are to be kept.
-        waiting.sort(key=lambda x: (x[0][0] == "lists" and x[1].get("deleted", False), TABLES.index(x[0][0])))
+        waiting.sort(key=lambda x: (x[0][0] == "lists" and x[1].get("deleted", False), self.tables.index(x[0][0])))
         items, sent, size = [], {}, 0
         for (t, id), r in waiting[:self.LIMIT]:
             if size > self.SIZE:
@@ -532,12 +628,12 @@ class App(Device):
         while True:
             request = self.request()
             asking = check and not request["items"]
-            reply = self.post("sync", {"protocol": 3, "key": self.keys.check, "cursor": request["cursor"], "items": request["items"], "check": asking})
+            reply = self.post(self.path, {"protocol": 3, "key": self.keys.check, "cursor": request["cursor"], "items": request["items"], "check": asking})
             keys = {self.keys.name(*k): k for k in request["sent"]}
             for name in reply["rejected"]:
                 self.refused[keys[name]] = request["sent"][keys[name]]["updated_at"]
-            opened = {x["id"]: self.keys.open(x["id"], x["data"]) for x in reply["items"]}
-            items = [(*opened[x["id"]][:1], x["rev"], opened[x["id"]][1]) for x in reply["items"] if opened[x["id"]]]
+            opened = {x["id"]: self._open(x) for x in reply["items"]}
+            items = [(opened[x["id"]][0], x["rev"], opened[x["id"]][1]) for x in reply["items"] if opened[x["id"]]]
             self.take(request, reply | {"items": items, "accepted": {keys[k]: v for k, v in reply["accepted"].items()}})
             for x in reply["items"]:
                 self.others.pop(x["id"], None)
@@ -553,8 +649,15 @@ class App(Device):
                 check = False
                 self.start_over()
 
+    def _open(self, x: dict[str, Any]) -> tuple[str, Row] | None:
+        found = self.keys.open(x["id"], x["data"])
+        return found if found and found[0] in self.tables else None
+
+    def _may_go(self, t: str, id: str) -> bool:
+        return self.refused.get((t, id)) != self.rows[t][id]["updated_at"] and not self.held(t, id)
+
     def _waiting(self) -> bool:
-        return not self.cursor or any(self.refused.get((t, i)) != self.rows[t][i]["updated_at"] for t, ids in self.dirty.items() for i in ids)
+        return not self.cursor or any(self._may_go(t, i) for t, ids in self.dirty.items() for i in ids)
 
     def _damaged(self, name: str, rev: int) -> None:
         """If the row is here, it goes to the server again."""
@@ -565,6 +668,490 @@ class App(Device):
                     self.dirty[t].add(id)
                     return
         self.others[name] = rev
+
+
+class SharedList(Store):
+    """The rows of one shared list. Its id is also the id of its only row in `lists`."""
+
+    def __init__(self, clock, id: str, secret: bytes, post):
+        super().__init__(clock, Keys(secret), post, SHARED, f"spaces/{id}/sync")
+        self.id = id
+        self.locked = False  # there is another secret, and it could not be opened: the user needs a new link
+
+    def settle(self) -> None:
+        pass  # there is one list, and its tasks belong to it whatever they say
+
+    @property
+    def ready(self) -> bool:
+        return bool(self.cursor) and not self.reading
+
+
+def _without(row: Row, *fields: str) -> Row:
+    """The row with the stamps that it had, but not with these fields and not with what is only known on this device."""
+    out = {k: v for k, v in row.items() if k not in LOCAL and k not in fields and k != "stamps"}
+    stamps = {f: s for f, s in row.get("stamps", {}).items() if f not in fields}
+    return out | ({"stamps": stamps} if stamps else {})
+
+
+def _only(row: Row, *fields: str) -> Row:
+    return _pack(row["id"], {f: row[f] for f in fields if f in row}, {f: stamp(row, f) for f in fields if f in row} or {"": 0}, [])
+
+
+class App(Store):
+    """All that a user has on a device: the rows of the account and the shared lists.
+
+    What the screens show comes from tasks(), lists() and steps(), and edits go through change(): they find the right place.
+    """
+
+    def __init__(self, clock, keys: Keys, post):
+        super().__init__(clock, keys, post)
+        self.shared: dict[str, SharedList] = {}
+        # Edits of rows that have moved into a shared list on another device in the meantime. They follow the row.
+        self.moving: dict[tuple[str, str], Row] = {}
+        self.held = self._still_here
+
+    # What the screens show
+
+    def _live(self, t: str, id: str) -> Row | None:
+        r = self.rows[t].get(id)
+        return r if r and not r.get("deleted") else None
+
+    def place(self, table: str, id: str) -> SharedList | None:
+        """The shared list where this row is; None if it is a row of the account."""
+        if self._live(table, id):
+            return None
+        return next((s for k, s in sorted(self.shared.items()) if (r := s.rows[table].get(id)) and not r.get("deleted") and (table != "lists" or id == k)), None)
+
+    def _seen(self, space: SharedList, r: Row) -> Row:
+        own = self._live("own", r["id"]) or {}
+        return r | {"list_id": space.id, "my_day": own.get("my_day"), "is_important": bool(own.get("is_important")), "reminder_at": own.get("reminder_at")}
+
+    def tasks(self) -> list[Row]:
+        found = {r["id"]: r for r in self.live("tasks")}
+        for _, s in sorted(self.shared.items()):
+            for r in s.live("tasks"):
+                found.setdefault(r["id"], self._seen(s, r))  # nobody can put a row in the place of one of ours
+        return sorted(found.values(), key=lambda r: (r.get("position", 0), r["id"]))
+
+    def steps(self) -> list[Row]:
+        found = {r["id"]: r for r in self.live("steps")}
+        for _, s in sorted(self.shared.items()):
+            for r in s.live("steps"):
+                found.setdefault(r["id"], r)
+        return sorted(found.values(), key=lambda r: (r.get("position", 0), r["id"]))
+
+    def lists(self) -> list[Row]:
+        found = {r["id"]: r for r in self.live("lists")}
+        for id, s in self.shared.items():
+            name = s.rows["lists"].get(id, {}).get("name", "")  # its deletion by a member does not count: they leave it instead
+            found.setdefault(id, {"id": id, "name": name} | {f: self.rows["spaces"][id].get(f) for f in PLACE})
+        return sorted(found.values(), key=lambda r: (r.get("position", 0), r["id"]))
+
+    def people(self, id: str) -> dict[str, str]:
+        return {r["id"]: r["name"] for r in self.shared[id].live("people")}
+
+    # Editing
+
+    def change(self, table: str, id: str, **fields) -> None:
+        """An edit of a list, a task or a step, wherever it is."""
+        if table == "tasks" and "list_id" in fields and self._is_shared(fields["list_id"]) != self.place("tasks", id):
+            self.move(id, fields.pop("list_id"))
+        s = self.place(table, id)
+        if s is None:
+            if fields:
+                self.write(table, id, fields)
+            return
+        mine = {"tasks": PERSONAL, "lists": PLACE}.get(table, ())
+        personal, common = {k: v for k, v in fields.items() if k in mine}, {k: v for k, v in fields.items() if k not in mine}
+        if personal:
+            self.write("own" if table == "tasks" else "spaces", id, personal | {"deleted": False})
+        if common:
+            s.write(table, id, common)
+
+    def note(self, id: str, text: str, start: str) -> None:
+        (self.place("tasks", id) or self).set_note(id, text, start)
+
+    def _is_shared(self, list_id: str) -> SharedList | None:
+        return None if self._live("lists", list_id) else self.shared.get(list_id)
+
+    def new_task(self, id: str, list_id: str, **fields) -> None:
+        s = self._is_shared(list_id)
+        personal = {k: fields.pop(k) for k in PERSONAL if k in fields} if s else {}
+        (s or self).add("tasks", id, list_id=list_id, **{"title": "", "note": "", "position": 0.0, "is_completed": False} | fields)
+        if any(personal.values()):
+            self.write("own", id, personal | {"deleted": False})
+
+    def new_step(self, id: str, task_id: str, **fields) -> None:
+        (self.place("tasks", task_id) or self).add("steps", id, task_id=task_id, **fields)
+
+    def finish(self, id: str, next_id: str = "", **fields) -> None:
+        """Ticks off a task. If it repeats, the next one is [next_id] with these [fields]."""
+        s = self.place("tasks", id)
+        if next_id:
+            # The reminder and the star of a shared task are a matter of each member, see _follow().
+            more = {k: v for k, v in fields.items() if k not in PERSONAL} | {"from": id, "completed_by": None} if s else fields
+            (s or self).next(id, next_id, **more)
+        by = {"completed_by": self.rows["spaces"][s.id].get("member")} if s else {}
+        (s or self).write("tasks", id, {"is_completed": True, "completed_at": self.now(), "recurrence": None} | by)
+        if s:
+            self._follow(s)
+
+    # Moving between the account and shared lists
+
+    def _bring_in(self, target: Store, table: str, row: Row, **fields) -> None:
+        """Puts a row into another store, with the times of its fields and the history of its note."""
+        row = _without(row, "moved") | {"deleted": False}
+        old = target.rows[table].get(row["id"])
+        if old is None:
+            target.rows[table][row["id"]] = edited(row, fields | {"deleted": False}, max(target.now() + target.ahead, row["updated_at"] + 1))
+            target.dirty[table].add(row["id"])
+        elif not old.get("deleted"):
+            self._follow_row(target, table, row)  # another device has brought it already
+        else:
+            target.write(table, row["id"], {k: v for k, v in row.items() if k not in SERVICE} | fields | ({"moved": None} if "moved" in old else {}))
+
+    def _keep_own(self, row: Row) -> None:
+        """My Day, the star and the reminder of a task that goes into a shared list, with the times when they were set."""
+        if row["id"] in self.rows["own"]:
+            self.write("own", row["id"], {f: row.get(f) for f in PERSONAL} | {"deleted": False})
+        elif any(row.get(f) for f in PERSONAL):
+            self.rows["own"][row["id"]] = _only(row, *PERSONAL)
+            self.dirty["own"].add(row["id"])
+
+    def move(self, id: str, list_id: str) -> None:
+        """Moves a task with its steps into the list of another store."""
+        source, target = self.place("tasks", id) or self, self._is_shared(list_id) or self
+        row, gone = source.rows["tasks"][id], {"deleted": True} | ({"moved": target.id} if source is self else {})
+        if source is self:
+            self._keep_own(row)
+            row = _without(row, *PERSONAL)
+        elif target is self:
+            row = self._seen(source, row)
+            if self._live("own", id):
+                self.write("own", id, {"deleted": True})
+        self._bring_in(target, "tasks", row, list_id=list_id)
+        source.write("tasks", id, gone)
+        for step in [r for r in source.live("steps") if r.get("task_id") == id]:
+            self._bring_in(target, "steps", step)
+            source.write("steps", step["id"], gone)
+
+    def _still_here(self, t: str, id: str) -> bool:
+        return self._moves(self, t, id)
+
+    def _moves(self, source: Store, t: str, id: str) -> bool:
+        """A row leaves its old place only after it has arrived at the new one. Otherwise it would be nowhere if this device broke
+        down in between."""
+        if t not in SHARED or not source.rows[t][id].get("deleted"):
+            return False
+        return any(o is not source and id in o.dirty.get(t, ()) and not o.rows[t][id].get("deleted") for o in (self, *self.shared.values()))
+
+    def take(self, request: dict[str, Any], reply: dict[str, Any]) -> None:
+        # Edits that lose against the move of their row: those made here, and those that others have sent before this device sent the move.
+        late = {(t, id): r for t in ("lists", "tasks", "steps") for id in self.dirty[t] if not (r := self.rows[t][id]).get("deleted")}
+        late |= {(t, r["id"]): r for t, _, r in reply["items"] if t in ("lists", "tasks", "steps") and not r.get("deleted") and self.rows[t].get(r["id"], {}).get("moved")}
+        super().take(request, reply)
+        for (t, id), r in late.items():
+            now = self.rows[t][id]
+            if now.get("deleted") and now.get("moved"):
+                self.moving[t, id] = merge_rows(self.moving[t, id], r | {"rev": 0}, False) if (t, id) in self.moving else r
+
+    def _join_late(self) -> None:
+        """What another device has edited or added here without knowing yet that the list is shared goes there, too."""
+        for t in ("lists", "tasks", "steps"):
+            for r in self.live(t):
+                if r.get("moved") and r["moved"] in self.shared:  # an edit that is later than the move has brought it back
+                    self.moving[t, r["id"]] = r
+                    self.write(t, r["id"], {"deleted": True})
+        for r in self.live("tasks"):
+            s = self.shared.get(self.rows["lists"].get(r.get("list_id"), {}).get("moved"))
+            if s and s.ready and not self._live("lists", r["list_id"]):
+                self.move(r["id"], s.id)
+        for r in self.live("steps"):
+            s = self.shared.get(self.rows["tasks"].get(r.get("task_id"), {}).get("moved"))
+            if s and s.ready and not self._live("tasks", r["task_id"]):
+                self._bring_in(s, "steps", r)
+                self.write("steps", r["id"], {"deleted": True, "moved": s.id})
+        for (t, id), r in list(self.moving.items()):
+            to = self.rows[t][id].get("moved")
+            s = self.shared.get(to)
+            if s and s.ready:
+                self._follow_row(s, t, r)
+            if s and s.ready or not self._live("spaces", to or ""):
+                del self.moving[t, id]
+
+    def _follow_row(self, target: Store, t: str, r: Row) -> None:
+        """Joins an edit that was made in the old place with the row in the new one."""
+        if t == "lists":
+            r = _only(r, "name")
+        there = target.rows[t].get(r["id"])
+        if there is None:
+            return self._bring_in(target, t, _without(r, *PERSONAL) if target is not self else r, **({"list_id": target.id} if t == "tasks" and target is not self else {}))
+        if t == "tasks" and target is not self:
+            own = self.rows["own"].get(r["id"])
+            if own is None:
+                self._keep_own(r)
+            elif wire(mine := merge_rows(_only(r, *PERSONAL), own | {"rev": own.get("rev", 0)}, False)) != wire(own):
+                self.rows["own"][r["id"]] = mine
+                self.dirty["own"].add(r["id"])
+        local = _without(r, "moved", "list_id", "deleted", "rev", *(PERSONAL if target is not self else ())) | ({"base": r["base"]} if "base" in r else {})
+        merged = merge_rows(local, there | {"rev": there.get("rev", 0)}, False)
+        if "base" in there:
+            merged["base"] = there["base"]
+        if wire(merged) != wire(there):
+            target.rows[t][r["id"]] = merged
+            target.dirty[t].add(r["id"])
+
+    def _follow(self, s: SharedList) -> None:
+        """When a repeating task is finished, by whomever, the star and the reminder go on with the next one."""
+        for r in s.live("tasks"):
+            old, mine = s.rows["tasks"].get(r.get("from")), self._live("own", r.get("from") or "")
+            if old and mine and r["id"] not in self.rows["own"] and old.get("is_completed") and (mine.get("is_important") or mine.get("reminder_at")):
+                at = mine.get("reminder_at")
+                days = (_day(r.get("due_date")) - _day(old.get("due_date"))) if r.get("due_date") and old.get("due_date") else 0
+                self.write("own", r["id"], {"my_day": None, "is_important": mine.get("is_important", False), "reminder_at": at and at + days * 86_400_000, "deleted": False})
+
+    def settle(self) -> None:
+        self._join_late()
+        super().settle()
+
+    def _awaits(self, task: Row) -> bool:
+        """Its list is shared: it follows the list as soon as that is here."""
+        return self._live("spaces", self.rows["lists"].get(task.get("list_id"), {}).get("moved") or "") is not None
+
+    # Sharing. All this needs a connection.
+
+    def _space(self, id: str, action: str, **body) -> dict[str, Any]:
+        return self.post(f"spaces/{id}/{action}", body)
+
+    def _enter(self, id: str, secret: bytes, fields: Row) -> SharedList:
+        old = self.rows["spaces"].get(id)
+        self.write("spaces", id, ({} if old else {"created_at": self.now()}) | {"deleted": False, "done": False, "secret": secret.hex()} | fields)
+        if s := self.shared.get(id):
+            s.keys, s.locked = Keys(secret), False  # with a new link: what has not been sent yet goes with the new secret
+            s.start_over()
+            return s
+        return self._store(id, secret)
+
+    def _store(self, id: str, secret: bytes) -> SharedList:
+        s = self.shared[id] = SharedList(self.now, id, secret, self.post)
+        s.held, s.ahead = lambda t, i: self._moves(s, t, i), self.ahead
+        return s
+
+    def share(self, id: str, name: str, secret: bytes | None = None, member: str | None = None, pair: tuple[str, str] | None = None) -> None:
+        """The list [id] is shared from now on. [name] is what the others see of the user."""
+        self.sync()
+        if id in self.shared:
+            return  # another device of the user was faster
+        secret, member, (private, public) = secret or new_secret(), member or secrets.token_hex(16), pair or new_pair()
+        row, epoch = self._live("lists", id), self.rows["spaces"].get(id, {}).get("epoch", 0) + 1
+        if row is None or row.get("is_default"):
+            raise ValueError("only a list of one's own can be shared, and not the default one")
+        keys = Keys(secret)
+        row = _without(row, "is_default", "moved")
+        shared, card = _without(row, *PLACE), self._card(member, name, public)
+        self.post("spaces", {"id": id, "key": keys.check, "epoch": epoch, "word": keys.word, "member": member, "items": _first(keys, [card], shared)})
+        s = self._enter(id, secret, {"epoch": epoch, "member": member, "private": private, "public": public, "keeper": member, "keeper_key": public, "owner": True} | {f: row.get(f) for f in PLACE})
+        s.rows["people"][member] = card
+        s.dirty["people"].add(member)
+        self._bring_in(s, "lists", shared)
+        self.write("lists", id, {"deleted": True, "moved": id})
+        for t in [r["id"] for r in self.live("tasks") if r.get("list_id") == id]:
+            self.move(t, id)
+        self.sync()
+
+    def link(self, id: str, web: str) -> str:
+        return link(web, id, self.shared[id].keys.secret)
+
+    def join(self, text: str, name: str, member: str | None = None, pair: tuple[str, str] | None = None) -> str | None:
+        """Returns the list, or None if the text is not a link."""
+        found = read_link(text)
+        if found is None:
+            return None
+        id, secret = found
+        self.sync()
+        if id in self.shared and not self.shared[id].locked:
+            return id
+        if self._live("lists", id):
+            raise ValueError("this is a list of the account")
+        member, (private, public) = member or secrets.token_hex(16), pair or new_pair()
+        # First only as a visitor: so the user can see what it is, and the key of the owner is known before anybody can change it.
+        look = visit(self.now, lambda word: lambda path, body: self.post(path, body, word), text)
+        look.sync()
+        card = self._card(member, name, public)
+        info = self._space(id, "join", word=Keys(secret).word, member=member, items=_first(Keys(secret), [card]))
+        bottom = max([r.get("position") or 0 for r in self.lists()], default=0) + 1
+        # Whose new secrets are to be trusted from now on
+        keeper = {"keeper": info["owner"], "keeper_key": public if info["owner"] == member else look.rows["people"].get(info["owner"], {}).get("key", "")}
+        s = self._enter(id, secret, {"epoch": info["epoch"], "member": member, "private": private, "public": public, "owner": info["owner"] == member, "position": bottom, "show_completed": True} | keeper)
+        for t in SHARED:
+            s.rows[t] = look.rows[t] | s.rows[t]
+        s.rows["people"][member] = card
+        s.dirty["people"].add(member)
+        self.sync()
+        return id
+
+    def _card(self, member: str, name: str, public: str) -> Row:
+        at = self.now() + self.ahead
+        return {"id": member, "name": name, "key": public, "deleted": False, "created_at": at, "updated_at": at}
+
+    def members(self, id: str) -> dict[str, Any]:
+        """Who the server says has access, with the names from the list."""
+        info, people = self.post(f"spaces/{id}", None), self.shared[id].rows["people"]
+        return info | {"names": {m: people.get(m, {}).get("name", "") for m in info["members"]}}
+
+    def remove(self, id: str, *who: str, secret: bytes | None = None) -> None:
+        """Takes the list away from these members, and gives the others a new secret. Without a name only the link changes."""
+        self.sync()
+        s, mine, info = self.shared[id], self.rows["spaces"][id], self.post(f"spaces/{id}", None)
+        secret = secret or new_secret()
+        self._replace_key(s, info, secret, max(info["epoch"], mine["epoch"]) + 1, [m for m in info["members"] if m in who])
+        self.sync()
+
+    def _replace_key(self, s: SharedList, info: dict[str, Any], secret: bytes, epoch: int, remove: list[str]) -> None:
+        mine, people, keys = self.rows["spaces"][s.id], s.rows["people"], Keys(secret)
+        envelopes = {}
+        for m in info["members"]:
+            public = mine["public"] if m == mine["member"] else people.get(m, {}).get("key")
+            if m not in remove and public:
+                try:
+                    envelopes[m] = seal_key(mine["private"], public, s.id, secret)
+                except ValueError:
+                    pass  # not a key: this member needs a new link
+        items = _first(keys, [r for r in s.live("people") if r["id"] not in remove], s.rows["lists"][s.id])
+        self._space(s.id, "key", key=keys.check, epoch=epoch, word=keys.word, replaces=info["key"], envelopes=envelopes, remove=remove, items=items)
+        for m in remove:
+            s.write("people", m, {"deleted": True})
+        self._new_secret(s, secret, epoch)
+
+    def _new_secret(self, s: SharedList, secret: bytes, epoch: int) -> None:
+        if self.rows["spaces"][s.id].get("secret") != secret.hex():
+            self.write("spaces", s.id, {"secret": secret.hex(), "epoch": epoch})
+        s.keys, s.locked = Keys(secret), False
+        s.start_over()
+
+    def leave(self, id: str) -> None:
+        """The owner stops sharing: the list is a list of the account again, and the others lose it."""
+        self.sync()
+        s, mine = self.shared[id], self.rows["spaces"][id]
+        if mine["owner"]:
+            row = s.rows["lists"][id]
+            self._bring_in(self, "lists", row, **{f: mine.get(f) for f in PLACE})
+            for t in [r["id"] for r in s.live("tasks")]:
+                self.move(t, id)
+        else:
+            s.write("people", mine["member"], {"deleted": True})
+            s.sync()
+        self._forget(id)
+        self.sync()
+
+    def _forget(self, id: str, done: bool = False) -> None:
+        for r in self.live("own"):
+            if r["id"] in self.shared[id].rows["tasks"]:
+                self.write("own", r["id"], {"deleted": True})
+        self.write("spaces", id, {"deleted": True, "done": done})
+        del self.shared[id]
+
+    # Sync
+
+    def sync(self, check: bool = False) -> None:
+        while True:
+            super().sync(check)
+            self._open_spaces()
+            for id, r in list(self.rows["spaces"].items()):
+                if r.get("deleted") and not r.get("done", True):
+                    self._space(id, "leave")
+                    self.write("spaces", id, {"done": True})
+            synced = [s for s in list(self.shared.values()) if self._sync_space(s, check)]
+            for s in synced:
+                self._follow(s)
+            self._join_late()
+            check = False
+            if not self._waiting() and not any(s._waiting() for s in synced):
+                return
+
+    def _open_spaces(self) -> None:
+        """Other devices of the user may have joined, left or got a new secret."""
+        for id, r in self.rows["spaces"].items():
+            s = self.shared.get(id)
+            if r.get("deleted"):
+                if s:
+                    for t in ("tasks", "steps"):
+                        for i in s.dirty[t]:
+                            if self._live(t, i) and not s.rows[t][i].get("deleted"):
+                                self._follow_row(self, t, s.rows[t][i])  # sharing was stopped: the list is in the account again
+                    del self.shared[id]
+            elif s is None:
+                self._store(id, bytes.fromhex(r["secret"]))
+            elif s.keys.secret.hex() != r["secret"]:
+                self._new_secret(s, bytes.fromhex(r["secret"]), r["epoch"])
+
+    def _sync_space(self, s: SharedList, check: bool) -> bool:
+        for _ in range(4):
+            try:
+                s.sync(check)
+                return True
+            except Refused as e:
+                if e.status == 410:
+                    self._forget(s.id, done=True)
+                    return False
+                if e.status not in (404, 409) or not self._repair(s, e.status):
+                    return False
+        return False
+
+    def _repair(self, s: SharedList, status: int) -> bool:
+        """The server does not know the list or the member, or it has another key. True if it is worth trying again."""
+        mine = self.rows["spaces"][s.id]
+        me = (s.rows["people"].get(mine["member"]) or self._card(mine["member"], "", mine["public"])) | {"deleted": False}
+        shared = s.rows["lists"].get(s.id)  # without it this device has never seen the list, and another one has to make it again
+        about = {"id": s.id, "member": mine["member"], "key": s.keys.check, "epoch": mine["epoch"], "word": s.keys.word}
+        if status == 404:
+            # It was restored from a copy that is older than the list or than the member.
+            try:
+                if mine["owner"] and not shared:
+                    return False
+                if mine["owner"]:
+                    self.post("spaces", about | {"items": _first(s.keys, [me], shared)})
+                else:
+                    self._space(s.id, "join", word=s.keys.word, member=mine["member"], items=_first(s.keys, [me]))
+            except Refused:
+                return False  # the owner has to be first; until then the list stays as it is
+            s.start_over()
+            return True
+        info = self.post(f"spaces/{s.id}", None)
+        if info["key"] == s.keys.check:
+            return True
+        if info["epoch"] < mine["epoch"]:  # the copy is older than the present key
+            if mine["owner"] and shared:
+                self._replace_key(s, info, s.keys.secret, mine["epoch"], [m for m in info["members"] if s.rows["people"].get(m, {}).get("deleted")])
+            return bool(mine["owner"] and shared)
+        sealer = mine["keeper_key"] if info["sealer"] == mine["keeper"] else s.rows["people"].get(info["sealer"], {}).get("key", "")
+        secret = info["envelope"] and open_key(mine["private"], sealer, s.id, info["key"], info["envelope"])
+        if not secret:
+            try:
+                # Two devices of the owner have begun to share the list at the same moment, and nothing is in it yet.
+                s.locked = not (mine["owner"] and shared and not info["envelope"] and self.post("spaces", about | {"items": _first(s.keys, [me], shared)}))
+            except Refused:
+                s.locked = True
+            return not s.locked
+        self._new_secret(s, secret, info["epoch"])
+        return True
+
+
+def _first(keys: Keys, people: list[Row], shared: Row | None = None) -> list[dict[str, Any]]:
+    """The rows that go together with a request, so that nobody ever sees the list without them."""
+    rows = [("people", r) for r in people] + ([("lists", shared)] if shared else [])
+    return [{"id": keys.name(t, r["id"]), "rev": 0, "data": keys.seal(t, r)} for t, r in rows]
+
+
+def _day(iso: str) -> int:
+    from datetime import date
+    return date.fromisoformat(iso).toordinal()
+
+
+def visit(clock, get_and_post, text: str) -> SharedList | None:
+    """Somebody who only has the link and no account: they see the list and cannot change it. Call sync() on the result."""
+    found = read_link(text)
+    return SharedList(clock, *found, get_and_post(Keys(found[1]).word)) if found else None
 
 
 def connect(clock, post, secret: bytes | None = None) -> App | None:

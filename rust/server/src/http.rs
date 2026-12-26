@@ -5,6 +5,7 @@ use crate::config::Config;
 use crate::db::Db;
 use crate::live::Hub;
 use crate::sso::{self, Code, Flow, Once, Refused};
+use crate::spaces::{self, No};
 use crate::sync::{self, Outcome};
 use crate::{log, now_ms, pages, random};
 use axum::body::{Body, Bytes, HttpBody};
@@ -57,6 +58,8 @@ pub struct App {
     /// Questions to Google, Microsoft and Apple may take seconds.
     provider_slots: Semaphore,
     requests: RateLimit<i64>,
+    /// Of people without an account who look at a shared list, per address
+    visits: RateLimit<String>,
     /// Per address; mobile networks put many people behind one
     starts: RateLimit<String>,
     /// Large requests that are being received, per user
@@ -111,6 +114,19 @@ impl From<rusqlite::Error> for Refusal {
     fn from(e: rusqlite::Error) -> Self {
         log!("Database: {e}");
         refuse(StatusCode::INTERNAL_SERVER_ERROR, "Internal error")
+    }
+}
+
+impl From<No> for Refusal {
+    fn from(no: No) -> Self {
+        match no {
+            No::Unknown => refuse(StatusCode::NOT_FOUND, "Not Found"),
+            No::Gone => refuse(StatusCode::GONE, "This list is not shared any more"),
+            No::Forbidden => refuse(StatusCode::FORBIDDEN, "The link is off"),
+            No::Taken => refuse(StatusCode::CONFLICT, WRONG_KEY),
+            No::Full => refuse(StatusCode::INSUFFICIENT_STORAGE, "Too many members or shared lists"),
+            No::Database(e) => e.into(),
+        }
     }
 }
 
@@ -170,11 +186,30 @@ impl Fields {
     fn text(&self, name: &str, longest: usize) -> Answer<&str> {
         self.optional(name, longest)?.ok_or_else(|| wrong(name))
     }
+
+    fn mark(&self, name: &str) -> Answer<&str> {
+        self.text(name, 32).and_then(|x| if is_hex(x) { Ok(x) } else { Err(wrong(name)) })
+    }
+
+    /// The key of a shared list, as a device names it
+    fn key(&self) -> Answer<(String, i64, String)> {
+        let epoch = self.0.get("epoch").and_then(Value::as_i64).filter(|n| (1..1 << 53).contains(n)).ok_or_else(|| wrong("epoch"))?;
+        Ok((self.mark("key")?.into(), epoch, self.mark("word")?.into()))
+    }
 }
 
 // ---------- The server ----------
 
 impl App {
+    /// The rows that come with a request about a shared list
+    fn first(&self, fields: &Fields) -> Answer<spaces::First> {
+        let rows: Vec<sync::Item> = fields.0.get("items").and_then(|x| serde_json::from_value(x.clone()).ok()).ok_or_else(|| wrong("items"))?;
+        if rows.is_empty() || rows.len() > 100 || rows.iter().any(|x| flaw(x).is_some()) {
+            return Err(wrong("items"));
+        }
+        Ok(spaces::First { rows, limits: self.config.limits.sync.clone() })
+    }
+
     pub fn new(config: Arc<Config>, db: Arc<Db>) -> App {
         App {
             hub: Arc::default(),
@@ -185,6 +220,7 @@ impl App {
             scrypt_slots: Semaphore::new(2),
             provider_slots: Semaphore::new(16),
             requests: RateLimit::new(config.limits.requests, 60),
+            visits: RateLimit::new(300, 60),
             starts: RateLimit::new(100, 600),
             large: Mutex::default(),
             flows: sso::flows(),
@@ -200,6 +236,12 @@ impl App {
             let (db, token) = (self.db.clone(), token.to_owned());
             tokio::spawn(async move { db.write(move |t| accounts::seen(t, &token)).await });
         }
+    }
+
+    /// Tells everybody who has the list open. After [rev] 0 it is not there any more.
+    fn told(&self, store: i64, name: &str, users: &[i64], rev: i64) {
+        users.iter().for_each(|u| self.hub.told(*u, name, rev));
+        if rev == 0 { self.hub.doubt(-store) } else { self.hub.changed(-store, rev) }
     }
 
     async fn device(self: &Arc<Self>, headers: &HeaderMap) -> Answer<(i64, String)> {
@@ -266,6 +308,14 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/key", post(key))
         .route("/api/sync", post(do_sync))
         .route("/api/live", get(live))
+        .route("/api/spaces", post(space_create))
+        .route("/api/spaces/{name}", get(space_info))
+        .route("/api/spaces/{name}/join", post(space_join))
+        .route("/api/spaces/{name}/key", post(space_key))
+        .route("/api/spaces/{name}/open", post(space_open))
+        .route("/api/spaces/{name}/leave", post(space_leave))
+        .route("/api/spaces/{name}/sync", post(space_sync))
+        .route("/api/spaces/{name}/live", get(space_live))
         .route("/app", get(|| async { (StatusCode::PERMANENT_REDIRECT, [(header::LOCATION, "/app/")]) }))
         .route("/app/", get(web_home))
         .route("/app/{*name}", get(web))
@@ -289,7 +339,7 @@ async fn front(app: Arc<App>, mut router: Router, peer: SocketAddr, mut request:
     let origin = pages::origin(&config.web_url).filter(|o| header(request.headers(), &header::ORIGIN) == o);
 
     let length = header(request.headers(), &header::CONTENT_LENGTH);
-    let longest = if path == "/api/sync" { MAX_BODY } else { SMALL_BODY };
+    let longest = if path == "/api/sync" || path.starts_with("/api/spaces/") && path.ends_with("/sync") { MAX_BODY } else { SMALL_BODY };
     let known = !length.is_empty() && length.bytes().all(|b| b.is_ascii_digit());
     let mut response = if origin.is_some() && method == Method::OPTIONS {
         let allow = [("Access-Control-Allow-Methods", "GET, POST"), ("Access-Control-Allow-Headers", "authorization, content-type"), ("Access-Control-Max-Age", "86400")];
@@ -454,13 +504,14 @@ async fn login(State(app): Shared, Extension(Visitor(address)): Extension<Visito
 
 // ---------- Sign-in with Google, Microsoft or Apple ----------
 
-/// Which sign-in buttons the app should show, whether there are terms to accept, and how to import from Microsoft To Do.
+/// Which sign-in buttons the app should show, whether there are terms to accept, how to import from Microsoft To Do, and where the
+/// links to shared lists lead.
 async fn auth_options(State(app): Shared) -> Json<Value> {
     let c = &app.config;
     // With this app registration the apps ask Microsoft for the lists in To Do. They do it themselves: neither the
     // permission nor the tasks pass through this server.
     let todo = c.todo_import.as_ref().map(|(client, tenant)| json!({"client": client, "tenant": tenant}));
-    Json(json!({"providers": c.providers.iter().map(|p| p.name).collect::<Vec<_>>(), "apple": c.apple.is_some(), "terms": c.pages.is_some(), "todo": todo}))
+    Json(json!({"providers": c.providers.iter().map(|p| p.name).collect::<Vec<_>>(), "apple": c.apple.is_some(), "terms": c.pages.is_some(), "todo": todo, "web": c.web_url}))
 }
 
 fn private(mut response: Response) -> Response {
@@ -617,6 +668,7 @@ async fn delete_account(State(app): Shared, headers: HeaderMap) -> Answer {
         .write_then(
             move |t| {
                 let access = sso::access_to_revoke(t, user)?;
+                spaces::forget(t, user)?;
                 t.execute("DELETE FROM users WHERE id = ?", [user])?;
                 Ok::<_, Refusal>(access)
             },
@@ -639,13 +691,16 @@ fn is_hex(text: &str) -> bool {
 
 /// Which key the rows of the user are encrypted with. The first device sets it, see sync::key.
 async fn key(State(app): Shared, headers: HeaderMap, body: Body) -> Answer {
-    let ((user, _), fields) = (app.device(&headers).await?, Fields::read(body).await?);
+    let ((user, token), fields) = (app.device(&headers).await?, Fields::read(body).await?);
     let (check, replaces) = (fields.optional("check", 32)?.map(str::to_owned), fields.optional("replaces", 100)?.map(str::to_owned));
     if check.as_ref().is_some_and(|c| !is_hex(c)) {
         return Err(wrong("check"));
     }
     let hub = app.hub.clone();
-    let body = move |t: &rusqlite::Transaction| Ok::<_, Refusal>(sync::key(t, user, check.as_deref(), replaces.as_deref())?);
+    let body = move |t: &rusqlite::Transaction| {
+        let store = accounts::device(t, &token)?.ok_or_else(signed_out)?.store;
+        Ok::<_, Refusal>(sync::key(t, store, check.as_deref(), replaces.as_deref())?)
+    };
     let check = app
         .db
         .write_then(body, move |(check, news)| {
@@ -678,29 +733,72 @@ fn parse(text: &[u8]) -> Answer<sync::Request> {
     if r.items.len() > 1000 {
         return Err(wrong("items"));
     }
-    for (n, x) in r.items.iter().enumerate() {
-        let field = if !is_hex(&x.id) {
-            "id"
-        } else if !(0..1 << 53).contains(&x.rev) {
-            "rev"
-        } else if !x.data.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'=')) {
-            "data"
-        } else {
-            continue;
-        };
-        return Err(wrong(&format!("items.{n}.{field}")));
+    match r.items.iter().enumerate().find_map(|(n, x)| Some((n, flaw(x)?))) {
+        Some((n, field)) => Err(wrong(&format!("items.{n}.{field}"))),
+        None => Ok(r),
     }
-    Ok(r)
+}
+
+/// The field of a row that cannot be right
+fn flaw(x: &sync::Item) -> Option<&'static str> {
+    let is_data = |b: u8| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'=');
+    match x {
+        x if !is_hex(&x.id) => Some("id"),
+        x if !(0..1 << 53).contains(&x.rev) => Some("rev"),
+        x if !x.data.bytes().all(is_data) => Some("data"),
+        _ => None,
+    }
+}
+
+/// Who asks: a device, or somebody who only has the link to a shared list.
+#[derive(Clone)]
+enum Who {
+    Device(String),
+    Visitor { word: String, address: String },
+}
+
+impl Who {
+    fn new(headers: &HeaderMap, address: String) -> Answer<Who> {
+        match header(headers, &header::AUTHORIZATION).split_once(' ') {
+            Some((scheme, word)) if scheme.eq_ignore_ascii_case("link") => Ok(Who::Visitor { word: word.into(), address }),
+            _ => Ok(Who::Device(bearer(headers)?)),
+        }
+    }
+}
+
+struct Synced {
+    device: Option<Device>,
+    store: i64,
+    /// Whose devices want to hear of the change
+    users: Vec<i64>,
+    reply: Box<sync::Reply>,
 }
 
 /// None if the request has to be repeated in a transaction that may write
-fn answer(app: &App, t: &rusqlite::Transaction, token: &str, r: &sync::Request, writing: bool) -> Answer<Option<(Device, Box<sync::Reply>)>> {
-    let device = accounts::device(t, token)?.ok_or_else(signed_out)?;
-    if !app.requests.allow(device.user) {
-        return Err(wait("20"));
-    }
-    match sync::sync(t, device.user, r, &app.config.limits.sync, now_ms(), writing)? {
-        Outcome::Done(reply) => Ok(Some((device, reply))),
+fn answer(app: &App, t: &rusqlite::Transaction, who: &Who, space: Option<&str>, r: &sync::Request, writing: bool) -> Answer<Option<Synced>> {
+    let (device, store) = match who {
+        Who::Device(token) => {
+            let device = accounts::device(t, token)?.ok_or_else(signed_out)?;
+            if !app.requests.allow(device.user) {
+                return Err(wait("20"));
+            }
+            (Some(device), space.map_or(Ok(device.store), |name| spaces::store(t, device.user, name))?)
+        }
+        Who::Visitor { word, address } => {
+            if !app.visits.allow(address.clone()) {
+                return Err(wait("20"));
+            }
+            if !r.items.is_empty() {
+                return Err(signed_out());
+            }
+            (None, spaces::visit(t, space.ok_or_else(signed_out)?, word)?)
+        }
+    };
+    match sync::sync(t, store, r, &app.config.limits.sync, now_ms(), writing)? {
+        Outcome::Done(reply) => {
+            let users = if space.is_some() && reply.news.is_some() { spaces::users(t, store)? } else { Vec::new() };
+            Ok(Some(Synced { device, store, users, reply }))
+        }
         Outcome::WrongKey => Err(refuse(StatusCode::CONFLICT, WRONG_KEY)),
         Outcome::NeedsWriting => Ok(None),
     }
@@ -710,8 +808,15 @@ fn to_json(reply: &sync::Reply) -> Vec<u8> {
     serde_json::to_vec(reply).unwrap_or_default()
 }
 
-async fn do_sync(State(app): Shared, headers: HeaderMap, body: Body) -> Answer {
-    let token = bearer(&headers)?;
+async fn do_sync(State(app): Shared, Extension(Visitor(address)): Extension<Visitor>, headers: HeaderMap, body: Body) -> Answer {
+    synced(app, Who::new(&headers, address)?, None, headers, body).await
+}
+
+async fn space_sync(State(app): Shared, Path(name): Path<String>, Extension(Visitor(address)): Extension<Visitor>, headers: HeaderMap, body: Body) -> Answer {
+    synced(app, Who::new(&headers, address)?, Some(name), headers, body).await
+}
+
+async fn synced(app: Arc<App>, who: Who, space: Option<String>, headers: HeaderMap, body: Body) -> Answer {
     // Only a signed-in device may send much: its token is checked before the request is read.
     let large = if body.size_hint().lower() > SMALL_BODY { Some(Large::begin(&app, app.device(&headers).await?.0)?) } else { None };
     let text = read(body).await?;
@@ -725,75 +830,205 @@ async fn do_sync(State(app): Shared, headers: HeaderMap, body: Body) -> Answer {
     };
     let mut done = None;
     if request.items.is_empty() {
-        let (app, token, request) = (app.clone(), token.clone(), request.clone());
-        let db = app.db.clone();
-        done = db.read(move |t| Ok::<_, Refusal>(answer(&app, t, &token, &request, false)?.map(|(device, reply)| (device, to_json(&reply))))).await?;
+        let (a, w, space, request) = (app.clone(), who.clone(), space.clone(), request.clone());
+        done = app.db.read(move |t| Ok::<_, Refusal>(answer(&a, t, &w, space.as_deref(), &request, false)?.map(|x| (x.device, to_json(&x.reply))))).await?;
     }
     let (device, text) = match done {
         Some(x) => x,
         None => {
-            let (a, hub, token) = (app.clone(), app.hub.clone(), token.clone());
-            let body = move |t: &rusqlite::Transaction| answer(&a, t, &token, &request, true)?.ok_or_else(|| refuse(StatusCode::INTERNAL_SERVER_ERROR, "Internal error"));
-            let after = move |(device, reply): (Device, Box<sync::Reply>)| {
-                if let Some(rev) = reply.news {
-                    hub.changed(device.user, rev);
+            let (a, b, w, name) = (app.clone(), app.clone(), who.clone(), space.clone());
+            let body = move |t: &rusqlite::Transaction| answer(&a, t, &w, name.as_deref(), &request, true)?.ok_or_else(|| refuse(StatusCode::INTERNAL_SERVER_ERROR, "Internal error"));
+            let after = move |x: Synced| {
+                match (x.reply.news, &space, x.device) {
+                    (Some(rev), Some(name), _) => b.told(x.store, name, &x.users, rev),
+                    (Some(rev), None, Some(device)) => b.hub.changed(device.user, rev),
+                    _ => {}
                 }
-                (device, to_json(&reply))
+                (x.device, to_json(&x.reply))
             };
             app.db.write_then(body, after).await?
         }
     };
-    app.note(device, &token);
+    if let (Some(device), Who::Device(token)) = (device, &who) {
+        app.note(device, token);
+    }
     Ok(([(header::CONTENT_TYPE, "application/json")], Bytes::from(text)).into_response())
+}
+
+// ---------- Shared lists ----------
+
+/// Devices make the names up: they look like 3f2b8c1e-....
+fn is_name(text: &str) -> bool {
+    text.len() == 36 && text.bytes().enumerate().all(|(i, b)| if [8, 13, 18, 23].contains(&i) { b == b'-' } else { matches!(b, b'0'..=b'9' | b'a'..=b'f') })
+}
+
+impl App {
+    /// Runs [body] for a signed-in user, in a transaction that may write.
+    async fn act<T: Send + 'static, R: Send + 'static>(
+        self: &Arc<Self>, headers: &HeaderMap, body: impl FnOnce(&rusqlite::Transaction, i64) -> Result<T, No> + Send + 'static, after: impl FnOnce(&App, T) -> R + Send + 'static,
+    ) -> Answer<R> {
+        let ((user, _), app) = (self.device(headers).await?, self.clone());
+        if !self.requests.allow(user) {
+            return Err(wait("20"));
+        }
+        self.db.write_then(move |t| Ok::<_, Refusal>(body(t, user)?), move |x| after(&app, x)).await
+    }
+}
+
+fn info(x: spaces::Info) -> Response {
+    Json(x).into_response()
+}
+
+/// Does it, tells everybody of whom it says so, and answers with what the user may know of the list.
+async fn change(app: &Arc<App>, headers: &HeaderMap, name: String, act: impl Fn(&rusqlite::Transaction, i64) -> spaces::Answer<(i64, Vec<i64>)> + Send + 'static) -> Answer {
+    let list = name.clone();
+    let body = move |t: &rusqlite::Transaction, user| {
+        let (store, users) = act(t, user)?;
+        let rev: i64 = t.query_row("SELECT rev FROM stores WHERE id = ?", [store], |r| r.get(0))?;
+        Ok((store, users, rev, spaces::info(t, user, &name)?))
+    };
+    let after = move |app: &App, (store, users, rev, x): (i64, Vec<i64>, i64, _)| {
+        app.told(store, &list, &users, rev);
+        app.hub.doubt(-store); // the link may lead nowhere now
+        info(x)
+    };
+    app.act(headers, body, after).await
+}
+
+async fn space_create(State(app): Shared, headers: HeaderMap, body: Body) -> Answer {
+    let fields = Fields::read(body).await?;
+    let (name, me) = (fields.text("id", 36)?.to_owned(), fields.mark("member")?.to_owned());
+    if !is_name(&name) {
+        return Err(wrong("id"));
+    }
+    let ((check, epoch, word), first) = (fields.key()?, app.first(&fields)?);
+    change(&app, &headers, name.clone(), move |t, user| spaces::create(t, user, &name, &spaces::Key { check: &check, epoch, word: &word }, &me, first.clone())).await
+}
+
+async fn space_info(State(app): Shared, Path(name): Path<String>, headers: HeaderMap) -> Answer {
+    let (user, _) = app.device(&headers).await?;
+    if !app.requests.allow(user) {
+        return Err(wait("20"));
+    }
+    Ok(info(app.db.read(move |t| Ok::<_, Refusal>(spaces::info(t, user, &name)?)).await?))
+}
+
+async fn space_join(State(app): Shared, Path(name): Path<String>, headers: HeaderMap, body: Body) -> Answer {
+    let fields = Fields::read(body).await?;
+    let (word, me, first) = (fields.text("word", 100)?.to_owned(), fields.mark("member")?.to_owned(), app.first(&fields)?);
+    change(&app, &headers, name.clone(), move |t, user| spaces::join(t, user, &name, &word, &me, first.clone())).await
+}
+
+/// A new key for a list, sealed for each of the members who stay.
+async fn space_key(State(app): Shared, Path(name): Path<String>, headers: HeaderMap, body: Body) -> Answer {
+    let fields = Fields::read(body).await?;
+    let ((check, epoch, word), first) = (fields.key()?, app.first(&fields)?);
+    let what: spaces::Change = serde_json::from_value(Value::Object(fields.0)).map_err(|_| wrong(""))?;
+    if what.envelopes.values().any(|x| x.len() > 200) {
+        return Err(wrong("envelopes"));
+    }
+    change(&app, &headers, name.clone(), move |t, user| spaces::rekey(t, user, &name, &spaces::Key { check: &check, epoch, word: &word }, &what, first.clone())).await
+}
+
+/// Switches the link on or off.
+async fn space_open(State(app): Shared, Path(name): Path<String>, headers: HeaderMap, body: Body) -> Answer {
+    let on = Fields::read(body).await?.0.get("open").and_then(Value::as_bool).ok_or_else(|| wrong("open"))?;
+    let body = move |t: &rusqlite::Transaction, user| Ok((spaces::open(t, user, &name, on)?, spaces::info(t, user, &name)?));
+    app.act(&headers, body, |app, (store, x)| {
+        app.hub.doubt(-store);
+        info(x)
+    })
+    .await
+}
+
+async fn space_leave(State(app): Shared, Path(name): Path<String>, headers: HeaderMap) -> Answer {
+    let list = name.clone();
+    let after = move |app: &App, (store, users, closed): (i64, Vec<i64>, bool)| {
+        if closed {
+            app.told(store, &list, &users, 0);
+        }
+        done()
+    };
+    let body = move |t: &rusqlite::Transaction, user| {
+        let (store, users) = spaces::leave(t, user, &name)?;
+        let closed = t.query_row("SELECT count(*) FROM spaces WHERE store = ? AND closed IS NOT NULL", [store], |r| r.get::<_, bool>(0))?;
+        Ok((store, users, closed))
+    };
+    app.act(&headers, body, after).await
 }
 
 // ---------- Live ----------
 
-/// Sends {"rev": N}, the revision of the last change, at once and after every change. Answers "ping" with "pong".
-///
+/// What a live connection is told when it opens: whose it is, the last change, and the last changes of the shared lists
+type Look = (i64, i64, HashMap<String, i64>);
+
 /// A browser cannot set headers here, so it sends the token as the second subprotocol: "asterleo, TOKEN".
+fn spoken(headers: &HeaderMap) -> Answer<String> {
+    match header(headers, &header::SEC_WEBSOCKET_PROTOCOL).split_once(',') {
+        Some((_, token)) if !token.trim().is_empty() => Ok(token.trim().to_owned()),
+        _ => bearer(headers),
+    }
+}
+
+/// Sends {"rev": N}, the revision of the last change, at once and after every change, and with it {"spaces": {NAME: N}} for the
+/// shared lists that have changed, 0 for one that is not there any more. Answers "ping" with "pong".
 async fn live(State(app): Shared, Query(q): Query<HashMap<String, String>>, headers: HeaderMap, ws: WebSocketUpgrade) -> Answer {
-    let protocols = header(&headers, &header::SEC_WEBSOCKET_PROTOCOL);
-    let token = match protocols.split_once(',') {
-        Some((_, token)) if !token.trim().is_empty() => token.trim().to_owned(),
-        _ => bearer(&headers)?,
+    let (token, key) = (spoken(&headers)?, q.get("key").cloned().unwrap_or_default());
+    let look = move |c: &rusqlite::Transaction| {
+        let device = accounts::device(c, &token)?.ok_or_else(signed_out)?;
+        let (now, rev): (Option<String>, i64) = c.query_row("SELECT key_check, rev FROM stores WHERE id = ?", [device.store], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        if now.as_ref() == Some(&key) { Ok((device.user, rev, spaces::revs(c, device.user)?)) } else { Err(refuse(StatusCode::CONFLICT, WRONG_KEY)) }
     };
-    let key = q.get("key").cloned().unwrap_or_default();
+    watch(app, ws, look).await
+}
+
+/// The same for somebody who only has the link to a shared list: {"rev": N}
+async fn space_live(State(app): Shared, Path(name): Path<String>, Extension(Visitor(address)): Extension<Visitor>, headers: HeaderMap, ws: WebSocketUpgrade) -> Answer {
+    let word = spoken(&headers)?;
+    if !app.visits.allow(address) {
+        return Err(wait("20"));
+    }
+    let look = move |c: &rusqlite::Transaction| {
+        let store = spaces::visit(c, &name, &word)?;
+        Ok((-store, c.query_row("SELECT rev FROM stores WHERE id = ?", [store], |r| r.get(0))?, HashMap::new()))
+    };
+    watch(app, ws, look).await
+}
+
+async fn watch(app: Arc<App>, ws: WebSocketUpgrade, look: impl Fn(&rusqlite::Transaction) -> Answer<Look> + Send + Sync + 'static) -> Answer {
+    let look = Arc::new(look);
     let look = move |app: Arc<App>| {
-        let (token, key) = (token.clone(), key.clone());
-        async move {
-            let body = move |c: &rusqlite::Transaction| {
-                let device = accounts::device(c, &token)?.ok_or_else(signed_out)?;
-                let (now, rev): (Option<String>, i64) = c.query_row("SELECT key_check, rev FROM users WHERE id = ?", [device.user], |r| Ok((r.get(0)?, r.get(1)?)))?;
-                if now.as_ref() == Some(&key) { Ok((device.user, rev)) } else { Err(refuse(StatusCode::CONFLICT, WRONG_KEY)) }
-            };
-            app.db.read(body).await
-        }
+        let look = look.clone();
+        async move { app.db.read(move |c| look(c)).await }
     };
-    let (user, _) = look(app.clone()).await?;
+    let (user, _, _) = look(app.clone()).await?;
     let mut seat = app.hub.join(user, app.config.limits.connections).ok_or_else(|| refuse(StatusCode::TOO_MANY_REQUESTS, "Too many open connections"))?;
     // From here on nothing slips by: what changes before the next look is found by it, and what changes later waits in the seat.
     let mut doubts = seat.news.borrow().doubts;
-    let (_, mut rev) = look(app.clone()).await?;
+    let (_, mut rev, mut fresh) = look(app.clone()).await?;
     // There may be thousands of these connections, and each carries a few bytes.
-    let ws = ws.protocols(["asterleo"]).read_buffer_size(1024).write_buffer_size(0).max_write_buffer_size(8 << 10).max_message_size(1024).max_frame_size(1024);
+    let ws = ws.protocols(["asterleo"]).read_buffer_size(1024).write_buffer_size(0).max_write_buffer_size(64 << 10).max_message_size(1024).max_frame_size(1024);
     Ok(ws.on_upgrade(move |mut socket: WebSocket| async move {
-        let mut news = true;
+        let (mut news, mut sent) = (true, HashMap::<String, i64>::new());
         loop {
-            if news && send(&mut socket, format!("{{\"rev\":{rev}}}")).await.is_err() {
-                return;
+            if news {
+                let text = if fresh.is_empty() { json!({"rev": rev}) } else { json!({"rev": rev, "spaces": fresh}) };
+                if send(&mut socket, text.to_string()).await.is_err() {
+                    return;
+                }
+                sent.extend(fresh.drain());
             }
             news = false;
             tokio::select! {
                 changed = seat.news.changed() => {
-                    let now = *seat.news.borrow_and_update();
+                    let now = seat.news.borrow_and_update().clone();
                     if changed.is_err() {
                         return;
                     }
                     if now.doubts != doubts {
                         doubts = now.doubts;
                         match look(app.clone()).await {
-                            Ok((_, r)) => rev = r,
+                            Ok((_, r, s)) => (rev, fresh) = (r, s),
                             Err(_) => {
                                 // Signed out, or there is another key: the app asks and finds out.
                                 let _ = timeout(Duration::from_secs(10), socket.send(Message::Close(Some(CloseFrame { code: 4401, reason: "".into() })))).await;
@@ -802,6 +1037,11 @@ async fn live(State(app): Shared, Query(q): Query<HashMap<String, String>>, head
                         }
                     }
                     rev = rev.max(now.rev);
+                    for (name, r) in now.spaces {
+                        let known = fresh.entry(name).or_insert(r);
+                        *known = if r == 0 { 0 } else { r.max(*known) };
+                    }
+                    fresh.retain(|name, r| sent.get(name).is_none_or(|old| *r > *old || *r == 0 && *old != 0));
                     news = true;
                 }
                 heard = timeout(SILENCE, socket.recv()) => match heard {
