@@ -179,6 +179,7 @@ private fun ListRow(l: TaskList, count: Int, groups: List<ListGroup>, reorder: R
     var naming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var theming by remember { mutableStateOf(false) }
+    var sharing by remember { mutableStateOf(false) }
     Row(
         modifier.fillMaxWidth().heightIn(min = 72.dp).clip(if (reorder.key == l.id) RoundedCornerShape(24.dp) else shape).background(scheme.surfaceBright)
             .longPress(reorder, l.id) { menu = true }
@@ -189,21 +190,26 @@ private fun ListRow(l: TaskList, count: Int, groups: List<ListGroup>, reorder: R
         ThemeSample(theme, Modifier.size(48.dp).clip(themeShape(theme)))
         Text(l.shownTitle, Modifier.weight(1f), style = Type.Strong, color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Box {
-            if (count > 0) Text("$count", style = Type.Label, color = scheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (model.db.sharedList(l.id) != null) Icon(Icons.People, tr("Shared list"), Modifier.size(20.dp), scheme.onSurfaceVariant)
+                if (count > 0) Text("$count", style = Type.Label, color = scheme.onSurfaceVariant)
+            }
             Menu(menu, { menu = false }) {
                 fun act(body: () -> Unit) = { menu = false; body() }
                 MenuItem(tr("Theme"), Icons.Palette, onClick = act { theming = true })
                 MenuItem(tr("Rename"), Icons.Pencil, onClick = act { naming = true })
                 for (g in groups) if (g.id != l.groupId) MenuItem(tr("Move to group “{0}”", g.name), Icons.Folder, onClick = act { model.edit { edit(Table.LISTS, l.id, "group_id" to g.id) } })
                 if (l.groupId != null) MenuItem(tr("Remove from group"), Icons.Close, onClick = act { model.edit { edit(Table.LISTS, l.id, "group_id" to null) } })
+                MenuItem(if (model.db.sharedList(l.id) == null) tr("Share list") else tr("Members"), Icons.People, onClick = act { sharing = true })
                 HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                MenuItem(tr("Delete list"), Icons.Trash, danger = true, onClick = act { deleting = true })
+                DeleteItem(l, act { deleting = true })
             }
         }
     }
     if (naming) NameDialog(Naming.List(l.id, l.name)) { naming = false }
     if (deleting) DeleteListDialog(l, { deleting = false })
     if (theming) ThemeSheet(ViewRef.Of(l.id)) { theming = false }
+    if (sharing) ShareSheet(l.id) { sharing = false }
 }
 
 @Composable
@@ -279,6 +285,7 @@ fun NameDialog(what: Naming, close: () -> Unit) {
 @Composable
 fun DeleteListDialog(list: TaskList, close: () -> Unit, done: () -> Unit = {}) {
     val model = LocalModel.current
+    if (model.db.sharedList(list.id) != null) return LeaveDialog(list, close, done)
     Question(tr("Delete list?"), tr("“{0}” and all its tasks will be deleted permanently.", list.shownTitle), tr("Delete"), close) {
         done()
         model.edit { deleteList(list.id) }

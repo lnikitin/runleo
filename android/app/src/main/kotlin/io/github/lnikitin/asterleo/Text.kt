@@ -171,6 +171,15 @@ val ApiException.text
         }
     }
 
+/** The same for what the user does with a shared list */
+val ApiException.sharingText
+    get() = when ((this as? ApiException.Server)?.status) {
+        403 -> tr("The link is switched off. Ask the owner of the list for a new one.")
+        404, 410 -> tr("This list is not shared any more")
+        507 -> tr("There is no more room: a list can have 50 members, and an account 200 shared lists.")
+        else -> text
+    }
+
 val ImportException.text
     get() = when (this) {
         is ImportException.Offline -> tr("Cannot reach Microsoft")

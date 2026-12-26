@@ -156,6 +156,7 @@ private fun Main() {
                 else Box(Modifier.fillMaxSize().padding(24.dp), Alignment.Center) { Text(tr("Choose a task"), style = Type.Body, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
+        router.invitation?.let { Themed(ListTheme.app) { JoinSheet(it) { router.invitation = null } } }
         router.draft?.let { d -> Themed(themeOf(top)) { NewTaskSheet(d) { router.draft = null } } }
     }
 }

@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import type { Task } from "../core/entities.ts";
 import { linkText } from "../core/links.ts";
 import { qrLink } from "../qr.ts";
@@ -19,7 +19,8 @@ function NameField({ name, set }: { name: string; set: (name: string) => void })
 
 /** Shares a list, or shows who has it and how to invite others */
 export function Share() {
-  const app = useApp(), { db, state } = app, { list, members, link } = state.sharing!, { busy } = state, [name, setName] = useState(app.ownName), [copied, setCopied] = useState(false), title = listName(db.list(list));
+  const app = useApp(), { db, state } = app, { list, members, link } = state.sharing!, { busy } = state, [name, setName] = useState(app.ownName), [copied, setCopied] = useState(false), title = listName(db.list(list)), here = db.people(list).map((p) => p.id).join();
+  useEffect(() => { if (members && members.people.map((p) => p.id).sort().join() !== here.split(",").sort().join()) app.refreshShare(list); }, [here]); // somebody has joined at this moment
   if (!db.sharedList(list)) {
     return (
       <Dialog title={tr("Share list")} wide={480}>

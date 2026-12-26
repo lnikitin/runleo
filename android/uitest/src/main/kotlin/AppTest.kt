@@ -20,6 +20,7 @@ import com.google.zxing.common.GlobalHistogramBinarizer
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
 import io.github.lnikitin.asterleo.core.Keys
+import io.github.lnikitin.asterleo.core.Link
 import io.github.lnikitin.asterleo.core.Table
 import io.github.lnikitin.asterleo.core.ViewRef
 import io.github.lnikitin.asterleo.core.done
@@ -497,6 +498,61 @@ class AppTest {
         shell("wm density reset")
         device.setOrientationNatural()
         pause(2000)
+    }
+
+    /** The user joins the list of a friend and shares one of their own. */
+    @Test
+    fun test7Shared() {
+        val tablet = SecondDevice(context.cacheDir, server)
+        tablet.fill()
+        val friend = SecondDevice(context.cacheDir, server, "anna${System.currentTimeMillis() % 1_000_000}")
+        val flat = friend.edit { addList("Ремонт").also { for (t in listOf("Вызвать электрика", "Купить краску")) addTask(t, it) } }
+        friend.sharing.share(flat, "Анна")
+        if (Build.VERSION.SDK_INT >= 33) language("ru")
+        signIn()
+        // The web version opens the app with this address.
+        launch("share/" + friend.sharing.link(flat).substringAfter("share=").substringAfter("share/"))
+        val name = id("own-name", 30)
+        pause()
+        type(name, "Лев")
+        shot("72-join")
+        press("join", "members")
+        text("Купить краску")
+        pause()
+        shot("73-joined")
+        val paint = friend.db.tasks.first { it.title == "Купить краску" }
+        device.click(device.displayWidth / 10, find(By.text("Купить краску")).visibleBounds.centerY())
+        val start = SystemClock.uptimeMillis()
+        while (!friend.db.task(paint.id)!!.isDone) { assertTrue("not at the friend's", SystemClock.uptimeMillis() - start < 15_000); pause(200) }
+        friend.edit { addTask("Измерить стены", flat) }
+        text("Измерить стены")
+        assertEquals(setOf("Анна", "Лев"), friend.db.people(flat).map { it.name }.toSet())
+
+        val trip = tablet.db.lists.first { it.name == "Поездка в Ташкент" }.id
+        launch("list/$trip")
+        text("Обменять деньги")
+        find(By.desc(if (Build.VERSION.SDK_INT >= 33) "Параметры списка" else "List options")).click()
+        text(if (Build.VERSION.SDK_INT >= 33) "Поделиться списком" else "Share list").click()
+        id("own-name")
+        pause()
+        shot("74-share")
+        press("create-link", "link")
+        pause(1500)
+        shot("75-shared")
+        val link = Link.find(id("link").text)!!
+        assertEquals("the QR code says something else", link.list, Link.find(qrCodeOnTheScreen())?.list)
+        assertEquals(trip, link.list)
+        friend.sharing.join(link, "Анна")
+        text("Анна", 30)
+        pause()
+        shot("76-members")
+        assertEquals(2, tablet.db.people(trip).size)
+        id("stop-sharing").let { if (it.visibleBounds.bottom > device.displayHeight * 9 / 10) id("share-sheet").scroll(Direction.DOWN, 1f) }
+        id("stop-sharing").click()
+        id("yes").click()
+        gone(By.res("share-sheet"), 20)
+        text("Обменять деньги")
+        assertTrue(tablet.db.shared.keys == setOf(flat) && trip !in friend.db.shared)
     }
 
     /** Pictures for Google Play, see store/README.md. It wants them at most twice as high as wide. */

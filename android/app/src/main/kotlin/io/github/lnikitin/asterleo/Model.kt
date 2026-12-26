@@ -14,6 +14,7 @@ import io.github.lnikitin.asterleo.core.Keys
 import io.github.lnikitin.asterleo.core.Live
 import io.github.lnikitin.asterleo.core.MicrosoftToDo
 import io.github.lnikitin.asterleo.core.Row
+import io.github.lnikitin.asterleo.core.Sharing
 import io.github.lnikitin.asterleo.core.SignIn
 import io.github.lnikitin.asterleo.core.Storage
 import io.github.lnikitin.asterleo.core.Syncer
@@ -28,6 +29,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
@@ -159,6 +161,19 @@ class Model(private val app: App) {
             refresh()
         }
     }
+
+    /** Something with shared lists. It is finished even if the user leaves the screen. */
+    suspend fun <T> sharing(body: Sharing.() -> T): T = scope.async {
+        try { withContext(Dispatchers.IO) { syncer.sharing.body() } } finally { refresh() }
+    }.await()
+
+    /** How the user was called in the last shared list, or something to begin with */
+    val ownName: String
+        get() {
+            db.settings["own_name"].string?.let { return it }
+            val (name, host) = db.username.split("@", limit = 2).let { it[0] to it.getOrNull(1) }
+            return db.ownName.ifEmpty { if (host == "privaterelay.appleid.com") "" else name.split('.', '_').joinToString(" ") { part -> part.replaceFirstChar { it.uppercase() } } }
+        }
 
     // Account
 

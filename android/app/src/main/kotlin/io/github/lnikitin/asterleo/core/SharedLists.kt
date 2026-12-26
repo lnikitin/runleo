@@ -99,6 +99,10 @@ sealed class SharedLists(internal var main: RowStore, shared: Map<String, Shared
     fun member(list: String) = main.row(Table.SPACES, list)?.get("member").string.orEmpty()
     fun owns(list: String) = main.row(Table.SPACES, list)?.get("owner").bool == true
 
+    /** How the user is called in shared lists */
+    val ownName: String get() = shared.firstNotNullOfOrNull { (list, s) -> s.store.row(Table.PEOPLE, member(list))?.get("name").string?.ifEmpty { null } }.orEmpty()
+    fun setOwnName(list: String, name: String) = write(list, Table.PEOPLE, member(list), row("name" to name))
+
     /** Members with the names that they have given themselves */
     fun people(list: String): List<Person> =
         shared[list]?.store?.allLive(Table.PEOPLE).orEmpty().map { Person(it.id, it.row["name"].string.orEmpty()) }.sortedWith(compareBy({ it.name.lowercase() }, { it.id }))

@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import io.github.lnikitin.asterleo.core.Link
 import io.github.lnikitin.asterleo.core.ViewRef
 import java.time.LocalDate
 
@@ -28,6 +29,9 @@ sealed interface Screen {
 /** A new task takes its first settings from the screen the user is on. */
 data class Draft(val list: String? = null, val myDay: Boolean = false, val important: Boolean = false, val due: LocalDate? = null)
 
+/** Somebody has sent the user a link to a shared list. Without [link] it was damaged. */
+class Invitation(val link: Link?)
+
 /** What is open. */
 class Router {
     val stack = mutableStateListOf<Screen>(Screen.Home.MY_DAY)
@@ -38,6 +42,8 @@ class Router {
     var signIn by mutableStateOf<Uri?>(null)
     /** Answer of Microsoft to the request to read the tasks. */
     var import by mutableStateOf<Uri?>(null)
+
+    var invitation by mutableStateOf<Invitation?>(null)
 
     val home get() = stack.last { it is Screen.Home } as Screen.Home
     val top get() = stack.last()
@@ -68,12 +74,13 @@ class Router {
         }
     }
 
-    /** asterleo://myday, planned, add, task/ID, list/ID and the results of a sign-in: auth, import. */
+    /** asterleo://myday, planned, add, task/ID, list/ID, share/… and the results of a sign-in: auth, import. */
     fun follow(link: Uri) {
         val id = link.lastPathSegment.orEmpty()
         when (link.host) {
             "auth" -> signIn = link
             "import" -> { import = link; open(Screen.Import) }
+            "share" -> invitation = Invitation(Link.find("$link"))
             "myday" -> go(Screen.Home.MY_DAY)
             "planned" -> go(Screen.Home.PLANS)
             "list" -> { go(Screen.Home.LISTS); open(Screen.List(ViewRef.Of(id))) }

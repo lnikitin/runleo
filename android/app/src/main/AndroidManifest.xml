@@ -33,13 +33,15 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- The browser returns here after a sign-in. -->
+            <!-- The browser returns here after a sign-in, and opens links to shared lists. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="asterleo" android:host="auth"/>
                 <data android:scheme="asterleo" android:host="import"/>
+                <!-- A shared list, from the web version -->
+                <data android:scheme="asterleo" android:host="share"/>
             </intent-filter>
         </activity>
 
