@@ -1,0 +1,3 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-26 08:15:52.980 Df log[52999:0] [com.apple.log:] log run noninteractively, parent: 4129 (launchd_sim), args: 'log' 'show' '--last' '25m' '--style' 'compact' '--predicate' 'eventMessage CONTAINS "RunLeo: "'

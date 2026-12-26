@@ -1,0 +1,92 @@
+9.7M	/tmp/dr/Build/Products/Release-iphoneos/RunLeo.app
+/tmp/dr/Build/Products/Release-iphoneos/RunLeo.app/en.lproj
+/tmp/dr/Build/Products/Release-iphoneos/RunLeo.app/PlugIns/RunLeoWidgets.appex/en.lproj
+/tmp/dr/Build/Products/Release-iphoneos/RunLeo.app/PlugIns/RunLeoWidgets.appex/ru.lproj
+/tmp/dr/Build/Products/Release-iphoneos/RunLeo.app/PlugIns/RunLeoWidgets.appex/uz.lproj
+/tmp/dr/Build/Products/Release-iphoneos/RunLeo.app/ru.lproj
+/tmp/dr/Build/Products/Release-iphoneos/RunLeo.app/uz.lproj
+{
+  "BGTaskSchedulerPermittedIdentifiers" => [
+    0 => "io.github.lnikitin.runleo.refresh"
+  ]
+  "BuildMachineOSBuild" => "26A434"
+  "CFBundleDevelopmentRegion" => "en"
+  "CFBundleDisplayName" => "RunLeo"
+  "CFBundleExecutable" => "RunLeo"
+  "CFBundleIcons" => {
+    "CFBundlePrimaryIcon" => {
+      "CFBundleIconFiles" => [
+        0 => "AppIcon60x60"
+      ]
+      "CFBundleIconName" => "AppIcon"
+    }
+  }
+  "CFBundleIcons~ipad" => {
+    "CFBundlePrimaryIcon" => {
+      "CFBundleIconFiles" => [
+        0 => "AppIcon60x60"
+        1 => "AppIcon76x76"
+      ]
+    }
+  }
+  "CFBundleIdentifier" => "io.github.lnikitin.runleo"
+  "CFBundleInfoDictionaryVersion" => "6.0"
+  "CFBundleLocalizations" => [
+    0 => "en"
+    1 => "ru"
+    2 => "uz"
+  ]
+  "CFBundleName" => "RunLeo"
+  "CFBundlePackageType" => "APPL"
+  "CFBundleShortVersionString" => "1.3.0"
+  "CFBundleSupportedPlatforms" => [
+    0 => "iPhoneOS"
+  ]
+  "CFBundleURLTypes" => [
+    0 => {
+      "CFBundleURLName" => "io.github.lnikitin.runleo"
+      "CFBundleURLSchemes" => [
+        0 => "runleo"
+      ]
+    }
+  ]
+  "CFBundleVersion" => "1"
+  "DTCompiler" => "com.apple.compilers.llvm.clang.1_0"
+  "DTPlatformBuild" => "24A94232"
+  "DTPlatformName" => "iphoneos"
+  "DTPlatformVersion" => "27.1"
+  "DTSDKBuild" => "24A94232"
+  "DTSDKName" => "iphoneos27.1"
+  "DTXcode" => "2710"
+  "DTXcodeBuild" => "27A9275"
+  "ITSAppUsesNonExemptEncryption" => false
+  "LSApplicationCategoryType" => "public.app-category.productivity"
+  "MinimumOSVersion" => "26.0"
+  "NSAccentColorName" => "AccentColor"
+  "NSAppTransportSecurity" => {
+    "NSAllowsLocalNetworking" => true
+  }
+  "NSCameraUsageDescription" => "RunLeo uses the camera to scan the QR code of your other device."
+  "NSFaceIDUsageDescription" => "RunLeo checks that it is you before it shows the recovery code."
+  "NSLocalNetworkUsageDescription" => "RunLeo connects to your own server if it is on your local network."
+  "RunLeoKeychain" => "io.github.lnikitin.runleo"
+  "RunLeoServer" => "https://example.com"
+  "UIApplicationSceneManifest" => {
+    "UIApplicationSupportsMultipleScenes" => false
+  }
+  "UIBackgroundModes" => [
+    0 => "fetch"
+  ]
+  "UIDeviceFamily" => [
+    0 => 1
+  ]
+  "UILaunchScreen" => {
+  }
+  "UIPrefersShowingLanguageSettings" => true
+  "UIRequiredDeviceCapabilities" => [
+    0 => "arm64"
+  ]
+  "UISupportedInterfaceOrientations" => [
+    0 => "UIInterfaceOrientationPortrait"
+  ]
+}
