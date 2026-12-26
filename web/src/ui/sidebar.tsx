@@ -29,7 +29,7 @@ export function Sidebar({ under }: { under: string }) {
           onClick={(e) => (e.preventDefault(), app.show(view))} onContextMenu={list ? (e) => (e.preventDefault(), app.menu({ x: e.clientX, y: e.clientY }, menuOf(list))) : undefined}>
           {icon ? <span class="tinted" style={{ "--tint": theme.tint }}><Icon name={icon} /></span>
             : <span class="cover" style={{ backgroundColor: theme.light ?? theme.tint, backgroundImage: theme.picture && !db.settings[photoKey(view)] ? `url("${small(theme.id)}")` : undefined }} />}
-          <span class="name">{viewName(view, db)}</span>{count > 0 && <span class="count">{count}</span>}
+          <span class="name">{viewName(view, db)}</span>{id && db.sharedList(id) && <span class="shared" title={tr("Shared list")}><Icon name="people" size={16} /></span>}{count > 0 && <span class="count">{count}</span>}
         </a>
       </li>
     );
@@ -41,7 +41,8 @@ export function Sidebar({ under }: { under: string }) {
       ...groups.map((g) => ({ title: g.name, checked: g.id === l.group, act: () => app.edit((d) => d.edit("lists", l.id, { group_id: g.id })) })),
       ...(groupOf(l) ? [{ line: true, title: "" }, { title: tr("Remove from group"), act: () => app.edit((d) => d.edit("lists", l.id, { group_id: null })) }] : []),
     ] }] : []),
-    { line: true, title: "" }, { title: tr("Delete list"), icon: "delete", danger: true, act: () => app.deleteList(l.id) },
+    { title: db.sharedList(l.id) ? tr("Members") : tr("Share list"), icon: "people", act: () => app.openShare(l.id) },
+    { line: true, title: "" }, db.sharedList(l.id) && !db.owns(l.id) ? { title: tr("Leave list"), icon: "sign-out", danger: true, act: () => app.leaveList(l.id) } : { title: tr("Delete list"), icon: "delete", danger: true, act: () => app.deleteList(l.id) },
   ];
 
   const error = !app.safe.token ? tr("Sign in again to sync") : app.error ? problem(app.error) : app.syncer.code ? tr("Save the recovery code: without it you may lose your tasks") : "";

@@ -29,7 +29,7 @@ export const key = (text: string): string => text;
 const pick = <T>(en: T, ru: T, uz: T): T => ({ en, ru, uz })[language];
 export const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 /** Inside a phrase, where Russian and Uzbek need a small letter. */
-const inPhrase = (text: string): string => (language === "en" ? text : text.charAt(0).toLowerCase() + text.slice(1));
+export const inPhrase = (text: string): string => (language === "en" ? text : text.charAt(0).toLowerCase() + text.slice(1));
 
 /** Russian counts in its own way: one, few, many. */
 function plural(n: number, en: [string, string], ru: [string, string, string], uz: string): string {
@@ -98,6 +98,15 @@ export const sortedBy = (sort: Sort): string => tr("Sorted: {0}", inPhrase(tr(SO
 
 export const footer = (created: Moment, completed: Moment | null, today: Day): string => (completed === null
   ? tr("Created: {0}", `${date(dayAt(created))} ${parts(dayAt(created)).year}`) : tr("Completed: {0}", inPhrase(dayName(dayAt(completed), today))));
+
+/** The same for what the user does with a shared list */
+export function sharingProblem(e: unknown): string {
+  const known: Record<string, string> = {
+    403: tr("The link is switched off. Ask the owner of the list for a new one."), 404: tr("This list is not shared any more"), 410: tr("This list is not shared any more"),
+    507: tr("There is no more room: a list can have 50 members, and an account 200 shared lists."),
+  };
+  return (e instanceof ApiError && e.problem === "server" && known[e.detail]) || problem(e);
+}
 
 export function problem(e: unknown): string {
   if (e instanceof ImportError) {

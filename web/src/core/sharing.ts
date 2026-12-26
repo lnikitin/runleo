@@ -2,7 +2,7 @@
 
 import { ApiError, type Who } from "./api.ts";
 import type { Database } from "./database.ts";
-import { Task } from "./entities.ts";
+import { Step, Task } from "./entities.ts";
 import { hex, random } from "./hash.ts";
 import type { Keys } from "./keys.ts";
 import { type Link, type Pair, linkText, newPair, openKey, sealKey } from "./links.ts";
@@ -12,7 +12,8 @@ import { PLACE } from "./shared.ts";
 import type { Syncer } from "./sync.ts";
 
 /** A shared list as somebody sees it who only has the link */
-export interface Look { link: Link; name: string; people: string[]; tasks: Task[]; store: Rows }
+export interface Look extends Seen { link: Link; store: Rows }
+export interface Seen { name: string; people: string[]; tasks: Task[]; steps: Step[] }
 
 /** Who has access to a shared list, as the server says, the owner first. `open`: whoever has the link can join. */
 export interface Members { people: { id: string; name: string; isOwner: boolean; isMe: boolean }[]; open: boolean }
@@ -179,12 +180,15 @@ export class Sharing {
 
   /** What is behind a link, for somebody who has not joined yet */
   async look(link: Link, server = this.#db.server): Promise<Look> {
-    const keys = await this.#syncer.keysOf(link.secret), store = new Rows(SHARED, each(() => 0)), api = this.#syncer.api(server);
-    await this.lookAgain(store, link, keys, api);
+    const keys = await this.#syncer.keysOf(link.secret), store = new Rows(SHARED, each(() => 0));
+    await this.lookAgain(store, link, keys, server);
     return { link, store, ...seen(store, link.list) };
   }
 
-  async lookAgain(store: Rows, link: Link, keys: Keys, api = this.#syncer.api()): Promise<void> {
+  keysOf(link: Link): Promise<Keys> { return this.#syncer.keysOf(link.secret); }
+
+  async lookAgain(store: Rows, link: Link, keys: Keys, server: string): Promise<void> {
+    const api = this.#syncer.api(server);
     for (;;) {
       const reply = await api.sync(link.list, keys, store.cursor, [], { word: keys.word }, false);
       if (reply.more && reply.cursor === store.cursor) throw new ApiError("notAsterleo");
@@ -256,7 +260,8 @@ export class Sharing {
 }
 
 /** What somebody sees who only has the link */
-export function seen(store: Rows, list: string): { name: string; people: string[]; tasks: Task[] } {
-  const tasks = store.allLive("tasks").map((r) => new Task(r)).sort((a, b) => a.position - b.position || (a.id < b.id ? -1 : 1));
-  return { name: textOf(store.row("lists", list) ?? {}, "name"), people: store.allLive("people").map((r) => textOf(r, "name")), tasks };
+export function seen(store: Rows, list: string): Seen {
+  const inOrder = <T extends { id: string; position: number }>(all: T[]): T[] => all.sort((a, b) => a.position - b.position || (a.id < b.id ? -1 : 1));
+  const tasks = inOrder(store.allLive("tasks").map((r) => new Task(r))), steps = inOrder(store.allLive("steps").map((r) => new Step(r)));
+  return { name: textOf(store.row("lists", list) ?? {}, "name"), people: store.allLive("people").map((r) => textOf(r, "name")), tasks, steps };
 }

@@ -75,7 +75,7 @@ type Line = { title: string; toggle?: boolean } | { task: Task; inside?: string 
 
 export function Tasks({ onDrag }: { onDrag: (list: string) => void }) {
   const app = useApp(), { db, state } = app, { today, search } = state, view = state.view, list = listOf(view) === null ? null : db.list(listOf(view)!);
-  const query = search.trim(), open = queries.open(db, view, today), done = queries.done(db, view, today), theme = themeOf(view, db), steps = new Map<string, [number, number]>();
+  const shared = list ? db.sharedList(list.id) : null, query = search.trim(), open = queries.open(db, view, today), done = queries.done(db, view, today), theme = themeOf(view, db), steps = new Map<string, [number, number]>();
   for (const s of db.steps) {
     const [n, all] = steps.get(s.task) ?? [0, 0];
     steps.set(s.task, [n + Number(s.isDone), all + 1]);
@@ -89,7 +89,7 @@ export function Tasks({ onDrag }: { onDrag: (list: string) => void }) {
     if (found.inside.length) lines.push({ title: tr("In steps and notes") }, ...found.inside.map(([task, inside]) => ({ task, inside })));
   } else {
     if (view === "myday") about = words.fullDate(today);
-    else if (list) about = done.length ? `${words.taskCount(open.length)} · ${words.doneCount(done.length)}` : words.taskCount(open.length);
+    else if (list) about = [words.taskCount(open.length), done.length ? words.doneCount(done.length) : "", shared ? tr("Members: {0}", db.people(shared).length) : ""].filter(Boolean).join(" · ");
     let last = "";
     for (const task of view === "completed" ? done : open) {
       const name = view === "planned" ? (task.due! < today ? tr("Overdue") : words.dayName(task.due!, today)) : view === "all" ? listName(db.list(task.list)) : words.dayName(dayAt(task.completed), today);
@@ -125,6 +125,7 @@ export function Tasks({ onDrag }: { onDrag: (list: string) => void }) {
           {list?.sort && !query && <button type="button" class="sorted" title={tr("Clear sorting")} onClick={() => app.edit((d) => d.edit("lists", list.id, { sort_by: null }))}>{words.sortedBy(list.sort)}<Icon name="close" size={12} /></button>}
         </div>
         {view === "myday" && !query && <IconButton icon="suggestions" title={tr("Suggestions")} onClick={() => app.update({ panel: "suggestions" })} />}
+        {list && !list.isDefault && !query && <IconButton icon="people" title={shared ? tr("Members") : tr("Share list")} onClick={() => app.openShare(list.id)} />}
         {list && !query && <IconButton icon="sort" title={tr("Sort")} onClick={(e) => app.menu(e.currentTarget, [
           { title: tr("Custom order"), checked: !list.sort, act: () => app.edit((d) => d.edit("lists", list.id, { sort_by: null })) },
           ...SORTS.map((s) => ({ title: tr(words.SORT_NAMES[s]), checked: list.sort === s, act: () => app.edit((d) => d.edit("lists", list.id, { sort_by: s })) })),
@@ -134,10 +135,11 @@ export function Tasks({ onDrag }: { onDrag: (list: string) => void }) {
           { title: list.showsCompleted ? tr("Hide completed") : tr("Show completed"), icon: "eye", act: () => app.edit((d) => d.edit("lists", list.id, { show_completed: !list.showsCompleted })) },
           ...(list.isDefault ? [] : [
             { title: tr("Rename"), icon: "edit", act: () => app.name(tr("List name"), list.name, (name) => app.edit((d) => d.edit("lists", list.id, { name }))) }, { line: true, title: "" },
-            { title: tr("Delete list"), icon: "delete", danger: true, act: () => app.deleteList(list.id) },
+            shared && !db.owns(shared) ? { title: tr("Leave list"), icon: "sign-out", danger: true, act: () => app.leaveList(list.id) } : { title: tr("Delete list"), icon: "delete", danger: true, act: () => app.deleteList(list.id) },
           ]),
         ])} />}
       </header>
+      {shared && !query && db.shared.get(shared)?.locked && <p class="locked"><Icon name="key" />{tr("This list has a new link. Ask the owner for it. What you change until then stays on this device.")}</p>}
       <div class="scroll">
         {lines.length === 0 && <Empty view={view} searching={!!query} />}
         <ul data-places>

@@ -1,7 +1,10 @@
-/** The QR code of a recovery code: 35 letters and digits, so it is always the second size (25 by 25) with the middle level of
- * correction, and a picture of another kind never has to be made. */
+/** QR codes of two kinds, and others never have to be made: that of a recovery code has 35 letters and digits, so it is always the
+ * second size (25 by 25) with the middle level of correction, and that of a link is the fifth size (37 by 37) with the low one. */
 
-const SIZE = 25, LETTERS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:";
+/** `data` and `check` are the numbers of bytes. */
+interface Kind { size: number; data: number; check: number; level: number }
+const CODE: Kind = { size: 25, data: 28, check: 16, level: 0 }, LINK: Kind = { size: 37, data: 108, check: 26, level: 1 };
+const LETTERS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:";
 
 /** Multiplication as the correction of errors needs it */
 function times(a: number, b: number): number {
@@ -10,10 +13,10 @@ function times(a: number, b: number): number {
   return out;
 }
 
-function correction(data: number[]): number[] {
+function correction(data: number[], count: number): number[] {
   let divisor = [1];
-  for (let i = 0, root = 1; i < 16; i++, root = times(root, 2)) divisor = [...divisor, 0].map((x, k) => x ^ (k ? times(divisor[k - 1], root) : 0));
-  const rest = Array<number>(16).fill(0);
+  for (let i = 0, root = 1; i < count; i++, root = times(root, 2)) divisor = [...divisor, 0].map((x, k) => x ^ (k ? times(divisor[k - 1], root) : 0));
+  const rest = Array<number>(count).fill(0);
   for (const byte of data) {
     const factor = byte ^ rest.shift()!;
     rest.push(0);
@@ -22,18 +25,27 @@ function correction(data: number[]): number[] {
   return rest;
 }
 
-/** Dark is true. */
+/** Dark is true. null if the link is too long. */
+export function qrLink(text: string): boolean[][] | null {
+  const bytes = new TextEncoder().encode(text);
+  return bytes.length > LINK.data - 2 ? null : draw("0100" + [bytes.length, ...bytes].map((b) => b.toString(2).padStart(8, "0")).join(""), LINK);
+}
+
 export function qrCode(text: string): boolean[][] {
   let bits = "0010" + text.length.toString(2).padStart(9, "0");
   for (let i = 0; i < text.length; i += 2) {
     const two = i + 1 < text.length, n = LETTERS.indexOf(text[i]) * (two ? 45 : 1) + (two ? LETTERS.indexOf(text[i + 1]) : 0);
     bits += n.toString(2).padStart(two ? 11 : 6, "0");
   }
-  bits = (bits + "0000").slice(0, 224);
+  return draw(bits, CODE);
+}
+
+function draw(bits: string, { size: SIZE, data: room, check, level }: Kind): boolean[][] {
+  bits = (bits + "0000").slice(0, room * 8);
   bits = bits.padEnd(Math.ceil(bits.length / 8) * 8, "0");
   const data = bits.match(/.{8}/g)!.map((b) => parseInt(b, 2));
-  for (let pad = 0xec; data.length < 28; pad ^= 0xec ^ 0x11) data.push(pad);
-  const all = [...data, ...correction(data)].map((b) => b.toString(2).padStart(8, "0")).join("");
+  for (let pad = 0xec; data.length < room; pad ^= 0xec ^ 0x11) data.push(pad);
+  const all = [...data, ...correction(data, check)].map((b) => b.toString(2).padStart(8, "0")).join("");
 
   const dark = Array.from({ length: SIZE }, () => Array<boolean>(SIZE).fill(false)), fixed = dark.map((row) => [...row]);
   const set = (x: number, y: number, on: boolean): void => {
@@ -48,12 +60,13 @@ export function qrCode(text: string): boolean[][] {
   for (const [cx, cy] of [[3, 3], [SIZE - 4, 3], [3, SIZE - 4]]) {
     for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) set(cx + x, cy + y, ![2, 4].includes(Math.max(Math.abs(x), Math.abs(y))));
   }
-  for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) set(18 + x, 18 + y, Math.max(Math.abs(x), Math.abs(y)) !== 1);
+  for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) set(SIZE - 7 + x, SIZE - 7 + y, Math.max(Math.abs(x), Math.abs(y)) !== 1);
   // The places of the format are taken before the data goes around them.
   const format = (mask: number): void => {
-    let rest = mask; // level M is 00
+    const value = (level << 3) | mask;
+    let rest = value;
     for (let i = 0; i < 10; i++) rest = (rest << 1) ^ ((rest >> 9) * 0x537);
-    const bits = ((mask << 10) | rest) ^ 0x5412, bit = (i: number): boolean => ((bits >> i) & 1) === 1;
+    const bits = ((value << 10) | rest) ^ 0x5412, bit = (i: number): boolean => ((bits >> i) & 1) === 1;
     for (let i = 0; i < 8; i++) {
       set(8, i < 6 ? i : i + 1, bit(i));
       set(SIZE - 1 - i, 8, bit(i));
@@ -100,7 +113,7 @@ function trouble(dark: boolean[][]): number {
     for (const run of line.match(/0{5,}|1{5,}/g) ?? []) cost += run.length - 2;
     cost += 40 * [...`0000${line}0000`.matchAll(/(?=00001011101|10111010000)/g)].length;
   }
-  for (let y = 1; y < SIZE; y++) for (let x = 1; x < SIZE; x++) if (dark[y][x] === dark[y - 1][x] && dark[y][x] === dark[y][x - 1] && dark[y][x] === dark[y - 1][x - 1]) cost += 3;
-  const share = dark.flat().filter(Boolean).length / SIZE ** 2;
+  for (let y = 1; y < dark.length; y++) for (let x = 1; x < dark.length; x++) if (dark[y][x] === dark[y - 1][x] && dark[y][x] === dark[y][x - 1] && dark[y][x] === dark[y - 1][x - 1]) cost += 3;
+  const share = dark.flat().filter(Boolean).length / dark.length ** 2;
   return cost + Math.floor(Math.abs(share - 0.5) * 20) * 10;
 }

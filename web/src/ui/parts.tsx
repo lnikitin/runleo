@@ -23,6 +23,13 @@ export function Button({ kind = "", icon, children, ...rest }: ButtonProps & { k
   return <button type="button" class={`button ${kind}`} {...rest}>{icon && <Icon name={icon} size={18} />}{children}</button>;
 }
 
+export const Buttons = ({ children }: { children: ComponentChildren }) => <div class="buttons">{children}</div>;
+
+export function QR({ dark }: { dark: boolean[][] }) {
+  const size = dark.length + 6, path = dark.flatMap((row, y) => row.map((on, x) => (on ? `M${x} ${y}h1v1h-1z` : ""))).join("");
+  return <svg viewBox={`-3 -3 ${size} ${size}`} width="150" height="150" shape-rendering="crispEdges" role="img" aria-label="QR"><rect x="-3" y="-3" width={size} height={size} fill="white" /><path d={path} fill="black" /></svg>;
+}
+
 /** The circle in front of a task or a step */
 export function Check({ done, onChange }: { done: boolean; onChange: () => void }) {
   return (
