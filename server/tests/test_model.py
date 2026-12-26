@@ -117,10 +117,10 @@ def run(seed: int, steps: int = 120) -> None:
         t = rnd.choice(tasks) if tasks else None
         n += 1
         if crashes and rnd.random() < .1:
-            saved[i], recent[i] = copy.deepcopy((d.rows, d.dirty, d.cursor, d.ahead, d.reading)), []
+            saved[i], recent[i] = copy.deepcopy((d.rows, d.dirty, d.cursor, d.difference[0], d.reading)), []
         if i in saved and rnd.random() < .05:
             # The app has been killed before it could save the last edits. Some of them may have been sent.
-            d.rows, d.dirty, d.cursor, d.ahead, d.reading = copy.deepcopy(saved[i])
+            d.rows, d.dirty, d.cursor, d.difference[0], d.reading = copy.deepcopy(saved[i])
             d.reading = False
             for id, line in recent[i]:
                 lines.get(id, set()).discard(line)

@@ -13,10 +13,15 @@ pub(crate) fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-fn random<const N: usize>() -> [u8; N] {
+pub(crate) fn random<const N: usize>() -> [u8; N] {
     let mut bytes = [0; N];
     getrandom::fill(&mut bytes).expect("the system has no random numbers");
     bytes
+}
+
+pub(crate) fn unhex<const N: usize>(text: &str) -> Option<[u8; N]> {
+    let bytes: Option<Vec<u8>> = (0..text.len()).step_by(2).map(|i| u8::from_str_radix(text.get(i..i + 2)?, 16).ok()).collect();
+    bytes?.try_into().ok()
 }
 
 fn uuid(mut b: [u8; 16], version: u8) -> String {
@@ -58,7 +63,12 @@ fn hmac(key: &[u8], message: &[u8]) -> [u8; 32] {
     mac.finalize().into_bytes().into()
 }
 
-/// The key of an account and what is made with it. The first device makes the secret, 16 random bytes, and it never leaves
+/// HKDF with SHA-256
+pub(crate) fn derive(secret: &[u8], purpose: &str) -> [u8; 32] {
+    hmac(&hmac(b"asterleo", secret), &[purpose.as_bytes(), &[1]].concat())
+}
+
+/// The key of an account or of a shared list and what is made with it. The first device makes the secret, 16 random bytes, and it never leaves
 /// the devices of the user: a new one gets it from the recovery code.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Keys {
@@ -67,14 +77,14 @@ pub struct Keys {
     rows: [u8; 32],
     /// What the server knows: it tells a right code from a wrong one.
     pub check: String,
+    /// For a shared list: whoever says it to the server has the link.
+    pub(crate) word: String,
 }
 
 impl Keys {
     pub fn from_secret(secret: [u8; 16]) -> Keys {
-        // HKDF with SHA-256
-        let main = hmac(b"asterleo", &secret);
-        let derive = |purpose: &str| hmac(&main, &[purpose.as_bytes(), &[1]].concat());
-        Keys { secret, names: derive("ids"), rows: derive("rows"), check: hex(&derive("check")[..16]) }
+        let derive = |purpose: &str| derive(&secret, purpose);
+        Keys { secret, names: derive("ids"), rows: derive("rows"), check: hex(&derive("check")[..16]), word: hex(&derive("word")[..16]) }
     }
 
     pub fn random() -> Keys {

@@ -16,6 +16,7 @@ sha2 = "0.10"
 ureq = { version = "3", default-features = false, features = ["native-tls"] }
 tungstenite = { version = "0.27", default-features = false, features = ["handshake", "url"] }
 native-tls = "0.2"
+p256 = { version = "0.13", default-features = false, features = ["ecdh"] }
 polling = "3"
 
 [dev-dependencies]

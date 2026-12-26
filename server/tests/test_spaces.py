@@ -409,6 +409,30 @@ def test_a_forged_key_is_not_accepted(client):
     assert sorted(seen(a)) == ["Secret", "Tickets"]
 
 
+def test_a_damaged_card(client):
+    """A member spoils the public key of another one, so that nobody can seal the next secret for her. She needs a new link."""
+    lev, anna, eve = people(client, "lev", "anna", "eve")
+    a, b, e = lev.device(), anna.device(), eve.device()
+    e.unfit = True  # to be replayed
+    make_list(a, X, "Tickets")
+    a.share(X, "Lev")
+    b.join(a.link(X, WEB), "Anna")
+    e.join(a.link(X, WEB), "Eve")
+    e.shared[X].write("people", b.rows["spaces"][X]["member"], {"key": "AAAA"})
+    e.sync()
+    a.remove(X, e.rows["spaces"][X]["member"])
+    b.sync()
+    b.new_task("t5", X, title="Boat")
+    b.sync()
+    assert b.shared[X].locked and seen(b) == ["Tickets", "Boat"] and seen(a) == ["Tickets"]
+    b.join(a.link(X, WEB), "Anna")
+    a.sync()
+    assert not b.shared[X].locked and seen(a) == seen(b) == ["Tickets", "Boat"] and len(a.members(X)["members"]) == 2
+    a.remove(X)
+    b.sync()
+    assert not b.shared[X].locked
+
+
 def test_an_account_is_deleted(client):
     lev, anna, oleg = people(client, "lev", "anna", "oleg")
     a, b, c = lev.device(), anna.device(), oleg.device()

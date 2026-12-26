@@ -121,6 +121,7 @@ fn against_a_server() {
     one_key(&server);
     changes_arrive_at_once(&server);
     nothing_is_lost(&server);
+    nothing_is_lost_between_people(&server);
 }
 
 fn errors(server: &str) {
@@ -348,7 +349,7 @@ fn nothing_is_lost(server: &str) {
     let (db, keys) = (devices[0].db(), devices[0].syncer.keys().unwrap());
     println!("{n} actions, {} tasks", db.tasks().len());
     for d in &devices {
-        assert_eq!((d.db().pending(), d.db().digest(&keys)), (0, db.digest(&keys)));
+        assert_eq!((d.db().pending(), d.db().main.digest(&keys)), (0, db.main.digest(&keys)));
         assert_eq!(d.db().tasks(), db.tasks(), "{}", d.server);
     }
     // Two devices may set the same field almost at once; which of them is later is known only up to the clocks.
@@ -373,5 +374,131 @@ fn nothing_is_lost(server: &str) {
         let later = edited.get(id).copied().unwrap_or(0);
         assert!(later <= at + close || db.task(id).is_some(), "{id} was edited after it had been deleted");
         assert!(later >= at - close || db.task(id).is_none(), "{id} was deleted");
+    }
+}
+
+/// Three people with two devices each, on a bad connection: they share lists, join them, change the secret and edit the same tasks.
+/// The server is restored from a copy in between.
+fn nothing_is_lost_between_people(server: &str) {
+    chaos(server, "rate=0");
+    let mut dice = Dice(number("ASTERLEO_TEST_SEED", 7.0) as u64 + 1000);
+    let mut devices: Vec<Device> = Vec::new();
+    for (n, skew) in [(0, [0, 40 * 60_000]), (1, [-3 * 3_600_000, 700]), (2, [0, -86_400_000])] {
+        let name = format!("p{}{n}", now() % 1_000_000_000);
+        chaos(server, &format!("user={name}"));
+        let first = Device::blank(server, &name, skew[0]);
+        first.syncer.sync(false).unwrap();
+        let second = Device::blank(server, &name, skew[1]);
+        assert!(second.syncer.unlock(&first.syncer.keys().unwrap()).unwrap());
+        second.syncer.sync(false).unwrap();
+        devices.extend([first, second]);
+    }
+    let lists: Vec<String> = ["Поездка", "Дом"].iter().map(|name| devices[0].edit(|db| db.add_list(name, None))).collect();
+    let add = |d: &Device, list: &str, title: &str| d.edit(|db| db.add_task(NewTask { title, list: Some(list), ..NewTask::default() })).unwrap();
+    for (n, list) in lists.iter().enumerate() {
+        (0..3).for_each(|k| drop(add(&devices[0], list, &format!("start {n}{k}"))));
+    }
+    let join = |d: &Device, by: &Device, list: &str| -> Option<()> {
+        let link = Link::find(&by.syncer.link(list).ok()?).unwrap();
+        d.syncer.join(&link, "Гость").ok()
+    };
+    devices[0].syncer.share(&lists[0], "Лев").unwrap();
+    devices[1].syncer.sync(false).unwrap();
+    for n in [2, 4] {
+        join(&devices[n], &devices[0], &lists[0]).unwrap();
+        devices[n + 1].syncer.sync(false).unwrap();
+        assert_eq!(devices[n + 1].db().open(&View::List(lists[0].clone()), Day::today()).len(), 3);
+    }
+    let look = devices[2].syncer.look(&Link::find(&devices[0].syncer.link(&lists[0]).unwrap()).unwrap()).unwrap();
+    assert_eq!((look.name.as_str(), look.people.len(), look.tasks.len()), ("Поездка", 3, 3));
+
+    let (mut titles, mut lines) = (HashMap::<String, Vec<(Moment, String)>>::new(), HashMap::<String, HashSet<String>>::new());
+    let (mut moved, mut syncs) = (HashSet::<String>::new(), Vec::<thread::JoinHandle<()>>::new());
+    let (began, length) = (now(), (number("ASTERLEO_TEST_SECONDS", 20.0) * 1000.0) as i64);
+    let (mut n, mut copied, mut restored, mut deeds) = (0, false, false, [0; 3]);
+    chaos(server, "rate=0.3");
+    while now() < began + length {
+        n += 1;
+        let k = dice.roll(6) as usize;
+        let (at, d) = (now(), &devices[k]);
+        let (tasks, mine) = (d.db().tasks(), d.db().lists());
+        let list = mine[dice.roll(mine.len() as u64) as usize].id().to_string();
+        if let Some(t) = tasks.get(dice.roll(tasks.len().max(1) as u64) as usize) {
+            match dice.roll(24) {
+                0..=2 if tasks.len() < 20 => drop(titles.insert(add(d, &list, &format!("new {n}")), vec![(at, format!("new {n}"))])),
+                3..=7 => {
+                    d.edit(|db| db.change(Table::Tasks, t.id(), [("title", format!("title {n}").into())]));
+                    titles.entry(t.id().into()).or_default().push((at, format!("title {n}")));
+                }
+                8..=11 => {
+                    let line = format!("line {n}");
+                    d.edit(|db| db.set_note(t.id(), &format!("{}\n{line}", t.note()), t.note()));
+                    lines.entry(t.id().into()).or_default().insert(line);
+                }
+                12 | 13 => d.edit(|db| db.set_done(t.id(), !t.is_done())),
+                14 => d.edit(|db| db.change(Table::Tasks, t.id(), [("is_important", (!t.is_important()).into())])),
+                15 if t.list() != list && dice.roll(2) == 0 => {
+                    d.edit(|db| db.change(Table::Tasks, t.id(), [("list_id", list.as_str().into())]));
+                    moved.insert(t.id().into()); // if others edit it in the old place at that moment, it stays there for them, too
+                }
+                16 => devices[k].restart(),
+                17 | 18 if k < 2 => deeds[0] += usize::from(d.syncer.share(&lists[1], "Лев").is_ok()),
+                19 | 20 if k > 1 && devices[0].db().shared.contains_key(&lists[1]) && !d.db().shared.contains_key(&lists[1]) => deeds[1] += usize::from(join(d, &devices[0], &lists[1]).is_some()),
+                21 if k < 2 => deeds[2] += usize::from(d.syncer.remove(&lists[0], &[]).is_ok()),
+                _ => {}
+            }
+        }
+        if dice.roll(3) > 0 {
+            let (s, check) = (devices[k].syncer.clone(), dice.roll(10) == 0);
+            syncs.push(thread::spawn(move || drop(s.sync(check))));
+        }
+        thread::sleep(Duration::from_millis(dice.roll(60)));
+        let part = (now() - began) as f64 / length as f64;
+        if !copied && part > 0.35 {
+            chaos(server, "copy");
+            copied = true;
+        }
+        if !restored && part > 0.7 {
+            chaos(server, "restore");
+            restored = true;
+        }
+    }
+    syncs.into_iter().for_each(|s| s.join().unwrap());
+    chaos(server, "rate=0");
+    for _ in 0..4 {
+        devices.iter().for_each(|d| d.syncer.sync(true).unwrap());
+    }
+    println!("{n} actions with shared lists: shared {}, joined {}, new secrets {}", deeds[0], deeds[1], deeds[2]);
+    // Whoever has missed a new secret on the way gets a new link.
+    for (n, d) in devices.iter().enumerate() {
+        for list in d.db().shared.iter().filter(|(_, s)| s.locked).map(|(id, _)| id.clone()) {
+            println!("device {n} needs a new link");
+            join(d, &devices[0], &list).unwrap();
+        }
+    }
+    for _ in 0..4 {
+        devices.iter().for_each(|d| d.syncer.sync(true).unwrap());
+    }
+    for pair in devices.chunks(2) {
+        assert_eq!(pair[0].db().tasks(), pair[1].db().tasks());
+        assert_eq!(pair[0].db().lists(), pair[1].db().lists());
+    }
+    let common = |t: &TaskItem| (t.id().to_string(), t.title().to_string(), t.note().to_string(), t.is_done());
+    for list in &lists {
+        let all: Vec<(usize, Vec<_>)> = devices.iter().enumerate().filter(|(_, d)| d.db().shared.contains_key(list)).map(|(n, d)| (n, d.db().tasks().iter().filter(|t| t.list() == list && !moved.contains(t.id())).map(common).collect())).collect();
+        for x in all.windows(2) {
+            let other: Vec<_> = x[0].1.iter().filter(|t| !x[1].1.contains(t)).chain(x[1].1.iter().filter(|t| !x[0].1.contains(t))).collect();
+            assert!(x[0].1 == x[1].1, "devices {} and {}: {other:?}", x[0].0, x[1].0);
+        }
+    }
+    assert!(devices[4].db().shared.contains_key(&lists[0]) && devices.iter().all(|d| d.db().pending() == 0));
+    let found: HashMap<String, TaskItem> = devices.iter().flat_map(|d| d.db().tasks()).map(|t| (t.id().into(), t)).collect();
+    for (id, writes) in titles.iter().filter(|(id, _)| !moved.contains(*id)) {
+        let t = found.get(id).unwrap_or_else(|| panic!("{id} is lost: {writes:?}"));
+        assert!(writes.iter().any(|(at, x)| *at >= writes.last().unwrap().0 - 2500 && x == t.title()), "{} instead of {writes:?}", t.title());
+    }
+    for (id, expected) in lines.iter().filter(|(id, _)| !moved.contains(*id)) {
+        let note: HashSet<String> = found[id].note().split('\n').map(Into::into).collect();
+        assert!(note.is_superset(expected), "{:?} are not in the note of {id}", expected - &note);
     }
 }

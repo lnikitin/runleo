@@ -41,12 +41,25 @@ pub struct AuthOptions {
     pub terms: bool,
     /// None if the server is not set up for the import from Microsoft To Do.
     pub todo: Option<TodoAccess>,
+    /// The address of the web version, for links to shared lists. Empty if there is none.
+    pub web: String,
 }
+
+/// Who asks: a device, or somebody who only has the link to a shared list and knows its word.
+#[derive(Clone, Copy)]
+pub(crate) enum Who<'a> {
+    Token(&'a str),
+    Link(&'a str),
+}
+
+/// Answers instead of a server: path, body and word -> status and answer, None without a connection
+pub(crate) type StandIn = std::sync::Arc<dyn Fn(&str, Option<&Value>, Option<&str>) -> Option<(u16, Value)> + Send + Sync>;
 
 #[derive(Clone)]
 pub struct Api {
     pub server: String,
     agent: ureq::Agent,
+    pub(crate) stand_in: Option<StandIn>,
 }
 
 pub(crate) fn agent() -> ureq::Agent {
@@ -76,7 +89,7 @@ pub(crate) fn fetch(agent: &ureq::Agent, address: &str, headers: &[(&str, &str)]
 
 impl Api {
     pub fn new(server: &str, agent: &ureq::Agent) -> Api {
-        Api { server: Self::normalize(server), agent: agent.clone() }
+        Api { server: Self::normalize(server), agent: agent.clone(), stand_in: None }
     }
 
     pub fn normalize(address: &str) -> String {
@@ -102,18 +115,30 @@ impl Api {
         host.starts_with(|c: char| c.is_ascii_lowercase()) && !host.contains('.') || [".local", ".lan", ".home.arpa", ".internal", ".ts.net"].iter().any(|x| host.ends_with(x))
     }
 
-    fn call(&self, path: &str, body: Option<Value>, token: Option<&str>) -> Result<Row> {
+    pub(crate) fn call(&self, path: &str, body: Option<Value>, who: Option<Who>) -> Result<Row> {
+        if let Some(stand_in) = &self.stand_in {
+            let word = if let Some(Who::Link(word)) = who { Some(word) } else { None };
+            let (status, reply) = stand_in(path, body.as_ref(), word).ok_or(ApiError::Offline)?;
+            return Self::judge(path, status, reply);
+        }
         if !self.server.starts_with("http") {
             return Err(ApiError::NotAsterleo);
         }
         if !Self::is_protected(&self.server) {
             return Err(if self.server.starts_with("http://") { ApiError::NotProtected } else { ApiError::NotAsterleo });
         }
-        let bearer = token.map(|t| format!("Bearer {t}"));
-        let headers: Vec<(&str, &str)> = bearer.iter().map(|b| ("Authorization", b.as_str())).collect();
+        let name = who.map(|w| match w {
+            Who::Token(token) => format!("Bearer {token}"),
+            Who::Link(word) => format!("Link {word}"),
+        });
+        let headers: Vec<(&str, &str)> = name.iter().map(|b| ("Authorization", b.as_str())).collect();
         let text = body.map(|b| b.to_string());
         let (status, _, data) = fetch(&self.agent, &format!("{}/api/{path}", self.server), &headers, text.as_deref().map(|t| ("application/json", t))).ok_or(ApiError::Offline)?;
-        let Ok(Value::Object(reply)) = serde_json::from_slice(&data) else {
+        Self::judge(path, status, serde_json::from_slice(&data).unwrap_or(Value::Null))
+    }
+
+    fn judge(path: &str, status: u16, reply: Value) -> Result<Row> {
+        let Value::Object(reply) = reply else {
             // A proxy answers instead of a server that is being restarted.
             return Err(if (502..=504).contains(&status) { ApiError::Offline } else { ApiError::NotAsterleo });
         };
@@ -138,7 +163,7 @@ impl Api {
         };
         let providers = r.get("providers").and_then(Value::as_array).ok_or(ApiError::NotAsterleo)?;
         let todo = r.get("todo").and_then(Value::as_object).map(|t| TodoAccess { client: t.text("client").into(), tenant: t.text("tenant").into() });
-        Ok(AuthOptions { providers: providers.iter().filter_map(|p| p.as_str().map(Into::into)).collect(), terms: r.flag("terms"), todo })
+        Ok(AuthOptions { providers: providers.iter().filter_map(|p| p.as_str().map(Into::into)).collect(), terms: r.flag("terms"), todo, web: r.text("web").into() })
     }
 
     fn sign_in(&self, path: &str, body: Value) -> Result<SignIn> {
@@ -160,11 +185,11 @@ impl Api {
     }
 
     pub fn sign_out(&self, token: &str, everywhere: bool) -> Result<()> {
-        self.call(if everywhere { "logout/all" } else { "logout" }, Some(json!({})), Some(token)).map(drop)
+        self.call(if everywhere { "logout/all" } else { "logout" }, Some(json!({})), Some(Who::Token(token))).map(drop)
     }
 
     pub fn delete_account(&self, token: &str) -> Result<()> {
-        self.call("account/delete", Some(json!({})), Some(token)).map(drop)
+        self.call("account/delete", Some(json!({})), Some(Who::Token(token))).map(drop)
     }
 
     /// Address that opens the sign-in page of `provider`. All values are safe in an address.
@@ -175,20 +200,22 @@ impl Api {
     /// Tells the server which key this device has made, if it is the first one of the account, and returns the mark of the
     /// key in use. With `replaces` the user starts over because that key is lost: the server deletes all rows.
     pub(crate) fn key(&self, token: &str, check: Option<&str>, replaces: Option<&str>) -> Result<Option<String>> {
-        match self.call("key", Some(json!({"check": check, "replaces": replaces})), Some(token)) {
+        match self.call("key", Some(json!({"check": check, "replaces": replaces})), Some(Who::Token(token))) {
             Err(ApiError::Server(404)) => Err(ApiError::OldServer),
             r => Ok(r?.get("check").and_then(Value::as_str).map(Into::into)),
         }
     }
 
-    pub(crate) fn sync(&self, keys: &Keys, cursor: &str, changes: &[(Table, Row)], token: &str, check: bool) -> Result<Reply> {
+    /// The rows of the account, or with `list` those of a shared list
+    pub(crate) fn sync(&self, list: Option<&str>, keys: &Keys, cursor: &str, changes: &[(Table, Row)], who: Who, check: bool) -> Result<Reply> {
         let (mut names, mut items) = (HashMap::new(), Vec::new());
         for (t, row) in changes {
             let name = keys.name(*t, row.id());
             items.push(json!({"id": name, "rev": row.rev().max(0), "data": keys.seal(*t, row)}));
             names.insert(name, (*t, row.id().to_string()));
         }
-        let r = self.call("sync", Some(json!({"protocol": 3, "key": keys.check, "cursor": cursor, "items": items, "check": check})), Some(token))?;
+        let path = list.map_or("sync".into(), |id| format!("spaces/{id}/sync"));
+        let r = self.call(&path, Some(json!({"protocol": 3, "key": keys.check, "cursor": cursor, "items": items, "check": check})), Some(who))?;
         let part = |name: &str| r.get(name).and_then(Value::as_object).into_iter().flatten().filter_map(|(k, v)| Some((names.get(k)?.clone(), v)));
         let mut reply = Reply {
             cursor: r.get("cursor").and_then(Value::as_str).ok_or(ApiError::NotAsterleo)?.into(),
@@ -203,7 +230,9 @@ impl Api {
         };
         for x in r.get("items").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_object) {
             let rev = x.int("rev").unwrap_or(0);
-            if let Some((t, mut row)) = keys.open(x.text("id"), x.text("data")) {
+            // Rows of other tables have no business there.
+            let mine = |t: &Table| if list.is_some() { Table::SHARED.contains(t) } else { Table::ACCOUNT.contains(t) };
+            if let Some((t, mut row)) = keys.open(x.text("id"), x.text("data")).filter(|(t, _)| mine(t)) {
                 row.insert("rev".into(), rev.into());
                 reply.items.push((t, row));
             } else {

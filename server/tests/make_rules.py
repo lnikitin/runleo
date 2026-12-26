@@ -143,10 +143,31 @@ def main() -> None:
         "todo": todo(),
         "protected": [[a, asterleo.protected(a)] for a in ADDRESSES],
         # A device that knows the first version gets the second one from the server as a newer one.
+        "shared": shared(),
         "rollback": {"known": ROLLBACK[0], "older": ROLLBACK[1]},
     }
     text = json.dumps(rules, ensure_ascii=False, indent=1)
     FILE.write_text(text + "\n", encoding="utf-8")
+
+
+def shared() -> dict:
+    """Links to shared lists and envelopes with their secrets"""
+    a, b = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4e"
+    web = "https://app.example.com/"
+    links = [{"web": w, "id": i, "secret": s.hex(), "link": asterleo.link(w, i, s)} for w, i, s in ((web, a, SECRETS[0]), ("", b, SECRETS[1]))]
+    text = links[0]["link"]
+    (one, public_one), (two, public_two), (other, public_other) = (asterleo.new_pair(bytes([n]) * 32) for n in (1, 2, 3))
+    secret, check = SECRETS[1], Keys(SECRETS[1]).check
+    sealed = asterleo.seal_key(one, public_two, a, secret, bytes(range(12)))
+    raw = base64.b64decode(sealed)
+    cases = [(two, public_one, a, check, sealed), (one, public_two, a, check, sealed), (two, public_other, a, check, sealed), (other, public_one, a, check, sealed), (two, public_one, b, check, sealed),
+             (two, public_one, a, Keys(SECRETS[0]).check, sealed), (two, public_one, a, check, base64.b64encode(raw[:-1] + bytes([raw[-1] ^ 1])).decode()), (two, public_one, a, check, "x"), (two, public_one, a, check, ""),
+             (two, "", a, check, sealed), (two, "AAAA", a, check, sealed), (two, public_one[:-2] + "AA", a, check, sealed)]
+    opened = [asterleo.open_key(*c) for c in cases]
+    return {"words": [{"secret": s.hex(), "word": Keys(s).word} for s in SECRETS], "links": links,
+            "found": [[t, bool(asterleo.read_link(t))] for t in (text, f"Look: {text}\nBye", text.replace(f"{web}#share=", "asterleo://share/"), "", web, text[:-1], text + "x", text.replace("share=", "share=A"), text.replace("share", "chare"), text[:-4] + "AAAA")],
+            "envelopes": [dict(zip(("private", "public", "list", "check", "envelope", "secret"), (*c, o and o.hex()))) for c, o in zip(cases, opened)],
+            "names": [{"table": t, "id": "x", "name": Keys(SECRETS[0]).name(t, "x")} for t in ("spaces", "own", "people")]}
 
 
 def _digest(items: list[dict]) -> str:

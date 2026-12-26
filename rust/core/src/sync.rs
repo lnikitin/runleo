@@ -1,4 +1,4 @@
-use crate::api::agent;
+use crate::api::{StandIn, Who, agent};
 use crate::{Api, ApiError, Database, Keys, SignIn, Storage};
 use serde_json::Value;
 use std::sync::{Arc, Mutex};
@@ -23,17 +23,20 @@ pub struct Syncer {
     makes_keys: bool,
     /// Everything that makes, checks or replaces the key goes one after the other: of two keys made at once, one would be lost.
     gate: Mutex<()>,
+    pub(crate) stand_in: Option<StandIn>,
 }
 
-type Result<T> = std::result::Result<T, ApiError>;
+pub(crate) type Result<T> = std::result::Result<T, ApiError>;
 
 impl Syncer {
     pub fn new(storage: Storage, tokens: Arc<dyn TokenStore>, makes_keys: bool) -> Syncer {
-        Syncer { storage, tokens, agent: agent(), makes_keys, gate: Mutex::new(()) }
+        Syncer { storage, tokens, agent: agent(), makes_keys, gate: Mutex::new(()), stand_in: None }
     }
 
     pub fn api(&self, server: &str) -> Api {
-        Api::new(server, &self.agent)
+        let mut api = Api::new(server, &self.agent);
+        api.stand_in = self.stand_in.clone();
+        api
     }
 
     pub fn keys(&self) -> Option<Keys> {
@@ -61,35 +64,71 @@ impl Syncer {
     /// Sends local changes and takes in those from other devices. Returns when both sides have the same data. It may be
     /// broken off at any point and started again. With `check` the checksums are compared as well, and if they differ, all
     /// rows are compared one by one.
-    pub fn sync(&self, check: bool) -> Result<()> {
-        let mut reading = false; // from the beginning: first find out what the server has, then send only what it lacks
+    ///
+    /// First the rows of the account, because they tell which shared lists there are, and then those of each shared list. A list
+    /// that makes trouble does not keep the others from going on.
+    pub fn sync(&self, mut check: bool) -> Result<()> {
+        loop {
+            if !self.exchange(None, check)? {
+                return Ok(());
+            }
+            self.storage.edit(Database::open_spaces);
+            self.pass_on_leaving()?;
+            let (mut synced, mut trouble) = (Vec::new(), None);
+            for list in self.storage.read().shared.keys() {
+                match self.sync_list(list, check) {
+                    Ok(true) => synced.push(list.clone()),
+                    Ok(false) => {}
+                    Err(e @ (ApiError::Offline | ApiError::Unauthorized)) => return Err(e),
+                    Err(e) => trouble = Some(e),
+                }
+            }
+            let again = self.storage.edit(|db| {
+                synced.iter().for_each(|list| db.follow(list));
+                db.join_late();
+                db.is_waiting(None) || synced.iter().any(|list| db.is_waiting(Some(list)))
+            });
+            if !again {
+                return trouble.map_or(Ok(()), Err);
+            }
+            check = false;
+        }
+    }
+
+    /// The same for the rows of the account, or those of the shared list `place`. False if they are not here any more.
+    pub(crate) fn exchange(&self, place: Option<&str>, check: bool) -> Result<bool> {
         let mut checked = !check;
         let mut refusals = 0;
         loop {
-            let Some(token) = self.tokens.token() else { return Ok(()) };
+            let Some(token) = self.tokens.token() else { return Ok(false) };
             let start = self.storage.read();
             if !start.has_account() {
-                return Ok(());
+                return Ok(false);
             }
             let (api, account) = (self.api(&start.server), start.account());
-            let keys = {
-                let _gate = self.gate.lock();
-                match self.keys_of(&start) {
-                    Some(keys) => keys,
-                    None => self.make_key(&api, &token, &account)?,
+            let keys = match place {
+                Some(list) => match start.shared.get(list) {
+                    Some(s) => s.keys.clone(),
+                    None => return Ok(false),
+                },
+                None => {
+                    let _gate = self.gate.lock();
+                    match self.keys_of(&start) {
+                        Some(keys) => keys,
+                        None => self.make_key(&api, &token, &account)?,
+                    }
                 }
             };
-            reading |= start.cursor.is_empty();
-            let sent = if reading { Vec::new() } else { start.outgoing() };
+            let (cursor, sent) = (start.store(place).map_or("", |s| &s.cursor), start.outgoing(place));
             let asked = (start.time)();
-            let reply = match api.sync(&keys, &start.cursor, &sent, &token, !checked && sent.is_empty()) {
+            let reply = match api.sync(place, &keys, cursor, &sent, Who::Token(&token), !checked && sent.is_empty()) {
                 Err(ApiError::Unauthorized) => {
                     if self.tokens.token().as_deref() == Some(&token) {
                         self.tokens.set_token(None);
                     }
                     return Err(ApiError::Unauthorized);
                 }
-                Err(ApiError::NeedsKey) => {
+                Err(ApiError::NeedsKey) if place.is_none() => {
                     self.check_key(&api, &token, &account, &keys)?;
                     refusals += 1;
                     if refusals > 3 {
@@ -99,39 +138,50 @@ impl Syncer {
                 }
                 reply => reply?,
             };
-            if reply.more && reply.cursor == start.cursor {
+            if reply.more && reply.cursor == cursor {
                 return Err(ApiError::NotAsterleo); // this would never end
             }
-            let done = self.storage.edit(|db| {
-                if db.session != start.session || self.tokens.secret(&account) != Some(keys.secret) {
-                    return true; // signed out in the meantime
+            enum Next {
+                Over,
+                Again,
+                Done,
+            }
+            let next = self.storage.edit(|db| {
+                if db.session != start.session || place.is_none() && self.tokens.secret(&account) != Some(keys.secret) {
+                    return Next::Over; // signed out in the meantime
                 }
-                // Another process has synced while this request was on its way. Its answer is newer, so ask again.
-                if db.cursor != start.cursor {
-                    return false;
+                // Another process has synced while this request was on its way. Its answer is newer, so ask again. Or the shared
+                // list has another secret now.
+                if db.store(place).is_none_or(|s| s.cursor != cursor) || place.is_some_and(|list| db.shared[list].keys != keys) {
+                    return Next::Again;
                 }
-                db.merge_all(&reply, &sent, &keys);
+                db.merge(place, &reply, &sent, &keys);
                 db.set_clock(reply.now, asked);
-                reading = reply.more && (reading || reply.reset);
                 // An edit in the meantime changes the sum, so only quiet moments count.
-                if reply.more || db.cursor.is_empty() || db.is_waiting() {
-                    return false;
+                if reply.more || db.is_waiting(place) {
+                    return Next::Again;
                 }
-                db.settle();
-                if db.is_waiting() {
-                    return false;
-                }
-                if let Some(digest) = &reply.digest {
-                    checked = true;
-                    db.forget_deletions(&keys);
-                    if *digest != db.digest(&keys) {
-                        db.start_over();
+                if place.is_none() {
+                    db.settle();
+                    if db.is_waiting(None) {
+                        return Next::Again;
                     }
                 }
-                checked && !db.cursor.is_empty()
+                let now = (db.time)();
+                let Some(store) = db.store_mut(place) else { return Next::Over };
+                if let Some(digest) = &reply.digest {
+                    checked = true;
+                    store.forget_deletions(&keys, now);
+                    if *digest != store.digest(&keys) {
+                        store.start_over();
+                    }
+                }
+                if checked && !store.cursor.is_empty() { Next::Done } else { Next::Again }
             });
-            if done {
-                return Ok(());
+            match next {
+                Next::Over => return Ok(false),
+                Next::Again => {}
+                Next::Done => return Ok(true),
             }
         }
     }
@@ -186,7 +236,7 @@ impl Syncer {
         }
         self.tokens.set_secret(Some(&keys.secret), &db.account());
         self.storage.edit(|db| {
-            db.start_over();
+            db.main.start_over();
             db.set(CODE_SAVED, true);
         });
         Ok(true)
@@ -201,7 +251,7 @@ impl Syncer {
         let old = api.key(&token, None, None)?;
         self.tokens.set_secret(Some(&keys.secret), &db.account());
         self.storage.edit(|db| {
-            db.start_over();
+            db.main.start_over();
             db.set(CODE_SAVED, false);
         });
         let known = api.key(&token, Some(&keys.check), old.as_deref())?;
