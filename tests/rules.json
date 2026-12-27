@@ -261,15 +261,15 @@
     "deleted": false
    },
    "result": {
+    "title": "new",
     "due_date": "2026-12-25",
     "deleted": false,
-    "title": "new",
     "note": "",
     "id": "t",
     "updated_at": 30,
     "stamps": {
-     "deleted": 5,
      "title": 20,
+     "deleted": 5,
      "note": 5
     },
     "rev": 2
@@ -299,8 +299,8 @@
     "deleted": false
    },
    "result": {
-    "deleted": false,
     "title": "second",
+    "deleted": false,
     "id": "t",
     "updated_at": 21,
     "stamps": {
@@ -327,8 +327,8 @@
     "deleted": false
    },
    "result": {
-    "deleted": false,
     "title": "there",
+    "deleted": false,
     "id": "t",
     "updated_at": 20,
     "rev": 2
@@ -360,8 +360,8 @@
     "deleted": true
    },
    "result": {
-    "deleted": true,
     "title": "edited",
+    "deleted": true,
     "note": "",
     "id": "t",
     "updated_at": 30,
@@ -410,16 +410,16 @@
     "deleted": true
    },
    "result": {
-    "position": 1.5,
-    "deleted": false,
-    "title": "x",
     "is_important": true,
+    "title": "x",
+    "deleted": false,
+    "position": 1.5,
     "note": "text",
     "id": "t",
     "updated_at": 40,
     "stamps": {
-     "position": 5,
      "title": 5,
+     "position": 5,
      "note": 5
     },
     "rev": 2,
@@ -457,13 +457,13 @@
    },
    "result": {
     "position": 2.5,
-    "deleted": true,
     "title": "x",
+    "deleted": true,
     "id": "t",
     "updated_at": 40,
     "stamps": {
-     "deleted": 30,
-     "title": 5
+     "title": 5,
+     "deleted": 30
     },
     "rev": 2
    }
@@ -496,15 +496,126 @@
     "deleted": false
    },
    "result": {
-    "name": "Tasks 2",
-    "deleted": false,
     "is_default": true,
+    "deleted": false,
+    "name": "Tasks 2",
     "id": "t",
     "updated_at": 40,
     "stamps": {
-     "name": 30,
-     "is_default": 5
+     "is_default": 5,
+     "name": 30
     },
+    "rev": 2
+   }
+  },
+  {
+   "name": "a shared list that was left does not come back when the server has heard of it",
+   "linear": true,
+   "local": {
+    "id": "t",
+    "updated_at": 40,
+    "stamps": {
+     "secret": 5,
+     "deleted": 30
+    },
+    "rev": 1,
+    "secret": "ab",
+    "deleted": true,
+    "done": true
+   },
+   "remote": {
+    "id": "t",
+    "updated_at": 30,
+    "stamps": {
+     "secret": 5
+    },
+    "rev": 2,
+    "secret": "ab",
+    "deleted": true,
+    "done": false
+   },
+   "result": {
+    "done": true,
+    "deleted": true,
+    "secret": "ab",
+    "id": "t",
+    "updated_at": 40,
+    "stamps": {
+     "deleted": 30,
+     "secret": 5
+    },
+    "rev": 2
+   }
+  },
+  {
+   "name": "nor by a new key or another order",
+   "linear": true,
+   "local": {
+    "id": "t",
+    "updated_at": 40,
+    "stamps": {
+     "deleted": 5,
+     "done": 5
+    },
+    "rev": 1,
+    "secret": "cd",
+    "sort_by": "due",
+    "deleted": false,
+    "done": false
+   },
+   "remote": {
+    "id": "t",
+    "updated_at": 30,
+    "stamps": {
+     "secret": 5
+    },
+    "rev": 2,
+    "secret": "ab",
+    "deleted": true,
+    "done": false
+   },
+   "result": {
+    "done": false,
+    "deleted": true,
+    "secret": "cd",
+    "sort_by": "due",
+    "id": "t",
+    "updated_at": 40,
+    "stamps": {
+     "done": 30,
+     "deleted": 30
+    },
+    "rev": 2
+   }
+  },
+  {
+   "name": "only by joining it again",
+   "linear": true,
+   "local": {
+    "id": "t",
+    "updated_at": 40,
+    "rev": 1,
+    "secret": "cd",
+    "deleted": false,
+    "done": false
+   },
+   "remote": {
+    "id": "t",
+    "updated_at": 30,
+    "stamps": {
+     "secret": 5
+    },
+    "rev": 2,
+    "secret": "ab",
+    "deleted": true,
+    "done": true
+   },
+   "result": {
+    "done": false,
+    "deleted": false,
+    "secret": "cd",
+    "id": "t",
+    "updated_at": 40,
     "rev": 2
    }
   },
@@ -546,14 +657,14 @@
     ]
    },
    "result": {
-    "deleted": false,
     "title": "x",
+    "deleted": false,
     "note": "a\nc\nb",
     "id": "t",
     "updated_at": 42,
     "stamps": {
-     "deleted": 5,
-     "title": 5
+     "title": 5,
+     "deleted": 5
     },
     "was": [
      "BLm0dBDe",
@@ -606,14 +717,14 @@
     ]
    },
    "result": {
-    "deleted": false,
     "title": "x",
+    "deleted": false,
     "note": "abc",
     "id": "t",
     "updated_at": 40,
     "stamps": {
-     "deleted": 5,
-     "title": 5
+     "title": 5,
+     "deleted": 5
     },
     "was": [
      "Dv64Ipue",
@@ -654,8 +765,8 @@
     "deleted": false
    },
    "result": {
-    "deleted": false,
     "title": "x",
+    "deleted": false,
     "note": "a\nb",
     "id": "t",
     "updated_at": 40,
@@ -704,14 +815,14 @@
     ]
    },
    "result": {
-    "deleted": false,
     "title": "x",
+    "deleted": false,
     "note": "a",
     "id": "t",
     "updated_at": 40,
     "stamps": {
-     "deleted": 5,
-     "title": 5
+     "title": 5,
+     "deleted": 5
     },
     "was": [
      "ifglz11S"
@@ -751,14 +862,14 @@
     "deleted": false
    },
    "result": {
-    "deleted": false,
     "title": "x",
+    "deleted": false,
     "note": "a\nb",
     "id": "t",
     "updated_at": 40,
     "stamps": {
-     "deleted": 5,
-     "title": 5
+     "title": 5,
+     "deleted": 5
     },
     "rev": 2,
     "base": {
@@ -795,14 +906,14 @@
     "deleted": false
    },
    "result": {
-    "deleted": false,
     "title": "x",
+    "deleted": false,
     "note": "a\nb",
     "id": "t",
     "updated_at": 40,
     "stamps": {
-     "deleted": 5,
-     "title": 5
+     "title": 5,
+     "deleted": 5
     },
     "rev": 2
    }
@@ -842,14 +953,14 @@
     "deleted": false
    },
    "result": {
-    "deleted": false,
     "title": "x",
+    "deleted": false,
     "note": "b\nc",
     "id": "t",
     "updated_at": 51,
     "stamps": {
-     "deleted": 5,
-     "title": 5
+     "title": 5,
+     "deleted": 5
     },
     "was": [
      "UPcKRUNx",
@@ -890,14 +1001,14 @@
     "deleted": false
    },
    "result": {
-    "deleted": false,
     "title": "x",
+    "deleted": false,
     "note": "a\nc\nb",
     "id": "t",
     "updated_at": 42,
     "stamps": {
-     "deleted": 5,
-     "title": 5
+     "title": 5,
+     "deleted": 5
     },
     "was": [
      "TMhFOv71",
@@ -941,14 +1052,14 @@
     ]
    },
    "result": {
-    "deleted": false,
     "title": "x",
+    "deleted": false,
     "note": "c",
     "id": "t",
     "updated_at": 41,
     "stamps": {
-     "deleted": 5,
-     "title": 5
+     "title": 5,
+     "deleted": 5
     },
     "was": [
      "bUGM4tsn",
@@ -982,8 +1093,8 @@
     "deleted": false
    },
    "result": {
-    "deleted": false,
     "title": "x",
+    "deleted": false,
     "note": "a",
     "id": "t",
     "updated_at": 40,

@@ -546,9 +546,10 @@ class AppTest {
         assertEquals("Выбрать обои", id("new-task").text.trim())
         shot("73b-chosen")
         id("new-task-add").click()
-        find(By.desc(say("Исполнитель: Анна", "Assigned to Анна")))
+        pause()
         repeat(2) { if (device.hasObject(By.res("new-task"))) { device.pressBack(); pause() } }
         gone(By.res("new-task"))
+        find(By.desc(say("Исполнитель: Анна", "Assigned to Анна")))
         val paper = friend.db.open(ViewRef.Assigned).single()
         assertEquals("Выбрать обои", paper.title)
         text("Измерить стены").click()

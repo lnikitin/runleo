@@ -161,7 +161,8 @@ export function merge(local: Row, remote: Row, linear: boolean, copied: boolean)
     stamps.note = note.at;
   }
   const last = Math.max(0, ...Object.entries(stamps).filter(([f]) => !SILENT.has(f)).map(([, at]) => at)), deleted = stamps.deleted ?? 0;
-  if (values.deleted === true && (last > deleted || values.is_default === true)) {
+  // An edit brings a task back, but a shared list that the user has left stays away until they join it again.
+  if (values.deleted === true && ((last > deleted && !("done" in values)) || values.is_default === true)) {
     values.deleted = false;
     stamps.deleted = Math.max(last, deleted);
   }

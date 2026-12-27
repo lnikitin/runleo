@@ -133,7 +133,8 @@ extension Row {
             stamps["note"] = note.at
         }
         let last = stamps.filter { !silent.contains($0.key) }.values.max() ?? 0, deleted = stamps["deleted"] ?? 0
-        if values.isDeleted, last > deleted || values["is_default"]?.bool == true {
+        // An edit brings a task back, but a shared list that the user has left stays away until they join it again.
+        if values.isDeleted, last > deleted && values["done"] == nil || values["is_default"]?.bool == true {
             values["deleted"] = false
             stamps["deleted"] = Swift.max(last, deleted)
         }

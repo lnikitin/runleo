@@ -57,7 +57,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -127,6 +129,7 @@ fun NewTaskSheet(start: Draft, close: () -> Unit) {
     var lists by remember { mutableStateOf(false) }
     var assigning by remember { mutableStateOf(false) }
     var picked by remember { mutableStateOf<String?>(null) }
+    var tall by remember { mutableIntStateOf(0) }
     val shared = draft.list?.let(model.db::sharedList)
     // The members of another list have other ids.
     val who = shared?.let { list -> model.db.people(list).find { it.id == picked } }
@@ -167,7 +170,12 @@ fun NewTaskSheet(start: Draft, close: () -> Unit) {
                 Box(contentAlignment = Alignment.Center) { Icon(Icons.Up, null) }
             }
         }
-        FlowRow(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
+        // The sheet keeps its height while the members take the place of the other buttons.
+        val room = if (meant == null) 0.dp else with(LocalDensity.current) { tall.toDp() }
+        FlowRow(
+            Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp).onSizeChanged { if (meant == null) tall = it.height }.heightIn(min = room),
+            Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp),
+        ) {
             if (meant != null) {
                 for (p in meant.second) Chip(p.title, false, { choose(p) }, Modifier.testTag("mention"), person = p)
                 return@FlowRow

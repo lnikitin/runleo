@@ -123,7 +123,7 @@ sealed class SharedLists(internal var main: RowStore, shared: Map<String, Shared
             return
         }
         val (personal, common) = new.split(when (t) { Table.TASKS -> PERSONAL; Table.LISTS -> PLACE; else -> emptySet() })
-        if (personal.isNotEmpty()) write(null, if (t == Table.TASKS) Table.OWN else Table.SPACES, id, personal + row("deleted" to false))
+        if (personal.isNotEmpty()) if (t == Table.TASKS) write(null, Table.OWN, id, personal + row("deleted" to false)) else write(null, Table.SPACES, id, personal)
         if (common.isNotEmpty()) write(list, t, id, common)
     }
 

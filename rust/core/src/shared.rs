@@ -280,7 +280,10 @@ impl Database {
         };
         let (personal, common): (Row, Row) = new.into_iter().partition(|(f, _)| mine.contains(&f.as_str()));
         if !personal.is_empty() {
-            self.write(None, if t == Table::Tasks { Table::Own } else { Table::Spaces }, id, &with(personal, "deleted", false));
+            match t {
+                Table::Tasks => self.write(None, Table::Own, id, &with(personal, "deleted", false)),
+                _ => self.write(None, Table::Spaces, id, &personal),
+            }
         }
         if !common.is_empty() {
             self.write(Some(&list), t, id, &common);

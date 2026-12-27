@@ -127,6 +127,7 @@ impl Program {
     /// Does something with the list in the panel and shows how it is then.
     fn share_work(self: &Rc<Self>, act: impl FnOnce(&Syncer) -> Result<(), ApiError> + Send + 'static) {
         let list = self.sharing.list.borrow().clone();
+        let about = list.clone();
         self.work(
             move |s| {
                 act(s)?;
@@ -138,7 +139,9 @@ impl Program {
                 let link = if members.open && db.owns(&list) { s.link(&list)? } else { String::new() };
                 Ok(Some((list, members, link)))
             },
-            |p, result: Result<_, ApiError>| {
+            move |p, result: Result<_, ApiError>| {
+                // By now something else may be open: with the end of the sharing the panel closes at once.
+                let here = p.app(|a| a.get_panel()).is_some_and(|panel| panel == "share") && *p.sharing.list.borrow() == about;
                 match result {
                     Ok(Some((list, members, link))) if *p.sharing.list.borrow() == list => {
                         p.app(|a| {
@@ -150,8 +153,9 @@ impl Program {
                         p.sharing.members.replace(Some(members));
                     }
                     Ok(Some(_)) => {}
-                    Ok(None) => p.open_panel(""),
-                    Err(e) => p.sharing_failed(&e),
+                    Ok(None) if here => p.open_panel(""),
+                    Err(e) if here => p.sharing_failed(&e),
+                    Ok(None) | Err(_) => {}
                 }
                 p.refresh();
             },

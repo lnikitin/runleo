@@ -312,7 +312,8 @@ def merge_rows(local: Row, remote: Row, linear: bool, copied: bool = False) -> R
     if note:
         values["note"], stamps["note"] = note["note"], note["at"]
     last = max((s for f, s in stamps.items() if f not in SILENT), default=0)
-    if values.get("deleted") and (last > stamps["deleted"] or values.get("is_default")):
+    # An edit brings a task back, but a shared list that the user has left stays away until they join it again.
+    if values.get("deleted") and (last > stamps["deleted"] and "done" not in values or values.get("is_default")):
         values["deleted"], stamps["deleted"] = False, max(last, stamps["deleted"])
     merged = _pack(remote["id"], values, stamps, note.get("was", [])) | {"rev": remote["rev"]}
     if note and (note["note"], note["at"]) != (remote.get("note"), stamp(remote, "note")):
@@ -800,7 +801,7 @@ class App(Store):
         mine = {"tasks": PERSONAL, "lists": PLACE}.get(table, ())
         personal, common = {k: v for k, v in fields.items() if k in mine}, {k: v for k, v in fields.items() if k not in mine}
         if personal:
-            self.write("own" if table == "tasks" else "spaces", id, personal | {"deleted": False})
+            self.write("own", id, personal | {"deleted": False}) if table == "tasks" else self.write("spaces", id, personal)
         if common:
             s.write(table, id, common)
 

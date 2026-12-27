@@ -116,7 +116,8 @@ internal fun mergeRows(local: Row, remote: Row, linear: Boolean, copied: Boolean
     }
     val last = stamps.filterKeys { it !in silent }.values.maxOrNull() ?: 0
     val deleted = stamps["deleted"] ?: 0
-    if (values["deleted"].bool == true && (last > deleted || values["is_default"].bool == true)) {
+    // An edit brings a task back, but a shared list that the user has left stays away until they join it again.
+    if (values["deleted"].bool == true && (last > deleted && "done" !in values || values["is_default"].bool == true)) {
         values["deleted"] = json(false)
         stamps["deleted"] = maxOf(last, deleted)
     }

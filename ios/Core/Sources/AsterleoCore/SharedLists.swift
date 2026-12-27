@@ -119,7 +119,7 @@ extension Database {
             return
         }
         let (personal, common) = new.split(t == .tasks ? personalFields : t == .lists ? placeFields : [])
-        if !personal.isEmpty { write(nil, t == .tasks ? .own : .spaces, id, personal.adding(["deleted": false])) }
+        if !personal.isEmpty { if t == .tasks { write(nil, .own, id, personal.adding(["deleted": false])) } else { write(nil, .spaces, id, personal) } }
         if !common.isEmpty { write(list, t, id, common) }
     }
 

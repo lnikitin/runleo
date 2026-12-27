@@ -285,6 +285,30 @@ def test_repeating_tasks_keep_the_reminders_of_everybody(client):
     assert [(t["reminder_at"], t["is_important"], t["recurrence"], t["completed_by"]) for t in new] == [(12 * day, False, "{}", None), (14 * day, True, "{}", None)]
 
 
+def test_leaving_is_final(client):
+    """The user leaves a list while another device of theirs still works with it."""
+    lev, anna = people(client, "lev", "anna")
+    a, b, b2 = lev.device(), anna.device(), anna.device()
+    make_list(a, X, "Tickets", "Hotel")
+    a.share(X, "Lev")
+    text = a.link(X, WEB)
+    b.join(text, "Anna")
+    b2.sync()
+    b.leave(X)
+    b2.change("lists", X, sort_by="due", color="pink")
+    b2.change("tasks", "t0", is_important=True)
+    b2.change("tasks", "t1", title="Hotel on the beach")
+    for d in (b2, b, b2, a):
+        d.sync()
+    assert not b.shared and not b2.shared and names(b2) == ["Tasks"] and list(a.people(X).values()) == ["Lev"]
+    assert len(a.members(X)["members"]) == 1
+    # They may come back.
+    b2.join(text, "Anna")
+    for d in (b, a):
+        d.sync()
+    assert sorted(a.people(X).values()) == ["Anna", "Lev"] and seen(b) == ["Tickets", "Hotel"]
+
+
 def test_assigning_tasks(client):
     lev, anna, oleg = people(client, "lev", "anna", "oleg")
     a, b, c = lev.device(), anna.device(), oleg.device()

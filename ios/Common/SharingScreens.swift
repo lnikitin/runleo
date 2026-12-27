@@ -273,7 +273,7 @@ struct JoinSheet: View {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(look.name).font(.headline)
-                                Text("\(taskCount(look.tasks.count)) · \(look.people.map(called).joined(separator: ", "))").font(.subheadline).foregroundStyle(.secondary)
+                                Text("\(taskCount(look.tasks.count)) · \(look.people.map { $0.isEmpty ? tr("Without a name") : $0 }.joined(separator: ", "))").font(.subheadline).foregroundStyle(.secondary)
                             }
                         } icon: { Image(systemName: "person.2") }
                     } footer: { Text(tr("The list appears on all your devices, and you can change it together with the others.")) }

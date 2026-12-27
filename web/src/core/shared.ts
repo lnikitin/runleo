@@ -146,7 +146,7 @@ export class SharedLists {
       return;
     }
     const [personal, common] = split(fields, t === "tasks" ? PERSONAL : t === "lists" ? PLACE : []);
-    if (Object.keys(personal).length) this.write(null, t === "tasks" ? "own" : "spaces", id, { ...personal, deleted: false });
+    if (Object.keys(personal).length) t === "tasks" ? this.write(null, "own", id, { ...personal, deleted: false }) : this.write(null, "spaces", id, personal);
     if (Object.keys(common).length) this.write(list, t, id, common);
   }
 

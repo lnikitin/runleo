@@ -238,7 +238,8 @@ pub fn merge(local: &Row, remote: &Row, linear: bool, copied: bool) -> Row {
     }
     let last = stamps.iter().filter(|(f, _)| !SILENT.contains(&f.as_str())).map(|(_, at)| *at).max().unwrap_or(0);
     let deleted = stamps.get("deleted").copied().unwrap_or(0);
-    if values.is_deleted() && (last > deleted || values.flag("is_default")) {
+    // An edit brings a task back, but a shared list that the user has left stays away until they join it again.
+    if values.is_deleted() && (last > deleted && !values.contains_key("done") || values.flag("is_default")) {
         values.insert("deleted".into(), false.into());
         stamps.insert("deleted".into(), last.max(deleted));
     }
