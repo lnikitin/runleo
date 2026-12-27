@@ -224,6 +224,11 @@ impl Database {
         self.uploads.iter().filter(move |u| u.task == task && u.state == State::Waiting)
     }
 
+    /// Files wait because there was no room for them.
+    pub(crate) fn lacks_room(&self) -> bool {
+        self.uploads.iter().any(|u| u.problem == Some(NoRoom::Full))
+    }
+
     /// Whether a file of this size may be added to the task.
     pub fn check_file(&self, task: &str, size: u64) -> std::result::Result<(), NoRoom> {
         let Some(room) = self.room else { return Ok(()) };
@@ -355,8 +360,16 @@ impl Syncer {
         self.add_content(task, &source.file_name().unwrap_or_default().to_string_lossy(), content.metadata().map_err(bad)?.len(), &mut content)
     }
 
+    /// The user may have deleted files in the meantime, here or on another device: only the server knows how much room there is now.
+    fn check_room(&self, task: &str, size: u64) -> std::result::Result<(), NoRoom> {
+        match self.storage.read().check_file(task, size) {
+            Err(NoRoom::Full) if self.ask_room().is_ok() => self.storage.read().check_file(task, size),
+            known => known,
+        }
+    }
+
     pub fn add_content(&self, task: &str, name: &str, size: u64, content: &mut dyn Read) -> std::result::Result<Attachment, NoRoom> {
-        self.storage.read().check_file(task, size)?;
+        self.check_room(task, size)?;
         let partial = self.files_folder().join(format!("{}.tmp", hex(&random::<8>())));
         let copied = (|| {
             fs::create_dir_all(self.files_folder())?;

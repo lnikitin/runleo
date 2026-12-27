@@ -4,6 +4,7 @@ import { ApiError } from "./core/api.ts";
 import type { Database } from "./core/database.ts";
 import { type Day, type Moment, dayAt, parts, weekday } from "./core/day.ts";
 import { type List, type Sort, type View, listOf } from "./core/entities.ts";
+import { type NoRoom, type Room, sizeText } from "./core/files.ts";
 import { ImportError } from "./core/import.ts";
 import { type Recurrence, isWeekdays } from "./core/recurrence.ts";
 import { TEXTS } from "./texts.ts";
@@ -21,7 +22,7 @@ export function setLanguage(wanted: string | null): void {
 /** Fills in {0} and {1}. */
 export function tr(text: string, ...values: (string | number)[]): string {
   const own = language === "en" ? text : (TEXTS[text]?.[language === "ru" ? 0 : 1] ?? text);
-  return values.reduce<string>((s, v, i) => s.replace(`{${i}}`, `${v}`), own);
+  return own.replace(/\{(\d)\}/g, (place, i) => `${values[i] ?? place}`);
 }
 /** Marks a text that is translated later. */
 export const key = (text: string): string => text;
@@ -93,6 +94,23 @@ export function viewName(view: View, db: Database): string {
   return { myday: tr("My Day"), important: tr("Important"), planned: tr("Planned"), assigned: tr("Assigned to me"), all: tr("All"), completed: tr("Completed") }[view as "myday"];
 }
 
+export function size(bytes: number): string {
+  const [n, large] = sizeText(bytes), text = language === "en" ? n : n.replace(".", ",");
+  return large ? tr("{0} MB", text) : tr("{0} KB", text);
+}
+
+/** Why a file cannot be added to a task */
+export function noRoom(why: NoRoom, name: string, room: Room): string {
+  return {
+    large: tr("“{0}” is too large. A file can take up to {1}.", name, size(room.file)), task: tr("The files of one task can take up to {0} together.", size(room.task)),
+    full: tr("There is no more room for files: {0} of {1} are taken. Delete files you no longer need.", size(room.used), size(room.limit)), unreadable: tr("“{0}” cannot be read.", name),
+  }[why];
+}
+/** The same in short, for a file that is on its way */
+export const notSent = (why: NoRoom): string => ({ large: tr("The file is too large"), task: tr("No room for this file"), full: tr("No room for this file"), unreadable: tr("The file cannot be read") })[why];
+
+export const fileProblem = (e: unknown): string => (e instanceof ApiError && e.problem === "server" && e.detail === "404" ? tr("The file is not on the server any more") : problem(e));
+
 /** The name of a member; not everybody gives one. */
 export const called = (name: string): string => name || tr("Without a name");
 
@@ -129,6 +147,6 @@ export function problem(e: unknown): string {
     offline: tr("Cannot reach the server"), notAsterleo: tr("There is no Asterleo server at this address"), oldServer: tr("The server needs an update to sync with this version of the app"),
     oldApp: tr("Update the app to keep syncing"), needsKey: tr("The data is encrypted with a new key. Enter the recovery code."), wrongPassword: tr("Wrong username or password"),
     unauthorized: tr("Sign-in required"), limitReached: tr("Your account has reached its limit. Delete tasks you no longer need."), tooManyAttempts: tr("Too many attempts, try again in 15 minutes"),
-    tooManyRequests: tr("Too many requests. Try again later."), server: tr("Error {0}", e.detail), refused: refused[e.detail] ?? failed, signInFailed: failed,
+    tooManyRequests: tr("Too many requests. Try again later."), damaged: tr("The file is damaged"), server: tr("Error {0}", e.detail), refused: refused[e.detail] ?? failed, signInFailed: failed,
   }[e.problem];
 }

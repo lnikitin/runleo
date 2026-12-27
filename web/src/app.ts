@@ -1,10 +1,11 @@
 /** What the screens show and what they can do. */
 
 import { Api, ApiError, type AuthOptions, type SignIn } from "./core/api.ts";
-import { BrowserSafe, BrowserShelf, Leader, deletePhoto, hear, journey, savePhoto, tell } from "./browser.ts";
+import { BrowserChest, BrowserSafe, BrowserShelf, Leader, deletePhoto, download, hear, journey, savePhoto, tell } from "./browser.ts";
 import type { Brought, Database } from "./core/database.ts";
 import { type Day, type Moment, dayAt, later, today } from "./core/day.ts";
 import { type Task, type View, listOf } from "./core/entities.ts";
+import type { Attachment } from "./core/files.ts";
 import { randomId, secretText, sha256, urlSafe } from "./core/hash.ts";
 import { ImportError, MicrosoftToDo, type TodoAccess, type TodoData, convert } from "./core/import.ts";
 import { type Link, findLink, linkText } from "./core/links.ts";
@@ -16,7 +17,7 @@ import { Store } from "./core/store.ts";
 import { CODE_SAVED, Syncer } from "./core/sync.ts";
 import { Visit } from "./core/visit.ts";
 import { photoKey } from "./themes.ts";
-import { problem as explain, language, listName, setLanguage, sharingProblem, tr } from "./words.ts";
+import { problem as explain, fileProblem, language, noRoom, listName, setLanguage, sharingProblem, tr } from "./words.ts";
 
 /** The address of the sync server: the one that this version was built for, or the one that this page comes from. */
 const meta = (name: string): string => document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.content ?? "";
@@ -60,6 +61,8 @@ interface State {
   busy: boolean;
   options: AuthOptions | null;
   undo: Task | null;
+  /** Something that the user should know */
+  notice: string;
   today: Day;
   /** Another version of the program waits for the user. */
   update: (() => void) | null;
@@ -74,7 +77,7 @@ export class App {
   readonly safe: BrowserSafe;
   readonly syncer: Syncer;
   state: State = {
-    view: "myday", task: "", lists: false, search: "", panel: "", menu: null, asking: null, picking: null, naming: null, importing: NO_IMPORT, sharing: null, visiting: null, problem: "", busy: false, options: null, undo: null,
+    view: "myday", task: "", lists: false, search: "", panel: "", menu: null, asking: null, picking: null, naming: null, importing: NO_IMPORT, sharing: null, visiting: null, problem: "", busy: false, options: null, undo: null, notice: "",
     today: today(), update: null, install: null, full: false,
   };
   /** Why the last sync did not work */
@@ -91,7 +94,8 @@ export class App {
   private constructor(store: Store, safe: BrowserSafe) {
     this.store = store;
     this.safe = safe;
-    this.syncer = new Syncer(store, safe, safe.gate);
+    this.syncer = new Syncer(store, safe, safe.gate, new BrowserChest());
+    this.syncer.files.moved = () => this.changed();
     store.changed = () => this.changed();
     store.saved = () => tell("data");
     store.full = () => this.update({ full: true });
@@ -228,6 +232,11 @@ export class App {
   }
   showLists(): void { this.#go({ lists: true, task: "" }); }
 
+  openSettings(): void {
+    this.update({ panel: "settings", problem: "" });
+    void this.syncer.files.askRoom().catch(() => {});
+  }
+
   // What the user does
 
   deleteTask(id: string): void {
@@ -235,7 +244,7 @@ export class App {
     if (!undo) return;
     this.edit((db) => db.delete("tasks", id));
     if (this.state.task === id) this.openTask("");
-    this.update({ undo });
+    this.update({ undo, notice: "" });
     clearTimeout(this.#undo);
     this.#undo = setTimeout(() => this.update({ undo: null }), 6000);
   }
@@ -244,6 +253,32 @@ export class App {
     const { undo } = this.state;
     if (undo) this.edit((db) => db.restore(undo));
     this.update({ undo: null });
+  }
+
+  say(notice: string): void { this.update({ notice, undo: null }); }
+
+  // Files of a task
+
+  async addFiles(task: string, files: Iterable<File>): Promise<void> {
+    const problems: string[] = [];
+    for (const f of files) {
+      const problem = await this.syncer.files.add(task, f.name, f);
+      if (problem) problems.push(noRoom(problem, f.name, this.db.room!));
+      else this.edit(() => {}); // the window that talks to the server sends it
+    }
+    if (problems.length) this.say([...new Set(problems)].join(" "));
+  }
+
+  async openFile(f: Attachment): Promise<void> {
+    const { files } = this.syncer;
+    if (files.progress.has(f.id)) return;
+    try { download(f.name, await files.fetch(f)); } catch (e) { this.say(fileProblem(e)); }
+  }
+
+  /** `sent`: the task has it. Otherwise it is only on its way, and there is nothing to be sorry for. */
+  removeFile(task: string, f: Attachment, sent: boolean): void {
+    const act = (): void => this.edit((db) => db.removeFile(task, f.id));
+    sent ? this.ask(tr("Delete file?"), tr("“{0}” will be deleted permanently.", f.name), tr("Delete"), act) : act();
   }
 
   menu(at: HTMLElement | { x: number; y: number }, items: Item[]): void {

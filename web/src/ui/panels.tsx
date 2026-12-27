@@ -7,7 +7,7 @@ import { suggestions } from "../core/queries.ts";
 import { FREQUENCIES, every } from "../core/recurrence.ts";
 import { qrCode } from "../qr.ts";
 import { THEMES, photoKey, small, themeOf } from "../themes.ts";
-import { LANGUAGES, dayName, listName, month, time, tr, weekdays } from "../words.ts";
+import { LANGUAGES, dayName, listName, month, size, time, tr, weekdays } from "../words.ts";
 import { Share } from "./sharing.tsx";
 import { Button, Buttons, Dialog, Icon, IconButton, Problem, QR, Switch, useApp } from "./parts.tsx";
 
@@ -245,6 +245,7 @@ function Settings() {
       <section class="box">
         {setting(name, new URL(db.server).host, <Button onClick={() => app.leave("here")}>{tr("Sign out")}</Button>)}
         {setting(tr("Recovery code"), tr("Needed to connect a new device"), <Button onClick={() => app.update({ panel: "code", problem: "" })}>{tr("Show")}</Button>)}
+        {db.allowsFiles && setting(tr("Space for files"), tr("{0} of {1} are taken", size(db.room!.used), size(db.room!.limit)), <progress class="short" value={db.room!.used / db.room!.limit} aria-hidden="true" />)}
         {setting(tr("Import from Microsoft To Do"), "", <Button onClick={() => app.openImport()}>{tr("Import")}</Button>)}
       </section>
       <section class="box">

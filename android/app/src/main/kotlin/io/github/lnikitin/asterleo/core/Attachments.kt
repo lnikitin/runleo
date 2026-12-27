@@ -166,9 +166,17 @@ class Attachments internal constructor(private val syncer: Syncer, private val s
     /** Where a file is on this device, if it is */
     fun local(f: Attachment): File? = File(File(folder, f.id), f.name).takeIf { it.isFile && it.length() == f.size }
 
+    /** The user may have deleted files in the meantime, here or on another device: only the server knows how much room there is now. */
+    private fun check(task: String, size: Long): NoRoom? {
+        val known = storage.db.checkFile(task, size)
+        if (known != NoRoom.FULL) return known
+        try { askRoom() } catch (_: ApiException) {}
+        return storage.db.checkFile(task, size)
+    }
+
     /** Adds a file to a task. It is sent by [send]. Returns why that is not possible. [size] may be unknown: -1 */
     fun add(task: String, name: String, size: Long, content: () -> InputStream?): NoRoom? {
-        storage.db.checkFile(task, maxOf(size, 0))?.let { return it }
+        check(task, maxOf(size, 0))?.let { return it }
         val partial = File(folder, "${Identifiers.random()}.tmp")
         try {
             folder.mkdirs()
@@ -188,7 +196,7 @@ class Attachments internal constructor(private val syncer: Syncer, private val s
                     all
                 }
             }
-            storage.db.checkFile(task, length)?.let { return it }
+            check(task, length)?.let { return it }
             val file = Attachment(Keys.bytes(16).hex(), fileName(name), length, Base64.getUrlEncoder().withoutPadding().encodeToString(Keys.bytes(32)), 0)
             keep(partial, file)
             storage.edit { addUpload(task, file) }

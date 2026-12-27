@@ -87,17 +87,25 @@ public final class Live: Sendable {
         await withTaskGroup(of: Void.self) { group in
             group.addTask { await self.exchange() }
             group.addTask { await self.listen() }
-            group.addTask { await self.sendFiles() }
+            group.addTask { await self.files() }
         }
     }
 
     /// Files are sent beside the changes: a large one does not hold them up.
-    private func sendFiles() async {
+    private func files() async {
+        let clock = ContinuousClock()
+        var asked: ContinuousClock.Instant?
         while !Task.isCancelled {
             await synced.wait()
+            if syncer.storage.read().uploads.contains(where: { $0.problem == .full }) { asked = nil }  // the user may have deleted something
             var pause = 0.5
-            while !Task.isCancelled, syncer.storage.read().nextUpload != nil {
+            while !Task.isCancelled {
                 do {
+                    if syncer.storage.read().room == nil || asked.map({ clock.now - $0 > .seconds(6 * 3600) }) ?? true {
+                        try await syncer.files.askRoom()
+                        syncer.files.tidy()
+                        asked = clock.now
+                    }
                     try await syncer.files.send { await self.work.ring() }
                     break
                 } catch APIError.unauthorized, APIError.oldApp { break } catch {
@@ -116,11 +124,7 @@ public final class Live: Sendable {
             var error: APIError?
             do {
                 try await syncer.sync(check: check)
-                if check {
-                    lastCheck = time
-                    try? await syncer.files.askRoom()
-                    syncer.files.tidy()
-                }
+                if check { lastCheck = time }
             } catch let e { error = e as? APIError ?? .offline }
             if Task.isCancelled { return }
             await report(error)

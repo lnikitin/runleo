@@ -87,7 +87,7 @@ export function Sidebar({ under }: { under: string }) {
       <footer>
         <button type="button" class="new-list" onClick={() => app.newList()}><Icon name="add" />{tr("New list")}</button>
         <IconButton icon="folder-add" title={tr("Create group")} onClick={() => app.name(tr("New group"), "", (name) => app.edit((d) => d.addGroup(name)))} />
-        <IconButton icon="settings" title={tr("Settings")} onClick={() => app.update({ panel: "settings", problem: "" })} />
+        <IconButton icon="settings" title={tr("Settings")} onClick={() => app.openSettings()} />
       </footer>
     </nav>
   );

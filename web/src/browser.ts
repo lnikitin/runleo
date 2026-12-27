@@ -1,16 +1,18 @@
 /** What the browser keeps for the program and how its windows agree with each other. */
 
 import { base64, random, unbase64, utf8 } from "./core/hash.ts";
+import type { Chest } from "./core/files.ts";
 import type { KeptKeys } from "./core/keys.ts";
 import type { Safe, Shelf } from "./core/store.ts";
 
-type Stores = "file" | "safe" | "photos";
+const STORES = ["file", "safe", "photos", "parts"] as const;
+type Stores = (typeof STORES)[number];
 let opened: Promise<IDBDatabase> | null = null;
 
 function open(): Promise<IDBDatabase> {
   return (opened ??= new Promise((done, fail) => {
-    const request = indexedDB.open("asterleo", 1);
-    request.onupgradeneeded = () => (["file", "safe", "photos"] as Stores[]).forEach((s) => request.result.createObjectStore(s));
+    const request = indexedDB.open("asterleo", 2);
+    request.onupgradeneeded = () => STORES.forEach((s) => request.result.objectStoreNames.contains(s) || request.result.createObjectStore(s));
     request.onsuccess = () => {
       request.result.onclose = request.result.onversionchange = () => {
         request.result.close();
@@ -36,7 +38,7 @@ async function change(store: Stores, body: (s: IDBObjectStore) => void): Promise
   });
 }
 
-async function get<T>(store: Stores, key: string): Promise<T | undefined> {
+async function get<T>(store: Stores, key: IDBValidKey): Promise<T | undefined> {
   const db = await open();
   return new Promise((done, fail) => {
     const r = db.transaction(store).objectStore(store).get(key);
@@ -122,6 +124,30 @@ export class BrowserSafe implements Safe {
   setKeys(account: string, keys: KeptKeys | null): void { this.#put(`keys ${account}`, keys); }
   code(account: string): string | null { return (this.#known.get(`code ${account}`) as string) ?? null; }
   setCode(account: string, code: string | null): void { this.#put(`code ${account}`, code); }
+}
+
+/** Parts of files that wait to be sent, sealed with the keys of the files */
+export class BrowserChest implements Chest {
+  put(id: string, n: number, part: Uint8Array<ArrayBuffer>): Promise<void> { return change("parts", (s) => s.put(part, [id, n])); }
+  async get(id: string, n: number): Promise<Uint8Array<ArrayBuffer> | null> { return (await get<Uint8Array<ArrayBuffer>>("parts", [id, n])) ?? null; }
+  drop(id: string): Promise<void> { return change("parts", (s) => s.delete(IDBKeyRange.bound([id], [id, []]))); }
+
+  async ids(): Promise<string[]> {
+    const db = await open();
+    return new Promise((done, fail) => {
+      const r = db.transaction("parts").objectStore("parts").getAllKeys();
+      r.onsuccess = () => done([...new Set(r.result.map((k) => (k as [string, number])[0]))]);
+      r.onerror = () => fail(r.error);
+    });
+  }
+}
+
+/** The browser stores a file like any other download. It is never opened here: a page inside it would be part of the program. */
+export function download(name: string, content: Blob): void {
+  const a = document.createElement("a");
+  [a.href, a.download] = [URL.createObjectURL(content), name];
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
 }
 
 /** Only one window talks to the server, the one that the user looks at. */

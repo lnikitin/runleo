@@ -187,7 +187,7 @@ class Live(private val storage: Storage, private val syncer: Syncer, private val
             coroutineScope {
                 launch { exchange() }
                 launch { listen() }
-                launch { sendFiles() }
+                launch { files() }
             }
         }
     }
@@ -202,15 +202,7 @@ class Live(private val storage: Storage, private val syncer: Syncer, private val
                 inBackground { syncer.sync(check) }
                 null
             } catch (e: ApiException) { e }
-            if (error == null && check) {
-                lastCheck = time
-                try {
-                    inBackground {
-                        syncer.files.askRoom()
-                        syncer.files.tidy()
-                    }
-                } catch (_: ApiException) {}
-            }
+            if (error == null && check) lastCheck = time
             report(error)
             connected.value = error == null
             if (error == null) synced.trySend(Unit)
@@ -226,11 +218,21 @@ class Live(private val storage: Storage, private val syncer: Syncer, private val
     }
 
     /** Files are sent beside the changes: a large one does not hold them up. */
-    private suspend fun sendFiles() {
+    private suspend fun files() {
         var pause = 500L
+        var asked: Long? = null
         while (true) {
             synced.receive()
-            while (storage.db.nextUpload() != null) try {
+            if (storage.db.uploads.any { it.problem == NoRoom.FULL }) asked = null // the user may have deleted something
+            while (true) try {
+                val time = System.nanoTime() / 1_000_000_000
+                if (storage.db.room == null || asked == null || time - asked > CHECK) {
+                    inBackground {
+                        syncer.files.askRoom()
+                        syncer.files.tidy()
+                    }
+                    asked = time
+                }
                 inBackground { syncer.files.send(::nudge) }
                 pause = 500
                 break

@@ -74,7 +74,8 @@ function About({ task: t, view, steps, inside }: { task: Task; view: View | null
   if (t.rule) out.push(<><Icon name="repeat" size={13} />{words.rule(t.rule)}</>);
   if (steps) out.push(tr("{0} of {1}", ...steps));
   if (view === null || (listOf(view) === null && view !== "all")) out.push(listName(db.list(t.list)));
-  if (t.note) out.push(<Icon name="note" size={14} />);
+  if (t.files.length) out.push(<Icon name="attach" size={14} title={tr("Files")} />);
+  if (t.note) out.push(<Icon name="note" size={14} title={tr("Note")} />);
   return out.length ? <span class="about">{out.map((x, i) => <span key={i}>{x}</span>)}</span> : null;
 }
 

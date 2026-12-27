@@ -106,12 +106,15 @@ final class ServerTests: XCTestCase {
         try await a.syncer.files.askRoom()
         let before = a.db.room!.used, tasks = (0..<3).map { n in a.edit { $0.addTask("File \(n)")! } }
         let content = [0, 5, 2_500_000].enumerated().map { n, size in Data((0..<Int64(size)).map { UInt8(($0 * $0 + Int64(n)) % 251) }) }
-        for n in 0..<3 { try a.syncer.files.add(content[n], as: "\(n).bin", to: tasks[n]) }
+        for n in 0..<3 { try await a.syncer.files.add(content[n], as: "\(n).bin", to: tasks[n]) }
         let source = a.folder.appendingPathComponent("Copy.txt")
         try Data("copy".utf8).write(to: source)
-        try a.syncer.files.add(source, to: tasks[1])
+        try await a.syncer.files.add(source, to: tasks[1])
         try FileManager.default.removeItem(at: source)
-        XCTAssertThrowsError(try a.syncer.files.add(source, to: tasks[1])) { XCTAssertEqual($0 as? NoRoom, .unreadable) }
+        do {
+            try await a.syncer.files.add(source, to: tasks[1])
+            XCTFail("there is no such file")
+        } catch { XCTAssertEqual(error, .unreadable) }
         try await a.syncer.sync()
         try await b.syncer.sync()
         XCTAssertEqual(b.db.task(tasks[2])!.files, [])  // not before it has arrived
@@ -141,7 +144,7 @@ final class ServerTests: XCTestCase {
         XCTAssertEqual(a.db.room!.used - before, (3 + 153) * grain)
         // One is removed, one goes with its task, and one is cancelled before it is sent.
         let copy = a.db.task(tasks[1])!.files.first { $0.name == "Copy.txt" }!
-        try a.syncer.files.add(Data("no".utf8), as: "no", to: tasks[0])
+        try await a.syncer.files.add(Data("no".utf8), as: "no", to: tasks[0])
         a.edit { db in
             db.removeFile(copy.id, from: tasks[1])
             db.removeFile(db.uploads[0].file.id, from: tasks[0])

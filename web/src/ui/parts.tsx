@@ -10,8 +10,9 @@ export const AppContext = createContext<App>(null!);
 export const useApp = (): App => useContext(AppContext);
 
 export type IconName = keyof typeof ICONS;
-export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
-  return <svg class="icon" viewBox={name === "done" ? "0 0 12 12" : "0 0 20 20"} width={size} height={size} aria-hidden="true"><path d={ICONS[name]} /></svg>;
+/** `title` is for an icon that says something by itself. */
+export function Icon({ name, size = 20, title }: { name: IconName; size?: number; title?: string }) {
+  return <svg class="icon" viewBox={name === "done" ? "0 0 12 12" : "0 0 20 20"} width={size} height={size} role={title ? "img" : undefined} aria-hidden={title ? undefined : true}>{title && <title>{title}</title>}<path d={ICONS[name]} /></svg>;
 }
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { "data-first"?: boolean };
@@ -38,6 +39,12 @@ export function Check({ done, onChange }: { done: boolean; onChange: () => void 
     <button type="button" class={done ? "check done" : "check"} role="checkbox" aria-checked={done} aria-label={done ? tr("Mark as not completed") : tr("Mark as completed")}
       onClick={(e) => (e.stopPropagation(), onChange())}><Icon name="done" size={12} /></button>
   );
+}
+
+/** The kind of a file, from its name */
+export function FileBadge({ name }: { name: string }) {
+  const kind = /\.([\p{L}\d]{1,4})$/u.exec(name)?.[1] ?? "";
+  return <span class="badge" aria-hidden="true">{kind ? kind.toUpperCase() : <Icon name="document" size={18} />}</span>;
 }
 
 /** A member of a shared list. `title` says what they have to do with the task. */

@@ -47,8 +47,8 @@ struct Shared {
     syncer: Arc<Syncer>,
     report: Report,
     moved: Moved,
-    /// Files are being sent.
-    sending: Mutex<bool>,
+    /// Whether something is done for files at the moment, and when the server was asked how much room there is
+    files: Mutex<(bool, Option<Instant>)>,
     /// There is something to send or to fetch.
     work: Bell,
     /// A sync has succeeded.
@@ -64,7 +64,7 @@ pub struct Live(Arc<Shared>);
 
 impl Live {
     pub fn start(syncer: Arc<Syncer>, report: impl Fn(Option<ApiError>) + Send + Sync + 'static, moved: impl Fn(&str, Option<f32>) + Send + Sync + 'static) -> Live {
-        let shared = Arc::new(Shared { syncer, report: Box::new(report), moved: Box::new(moved), sending: Mutex::default(), work: Bell::default(), connected: Bell::default(), line: Mutex::default(), over: Mutex::default() });
+        let shared = Arc::new(Shared { syncer, report: Box::new(report), moved: Box::new(moved), files: Mutex::default(), work: Bell::default(), connected: Bell::default(), line: Mutex::default(), over: Mutex::default() });
         for (name, body) in [("exchange", Shared::exchange as fn(&Arc<Shared>)), ("listen", Shared::listen)] {
             let shared = shared.clone();
             // They hardly need any stack, but encryption libraries do.
@@ -104,26 +104,35 @@ impl Shared {
         }
     }
 
-    /// Files have a thread of their own while there are any: a large one does not hold up the changes.
-    fn send_files(self: &Arc<Self>) {
-        let mut sending = self.sending.lock().unwrap();
-        if *sending || self.syncer.storage.read().next_upload().is_none() {
+    /// There is something to do for files: some wait, or it is time to ask how much room there is.
+    fn has_work_for_files(&self, asked: Option<Instant>) -> bool {
+        let db = self.syncer.storage.read();
+        db.has_account() && (is_time(asked) || db.room.is_none() || db.next_upload().is_some())
+    }
+
+    /// Files have a thread of their own while there is something to do: a large one does not hold up the changes.
+    fn files(self: &Arc<Self>) {
+        let mut files = self.files.lock().unwrap();
+        if self.syncer.storage.read().lacks_room() {
+            files.1 = None; // the user may have deleted something
+        }
+        if files.0 || !self.has_work_for_files(files.1) {
             return;
         }
         let shared = self.clone();
-        *sending = thread::Builder::new().name("files".into()).stack_size(512 << 10).spawn(move || shared.keep_sending()).is_ok();
+        files.0 = thread::Builder::new().name("files".into()).stack_size(512 << 10).spawn(move || shared.keep_files()).is_ok();
     }
 
-    fn keep_sending(&self) {
-        let mut pause = 0.3f64;
+    fn keep_files(&self) {
+        let (mut pause, mut asked) = (0.3f64, self.files.lock().unwrap().1);
         loop {
-            let error = self.syncer.send_files(&self.moved, &|| self.work.ring()).err();
-            let mut sending = self.sending.lock().unwrap();
-            if self.is_over() || matches!(error, Some(ApiError::Unauthorized | ApiError::OldApp)) || self.syncer.storage.read().next_upload().is_none() {
-                *sending = false;
+            let error = self.work_for_files(&mut asked).err();
+            let mut files = self.files.lock().unwrap();
+            if self.is_over() || matches!(error, Some(ApiError::Unauthorized | ApiError::OldApp)) || !self.has_work_for_files(asked) {
+                *files = (false, asked);
                 return;
             }
-            drop(sending);
+            drop(files);
             if error.is_some() {
                 pause = (pause * 2.0).min(30.0);
                 let end = Instant::now() + Duration::from_secs_f64(pause);
@@ -134,16 +143,23 @@ impl Shared {
         }
     }
 
+    fn work_for_files(&self, asked: &mut Option<Instant>) -> Result<(), ApiError> {
+        if is_time(*asked) || self.syncer.storage.read().room.is_none() {
+            self.syncer.ask_room()?;
+            self.syncer.tidy_files();
+            *asked = Some(Instant::now());
+        }
+        self.syncer.send_files(&self.moved, &|| self.work.ring())
+    }
+
     fn exchange(self: &Arc<Self>) {
         let (mut pause, mut last_check) = (0.0f64, None::<Instant>);
         while !self.is_over() {
-            let check = last_check.is_none_or(|t| t.elapsed() > Duration::from_secs(6 * 3600));
+            let check = is_time(last_check);
             let start = Instant::now();
             let error = self.syncer.sync(check).err();
             if check && error.is_none() {
                 last_check = Some(start);
-                let _ = self.syncer.ask_room();
-                self.syncer.tidy_files();
             }
             if self.is_over() {
                 return;
@@ -153,7 +169,7 @@ impl Shared {
                 None => {
                     pause = 0.0;
                     self.connected.ring();
-                    self.send_files();
+                    self.files();
                     self.work.wait(None);
                     continue;
                 }
@@ -216,6 +232,11 @@ impl Shared {
         self.line.lock().unwrap().take();
         Some(heard)
     }
+}
+
+/// What is done from time to time
+fn is_time(last: Option<Instant>) -> bool {
+    last.is_none_or(|t| t.elapsed() > Duration::from_secs(6 * 3600))
 }
 
 enum Next {

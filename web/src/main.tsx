@@ -34,6 +34,7 @@ function Root({ app }: { app: App }) {
       <Panels />
       {state.menu && <Menu />}
       {state.undo && <div class="undo" role="status">{tr("Task deleted")}<button type="button" class="button" onClick={() => app.undoDelete()}>{tr("Undo")}</button></div>}
+      {state.notice && <div class="undo" role="alert">{state.notice}<button type="button" class="button" onClick={() => app.say("")}>{tr("Close")}</button></div>}
     </AppContext.Provider>
   );
 }
@@ -98,6 +99,12 @@ async function main(): Promise<void> {
   }
   const app = await App.start();
   addEventListener("keydown", (e: KeyboardEvent) => keys(app, e));
+  // Without this the browser would open a file that is dropped here in the place of the program.
+  addEventListener("dragover", (e: DragEvent) => {
+    if (!e.defaultPrevented && e.dataTransfer) e.dataTransfer.dropEffect = "none";
+    e.preventDefault();
+  });
+  addEventListener("drop", (e) => e.preventDefault());
   addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     app.update({ install: () => void (e as unknown as { prompt(): Promise<unknown> }).prompt().then(() => app.update({ install: null })) });

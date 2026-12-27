@@ -92,7 +92,7 @@ impl Database {
     }
     /// Edits that the server does not have yet
     pub fn pending(&self) -> usize {
-        self.main.pending() + self.shared.values().map(|s| s.store.pending()).sum::<usize>()
+        self.main.pending() + self.shared.values().map(|s| s.store.pending()).sum::<usize>() + self.uploads.iter().filter(|u| u.state == crate::files::State::Waiting).count()
     }
 
     // File

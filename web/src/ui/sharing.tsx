@@ -4,7 +4,7 @@ import { linkText } from "../core/links.ts";
 import { qrLink } from "../qr.ts";
 import * as words from "../words.ts";
 import { called, listName, tr } from "../words.ts";
-import { Button, Buttons, Dialog, Face, Icon, IconButton, Problem, QR, Switch, useApp } from "./parts.tsx";
+import { Button, Buttons, Dialog, Face, FileBadge, Icon, IconButton, Problem, QR, Switch, useApp } from "./parts.tsx";
 
 
 function NameField({ name, set }: { name: string; set: (name: string) => void }) {
@@ -104,18 +104,19 @@ export function Join() {
 export function Visitor() {
   const app = useApp(), { visiting, today } = app.state, { link, look, problem } = visiting!, [open, setOpen] = useState("");
   const row = (t: Task) => {
-    const steps = look!.steps.filter((s) => s.task === t.id), more = steps.length > 0 || !!t.note, about: preact.ComponentChildren[] = [];
+    const steps = look!.steps.filter((s) => s.task === t.id), more = steps.length > 0 || !!t.note || t.files.length > 0, about: preact.ComponentChildren[] = [];
     if (t.due !== null) about.push(<span class={!t.isDone && t.due < today ? "late" : ""}>{words.dayName(t.due, today)}</span>);
     if (t.rule) about.push(<><Icon name="repeat" size={13} />{words.rule(t.rule)}</>);
     if (steps.length) about.push(tr("{0} of {1}", steps.filter((s) => s.isDone).length, steps.length));
-    if (t.note) about.push(<Icon name="note" size={14} />);
+    if (t.files.length) about.push(<Icon name="attach" size={14} title={tr("Files")} />);
+    if (t.note) about.push(<Icon name="note" size={14} title={tr("Note")} />);
     const title = <><span class={t.isDone ? "title is-done" : "title"}>{t.title}</span>{about.length > 0 && <span class="about">{about.map((x, i) => <span key={i}>{x}</span>)}</span>}</>;
     return (
       <li key={t.id} class="task still">
         <span class={t.isDone ? "check done" : "check"} role="img" aria-label={t.isDone ? tr("Completed") : ""}><Icon name="done" size={12} /></span>
         {more ? <button type="button" class="open" aria-expanded={open === t.id} onClick={() => setOpen(open === t.id ? "" : t.id)}>{title}</button> : <span class="open">{title}</span>}
         {more && <Icon name={open === t.id ? "chevron" : "chevron-right"} size={14} />}
-        {open === t.id && <div class="inner">{steps.length > 0 && <ul>{steps.map((s) => <li key={s.id} class={s.isDone ? "title is-done" : ""}>{s.title}</li>)}</ul>}{t.note && <p>{t.note}</p>}</div>}
+        {open === t.id && <div class="inner">{steps.length > 0 && <ul>{steps.map((s) => <li key={s.id} class={s.isDone ? "title is-done" : ""}>{s.title}</li>)}</ul>}{t.files.length > 0 && <><ul class="files">{t.files.map((f) => <li key={f.id} class="file"><FileBadge name={f.name} /><span><span class="name">{f.name}</span><small>{words.size(f.size)}</small></span></li>)}</ul><small>{tr("To open the files, join the list.")}</small></>}{t.note && <p>{t.note}</p>}</div>}
       </li>
     );
   };

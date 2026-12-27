@@ -8,7 +8,7 @@
 
 import assert from "node:assert/strict";
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
-import { createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { type Socket, connect, createServer as listen } from "node:net";
 import { tmpdir } from "node:os";
@@ -179,10 +179,10 @@ async function main(): Promise<void> {
   for (const port of [SERVER, SSO]) await until(`The server ${port} does not start`, () => fetch(`${at(port)}/api/health`).then((r) => r.ok, () => false), 30);
 
   const engine = { chromium, firefox, webkit }[kind]!;
-  const browser = await engine.launch({ executablePath: process.env.ASTERLEO_CHROME, args: kind === "chromium" ? ["--force-color-profile=srgb"] : [] });
+  const browser = await engine.launch({ executablePath: process.env.ASTERLEO_CHROME, args: kind === "chromium" ? ["--force-color-profile=srgb"] : [], env: { ...process.env, LC_ALL: "C.UTF-8" } }); // names of files
   try {
     const only = process.argv.slice(2);
-    for (const part of [google, desktop, small, together, attacked].filter((p) => !only.length || only.includes(p.name))) {
+    for (const part of [google, desktop, small, files, together, attacked].filter((p) => !only.length || only.includes(p.name))) {
       const begin = performance.now();
       await part(browser);
       console.log(`${kind}: ${part.name} in ${((performance.now() - begin) / 1000).toFixed(1)} s`);
@@ -461,20 +461,99 @@ async function small(browser: Browser): Promise<void> {
   await w.context.close();
 }
 
+const signIn = async (w: Walk, name: string): Promise<string> => {
+  await w.page.getByPlaceholder(tr("Username")).fill(name);
+  await w.page.getByPlaceholder(tr("Password")).fill("test-password");
+  await w.page.keyboard.press("Enter");
+  await w.text(tr("Save your recovery code")).waitFor();
+  const code = (await w.page.locator("output").textContent())!;
+  await w.click(tr("I have saved the code"));
+  return code;
+};
+
+/** Files of a task: they arrive on the other device as they were, and can be opened, removed and seen by others. */
+async function files(browser: Browser): Promise<void> {
+  const name = `f${Date.now() % 1_000_000_000}`, content = (size: number): Buffer => Buffer.from(Uint8Array.from({ length: size }, (_, i) => (i * i) % 251));
+  await chaos(`rate=0&user=${name}`);
+  const w = await Walk.open(browser, "files", at(PAGE)), { page } = w, mine = await Phone.open(name, await signIn(w, name)), { files } = mine.syncer;
+  await mine.edit(fill);
+  const task = mine.task("Подготовить презентацию")!.id, names = (): string => mine.db.task(task)!.files.map((f) => f.name).join(), row = (title: string): Locator => page.locator(".details .file", { hasText: title });
+  await w.task("Подготовить презентацию").click();
+  const picker = page.locator(".details input[type=file]");
+  await page.locator(".details").getByRole("button", { name: tr("Add file") }).waitFor();
+  const big = content(3_300_000);
+  await picker.setInputFiles([{ name: "Презентация Q4.pptx", mimeType: "", buffer: big }, { name: "Смета.xlsx", mimeType: "", buffer: content(310_000) }]);
+  await until("The files do not arrive", async () => (await mine.sync(), names() === "Презентация Q4.pptx,Смета.xlsx"));
+  assert(Buffer.from(await (await files.fetch(mine.db.task(task)!.files[0]!)).arrayBuffer()).equals(big));
+  await row("Презентация Q4.pptx").getByText("3,1 МБ").waitFor();
+
+  // One from the phone, and the way back
+  await mine.syncer.store.edit(() => {});
+  assert.equal(await files.add(task, "Фото зала.jpg", new Blob([new Uint8Array(content(4_800))])), null);
+  await files.send();
+  await mine.sync();
+  const [download] = await Promise.all([page.waitForEvent("download"), row("Фото зала.jpg").getByRole("button").first().click()]);
+  assert.equal(download.suggestedFilename(), "Фото зала.jpg");
+  assert(readFileSync((await download.path())!).equals(content(4_800)));
+  await w.shot("60-files");
+
+  // Too large, and without a connection
+  const large = `${folder}/Видео.mp4`;
+  writeFileSync(large, Buffer.alloc(51 << 20));
+  await picker.setInputFiles(large);
+  rmSync(large);
+  await page.getByText(tr("“{0}” is too large. A file can take up to {1}.", "Видео.mp4", "50 МБ")).waitFor();
+  await w.shot("61-too-large");
+  await w.click(tr("Close"));
+  await offline(w.context, true);
+  // A file that is dropped on the details
+  await page.evaluate(() => {
+    const dataTransfer = new DataTransfer(), at = document.querySelector(".details .note")!;
+    dataTransfer.items.add(new File(["Договор"], "Договор.pdf"));
+    for (const type of ["dragover", "drop"]) at.dispatchEvent(new DragEvent(type, { dataTransfer, bubbles: true, cancelable: true }));
+  });
+  await row("Договор.pdf").getByText(tr("Waiting to be sent")).waitFor();
+  await w.shot("62-waiting");
+  await offline(w.context, false);
+  await until("The file that was added offline does not arrive", async () => (await mine.sync(), names().endsWith(",Договор.pdf")), 30);
+
+  // One is removed
+  await row("Смета.xlsx").getByRole("button", { name: `${tr("Delete file")}: Смета.xlsx` }).click();
+  await w.shot("63-delete-file");
+  await w.click(tr("Delete"));
+  await row("Смета.xlsx").waitFor({ state: "detached" });
+  await until("The file is still there", async () => (await mine.sync(), !names().includes("Смета")));
+  await page.locator(".details").getByRole("button", { name: tr("Close") }).click();
+  await w.task("Подготовить презентацию").getByRole("img", { name: tr("Files") }).waitFor();
+  await w.shot("64-list");
+  await w.click(tr("Settings"));
+  await page.getByText(tr("{0} of {1} are taken", "3,2 МБ", "250 МБ")).waitFor();
+  await w.shot("65-settings");
+  await page.keyboard.press("Escape");
+
+  // Who has only the link sees the names.
+  const list = mine.db.task(task)!.list;
+  await mine.syncer.sharing.share(list, "Лев");
+  await mine.sync();
+  const visitor = await Walk.open(browser, "visitor of files", await mine.syncer.sharing.link(list, `${at(PAGE)}/`), { viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, colorScheme: "dark" });
+  await visitor.page.getByRole("button", { name: /Подготовить презентацию/ }).click();
+  await visitor.text("Договор.pdf").waitFor();
+  await visitor.text(tr("To open the files, join the list.")).waitFor();
+  await visitor.shot("66-visitor");
+  // The files have gone along into the shared list.
+  const [again] = await Promise.all([page.waitForEvent("download"), (async () => {
+    await w.task("Подготовить презентацию").click();
+    await row("Презентация Q4.pptx").getByRole("button").first().click();
+  })()]);
+  assert(readFileSync((await again.path())!).equals(big));
+  for (const x of [w, visitor]) await x.context.close();
+}
+
 /** Two people and a list: one shares it, the other one looks at it without an account, signs in and joins. */
 async function together(browser: Browser): Promise<void> {
   const [first, second] = ["a", "b"].map((x) => `${x}${Date.now() % 1_000_000_000}`);
   await chaos(`rate=0&user=${first}`);
   await chaos(`user=${second}`);
-  const signIn = async (w: Walk, name: string): Promise<string> => {
-    await w.page.getByPlaceholder(tr("Username")).fill(name);
-    await w.page.getByPlaceholder(tr("Password")).fill("test-password");
-    await w.page.keyboard.press("Enter");
-    await w.text(tr("Save your recovery code")).waitFor();
-    const code = (await w.page.locator("output").textContent())!;
-    await w.click(tr("I have saved the code"));
-    return code;
-  };
   const a = await Walk.open(browser, "owner", at(PAGE)), dialog = a.page.locator("dialog");
   const mine = await Phone.open(first, await signIn(a, first));
   await mine.edit(fill);

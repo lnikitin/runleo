@@ -1,14 +1,45 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Item } from "../app.ts";
 import type { Task } from "../core/entities.ts";
+import type { Attachment, Upload } from "../core/files.ts";
 import * as words from "../words.ts";
 import { listName, tr } from "../words.ts";
-import { Check, Icon, type IconName, IconButton, LiveText, Star, useApp, useDrag } from "./parts.tsx";
+import { Check, FileBadge, Icon, type IconName, IconButton, LiveText, Star, useApp, useDrag } from "./parts.tsx";
 import { assignee, completer } from "../core/queries.ts";
 import { assignItems, dueItems, listItems, reminderItems, ruleItems } from "./tasks.tsx";
 
+/** Files of the task, those that are still on their way, and the way to add one */
+function Files({ task: t }: { task: Task }) {
+  const app = useApp(), { db } = app, { progress } = app.syncer.files, waiting = db.uploadsOf(t.id), picker = useRef<HTMLInputElement>(null);
+  if (!t.files.length && !waiting.length && !db.allowsFiles) return null;
+  const percent = (f: Attachment): number => Math.round((progress.get(f.id) ?? 0) * 100);
+  const row = (f: Attachment, about: string, u?: Upload) => (
+    <li key={f.id} class={u?.problem ? "file late" : "file"}>
+      <button type="button" disabled={!!u && !u.problem} onClick={() => (u ? app.edit((d) => d.retryFile(u.id)) : void app.openFile(f))}>
+        <FileBadge name={f.name} /><span><span class="name">{f.name}</span><small>{about}</small></span>{u?.problem && <Icon name="sync" size={16} />}
+      </button>
+      {progress.has(f.id) && <progress value={progress.get(f.id)} aria-label={about} />}
+      <IconButton icon="close" size={12} title={`${tr("Delete file")}: ${f.name}`} onClick={() => app.removeFile(t.id, f, !u)} />
+    </li>
+  );
+  return (
+    <section>
+      <ul class="files" aria-label={tr("Files")}>
+        {t.files.map((f) => row(f, progress.has(f.id) ? tr("Loading: {0}%", percent(f)) : words.size(f.size)))}
+        {waiting.map((u) => row(u, u.problem ? `${words.notSent(u.problem)}. ${tr("Try again")}` : progress.has(u.id) ? tr("Sending: {0}%", percent(u)) : tr("Waiting to be sent"), u))}
+      </ul>
+      {db.allowsFiles && <div class="option"><button type="button" onClick={() => picker.current?.click()}><Icon name="attach" /><span>{tr("Add file")}</span></button></div>}
+      <input ref={picker} type="file" multiple hidden onChange={(e) => {
+        const files = [...(e.currentTarget.files ?? [])];
+        e.currentTarget.value = ""; // the same file can be chosen again
+        void app.addFiles(t.id, files);
+      }} />
+    </section>
+  );
+}
+
 export function Details({ task: t }: { task: Task }) {
-  const app = useApp(), { db, state: { today } } = app, steps = db.stepsOf(t.id), [step, setStep] = useState(""), inMyDay = t.myDay === today, who = assignee(db, t), by = completer(db, t), pane = useRef<HTMLElement>(null);
+  const app = useApp(), { db, state: { today } } = app, steps = db.stepsOf(t.id), [step, setStep] = useState(""), inMyDay = t.myDay === today, who = assignee(db, t), by = completer(db, t), pane = useRef<HTMLElement>(null), [over, setOver] = useState(false);
   const drag = useDrag((from, to) => app.edit((d) => d.reorder("steps", steps, from, to)));
   const cut = (text: string): string => text.replaceAll("\n", " ").trim().slice(0, 1000);
   useEffect(() => {
@@ -22,7 +53,15 @@ export function Details({ task: t }: { task: Task }) {
     </div>
   );
   return (
-    <aside class="details" ref={pane} tabIndex={-1} aria-label={t.title} onKeyDown={(e) => e.key === "Escape" && !app.state.menu && app.openTask("")}>
+    <aside class={over ? "details over" : "details"} ref={pane} tabIndex={-1} aria-label={t.title}
+      onDragOver={(e) => {
+        if (!db.allowsFiles || !e.dataTransfer?.types.includes("Files")) return;
+        e.preventDefault();
+        setOver(true);
+      }} onDragLeave={(e) => e.currentTarget.contains(e.relatedTarget as Node | null) || setOver(false)} onDrop={(e) => {
+        setOver(false);
+        if (db.allowsFiles && e.dataTransfer?.files.length) void app.addFiles(t.id, [...e.dataTransfer.files]);
+      }} onKeyDown={(e) => e.key === "Escape" && !app.state.menu && app.openTask("")}>
       <header><IconButton icon="close" size={16} title={tr("Close")} onClick={() => app.openTask("")} /></header>
       <div class="scroll">
         <section>
@@ -61,6 +100,7 @@ export function Details({ task: t }: { task: Task }) {
           {db.sharedList(t.list) && option("person-add", tr("Assign to"), who ? tr("Assigned to {0}", words.called(who.name)) : "", () => assignItems(app, t.list, who?.id ?? null, (m) => app.edit((d) => d.assign(t.id, m))), () => app.edit((d) => d.assign(t.id, null)))}
           {option("list", tr("List"), listName(db.list(t.list)), () => listItems(app, t))}
         </section>
+        <Files task={t} />
         <section class="note"><LiveText id={t.id} text={t.note} title={tr("Note")} prompt={tr("Add note")} lines onSave={(text, from) => app.edit((d) => d.setNote(t.id, text, from))} /></section>
       </div>
       <footer><span>{words.footer(t.created, t.isDone ? t.completed : null, today, by ? words.called(by.name) : "")}</span><IconButton icon="delete" title={tr("Delete task")} onClick={() => app.deleteTask(t.id)} /></footer>

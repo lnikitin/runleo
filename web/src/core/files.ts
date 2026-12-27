@@ -163,6 +163,8 @@ export class Files {
 
   /** Adds a file to a task. It is sent by send(). Resolves to why that is not possible, or to null. */
   async add(task: string, name: string, content: Blob): Promise<NoRoom | null> {
+    // The user may have deleted files in the meantime, here or on another device: only the server knows how much room there is now.
+    if (this.#db.checkFile(task, content.size) === "full") await this.askRoom().catch(() => {});
     const problem = this.#db.checkFile(task, content.size);
     if (problem) return problem;
     const f = { id: hex(random(16)), name: fileName(name), size: content.size, key: urlSafe(random(32)) };
@@ -175,9 +177,6 @@ export class Files {
     this.#syncer.store.edit((db) => db.addUpload(task, f));
     return null;
   }
-
-  /** Whether there is something that send() can do */
-  get isWaiting(): boolean { return this.#db.nextUpload() !== null; }
 
   /** Sends what is waiting, one file after the other. An upload that has been broken off goes on where it was. */
   async send(): Promise<void> {

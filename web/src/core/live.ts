@@ -37,7 +37,10 @@ export class Live {
   readonly #connected = new Bell();
   #line: WebSocket | null = null;
   #over = false;
-  #sending = false;
+  /** Something is done for files. */
+  #busy = false;
+  /** When the server was asked how much room there is */
+  #asked = 0;
 
   /** `report` gets the error of every sync, or null. */
   constructor(syncer: Syncer, report: (error: unknown) => void) {
@@ -69,10 +72,7 @@ export class Live {
       let error: unknown = null;
       try {
         await this.#syncer.sync(check);
-        if (check) {
-          lastCheck = now;
-          void this.#syncer.files.askRoom().then(() => this.#syncer.files.tidy()).catch(() => {});
-        }
+        if (check) lastCheck = now;
       } catch (e) {
         error = e;
       }
@@ -81,7 +81,7 @@ export class Live {
       if (!error) {
         pause = 0;
         this.#connected.ring();
-        void this.#sendFiles();
+        void this.#files();
         await this.#work.wait();
         continue;
       }
@@ -95,19 +95,26 @@ export class Live {
   }
 
   /** Files are sent beside the changes: a large one does not hold them up. */
-  async #sendFiles(): Promise<void> {
+  async #files(): Promise<void> {
     const { files } = this.#syncer;
-    if (this.#sending) return;
-    this.#sending = true;
+    if (this.#busy) return;
+    this.#busy = true;
     files.arrived = () => this.#work.ring();
-    for (let pause = 0.5; !this.#over && files.isWaiting; pause = Math.min(pause * 2, 30)) try {
+    if (this.#syncer.store.db.uploads.some((u) => u.problem === "full")) this.#asked = 0; // the user may have deleted something
+    for (let pause = 0.5; !this.#over; pause = Math.min(pause * 2, 30)) try {
+      const now = Date.now();
+      if (!this.#syncer.store.db.room || now - this.#asked > 6 * 3_600_000) {
+        await files.askRoom();
+        await files.tidy();
+        this.#asked = now;
+      }
       await files.send();
       break;
     } catch (e) {
       if (e instanceof ApiError && (e.problem === "unauthorized" || e.problem === "oldApp")) break;
       await new Promise((go) => setTimeout(go, pause * 1000));
     }
-    this.#sending = false;
+    this.#busy = false;
   }
 
   /** Keeps a connection open over which the server tells about changes of other devices. */

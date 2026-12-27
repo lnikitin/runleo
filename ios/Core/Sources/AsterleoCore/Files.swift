@@ -242,33 +242,39 @@ public struct Files: Sendable {
         return size(url) == f.size ? url : nil
     }
 
-    /// Adds a file to a task. It is sent by [send]. The file at [url] stays where it is.
-    public func add(_ url: URL, as name: String? = nil, to task: String) throws(NoRoom) {
-        guard let size = size(url) else { throw .unreadable }
+    /// The user may have deleted files in the meantime, here or on another device: only the server knows how much room there is now.
+    private func check(_ task: String, _ size: Int64) async throws(NoRoom) {
+        if storage.read().checkFile(task, size: size) == .full { try? await askRoom() }
         if let problem = storage.read().checkFile(task, size: size) { throw problem }
+    }
+
+    /// Adds a file to a task. It is sent by [send]. The file at [url] stays where it is.
+    public func add(_ url: URL, as name: String? = nil, to task: String) async throws(NoRoom) {
+        guard let size = size(url) else { throw .unreadable }
+        try await check(task, size)
         let partial = folder.appendingPathComponent("\(Identifiers.random()).tmp")
         defer { try? FileManager.default.removeItem(at: partial) }
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try FileManager.default.copyItem(at: url, to: partial)
         } catch { throw .unreadable }
-        try take(partial, name ?? url.lastPathComponent, task)
+        try await take(partial, name ?? url.lastPathComponent, task)
     }
 
-    public func add(_ content: Data, as name: String, to task: String) throws(NoRoom) {
-        if let problem = storage.read().checkFile(task, size: Int64(content.count)) { throw problem }
+    public func add(_ content: Data, as name: String, to task: String) async throws(NoRoom) {
+        try await check(task, Int64(content.count))
         let partial = folder.appendingPathComponent("\(Identifiers.random()).tmp")
         defer { try? FileManager.default.removeItem(at: partial) }
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try content.write(to: partial)
         } catch { throw .unreadable }
-        try take(partial, name, task)
+        try await take(partial, name, task)
     }
 
-    private func take(_ partial: URL, _ name: String, _ task: String) throws(NoRoom) {
+    private func take(_ partial: URL, _ name: String, _ task: String) async throws(NoRoom) {
         guard let size = size(partial) else { throw .unreadable }
-        if let problem = storage.read().checkFile(task, size: size) { throw problem }
+        try await check(task, size)
         let file = Attachment(id: Keys.random().hex, name: fileName(name), size: size, key: Keys.random() + Keys.random(), at: 0)
         do { _ = try keep(partial, file) } catch { throw .unreadable }
         storage.edit { $0.addUpload(task, file) }
