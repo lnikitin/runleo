@@ -4,10 +4,11 @@ import type { Task } from "../core/entities.ts";
 import * as words from "../words.ts";
 import { listName, tr } from "../words.ts";
 import { Check, Icon, type IconName, IconButton, LiveText, Star, useApp, useDrag } from "./parts.tsx";
-import { dueItems, listItems, reminderItems, ruleItems } from "./tasks.tsx";
+import { assignee, completer } from "../core/queries.ts";
+import { assignItems, dueItems, listItems, reminderItems, ruleItems } from "./tasks.tsx";
 
 export function Details({ task: t }: { task: Task }) {
-  const app = useApp(), { db, state: { today } } = app, steps = db.stepsOf(t.id), [step, setStep] = useState(""), inMyDay = t.myDay === today, pane = useRef<HTMLElement>(null);
+  const app = useApp(), { db, state: { today } } = app, steps = db.stepsOf(t.id), [step, setStep] = useState(""), inMyDay = t.myDay === today, who = assignee(db, t), by = completer(db, t), pane = useRef<HTMLElement>(null);
   const drag = useDrag((from, to) => app.edit((d) => d.reorder("steps", steps, from, to)));
   const cut = (text: string): string => text.replaceAll("\n", " ").trim().slice(0, 1000);
   useEffect(() => {
@@ -57,11 +58,12 @@ export function Details({ task: t }: { task: Task }) {
           {option("reminder", tr("Reminder"), t.reminder === null ? "" : words.reminder(t.reminder, today), () => reminderItems(app, t.reminder, (at) => app.edit((d) => d.setReminder(t.id, at))), () => app.edit((d) => d.setReminder(t.id, null)))}
           {option("calendar", tr("Due date"), t.due === null ? "" : tr("Due: {0}", words.dayName(t.due, today)), () => dueItems(app, t.due, (due) => app.edit((d) => d.setDue(t.id, due))), () => app.edit((d) => d.setDue(t.id, null)), !t.isDone && t.due !== null && t.due < today)}
           {option("repeat", tr("Repeat"), t.rule ? words.rule(t.rule) : "", () => ruleItems(app, t.rule, (r) => app.edit((d) => d.setRule(t.id, r))), () => app.edit((d) => d.setRule(t.id, null)))}
+          {db.sharedList(t.list) && option("person-add", tr("Assign to"), who ? tr("Assigned to {0}", words.called(who.name)) : "", () => assignItems(app, t.list, who?.id ?? null, (m) => app.edit((d) => d.assign(t.id, m))), () => app.edit((d) => d.assign(t.id, null)))}
           {option("list", tr("List"), listName(db.list(t.list)), () => listItems(app, t))}
         </section>
         <section class="note"><LiveText id={t.id} text={t.note} title={tr("Note")} prompt={tr("Add note")} lines onSave={(text, from) => app.edit((d) => d.setNote(t.id, text, from))} /></section>
       </div>
-      <footer><span>{words.footer(t.created, t.isDone ? t.completed : null, today)}</span><IconButton icon="delete" title={tr("Delete task")} onClick={() => app.deleteTask(t.id)} /></footer>
+      <footer><span>{words.footer(t.created, t.isDone ? t.completed : null, today, by ? words.called(by.name) : "")}</span><IconButton icon="delete" title={tr("Delete task")} onClick={() => app.deleteTask(t.id)} /></footer>
     </aside>
   );
 }

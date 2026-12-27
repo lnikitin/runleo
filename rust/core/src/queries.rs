@@ -35,6 +35,22 @@ fn last<T: PartialOrd>(a: Option<T>, b: Option<T>) -> Ordering {
     }
 }
 
+/// The colors of the members of a list, from 0 to 7. They follow from the ids, so that all devices show the same ones; up to
+/// eight members have different ones.
+pub fn tones(members: &[&str]) -> Vec<usize> {
+    let mut sorted = members.to_vec();
+    sorted.sort_unstable();
+    let mut out: Vec<usize> = Vec::new();
+    for (i, m) in sorted.iter().enumerate() {
+        let mut tone = m.get(..2).or(Some(m)).and_then(|x| usize::from_str_radix(x, 16).ok()).unwrap_or(0) % 8;
+        while out[i - i % 8..].contains(&tone) {
+            tone = (tone + 1) % 8;
+        }
+        out.push(tone);
+    }
+    members.iter().map(|m| out[sorted.partition_point(|x| x < m)]).collect()
+}
+
 /// What a new task says about the member who should do it: “Buy paint @an” is “Buy paint” for Anna. The members that fit, in
 /// their order, with the text without them; None if nobody is meant.
 pub fn mention(text: &str, people: &[(String, String)]) -> Option<(String, Vec<(String, String)>)> {
@@ -113,6 +129,13 @@ impl Database {
 
     fn known_member(&self, t: &TaskItem, member: &str) -> Option<(String, String)> {
         self.people(&self.shared_list(t.list())?).into_iter().find(|(id, _)| id == member)
+    }
+
+    /// The color of a member of this list, see [`tones`]
+    pub fn tone(&self, list: &str, member: &str) -> usize {
+        let people = self.people(list);
+        let ids: Vec<&str> = people.iter().map(|(id, _)| id.as_str()).collect();
+        ids.iter().position(|id| *id == member).map_or(0, |i| tones(&ids)[i])
     }
 
     /// Whether the user should do it

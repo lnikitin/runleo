@@ -31,7 +31,7 @@ class SharedList internal constructor(internal val store: RowStore, internal val
     }
 }
 
-class Person(val id: String, val name: String)
+class Person(val id: String, val name: String, /** See [tones] */ val tone: Int = 0)
 
 /** The rows of the account and of the shared lists. A null place is the account. */
 sealed class SharedLists(internal var main: RowStore, shared: Map<String, SharedList>) {
@@ -105,7 +105,7 @@ sealed class SharedLists(internal var main: RowStore, shared: Map<String, Shared
 
     /** Members with the names that they have given themselves */
     fun people(list: String): List<Person> =
-        shared[list]?.store?.allLive(Table.PEOPLE).orEmpty().map { Person(it.id, it.row["name"].string.orEmpty()) }.sortedWith(compareBy({ it.name.lowercase() }, { it.id }))
+        shared[list]?.store?.allLive(Table.PEOPLE).orEmpty().let { all -> all.zip(tones(all.map { it.id })) { r, tone -> Person(r.id, r.row["name"].string.orEmpty(), tone) } }.sortedWith(compareBy({ it.name.lowercase() }, { it.id }))
 
     // Editing
 

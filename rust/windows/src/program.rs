@@ -48,6 +48,8 @@ struct Draft {
     due: Option<Day>,
     reminder: Option<Moment>,
     rule: Option<Recurrence>,
+    /// A member of the shared list that is open
+    assignee: Option<String>,
 }
 
 /// The day or the rule that is being chosen
@@ -72,6 +74,10 @@ struct Models {
     due: Rc<VecModel<Choice>>,
     reminder: Rc<VecModel<Choice>>,
     repeat: Rc<VecModel<Choice>>,
+    assign: Rc<VecModel<Choice>>,
+    new_assign: Rc<VecModel<Choice>>,
+    members: Rc<VecModel<Choice>>,
+    mentions: Rc<VecModel<Person>>,
     cells: Rc<VecModel<DayCell>>,
 }
 
@@ -138,7 +144,7 @@ fn parse_view(name: &str) -> Option<View> {
     if let Some(id) = name.strip_prefix("list:") {
         return Some(View::List(id.into()));
     }
-    [View::MyDay, View::Important, View::Planned, View::All, View::Completed].into_iter().find(|v| v.kind() == name)
+    [View::MyDay, View::Important, View::Planned, View::Assigned, View::All, View::Completed].into_iter().find(|v| v.kind() == name)
 }
 
 impl Program {
@@ -308,6 +314,10 @@ impl Program {
         app.set_due_choices(m.due.clone().into());
         app.set_reminder_choices(m.reminder.clone().into());
         app.set_repeat_choices(m.repeat.clone().into());
+        app.set_assign_choices(m.assign.clone().into());
+        app.set_new_assign_choices(m.new_assign.clone().into());
+        app.set_members(m.members.clone().into());
+        app.set_mentions(m.mentions.clone().into());
         app.set_cells(m.cells.clone().into());
     }
 
@@ -360,8 +370,9 @@ impl Program {
     fn show_sides(&self, app: &App, db: &Database) {
         let (lists, groups) = (db.lists(), db.groups());
         let home = db.default_list().map(|l| View::List(l.id().into()));
-        let built_in = [View::MyDay, View::Important, View::Planned, View::All, View::Completed].into_iter().chain(home);
-        let mut sides: Vec<Side> = built_in.enumerate().map(|(i, view)| self.side(&view, Some(i as i32), false, db)).collect();
+        let built_in = [(View::MyDay, 0), (View::Important, 1), (View::Planned, 2), (View::Assigned, 6), (View::All, 3), (View::Completed, 4)].into_iter().chain(home.map(|h| (h, 5)));
+        let shown = built_in.filter(|(view, _)| *view != View::Assigned || !db.shared.is_empty());
+        let mut sides: Vec<Side> = shown.map(|(view, icon)| self.side(&view, Some(icon), false, db)).collect();
         // A group that has been deleted elsewhere leaves its lists behind.
         let group_of = |l: &TaskList| l.group().filter(|g| groups.iter().any(|x| x.id() == *g)).map(String::from);
         let of = |group: Option<&str>| -> Vec<Side> {
@@ -406,6 +417,8 @@ impl Program {
         if !matches!(view, Some(View::List(_) | View::All)) {
             after.extend(db.list(t.list()).as_ref().map(words::list));
         }
+        let (done_by, assignee) = (db.completer(t), db.assignee(t).filter(|_| view != Some(&View::Assigned)));
+        let who = done_by.as_ref().or(assignee.as_ref()).map(|(id, name)| sharing::person(db, t.list(), id, name));
         let (before, mut after) = (before.join(" · "), after.join(" · "));
         if !after.is_empty() && (shown.is_some() || !before.is_empty()) {
             after = format!(" · {after}");
@@ -425,6 +438,9 @@ impl Program {
             has_due: due.is_some(),
             list: s(t.list()),
             open: false,
+            who: s(who.as_ref().map(|p| trf(if done_by.is_some() { "Completed: {0}" } else { "Assigned to {0}" }, &[&p.name])).unwrap_or_default()),
+            face: who.as_ref().map(|p| p.color).unwrap_or_default(),
+            letter: who.map(|p| p.letter).unwrap_or_default(),
         }
     }
 
@@ -472,6 +488,7 @@ impl Program {
             View::MyDay => (tr("Plan your day"), tr("Add the tasks you want to work on today. Tomorrow the list starts fresh.")),
             View::Important => (tr("No important tasks"), tr("Star a task and it will appear here.")),
             View::Planned => (tr("Nothing planned"), tr("Tasks with a due date appear here.")),
+            View::Assigned => (tr("Nothing assigned to you"), tr("Tasks from shared lists that are assigned to you appear here.")),
             View::Completed => (tr("Nothing completed yet"), tr("Completed tasks appear here.")),
             _ => (tr("The list is empty"), tr("Add your first task below.")),
         };
@@ -510,7 +527,7 @@ impl Program {
         app.set_sort(s(sort.and_then(|x| Sort::ALL.iter().find(|(y, _)| *y == x)).map_or("", |(_, n)| n)));
         app.set_sorted_by(s(sort.map(words::sorted_by).unwrap_or_default()));
         app.set_shows_completed(list.as_ref().is_none_or(TaskList::shows_completed));
-        app.set_can_add(view != View::Completed);
+        app.set_can_add(!matches!(view, View::Completed | View::Assigned));
         app.set_movable(sort.is_none() && !has_sections);
     }
 
@@ -520,7 +537,15 @@ impl Program {
         app.set_new_due(s(draft.due.map(|d| words::day(d, today)).unwrap_or_default()));
         app.set_new_reminder(s(draft.reminder.map(|r| words::reminder(r, today)).unwrap_or_default()));
         app.set_new_repeat(s(draft.rule.as_ref().map(words::recurrence).unwrap_or_default()));
+        let here = self.view.borrow().list().and_then(|id| db.shared_list(id));
+        let people = here.as_ref().map(|list| db.people(list)).unwrap_or_default();
+        let chosen = people.iter().find(|(id, _)| Some(id) == draft.assignee.as_ref());
+        app.set_new_assignee(s(chosen.map_or("", |(_, name)| words::called(name))));
+        update(&self.models.members, self.members(here.as_deref(), false, db));
+        update(&self.models.new_assign, self.members(here.as_deref(), chosen.is_some(), db));
         let Some(t) = db.task(&app.get_task()) else { return };
+        let (shared, assignee, done_by) = (db.shared_list(t.list()), db.assignee(&t), db.completer(&t));
+        update(&self.models.assign, self.members(shared.as_deref(), assignee.is_some(), db));
         let late = !t.is_done() && t.due().is_some_and(|d| d < today);
         let at = |r: Moment| if Day::at(r) == today { format!("{}, {}", tr("Today"), words::time(r)) } else { words::reminder(r, today) };
         app.set_open(Open {
@@ -534,11 +559,30 @@ impl Program {
             due: s(t.due().map(|d| trf("Due: {0}", &[&words::day(d, today)])).unwrap_or_default()),
             repeat: s(t.recurrence().as_ref().map(words::recurrence).unwrap_or_default()),
             late,
-            footer: s(words::created(t.created(), t.is_done().then(|| t.completed()), today)),
+            shared: shared.is_some(),
+            assignee: s(assignee.map(|(_, name)| trf("Assigned to {0}", &[&words::called(&name)])).unwrap_or_default()),
+            footer: s(words::created(t.created(), t.is_done().then(|| t.completed()), today, done_by.as_ref().map(|(_, name)| words::called(name)))),
         });
         app.set_title_source(Source { key: s(t.id()), text: s(t.title()) });
         app.set_note_source(Source { key: s(t.id()), text: s(t.note()) });
         update(&self.models.steps, db.steps_of(t.id()).iter().map(|x| StepLine { id: s(x.id()), title: s(x.title()), done: x.is_done() }).collect());
+    }
+
+    /// Who can be given a task in this list, and "none" if somebody has it
+    fn members(&self, list: Option<&str>, taken: bool, db: &Database) -> Vec<Choice> {
+        let Some(list) = list else { return Vec::new() };
+        let me = db.member(list);
+        let people = db.people(list).into_iter().map(|(id, name)| {
+            let name = words::called(&name);
+            choice(&id, if id == me { format!("{name} ({})", words::in_phrase(tr("You"))) } else { name.into() })
+        });
+        people.chain(taken.then(|| choice("none", tr("Remove assignment")))).collect()
+    }
+
+    /// What the text of a new task says about the member who should do it
+    fn mentioned(&self, text: &str) -> Option<(String, Vec<(String, String)>)> {
+        let db = self.db();
+        mention(text, &db.people(&db.shared_list(self.view.borrow().list()?)?))
     }
 
     fn show_suggestions(&self, db: &Database) {
@@ -646,6 +690,7 @@ impl Program {
             app.set_search("".into());
         });
         *self.draft.borrow_mut() = Draft::default();
+        update(&self.models.mentions, Vec::new());
         self.refresh();
     }
 
@@ -835,6 +880,14 @@ impl Program {
                 "yearly" => Some(Recurrence::every(Frequency::Yearly)),
                 _ => None,
             }),
+            "assign" => {
+                let member = (what != "none").then_some(what);
+                if task.is_empty() {
+                    self.draft.borrow_mut().assignee = member.map(String::from);
+                    return self.refresh();
+                }
+                self.edit(|db| db.assign(task, member))
+            }
             _ => self.edit(|db| db.change(Table::Tasks, task, [("list_id", what.into())])),
         }
     }
@@ -1015,7 +1068,9 @@ impl Program {
             if title.is_empty() {
                 return;
             }
+            update(&p.models.mentions, Vec::new());
             p.edit(|db| {
+                let assignee = draft.assignee.filter(|m| view.list().and_then(|l| db.shared_list(l)).is_some_and(|l| db.people(&l).iter().any(|(id, _)| id == m)));
                 db.add_task(NewTask {
                     title: &title,
                     list: view.list(),
@@ -1024,8 +1079,22 @@ impl Program {
                     due: draft.due.or((view == View::Planned).then(Day::today)),
                     reminder: draft.reminder,
                     recurrence: draft.rule,
+                    assignee: assignee.as_deref(),
                 })
             })
+        });
+        on!(app, on_typed, |p, text| {
+            let (db, view) = (p.db(), p.view.borrow().clone());
+            let found = p.mentioned(&text).map(|(_, found)| found).unwrap_or_default();
+            update(&p.models.mentions, found.iter().map(|(id, name)| sharing::person(&db, view.list().unwrap_or_default(), id, name)).collect())
+        });
+        let program = Rc::downgrade(self);
+        app.on_mention(move |text, i| {
+            let Some((p, (rest, found))) = program.upgrade().and_then(|p| p.mentioned(&text).map(|m| (p, m))) else { return text };
+            p.draft.borrow_mut().assignee = found.get(i as usize).map(|(id, _)| id.clone());
+            update(&p.models.mentions, Vec::new());
+            p.refresh();
+            if rest.is_empty() { rest.into() } else { format!("{rest} ").into() }
         });
         on!(app, on_open_task, |p, id| p.open_task(&id));
         on!(app, on_save_title, |p, id, text| p.edit(|db| db.change(Table::Tasks, &id, [("title", trimmed(&text.replace('\n', " "), 1000).into())])));

@@ -71,6 +71,8 @@ import io.github.lnikitin.asterleo.core.Table
 import io.github.lnikitin.asterleo.core.TaskItem
 import io.github.lnikitin.asterleo.core.TaskList
 import io.github.lnikitin.asterleo.core.ViewRef
+import io.github.lnikitin.asterleo.core.assignee
+import io.github.lnikitin.asterleo.core.completer
 import io.github.lnikitin.asterleo.core.day
 import io.github.lnikitin.asterleo.label
 import io.github.lnikitin.asterleo.reminderText
@@ -171,6 +173,9 @@ fun LazyItemScope.TaskRow(
                 val line = if (found != null) highlighted(found, query) else if (t.isDone && query.isEmpty()) AnnotatedString("") else details(t, view, model.db, steps, today)
                 if (line.isNotEmpty()) Text(line, style = Type.Small, color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
+            val by = model.db.completer(t)
+            val who = by ?: model.db.assignee(t).takeIf { view != ViewRef.Assigned }
+            if (who != null) Face(who, 28.dp, tr(if (by != null) "Completed: {0}" else "Assigned to {0}", who.title))
             val star = if (t.isImportant) tr("Remove importance") else tr("Mark as important")
             Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { model.edit { edit(Table.TASKS, t.id, "is_important" to !t.isImportant) } }
                 .semantics { contentDescription = star }, Alignment.Center) {
@@ -186,16 +191,22 @@ private fun TaskMenu(t: TaskItem, open: Boolean, close: () -> Unit) {
     val model = LocalModel.current
     val today = model.today
     var moving by remember { mutableStateOf(false) }
+    var assigning by remember { mutableStateOf(false) }
+    val shared = model.db.sharedList(t.listId)
     fun act(body: Database.() -> Unit) = { close(); model.edit(body) }
-    Menu(open && !moving, close) {
+    Menu(open && !moving && !assigning, close) {
         val inMyDay = t.myDay == today
         MenuItem(if (inMyDay) tr("Remove from My Day") else tr("Add to My Day"), Icons.Sun, onClick = act { setMyDay(t.id, !inMyDay) })
         MenuItem(tr("Due today"), Icons.Calendar, onClick = act { setDue(t.id, today) })
         MenuItem(tr("Due tomorrow"), Icons.Calendar, onClick = act { setDue(t.id, today.plusDays(1)) })
         if (t.due != null) MenuItem(tr("Remove due date"), Icons.Close, onClick = act { setDue(t.id, null) })
         HorizontalDivider(Modifier.padding(vertical = 4.dp))
+        if (shared != null) MenuItem(tr("Assign to"), Icons.PersonAdd) { assigning = true }
         MenuItem(tr("Move to…"), Icons.Folder) { moving = true }
         MenuItem(tr("Delete task"), Icons.Trash, danger = true) { close(); model.delete(t) }
+    }
+    if (shared != null) Menu(open && assigning, { assigning = false; close() }) {
+        AssignChoice(shared, model.db.assignee(t)?.id) { who -> assigning = false; close(); model.edit { assign(t.id, who) } }
     }
     Menu(open && moving, { moving = false; close() }) {
         ListChoice(t.listId) { list -> moving = false; close(); model.edit { edit(Table.TASKS, t.id, "list_id" to list) } }

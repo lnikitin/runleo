@@ -1,4 +1,4 @@
-import { Look, T, Label, Icon, Touch, IconButton, Button, Entry, Switch, Done } from "look.slint";
+import { Look, T, Label, Icon, Touch, IconButton, Button, Entry, Switch, Done, Face } from "look.slint";
 import { App, Theme, Choice } from "data.slint";
 import { ScrollView } from "std-widgets.slint";
 
@@ -468,7 +468,7 @@ component SharePanel inherits Panel {
                 spacing: 12px;
                 VerticalLayout {
                     alignment: center;
-                    Rectangle { width: 32px; height: 32px; border-radius: 16px; background: Look.chosen; Label { width: 100%; height: 100%; text: p.letter; font-weight: 600; horizontal-alignment: center; accessible-role: none; } }
+                    Face { size: 32px; letter: p.letter; background: p.color; name: p.name; }
                 }
                 VerticalLayout {
                     alignment: center;

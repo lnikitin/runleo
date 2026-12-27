@@ -171,6 +171,9 @@ final class SharedRulesTests: XCTestCase {
             let found = mention(c["text"]!.string!, people).map { JSONValue.array([.string($0.rest), .array($0.found.map { .string($0.name) })]) }
             XCTAssertEqual(found ?? .null, c["result"], "\(c)")
         }
+        for c in cases("tones") {
+            XCTAssertEqual(tones(c["members"]!.array!.map { $0.string! }).map { JSONValue($0) }, c["result"]!.array!, "\(c)")
+        }
         for c in cases("joined") { XCTAssertEqual(joinText(c["a"]!.string!, c["b"]!.string!), c["result"]!.string) }
         for c in cases("versions") { XCTAssertEqual((["note": c["note"]!, "updated_at": c["at"]!] as Row).version, c["mark"]!.string) }
         XCTAssertEqual(mergeText(base: "a\r\nb", ours: "a\r\nb\nc", theirs: "a\nb"), "a\nb\nc")

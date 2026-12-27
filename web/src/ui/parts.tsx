@@ -2,7 +2,9 @@ import { type ButtonHTMLAttributes, type ComponentChildren, createContext } from
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { App, Item } from "../app.ts";
 import { ICONS } from "../icons.ts";
-import { tr } from "../words.ts";
+import type { Person } from "../core/queries.ts";
+import { PEOPLE } from "../themes.ts";
+import { called, tr } from "../words.ts";
 
 export const AppContext = createContext<App>(null!);
 export const useApp = (): App => useContext(AppContext);
@@ -36,6 +38,11 @@ export function Check({ done, onChange }: { done: boolean; onChange: () => void 
     <button type="button" class={done ? "check done" : "check"} role="checkbox" aria-checked={done} aria-label={done ? tr("Mark as not completed") : tr("Mark as completed")}
       onClick={(e) => (e.stopPropagation(), onChange())}><Icon name="done" size={12} /></button>
   );
+}
+
+/** A member of a shared list. `title` says what they have to do with the task. */
+export function Face({ person, title, small = false }: { person: Person; title?: string; small?: boolean }) {
+  return <span class={small ? "face small" : "face"} style={{ backgroundColor: PEOPLE[person.tone] }} title={title} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>{[...called(person.name)][0]!.toUpperCase()}</span>;
 }
 
 export function Star({ on, onChange }: { on: boolean; onChange: () => void }) {

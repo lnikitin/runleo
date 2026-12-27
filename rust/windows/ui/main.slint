@@ -46,7 +46,7 @@ export component MainWindow inherits Window {
                 if (e.text == "t" && App.task != "") { App.set-my-day(App.task, !App.open.my-day); return accept; }
                 if (e.text == "i" && App.task != "") { App.set-important(App.task, !App.open.important); return accept; }
                 if (e.text == Key.Return && App.task != "") { App.set-done(App.task, !App.open.done); return accept; }
-                if (e.text >= "1" && e.text <= "6") { App.show(App.sides[e.text.to-float() - 1].id); return accept; }
+                if (e.text >= "1" && e.text <= "7") { App.show(App.sides[e.text.to-float() - 1].id); return accept; }
             }
             reject
         }

@@ -29,11 +29,14 @@ export const THEMES: readonly Theme[] = [
   light("light_green", key("Light green"), "#2d6334", "#ddf0dd"), light("light_grey", key("Light grey"), "#46505b", "#e4e8ec"),
 ];
 
-const USUAL: Record<string, string> = { myday: "#3e6a8a", important: "#b34d78", all: "#af5f21", completed: "#5b6673" };
+const USUAL: Record<string, string> = { myday: "#3e6a8a", important: "#b34d78", assigned: "#3f7d46", all: "#af5f21", completed: "#5b6673" };
 
 export const themeOf = (view: View, db: Database): Theme =>
   // A theme from a newer version of the app looks like the default one here.
   THEMES.find((t) => t.id === db.theme(view)) ?? { id: "", name: "", tint: USUAL[view] ?? "#0f766e" };
+
+/** The colors of the members of a shared list. White text is readable on them. */
+export const PEOPLE = ["#0f766e", "#4a6fb5", "#7a5da8", "#b34d78", "#b4483c", "#af5f21", "#3f7d46", "#5b6673"];
 
 export const small = (id: string): string => `themes/${id}.jpg`;
 export const large = (id: string): string => (innerWidth > innerHeight ? `themes/${id}_wide.webp` : `themes/${id}.webp`);

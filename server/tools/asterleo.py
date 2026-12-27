@@ -333,6 +333,22 @@ def mention(text: str, names: list[str]) -> tuple[str, list[str]] | None:
     return (text[:at].rstrip(), found) if found else None
 
 
+def tones(members: list[str]) -> list[int]:
+    """The colors of the members of a list, from 0 to 7. They follow from the ids, so that all devices show the same ones; up to
+    eight members have different ones."""
+    out: dict[str, int] = {}
+    for i, m in enumerate(sorted(members)):
+        taken = list(out.values())[i - i % 8:]
+        try:
+            tone = int(m[:2], 16)
+        except ValueError:
+            tone = 0
+        while tone % 8 in taken:
+            tone += 1
+        out[m] = tone % 8
+    return [out[m] for m in members]
+
+
 # ---------- Import from another app ----------
 
 # What belongs together, for each table. A repeated import looks at each of these parts on its own.

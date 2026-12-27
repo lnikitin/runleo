@@ -79,11 +79,12 @@ test("rules", () => {
     assert.ok(same(merged, c.result), `${c.name}: ${JSON.stringify(merged)}`);
   }
   for (const c of rules.notes) assert.equal(mergeText(c.base, c.ours, c.theirs), c.result);
-  const people = ["Анна Петрова", "Lev", "Петя", "anna"].map((name) => ({ id: name, name }));
+  const people = ["Анна Петрова", "Lev", "Петя", "anna"].map((name) => ({ id: name, name, tone: 0 }));
   for (const c of rules.mentions) {
     const m = queries.mention(c.text, people);
     assert.deepEqual(m && [m.rest, m.found.map((p) => p.name)], c.result, c.text);
   }
+  for (const c of rules.tones) assert.deepEqual(queries.tones(c.members), c.result);
   for (const c of rules.joined) assert.equal(joinText(c.a, c.b), c.result);
   for (const c of rules.versions) assert.equal(version({ note: c.note, updated_at: c.at }), c.mark);
   assert.equal(mergeText("a\r\nb", "a\r\nb\nc", "a\nb"), "a\nb\nc");

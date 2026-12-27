@@ -48,6 +48,21 @@ private fun Database.knownMember(t: TaskItem, member: String) = sharedList(t.lis
 fun Database.isMine(t: TaskItem): Boolean = t.assignedTo != null && sharedList(t.listId)?.let(::member) == t.assignedTo
 
 /**
+ * The colors of the members of a list, from 0 to 7. They follow from the ids, so that all devices show the same ones; up to
+ * eight members have different ones.
+ */
+fun tones(members: List<String>): List<Int> {
+    val out = LinkedHashMap<String, Int>()
+    members.sorted().forEachIndexed { i, m ->
+        val taken = out.values.drop(i - i % 8)
+        var tone = (m.take(2).toIntOrNull(16) ?: 0) % 8
+        while (tone in taken) tone = (tone + 1) % 8
+        out[m] = tone
+    }
+    return members.map { out.getValue(it) }
+}
+
+/**
  * What a new task says about the member who should do it: “Buy paint @an” is “Buy paint” for Anna. The members that fit, in
  * their order, with the text without them; null if nobody is meant.
  */

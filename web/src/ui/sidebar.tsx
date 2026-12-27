@@ -1,11 +1,13 @@
 import type { Item } from "../app.ts";
+import type { Database } from "../core/database.ts";
 import { type List, type View, listOf } from "../core/entities.ts";
 import { open } from "../core/queries.ts";
 import { photoKey, small, themeOf } from "../themes.ts";
 import { problem, tr, viewName } from "../words.ts";
 import { type IconName, Icon, IconButton, useApp, useDrag } from "./parts.tsx";
 
-const BUILT_IN: [View, IconName][] = [["myday", "my-day"], ["important", "star"], ["planned", "calendar"], ["all", "all"], ["completed", "completed"]];
+/** The views above the lists. What is assigned to the user appears with the first shared list. */
+export const builtIn = (db: Database): [View, IconName][] => ([["myday", "my-day"], ["important", "star"], ["planned", "calendar"], ["assigned", "person"], ["all", "all"], ["completed", "completed"]] as [View, IconName][]).filter(([v]) => v !== "assigned" || db.shared.size);
 
 export function Sidebar({ under }: { under: string }) {
   const app = useApp(), { db, state } = app, home = db.defaultList, groups = db.groups;
@@ -61,7 +63,7 @@ export function Sidebar({ under }: { under: string }) {
         {state.search && <IconButton icon="close" size={12} title={tr("Clear")} onClick={() => app.update({ search: "" })} />}
       </div>
       <div class="lists" data-places>
-        <ul>{BUILT_IN.map(([v, icon]) => row(v, icon))}{home && row(`list:${home.id}`, "home")}</ul>
+        <ul>{builtIn(db).map(([v, icon]) => row(v, icon))}{home && row(`list:${home.id}`, "home")}</ul>
         <ul>{lists.filter((l) => !groupOf(l)).map((l) => row(`list:${l.id}`, null))}</ul>
         {groups.map((g) => {
           const name = `group_${g.id}`, isOpen = db.settings[name] !== false;

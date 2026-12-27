@@ -106,6 +106,7 @@ data class ListTheme(
         fun standard(view: ViewRef) = when (view) {
             ViewRef.MyDay -> ListTheme("", "Default", Color(0xFF3E6A8A), palette = "myday")
             ViewRef.Important -> byId.getValue("pink").copy(id = "")
+            ViewRef.Assigned -> byId.getValue("green").copy(id = "")
             ViewRef.All -> byId.getValue("orange").copy(id = "")
             ViewRef.Completed -> byId.getValue("grey").copy(id = "")
             ViewRef.Planned -> app
@@ -124,6 +125,9 @@ fun Database.listTheme(view: ViewRef, files: File): ListTheme {
     val photo = settings[ListTheme.photoKey(view)].string?.let { File(files, it) }?.takeIf { it.exists() }
     return theme.copy(photo = photo, wallpaper = photo == null && settings[ListTheme.wallpaperKey(view)].bool == true)
 }
+
+/** The colors of the members of a shared list. White text is readable on them. */
+val people = listOf(0xFF0F766E, 0xFF4A6FB5, 0xFF7A5DA8, 0xFFB34D78, 0xFFB4483C, 0xFFAF5F21, 0xFF3F7D46, 0xFF5B6673).map { Color(it) }
 
 private val schemes = HashMap<String, ColorScheme>()
 

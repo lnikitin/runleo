@@ -149,6 +149,7 @@ private fun Tiles(modifier: Modifier) {
             Tile(ViewRef.All, Icons.Infinity, db.open(ViewRef.All).size, scheme.secondaryContainer, scheme.onSecondaryContainer, Modifier.weight(1f))
             Tile(ViewRef.Completed, Icons.Done, db.done(ViewRef.Completed).size, scheme.surfaceContainerHighest, scheme.onSurfaceVariant, Modifier.weight(1f))
         }
+        if (db.shared.isNotEmpty()) Tile(ViewRef.Assigned, Icons.Person, db.open(ViewRef.Assigned).size, scheme.surfaceBright, scheme.onSurface, Modifier.fillMaxWidth())
     }
 }
 

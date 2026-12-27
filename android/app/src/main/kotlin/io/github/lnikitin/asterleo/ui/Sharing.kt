@@ -51,18 +51,19 @@ import io.github.lnikitin.asterleo.Screen
 import io.github.lnikitin.asterleo.core.ApiException
 import io.github.lnikitin.asterleo.core.Look
 import io.github.lnikitin.asterleo.core.Members
+import io.github.lnikitin.asterleo.core.Person
 import io.github.lnikitin.asterleo.core.Sharing
 import io.github.lnikitin.asterleo.core.TaskList
 import io.github.lnikitin.asterleo.core.ViewRef
 import io.github.lnikitin.asterleo.inPhrase
 import io.github.lnikitin.asterleo.sharingText
 import io.github.lnikitin.asterleo.taskCount
+import io.github.lnikitin.asterleo.title
 import io.github.lnikitin.asterleo.tr
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-private fun called(name: String) = name.ifEmpty { tr("Without a name") }
 
 /** What a member calls themselves */
 @Composable
@@ -165,16 +166,17 @@ fun ShareSheet(list: String, close: () -> Unit) {
                 Switch(known.open, { on -> run { setOpen(list, on) } }, Modifier.testTag("link-works"), enabled = !busy)
             }
             Text(tr("Members"), Modifier.padding(start = 8.dp, top = 4.dp).semantics { heading() }, scheme.primary, style = Type.Section)
-            val names = db.people(list).associate { it.id to it.name }
+            val names = db.people(list).associateBy { it.id }
             val people = known?.people ?: db.people(list).map { Members.Member(it.id, it.name, false, it.id == db.member(list)) }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 people.forEachIndexed { i, p ->
-                    val shown = called(names[p.id] ?: p.name)
+                    val person = names[p.id] ?: Person(p.id, p.name)
+                    val shown = person.title
                     Row(
                         Modifier.fillMaxWidth().clip(segment(i, people.size, 20.dp)).background(scheme.surfaceBright).heightIn(min = 64.dp).padding(start = 16.dp, end = 8.dp),
                         Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.size(40.dp).background(scheme.primaryContainer, CircleShape), Alignment.Center) { Text(shown.take(1).uppercase(), style = Type.Section, color = scheme.onPrimaryContainer) }
+                        Face(person, 40.dp)
                         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
                             Text(shown, style = Type.Strong, color = scheme.onSurface)
                             val role = if (p.isMe && p.isOwner) "${tr("You")}, ${tr("Owner").inPhrase()}" else if (p.isMe) tr("You") else if (p.isOwner) tr("Owner") else null
@@ -275,7 +277,7 @@ fun JoinSheet(invitation: Invitation, close: () -> Unit) {
                     Icon(Icons.People, null, tint = scheme.onPrimaryContainer)
                     Column {
                         Text(l.name, style = Type.Section, color = scheme.onPrimaryContainer)
-                        Text("${taskCount(l.tasks.size)} · ${l.people.joinToString { called(it) }}", style = Type.Small, color = scheme.onPrimaryContainer)
+                        Text("${taskCount(l.tasks.size)} · ${l.people.joinToString { it.ifEmpty { tr("Without a name") } }}", style = Type.Small, color = scheme.onPrimaryContainer)
                     }
                 }
                 Paragraph(tr("The list appears on all your devices, and you can change it together with the others."))

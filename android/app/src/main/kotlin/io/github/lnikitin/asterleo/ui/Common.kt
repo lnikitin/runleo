@@ -58,10 +58,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
@@ -81,9 +82,12 @@ import io.github.lnikitin.asterleo.Model
 import io.github.lnikitin.asterleo.Router
 import io.github.lnikitin.asterleo.Screen
 import io.github.lnikitin.asterleo.core.ApiException
+import io.github.lnikitin.asterleo.core.Person
 import io.github.lnikitin.asterleo.core.Syncer
 import io.github.lnikitin.asterleo.core.bool
+import io.github.lnikitin.asterleo.inPhrase
 import io.github.lnikitin.asterleo.text
+import io.github.lnikitin.asterleo.title
 import io.github.lnikitin.asterleo.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -214,17 +218,17 @@ fun TextAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
 
 /** A choice that is round when it is on. */
 @Composable
-fun Chip(text: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null) {
+fun Chip(text: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, person: Person? = null) {
     val scheme = MaterialTheme.colorScheme
     val corner by animateFloatAsState(if (on) 20f else 12f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "corner")
     val shape = RoundedCornerShape(corner.coerceAtLeast(0f).dp)
     Row(
         modifier.height(40.dp).clip(shape).then(if (on) Modifier.background(scheme.secondaryContainer) else Modifier.border(1.dp, scheme.outlineVariant, shape))
-            .clickable(role = Role.Button, onClick = onClick).semantics { selected = on }.padding(start = if (icon == null) 16.dp else 12.dp, end = 16.dp),
+            .clickable(role = Role.Button, onClick = onClick).semantics { selected = on }.padding(start = if (person != null) 8.dp else if (icon == null) 16.dp else 12.dp, end = 16.dp),
         Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
     ) {
         val color = if (on) scheme.onSecondaryContainer else scheme.onSurfaceVariant
-        if (icon != null) Icon(icon, null, Modifier.size(18.dp), color)
+        if (person != null) Face(person, 24.dp) else if (icon != null) Icon(icon, null, Modifier.size(18.dp), color)
         Text(text, style = Type.Label, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -356,6 +360,23 @@ fun MenuItem(text: String, icon: ImageVector?, danger: Boolean = false, checked:
         leadingIcon = icon?.let { { Icon(it, null) } }, trailingIcon = if (checked) { { Icon(Icons.Check, null, Modifier.size(20.dp)) } } else null,
         colors = if (danger) MenuDefaults.itemColors(textColor = error, leadingIconColor = error) else MenuDefaults.itemColors(),
     )
+}
+
+/** A member of a shared list. [about] says what they have to do with the task. */
+@Composable
+fun Face(person: Person, size: Dp, about: String? = null) = Box(
+    Modifier.size(size).background(people[person.tone], CircleShape).then(if (about == null) Modifier.clearAndSetSemantics {} else Modifier.clearAndSetSemantics { contentDescription = about }), Alignment.Center,
+) { Text(person.title.take(1).uppercase(), color = Color.White, style = Type.Label.copy(fontSize = with(LocalDensity.current) { (size * .48f).toSp() })) }
+
+/** Menu items with the members of a shared list. */
+@Composable
+fun AssignChoice(list: String, selected: String?, choose: (String?) -> Unit) {
+    val db = LocalModel.current.db
+    for (p in db.people(list)) DropdownMenuItem(
+        { Text(if (p.id == db.member(list)) "${p.title} (${tr("You").inPhrase()})" else p.title, style = Type.Body) }, { choose(p.id) },
+        leadingIcon = { Face(p, 28.dp) }, trailingIcon = if (p.id == selected) { { Icon(Icons.Check, null, Modifier.size(20.dp)) } } else null,
+    )
+    if (selected != null) MenuItem(tr("Remove assignment"), Icons.Close, danger = true) { choose(null) }
 }
 
 /** Menu items with all lists. */

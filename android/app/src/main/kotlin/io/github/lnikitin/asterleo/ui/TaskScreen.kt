@@ -62,6 +62,8 @@ import androidx.compose.ui.zIndex
 import io.github.lnikitin.asterleo.Screen
 import io.github.lnikitin.asterleo.core.Step
 import io.github.lnikitin.asterleo.core.Table
+import io.github.lnikitin.asterleo.core.assignee
+import io.github.lnikitin.asterleo.core.completer
 import io.github.lnikitin.asterleo.core.day
 import io.github.lnikitin.asterleo.dateYearText
 import io.github.lnikitin.asterleo.inPhrase
@@ -91,6 +93,7 @@ private fun Task(id: String, pane: Boolean) {
     val reorder = rememberReorder(state, { steps.map { it.id } }) { _, from, to -> model.edit { reorder(Table.STEPS, steps, from, to) } }
     var lists by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf<Picking?>(null) }
+    var assigning by remember { mutableStateOf(false) }
     val close = { router.close(Screen.Task(id)) }
 
     Column(Modifier.fillMaxSize().background(scheme.surfaceContainer).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -129,24 +132,31 @@ private fun Task(id: String, pane: Boolean) {
             item("new step") { NewStep(id, steps.isEmpty(), segment(shown.size, shown.size + 1, 20.dp), wide) }
             item("options") {
                 Column(wide.padding(top = 14.dp), Arrangement.spacedBy(2.dp)) {
+                    val shared = db.sharedList(t.listId)
+                    val options = if (shared == null) 4 else 5
                     val inMyDay = t.myDay == today
                     val onDay = { model.edit { setMyDay(id, !inMyDay) } }
-                    Option(Icons.SunFilled, tr("My Day"), null, inMyDay, segment(0, 4, 20.dp), { onDay() }) { Switch(inMyDay, { onDay() }, thumbContent = if (inMyDay) { { Icon(Icons.Check, null, Modifier.size(16.dp)) } } else null) }
+                    Option(Icons.SunFilled, tr("My Day"), null, inMyDay, segment(0, options, 20.dp), { onDay() }) { Switch(inMyDay, { onDay() }, thumbContent = if (inMyDay) { { Icon(Icons.Check, null, Modifier.size(16.dp)) } } else null) }
                     // Every menu opens next to its row.
                     @Composable
                     fun choice(what: Picking) = ChoiceMenu(picking.takeIf { it == what }, t.due, t.reminder, t.recurrence, { picking = null },
                         { model.edit { setDue(id, it) } }, { model.edit { setReminder(id, it) } }, { model.edit { setRecurrence(id, it) } })
                     Box {
-                        Option(Icons.Bell, tr("Reminder"), t.reminder?.let { if (it.day() == today) "${tr("Today")}, ${reminderText(it, today)}" else reminderText(it, today) } ?: tr("None"), t.reminder != null, segment(1, 4, 20.dp), { picking = Picking.REMINDER }, Modifier.testTag("reminder"))
+                        Option(Icons.Bell, tr("Reminder"), t.reminder?.let { if (it.day() == today) "${tr("Today")}, ${reminderText(it, today)}" else reminderText(it, today) } ?: tr("None"), t.reminder != null, segment(1, options, 20.dp), { picking = Picking.REMINDER }, Modifier.testTag("reminder"))
                         choice(Picking.REMINDER)
                     }
                     Box {
-                        Option(Icons.Calendar, tr("Due date"), t.due?.text(today) ?: tr("None"), t.due != null, segment(2, 4, 20.dp), { picking = Picking.DUE }, Modifier.testTag("due"), late = !t.isDone && t.due != null && t.due < today)
+                        Option(Icons.Calendar, tr("Due date"), t.due?.text(today) ?: tr("None"), t.due != null, segment(2, options, 20.dp), { picking = Picking.DUE }, Modifier.testTag("due"), late = !t.isDone && t.due != null && t.due < today)
                         choice(Picking.DUE)
                     }
                     Box {
-                        Option(Icons.Repeat, tr("Repeat"), t.recurrence?.label ?: tr("Does not repeat"), t.recurrence != null, segment(3, 4, 20.dp), { picking = Picking.RECURRENCE }, Modifier.testTag("repeat"))
+                        Option(Icons.Repeat, tr("Repeat"), t.recurrence?.label ?: tr("Does not repeat"), t.recurrence != null, segment(3, options, 20.dp), { picking = Picking.RECURRENCE }, Modifier.testTag("repeat"))
                         choice(Picking.RECURRENCE)
+                    }
+                    if (shared != null) Box {
+                        val who = db.assignee(t)
+                        Option(Icons.PersonAdd, tr("Assign to"), who?.title ?: tr("None"), who != null, segment(4, options, 20.dp), { assigning = true }, Modifier.testTag("assign")) { if (who != null) Face(who, 32.dp) }
+                        Menu(assigning, { assigning = false }) { AssignChoice(shared, who?.id) { assigning = false; model.edit { assign(id, it) } } }
                     }
                 }
             }
@@ -159,7 +169,7 @@ private fun Task(id: String, pane: Boolean) {
                 }
             }
             item("dates") {
-                Text(if (t.isDone) tr("Completed: {0}", t.completed.day().text(today).inPhrase()) else tr("Created: {0}", t.created.day().dateYearText),
+                Text(if (t.isDone) tr("Completed: {0}", listOfNotNull(t.completed.day().text(today).inPhrase(), db.completer(t)?.title).joinToString()) else tr("Created: {0}", t.created.day().dateYearText),
                     wide.padding(top = 14.dp), style = Type.Tiny, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
             }
         }

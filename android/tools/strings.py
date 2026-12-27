@@ -25,7 +25,6 @@ OWN = {
     "In an hour": ("Через час", "Bir soatdan keyin"),
     "Choose a task": ("Выберите задачу", "Vazifani tanlang"),
     "Group of lists": ("Группа списков", "Ro‘yxatlar guruhi"),
-    "Task": ("Задача", "Vazifa"),
     "Create a task, a list or a group": ("Создать задачу, список или группу", "Vazifa, ro‘yxat yoki guruh yaratish"),
     "Search tasks": ("Поиск по задачам", "Vazifalardan qidirish"),
     "Account and settings": ("Учётная запись и настройки", "Hisob va sozlamalar"),

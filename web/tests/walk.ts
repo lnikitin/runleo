@@ -536,6 +536,36 @@ async function together(browser: Browser): Promise<void> {
   await mine.sync();
   assert.equal(mine.db.task(packing)!.isImportant, false);
 
+  // A task for somebody: “@” in the field, then the menu of the details
+  const field = a.page.getByLabel(tr("Add a task")), faces = (w: Walk, title: string) => w.page.locator(".tasks .task", { hasText: title }).locator(".face");
+  assert.equal(await a.page.getByRole("link", { name: tr("Assigned to me") }).count(), 1);
+  await field.fill("Забронировать отель @");
+  assert.equal(await a.page.getByRole("option").count(), 2);
+  await field.pressSequentially("ан");
+  assert.equal(await a.page.getByRole("option").count(), 1);
+  await a.shot("4a-mention");
+  await field.press("Enter");
+  assert.equal(await field.inputValue(), "Забронировать отель ");
+  await a.page.locator(".choice.set", { hasText: "Анна" }).waitFor();
+  await field.press("Enter");
+  assert.equal(await faces(a, "Забронировать отель").getAttribute("title"), tr("Assigned to {0}", "Анна"));
+  await b.page.getByRole("link", { name: tr("Assigned to me") }).click();
+  await b.page.getByRole("button", { name: /^Забронировать отель/ }).click();
+  await b.text(tr("Assigned to {0}", "Анна")).waitFor();
+  await b.shot("4b-assigned");
+  await b.task("Забронировать отель").getByRole("checkbox").click();
+  await b.text(tr("Nothing assigned to you")).waitFor();
+  await a.page.getByRole("button", { name: /^Забронировать отель/ }).click();
+  await a.page.locator("footer", { hasText: tr("Completed: {0}", `${tr("Today").toLowerCase()}, Анна`) }).waitFor();
+  await a.page.getByRole("button", { name: /^Собрать чемодан/ }).click();
+  await a.page.locator(".details").getByRole("button", { name: tr("Assign to") }).click();
+  await a.page.getByRole("menuitemradio", { name: /^Лев/ }).click();
+  await b.page.getByRole("link", { name: /Поездка в Ташкент/ }).click();
+  await until("The assignment does not arrive", async () => (await faces(b, "Собрать чемодан").getAttribute("title")) === tr("Assigned to {0}", "Лев"));
+  await a.shot("4c-details");
+  await b.shot("4d-faces");
+  await a.page.locator(".details").getByRole("button", { name: tr("Close") }).click();
+
   // The owner sees the members, switches the link off and removes one
   await a.click(tr("Members"));
   await dialog.getByText("Анна").waitFor();

@@ -4,6 +4,19 @@ public struct Reminder: Equatable, Sendable {
     public let taskID: String, title: String, listID: String, date: Date
 }
 
+/// The colors of the members of a list, from 0 to 7. They follow from the ids, so that all devices show the same ones; up to
+/// eight members have different ones.
+public func tones(_ members: [String]) -> [Int] {
+    var out: [Int] = [], found: [String: Int] = [:]
+    for (i, m) in members.sorted().enumerated() {
+        var tone = (Int(m.prefix(2), radix: 16) ?? 0) % 8
+        while out[(i - i % 8)...].contains(tone) { tone = (tone + 1) % 8 }
+        out.append(tone)
+        found[m] = tone
+    }
+    return members.map { found[$0]! }
+}
+
 /// What a new task says about the member who should do it: “Buy paint @an” is “Buy paint” for Anna. The members that fit, in
 /// their order, with the text without them; nil if nobody is meant.
 public func mention(_ text: String, _ people: [Person]) -> (rest: String, found: [Person])? {

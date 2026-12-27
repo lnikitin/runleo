@@ -26,7 +26,11 @@ public struct SharedList: Sendable {
     var encoded: Row { store.encoded.adding(["secret": .string(keys.secret.hex), "locked": .bool(locked)]) }
 }
 
-public struct Person: Identifiable, Hashable, Sendable { public let id: String, name: String }
+public struct Person: Identifiable, Hashable, Sendable {
+    public let id: String, name: String
+    /// The color of their circle, see `tones`
+    public var tone = 0
+}
 
 /// A null place is the account, any other one is the id of a shared list.
 extension Database {
@@ -90,7 +94,8 @@ extension Database {
 
     /// Members with the names that they have given themselves
     public func people(_ list: String) -> [Person] {
-        (shared[list]?.store.allLive(.people) ?? []).map { Person(id: $0.id, name: $0["name"]?.string ?? "") }
+        let all = shared[list]?.store.allLive(.people) ?? []
+        return zip(all, tones(all.map(\.id))).map { Person(id: $0.id, name: $0["name"]?.string ?? "", tone: $1) }
             .sorted { ($0.name.lowercased(), $0.id) < ($1.name.lowercased(), $1.id) }
     }
 

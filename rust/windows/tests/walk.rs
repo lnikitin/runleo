@@ -355,6 +355,46 @@ fn walk() {
     friend.storage.edit(|db| db.set_done(&id, false));
     friend.sync(false).unwrap();
     w.until("The edit of the friend does not appear", || !find("Обменять 100").or(find("Обменять деньги")).unwrap().is_done());
+
+    // A task for the friend: “@” in the field, then one for the user in the details
+    w.click("Закрыть");
+    assert!(w.app().get_sides().iter().any(|x| x.title == "Назначено мне"));
+    w.shortcut("n");
+    w.write("Забронировать отель @");
+    assert_eq!(w.app().get_mentions().row_count(), 2);
+    w.write("ан");
+    assert_eq!(w.app().get_mentions().row_count(), 1);
+    w.shot("26a-mention");
+    w.key(Key::Return);
+    assert_eq!((w.app().get_new_assignee().as_str(), w.app().get_mentions().row_count()), ("Анна", 0));
+    w.shot("26b-chosen");
+    w.write("у моря");
+    w.key(Key::Return);
+    let hotel = find("Забронировать отель у моря").unwrap();
+    assert_eq!(db().assignee(&hotel).unwrap().1, "Анна");
+    let bag = find("Собрать чемодан 🧳").unwrap().id().to_string();
+    program.open_task(&bag);
+    w.rest(200);
+    let me = w.app().get_assign_choices().iter().find(|c| c.title == "Лев (вы)").unwrap().id;
+    w.app().invoke_choose("assign".into(), bag.as_str().into(), me);
+    w.find("Исполнитель: Лев");
+    w.shot("26c-details");
+    friend.sync(false).unwrap();
+    assert_eq!(friend.storage.read().open(&View::Assigned, Day::today()).iter().map(|t| t.id().to_string()).collect::<Vec<_>>(), [hotel.id()]);
+    friend.storage.edit(|db| db.set_done(hotel.id(), true));
+    friend.sync(false).unwrap();
+    w.until("The friend has done it, but nobody knows", || w.app().get_lines().iter().any(|l| l.who == "Завершено: Анна"));
+    program.open_task(hotel.id());
+    w.until("The details do not name the friend", || w.app().get_open().footer.ends_with("сегодня, Анна"));
+    w.shot("26d-completed");
+    w.click("Назначено мне");
+    w.rest(200);
+    assert!(w.app().get_lines().iter().map(|l| l.id.to_string()).eq([bag.clone()]) && !w.app().get_can_add());
+    w.shot("26e-assigned");
+    program.show(&format!("list:{trip}"));
+    w.app().invoke_open_share(trip.as_str().into());
+    w.until("The members do not appear again", || w.app().get_people().row_count() == 2 && !w.app().get_busy());
+
     w.click("Исключить из списка: Анна");
     w.shot("27-remove");
     w.click("Отмена");

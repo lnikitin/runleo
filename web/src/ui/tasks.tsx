@@ -7,7 +7,7 @@ import { type Recurrence, WEEKDAYS, every } from "../core/recurrence.ts";
 import { type Theme, themeOf } from "../themes.ts";
 import * as words from "../words.ts";
 import { listName, tr } from "../words.ts";
-import { Button, Check, Icon, type IconName, IconButton, Star, useApp, useDrag } from "./parts.tsx";
+import { Button, Check, Face, Icon, type IconName, IconButton, Star, useApp, useDrag } from "./parts.tsx";
 
 /** What a task can be given with one click. `set` gets null to remove it. */
 export function dueItems(app: App, due: Day | null, set: (d: Day | null) => void): Item[] {
@@ -39,6 +39,12 @@ export function ruleItems(app: App, rule: Recurrence | null, set: (r: Recurrence
   ];
 }
 
+/** `set` gets a member of the shared list, or null to remove the assignment. */
+export const assignItems = (app: App, list: string, now: string | null, set: (member: string | null) => void): Item[] => [
+  ...app.db.people(list).map((p) => ({ title: p.id === app.db.member(list) ? `${words.called(p.name)} (${words.inPhrase(tr("You"))})` : words.called(p.name), checked: p.id === now, act: () => set(p.id) })),
+  ...(now === null ? [] : [{ line: true, title: "" }, { title: tr("Remove assignment"), icon: "delete", danger: true, act: () => set(null) }]),
+];
+
 export const listItems = (app: App, t: Task): Item[] =>
   app.db.lists.map((l) => ({ title: listName(l), checked: l.id === t.list, act: () => app.edit((d) => d.edit("tasks", t.id, { list_id: l.id })) }));
 
@@ -50,6 +56,7 @@ function taskMenu(app: App, t: Task): Item[] {
     { title: t.isDone ? tr("Mark as not completed") : tr("Mark as completed"), icon: "completed", act: () => app.edit((d) => d.setDone(t.id, !t.isDone)) }, { line: true, title: "" },
     { title: tr("Due today"), icon: "calendar", act: () => app.edit((d) => d.setDue(t.id, today)) }, { title: tr("Due tomorrow"), icon: "calendar", act: () => app.edit((d) => d.setDue(t.id, today + 1)) },
     ...(t.due === null ? [] : [{ title: tr("Remove due date"), icon: "calendar", act: () => app.edit((d) => d.setDue(t.id, null)) }]), { line: true, title: "" },
+    ...(app.db.sharedList(t.list) ? [{ title: tr("Assign to"), icon: "person-add", items: assignItems(app, t.list, queries.assignee(app.db, t)?.id ?? null, (m) => app.edit((d) => d.assign(t.id, m))) }] : []),
     { title: tr("Move to…"), icon: "list", items: listItems(app, t) },
     { title: tr("Delete task"), icon: "delete", danger: true, act: () => app.deleteTask(t.id) },
   ];
@@ -69,6 +76,12 @@ function About({ task: t, view, steps, inside }: { task: Task; view: View | null
   if (view === null || (listOf(view) === null && view !== "all")) out.push(listName(db.list(t.list)));
   if (t.note) out.push(<Icon name="note" size={14} />);
   return out.length ? <span class="about">{out.map((x, i) => <span key={i}>{x}</span>)}</span> : null;
+}
+
+/** Who should do the task or has done it */
+function Who({ task: t }: { task: Task }) {
+  const { db } = useApp(), by = queries.completer(db, t), person = by ?? queries.assignee(db, t);
+  return person && <Face person={person} small title={tr(by ? "Completed: {0}" : "Assigned to {0}", words.called(person.name))} />;
 }
 
 type Line = { title: string; toggle?: boolean } | { task: Task; inside?: string };
@@ -160,13 +173,14 @@ export function Tasks({ onDrag }: { onDrag: (list: string) => void }) {
                   else return;
                   e.preventDefault();
                 }}><span class={t.isDone ? "title is-done" : "title"}>{t.title}</span><About task={t} view={query ? null : view} steps={steps.get(t.id)} inside={l.inside} /></span>
+                {(view !== "assigned" || query) && <Who task={t} />}
                 <Star on={t.isImportant} onChange={() => app.edit((d) => d.edit("tasks", t.id, { is_important: !t.isImportant }))} />
               </li>
             );
           })}
         </ul>
       </div>
-      {view !== "completed" && !query && <NewTask view={view} theme={theme} />}
+      {view !== "completed" && view !== "assigned" && !query && <NewTask view={view} theme={theme} />}
     </main>
   );
 }
@@ -175,7 +189,7 @@ function Empty({ view, searching }: { view: View; searching: boolean }) {
   const app = useApp();
   const [title, text] = searching ? [tr("Nothing found"), ""] : ({
     myday: [tr("Plan your day"), tr("Add the tasks you want to work on today. Tomorrow the list starts fresh.")], important: [tr("No important tasks"), tr("Star a task and it will appear here.")],
-    planned: [tr("Nothing planned"), tr("Tasks with a due date appear here.")], completed: [tr("Nothing completed yet"), tr("Completed tasks appear here.")],
+    planned: [tr("Nothing planned"), tr("Tasks with a due date appear here.")], assigned: [tr("Nothing assigned to you"), tr("Tasks from shared lists that are assigned to you appear here.")], completed: [tr("Nothing completed yet"), tr("Completed tasks appear here.")],
   } as Record<string, string[]>)[view] ?? [tr("The list is empty"), tr("Add your first task below.")];
   return (
     <div class="empty"><h2>{title}</h2>{text && <p>{text}</p>}
@@ -186,11 +200,31 @@ function Empty({ view, searching }: { view: View; searching: boolean }) {
 
 function NewTask({ view, theme }: { view: View; theme: Theme }) {
   const app = useApp(), { today } = app.state, [title, setTitle] = useState(""), [due, setDue] = useState<Day | null>(null), [at, setAt] = useState<Moment | null>(null), [rule, setRule] = useState<Recurrence | null>(null), field = useRef<HTMLInputElement>(null);
+  // In a shared list: “@” and the beginning of a name
+  const shared = listOf(view) === null ? null : app.db.sharedList(listOf(view)!), [picked, setWho] = useState<string | null>(null), [marked, mark] = useState(0), [ignored, ignore] = useState("");
+  const who = shared ? app.db.people(shared).find((p) => p.id === picked) : undefined; // the members of another list have other ids
+  const meant = shared && title !== ignored ? queries.mention(title, app.db.people(shared)) : null, current = meant ? Math.min(marked, meant.found.length - 1) : 0;
+  const choose = (p: queries.Person): void => {
+    setWho(p.id);
+    setTitle(meant!.rest && `${meant!.rest} `);
+    mark(0);
+    field.current?.focus();
+  };
+  const keys = (e: KeyboardEvent): void => {
+    if (!meant) return e.key === "Escape" ? field.current?.blur() : undefined;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") mark((current + (e.key === "ArrowDown" ? 1 : meant.found.length - 1)) % meant.found.length);
+    else if (e.key === "Enter" || e.key === "Tab") choose(meant.found[current]!);
+    else if (e.key === "Escape") ignore(title);
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
   const add = (): void => {
     const text = title.trim().slice(0, 1000);
     if (!text) return;
-    app.edit((d) => d.addTask({ title: text, list: listOf(view), important: view === "important", myDay: view === "myday", due: due ?? (view === "planned" ? today : null), reminder: at, rule }));
+    app.edit((d) => d.addTask({ title: text, list: listOf(view), important: view === "important", myDay: view === "myday", due: due ?? (view === "planned" ? today : null), reminder: at, rule, assignee: who?.id ?? null }));
     setTitle("");
+    setWho(null);
     setDue(null);
     setAt(null);
     setRule(null);
@@ -203,12 +237,18 @@ function NewTask({ view, theme }: { view: View; theme: Theme }) {
     <form class={title ? "new typing" : "new"} style={{ "--tint": theme.tint }} onSubmit={(e) => (e.preventDefault(), add())}>
       <Icon name="add" />
       <input id="new-task" ref={field} value={title} placeholder={tr("Add a task")} aria-label={tr("Add a task")} maxLength={1000} autocomplete="off" enterkeyhint="done"
-        onInput={(e) => setTitle(e.currentTarget.value)} onKeyDown={(e) => e.key === "Escape" && e.currentTarget.blur()} />
-      {title && (
+        onInput={(e) => setTitle(e.currentTarget.value)} onKeyDown={keys} role={meant ? "combobox" : undefined} aria-expanded={meant ? true : undefined} aria-controls={meant ? "mentions" : undefined} aria-activedescendant={meant ? `mention-${current}` : undefined} />
+      {meant && (
+        <ul class="mentions" id="mentions" role="listbox" aria-label={tr("Assign to")}>
+          {meant.found.map((p, i) => <li key={p.id} id={`mention-${i}`} role="option" aria-selected={i === current} onPointerDown={(e) => (e.preventDefault(), choose(p))}><Face person={p} small />{words.called(p.name)}</li>)}
+        </ul>
+      )}
+      {(title || who) && (
         <div class="choices">
           {choice("calendar", tr("Due date"), due === null ? "" : words.dayName(due, today), () => dueItems(app, due, setDue))}
           {choice("reminder", tr("Reminder"), at === null ? "" : words.reminder(at, today), () => reminderItems(app, at, setAt))}
           {choice("repeat", tr("Repeat"), rule ? words.rule(rule) : "", () => ruleItems(app, rule, setRule))}
+          {shared && choice("person-add", tr("Assign to"), who ? words.called(who.name) : "", () => assignItems(app, shared, who?.id ?? null, setWho))}
           <Button kind="main" type="submit">{tr("Add")}</Button>
         </div>
       )}

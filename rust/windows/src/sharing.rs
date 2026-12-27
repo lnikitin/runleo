@@ -2,6 +2,7 @@
 
 use crate::account::qr;
 use crate::program::{Ask, Program, trimmed, update};
+use crate::themes::{PEOPLE, hex};
 use crate::words::{self, tr, trf};
 use crate::*;
 use asterleo_core::*;
@@ -32,6 +33,13 @@ pub(crate) struct State {
     /// Somebody has sent the user a link. Without it, it was damaged. True: the panel has still to come.
     invitation: RefCell<Option<Option<Link>>>,
     waiting: Cell<bool>,
+}
+
+/// A member with the letter and the color of their circle
+pub(crate) fn person(db: &Database, list: &str, id: &str, name: &str) -> Person {
+    let name = words::called(name);
+    let letter: String = name.chars().next().map(|c| c.to_uppercase().collect()).unwrap_or_default();
+    Person { letter: letter.into(), color: hex(PEOPLE[db.tone(list, id)]), name: name.into(), id: id.into(), ..Person::default() }
 }
 
 impl Program {
@@ -82,14 +90,14 @@ impl Program {
         app.set_share_known(known.is_some());
         app.set_share_open(known.as_ref().is_some_and(|m| m.open));
         let people = everybody.into_iter().map(|(id, owner, me)| {
-            let name = names.iter().find(|(x, _)| *x == id).map(|(_, n)| n.as_str()).filter(|n| !n.is_empty()).unwrap_or(tr("Without a name"));
+            let name = names.iter().find(|(x, _)| *x == id).map_or("", |(_, n)| n);
             let role = match (me, owner) {
                 (true, true) => format!("{}, {}", tr("You"), words::in_phrase(tr("Owner"))),
                 (true, false) => tr("You").into(),
                 (false, true) => tr("Owner").into(),
                 _ => String::new(),
             };
-            Person { letter: name.chars().next().map(|c| c.to_uppercase().to_string()).unwrap_or_default().into(), name: name.into(), role: role.into(), id: id.into(), me }
+            Person { role: role.into(), me, ..person(&db, &list, &id, name) }
         });
         update(&self.sharing.people, people.collect());
         // Somebody has joined at this moment.

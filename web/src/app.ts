@@ -201,7 +201,7 @@ export class App {
 
   #route(): void {
     if (location.hash.startsWith("#share=")) return this.#open(findLink(location.hash));
-    const [, view = "", task = ""] = location.hash.split("/").map(decodeURIComponent), known = ["myday", "important", "planned", "all", "completed"].includes(view) || view.startsWith("list:");
+    const [, view = "", task = ""] = location.hash.split("/").map(decodeURIComponent), known = ["myday", "important", "planned", "assigned", "all", "completed"].includes(view) || view.startsWith("list:");
     if (view === "done" && task) this.edit((db) => db.setDone(task, true)); // the button of a reminder
     if (view === "task" && task) return this.show("myday", task);
     this.state = { ...this.state, view: known ? (view as View) : "myday", task: known ? task : "", lists: !known && innerWidth < 760, menu: null, search: "" };

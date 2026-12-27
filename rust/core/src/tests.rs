@@ -70,6 +70,10 @@ fn rules() {
         let found = mention(text(&c["text"]), &people).map(|(rest, who)| json!([rest, who.into_iter().map(|p| p.1).collect::<Vec<_>>()]));
         assert_eq!(found.unwrap_or_default(), c["result"], "{c}");
     }
+    for c in cases!(rules, "tones") {
+        let members: Vec<&str> = c["members"].as_array().unwrap().iter().map(|m| m.as_str().unwrap()).collect();
+        assert_eq!(json!(tones(&members)), c["result"], "{c}");
+    }
     for c in cases!(rules, "joined") {
         assert_eq!(join_text(text(&c["a"]), text(&c["b"])), text(&c["result"]));
     }

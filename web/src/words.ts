@@ -90,14 +90,17 @@ export const listName = (l: List | null): string => (!l ? "" : l.isDefault ? tr(
 export function viewName(view: View, db: Database): string {
   const id = listOf(view);
   if (id !== null) return listName(db.list(id));
-  return { myday: tr("My Day"), important: tr("Important"), planned: tr("Planned"), all: tr("All"), completed: tr("Completed") }[view as "myday"];
+  return { myday: tr("My Day"), important: tr("Important"), planned: tr("Planned"), assigned: tr("Assigned to me"), all: tr("All"), completed: tr("Completed") }[view as "myday"];
 }
+
+/** The name of a member; not everybody gives one. */
+export const called = (name: string): string => name || tr("Without a name");
 
 export const SORT_NAMES: Record<Sort, string> = { important: key("By importance"), due: key("By due date"), my_day: key("Added to My Day"), title: key("Alphabetically"), created: key("By creation date") };
 export const sortedBy = (sort: Sort): string => tr("Sorted: {0}", inPhrase(tr(SORT_NAMES[sort])));
 
-export const footer = (created: Moment, completed: Moment | null, today: Day): string => (completed === null
-  ? tr("Created: {0}", `${date(dayAt(created))} ${parts(dayAt(created)).year}`) : tr("Completed: {0}", inPhrase(dayName(dayAt(completed), today))));
+export const footer = (created: Moment, completed: Moment | null, today: Day, by = ""): string => (completed === null
+  ? tr("Created: {0}", `${date(dayAt(created))} ${parts(dayAt(created)).year}`) : tr("Completed: {0}", [inPhrase(dayName(dayAt(completed), today)), by].filter(Boolean).join(", ")));
 
 /** The same for what the user does with a shared list */
 export function sharingProblem(e: unknown): string {

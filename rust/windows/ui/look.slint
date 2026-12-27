@@ -39,6 +39,19 @@ export component Label inherits Text {
     overflow: elide;
 }
 
+// A member of a shared list
+export component Face inherits Rectangle {
+    in property <string> letter;
+    in property <string> name;                   // what they have to do with the task
+    in property <length> size: 24px;
+    width: root.size;
+    height: root.size;
+    border-radius: root.size / 2;
+    accessible-role: image;
+    accessible-label: root.name;
+    Text { width: 100%; height: 100%; text: root.letter; color: white; font-size: root.size * 0.5; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; accessible-role: none; }
+}
+
 export component Icon inherits Image {
     width: 20px;
     height: 20px;

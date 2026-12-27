@@ -6,7 +6,7 @@ import { large, photoKey, themeOf } from "./themes.ts";
 import { AppContext, Menu } from "./ui/parts.tsx";
 import { Code, EnterCode, FirstSync, Panels } from "./ui/panels.tsx";
 import { Details } from "./ui/details.tsx";
-import { Sidebar } from "./ui/sidebar.tsx";
+import { Sidebar, builtIn } from "./ui/sidebar.tsx";
 import { Join, Visitor } from "./ui/sharing.tsx";
 import { SignIn } from "./ui/signin.tsx";
 import { Tasks } from "./ui/tasks.tsx";
@@ -52,11 +52,11 @@ function keys(app: App, e: KeyboardEvent): void {
     return;
   }
   if (typing || e.altKey) return;
-  const number = Number(e.key), views = ["myday", "important", "planned", "all", "completed"] as const;
+  const number = Number(e.key), views = builtIn(app.db);
   if (e.code === "KeyN") act(() => document.getElementById("new-task")?.focus());
   else if (e.key === "/") act(() => document.getElementById("search")?.focus());
   else if (e.code === "KeyL") act(() => app.newList());
-  else if (number >= 1 && number <= 5) act(() => app.show(views[number - 1]));
+  else if (number >= 1 && number <= views.length) act(() => app.show(views[number - 1]![0]));
   else if (e.code === "KeyT" && task) act(() => app.edit((d) => d.setMyDay(task.id, task.myDay !== state.today)));
   else if (e.code === "KeyI" && task) act(() => app.edit((d) => d.edit("tasks", task.id, { is_important: !task.isImportant })));
   else if (e.key === "Escape" && task) act(() => app.openTask(""));

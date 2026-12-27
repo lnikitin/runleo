@@ -198,6 +198,7 @@ pub fn view(view: &View, db: &Database) -> String {
         View::MyDay => tr("My Day").into(),
         View::Important => tr("Important").into(),
         View::Planned => tr("Planned").into(),
+        View::Assigned => tr("Assigned to me").into(),
         View::All => tr("All").into(),
         View::Completed => tr("Completed").into(),
         View::List(id) => db.list(id).as_ref().map(list).unwrap_or_default(),
@@ -215,9 +216,15 @@ pub fn sorted_by(sort: Sort) -> String {
     trf("Sorted: {0}", &[&in_phrase(name)])
 }
 
-pub fn created(at: Moment, done: Option<Moment>, today: Day) -> String {
+/// The name of a member; not everybody gives one.
+pub fn called(name: &str) -> &str {
+    if name.is_empty() { tr("Without a name") } else { name }
+}
+
+/// `by`: the member of a shared list who has completed it
+pub fn created(at: Moment, done: Option<Moment>, today: Day, by: Option<&str>) -> String {
     match done {
-        Some(done) => trf("Completed: {0}", &[&in_phrase(&day(Day::at(done), today))]),
+        Some(done) => trf("Completed: {0}", &[&[Some(in_phrase(&day(Day::at(done), today)).as_str()), by].into_iter().flatten().collect::<Vec<_>>().join(", ")]),
         None => trf("Created: {0}", &[&format!("{} {}", date(Day::at(at)), Day::at(at).year())]),
     }
 }

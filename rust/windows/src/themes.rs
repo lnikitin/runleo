@@ -91,6 +91,9 @@ pub struct Look {
     pub photo: Option<PathBuf>,
 }
 
+/// The colors of the members of a shared list. White text is readable on them.
+pub const PEOPLE: [u32; 8] = [0x0F766E, 0x4A6FB5, 0x7A5DA8, 0xB34D78, 0xB4483C, 0xAF5F21, 0x3F7D46, 0x5B6673];
+
 /// Setting that holds the name of the user's photo. The photo stays on this device.
 pub fn photo_key(view: &View) -> String {
     format!("photo_{}", view.list().unwrap_or(view.kind()))
@@ -106,6 +109,7 @@ impl Look {
         let tint = match view {
             View::MyDay => 0x3E6A8A,
             View::Important => 0xB34D78,
+            View::Assigned => 0x3F7D46,
             View::All => 0xAF5F21,
             View::Completed => 0x5B6673,
             View::Planned | View::List(_) => 0x0F766E,

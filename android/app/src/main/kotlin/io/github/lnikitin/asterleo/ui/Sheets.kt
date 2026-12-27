@@ -3,8 +3,8 @@ package io.github.lnikitin.asterleo.ui
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.graphics.ImageDecoder
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -64,17 +64,21 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.lnikitin.asterleo.Draft
 import io.github.lnikitin.asterleo.Model
+import io.github.lnikitin.asterleo.core.Person
 import io.github.lnikitin.asterleo.core.Recurrence
 import io.github.lnikitin.asterleo.core.TaskItem
 import io.github.lnikitin.asterleo.core.ViewRef
+import io.github.lnikitin.asterleo.core.mention
 import io.github.lnikitin.asterleo.core.string
 import io.github.lnikitin.asterleo.core.suggestions
 import io.github.lnikitin.asterleo.label
@@ -116,40 +120,58 @@ fun NewTaskSheet(start: Draft, close: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val today = model.today
     var draft by remember { mutableStateOf(start) }
-    var title by remember { mutableStateOf("") }
+    var title by remember { mutableStateOf(TextFieldValue()) }
     var reminder by remember { mutableStateOf<Long?>(null) }
     var rule by remember { mutableStateOf<Recurrence?>(null) }
     var picking by remember { mutableStateOf<Picking?>(null) }
     var lists by remember { mutableStateOf(false) }
+    var assigning by remember { mutableStateOf(false) }
+    var picked by remember { mutableStateOf<String?>(null) }
+    val shared = draft.list?.let(model.db::sharedList)
+    // The members of another list have other ids.
+    val who = shared?.let { list -> model.db.people(list).find { it.id == picked } }
+    /** “@” and the beginning of a name */
+    val meant = shared?.let { mention(title.text, model.db.people(it)) }
     val focus = remember { FocusRequester() }
+    fun choose(p: Person) {
+        val rest = meant!!.first
+        picked = p.id
+        title = (if (rest.isEmpty()) "" else "$rest ").let { TextFieldValue(it, TextRange(it.length)) }
+    }
     fun add() {
-        val text = title.trim().take(1000)
+        val text = title.text.trim().take(1000)
         if (text.isEmpty()) return close()
-        model.edit { addTask(text, draft.list, draft.important, draft.myDay, draft.due, reminder, rule, today) }
-        title = ""
+        if (meant != null && !text.endsWith("@")) return choose(meant.second[0])
+        model.edit { addTask(text, draft.list, draft.important, draft.myDay, draft.due, reminder, rule, today, who?.id) }
+        title = TextFieldValue()
+        picked = null
         reminder = null
         rule = null
     }
     Sheet(close) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             BasicTextField(
-                title, { title = it.replace('\n', ' ') }, Modifier.weight(1f).focusRequester(focus).testTag("new-task"), textStyle = Type.Body.copy(color = scheme.onSurface),
+                title, { title = it.copy(text = it.text.replace('\n', ' ')) }, Modifier.weight(1f).focusRequester(focus).testTag("new-task"), textStyle = Type.Body.copy(color = scheme.onSurface),
                 cursorBrush = SolidColor(scheme.primary), maxLines = 4, keyboardActions = KeyboardActions { add() },
                 keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                 decorationBox = { field ->
                     Box(Modifier.background(scheme.surfaceContainerHighest, RoundedCornerShape(28.dp)).heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 16.dp), Alignment.CenterStart) {
-                        if (title.isEmpty()) Text(tr("Add a task"), style = Type.Body, color = scheme.onSurfaceVariant)
+                        if (title.text.isEmpty()) Text(tr("Add a task"), style = Type.Body, color = scheme.onSurfaceVariant)
                         field()
                     }
                 },
             )
             val label = tr("Add")
-            Surface(::add, Modifier.size(56.dp).semantics { contentDescription = label }.testTag("new-task-add"), title.isNotBlank(), RoundedCornerShape(20.dp),
-                if (title.isBlank()) scheme.surfaceContainerHighest else scheme.primary, if (title.isBlank()) scheme.onSurfaceVariant else scheme.onPrimary) {
+            Surface(::add, Modifier.size(56.dp).semantics { contentDescription = label }.testTag("new-task-add"), title.text.isNotBlank(), RoundedCornerShape(20.dp),
+                if (title.text.isBlank()) scheme.surfaceContainerHighest else scheme.primary, if (title.text.isBlank()) scheme.onSurfaceVariant else scheme.onPrimary) {
                 Box(contentAlignment = Alignment.Center) { Icon(Icons.Up, null) }
             }
         }
         FlowRow(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
+            if (meant != null) {
+                for (p in meant.second) Chip(p.title, false, { choose(p) }, Modifier.testTag("mention"), person = p)
+                return@FlowRow
+            }
             Chip(tr("My Day"), draft.myDay, { draft = draft.copy(myDay = !draft.myDay) }, icon = if (draft.myDay) Icons.SunFilled else Icons.Sun)
             Chip(draft.due?.text(today) ?: tr("Due date"), draft.due != null, { picking = Picking.DUE }, icon = Icons.Calendar)
             Chip(reminder?.let { reminderText(it, today) } ?: tr("Reminder"), reminder != null, { picking = Picking.REMINDER }, icon = Icons.Bell)
@@ -158,6 +180,10 @@ fun NewTaskSheet(start: Draft, close: () -> Unit) {
                 val list = draft.list?.let(model.db::list) ?: model.db.defaultList
                 Chip(list?.title.orEmpty(), draft.list != null, { lists = true }, icon = if (list?.isDefault == false) Icons.List else Icons.Home)
                 Menu(lists, { lists = false }) { ListChoice(list?.id) { lists = false; draft = draft.copy(list = it) } }
+            }
+            if (shared != null) Box {
+                Chip(who?.title ?: tr("Assign to"), who != null, { assigning = true }, icon = Icons.PersonAdd, person = who)
+                Menu(assigning, { assigning = false }) { AssignChoice(shared, who?.id) { assigning = false; picked = it } }
             }
             ChoiceMenu(picking, draft.due, reminder, rule, { picking = null }, { draft = draft.copy(due = it) }, { reminder = it }, { rule = it })
         }

@@ -56,7 +56,7 @@ component SideRow inherits Rectangle {
                     alignment: center;
                     Icon {
                         source: side.icon == 0 ? @image-url("icons/my-day.svg") : side.icon == 1 ? @image-url("icons/star.svg") : side.icon == 2 ? @image-url("icons/calendar.svg")
-                            : side.icon == 3 ? @image-url("icons/all.svg") : side.icon == 4 ? @image-url("icons/completed.svg") : @image-url("icons/home.svg");
+                            : side.icon == 3 ? @image-url("icons/all.svg") : side.icon == 4 ? @image-url("icons/completed.svg") : side.icon == 6 ? @image-url("icons/person.svg") : @image-url("icons/home.svg");
                         colorize: side.tint;
                     }
                 }

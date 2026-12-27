@@ -198,6 +198,8 @@ export component Details inherits Rectangle {
                         Option { icon: @image-url("icons/calendar.svg"); kind: "due"; name: T.t("Due date"); value: App.open.due; late: App.open.late; choices: App.due-choices; }
                         Rectangle { height: 1px; background: Look.line; }
                         Option { icon: @image-url("icons/repeat.svg"); kind: "repeat"; name: T.t("Repeat"); value: App.open.repeat; choices: App.repeat-choices; }
+                        if App.open.shared: Rectangle { height: 1px; background: Look.line; }
+                        if App.open.shared: Option { icon: @image-url("icons/person-add.svg"); kind: "assign"; name: T.t("Assign to"); value: App.open.assignee; choices: App.assign-choices; }
                         Rectangle { height: 1px; background: Look.line; }
                         Option { icon: @image-url("icons/list.svg"); kind: "list"; name: T.t("List"); value: App.open.list-name; choices: App.lists; }
                     }

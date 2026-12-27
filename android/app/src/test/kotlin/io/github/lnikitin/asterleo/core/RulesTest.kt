@@ -108,6 +108,7 @@ class RulesTest {
             val wanted = c["result"].array?.let { (rest, who) -> rest.string to who.array!!.map { it.string } }
             assertEquals("$c", wanted, mention(c["text"].string!!, people)?.let { (rest, who) -> rest to who.map { it.name } })
         }
+        for (c in cases("tones")) assertEquals("$c", c["result"].array!!.map { it.long!!.toInt() }, tones(c["members"].array!!.map { it.string!! }))
         for (c in cases("joined")) assertEquals("$c", c["result"].string, joinText(c["a"].string!!, c["b"].string!!))
         for (c in cases("versions")) assertEquals(c["mark"].string, row("note" to c["note"], "updated_at" to c["at"]).version)
     }

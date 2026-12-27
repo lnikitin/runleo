@@ -3,10 +3,9 @@ import type { Task } from "../core/entities.ts";
 import { linkText } from "../core/links.ts";
 import { qrLink } from "../qr.ts";
 import * as words from "../words.ts";
-import { listName, tr } from "../words.ts";
-import { Button, Buttons, Dialog, Icon, IconButton, Problem, QR, Switch, useApp } from "./parts.tsx";
+import { called, listName, tr } from "../words.ts";
+import { Button, Buttons, Dialog, Face, Icon, IconButton, Problem, QR, Switch, useApp } from "./parts.tsx";
 
-const called = (name: string): string => name || tr("Without a name");
 
 function NameField({ name, set }: { name: string; set: (name: string) => void }) {
   return (
@@ -38,7 +37,7 @@ export function Share() {
     );
   }
   const owner = db.owns(list), me = db.member(list), people = members?.people ?? db.people(list).map((p) => ({ ...p, isOwner: false, isMe: p.id === me })), code = link ? qrLink(link) : null;
-  const names = new Map(db.people(list).map((p) => [p.id, p.name]));
+  const known = new Map(db.people(list).map((p) => [p.id, p]));
   return (
     <Dialog title={title} wide={480}>
       <Problem />
@@ -62,9 +61,9 @@ export function Share() {
         <h3>{tr("Members")}</h3>
         <ul class="people">
           {people.map((p) => {
-            const shown = called(names.get(p.id) ?? p.name);
+            const shown = called(known.get(p.id)?.name ?? p.name);
             return (
-              <li key={p.id}><span class="face" aria-hidden="true">{shown.charAt(0).toUpperCase()}</span>
+              <li key={p.id}><Face person={{ id: p.id, name: shown, tone: known.get(p.id)?.tone ?? 0 }} />
                 <span class="name">{shown}{(p.isOwner || p.isMe) && <small>{p.isMe && p.isOwner ? `${tr("You")}, ${words.inPhrase(tr("Owner"))}` : p.isMe ? tr("You") : tr("Owner")}</small>}</span>
                 {p.isMe ? <IconButton icon="edit" title={tr("Your name")} onClick={() => app.renameMe(list)} /> : owner && members && <IconButton icon="close" size={16} title={`${tr("Remove from list")}: ${shown}`} onClick={() => app.removeMember(list, p.id, shown)} />}
               </li>

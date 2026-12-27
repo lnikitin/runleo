@@ -36,7 +36,20 @@ export function done(db: Database, view: View, today: Day): Task[] {
 }
 
 /** Anybody who shares a list */
-export interface Person { id: string; name: string }
+/** `tone`: the color of their circle, see [tones] */
+export interface Person { id: string; name: string; tone: number }
+
+/** The colors of the members of a list, from 0 to 7. They follow from the ids, so that all devices show the same ones; up to
+ * eight members have different ones. */
+export function tones(members: string[]): number[] {
+  const out: number[] = [], sorted = [...members].sort();
+  for (const [i, m] of sorted.entries()) {
+    let tone = (/^[0-9a-f]{1,2}/.test(m) ? Number.parseInt(m.slice(0, 2), 16) : 0) % 8;
+    while (out.slice(i - (i % 8)).includes(tone)) tone = (tone + 1) % 8;
+    out.push(tone);
+  }
+  return members.map((m) => out[sorted.indexOf(m)]!);
+}
 
 /** Who should do a task of a shared list. Null also if they have gone. */
 export const assignee = (db: Database, t: Task): Person | null => member(db, t, t.assignedTo);

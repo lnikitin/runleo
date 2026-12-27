@@ -9,6 +9,7 @@ import io.github.lnikitin.asterleo.core.ApiException
 import io.github.lnikitin.asterleo.core.ImportException
 import io.github.lnikitin.asterleo.core.Database
 import io.github.lnikitin.asterleo.core.Frequency
+import io.github.lnikitin.asterleo.core.Person
 import io.github.lnikitin.asterleo.core.Recurrence
 import io.github.lnikitin.asterleo.core.TaskList
 import io.github.lnikitin.asterleo.core.TaskSort
@@ -129,10 +130,14 @@ val Recurrence.label: String
 /** The default list cannot be renamed, so its name follows the interface language. */
 val TaskList.title get() = if (isDefault) tr("Tasks") else name
 
+/** Not every member gives a name. */
+val Person.title get() = name.ifEmpty { tr("Without a name") }
+
 fun ViewRef.title(db: Database): String = when (this) {
     ViewRef.MyDay -> tr("My Day")
     ViewRef.Important -> tr("Important")
     ViewRef.Planned -> tr("Plans")
+    ViewRef.Assigned -> tr("Assigned to me")
     ViewRef.All -> tr("All")
     ViewRef.Completed -> tr("Completed")
     is ViewRef.Of -> db.list(list)?.title.orEmpty()

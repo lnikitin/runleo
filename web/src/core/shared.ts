@@ -4,6 +4,7 @@
 
 import { type Moment, parseDay } from "./day.ts";
 import { type Json, type Row, SHARED, type Table, ACCOUNT, edited, isDeleted, intOf, merge, only, revOf, same, textOf, updated, wire, without } from "./rows.ts";
+import { type Person, tones } from "./queries.ts";
 import { type Reply, Rows, each } from "./rowstore.ts";
 
 /** Where a list is and how it looks is a matter of taste, so these fields of a shared list are in the account of each member. */
@@ -125,9 +126,9 @@ export class SharedLists {
   setOwnName(list: string, name: string): void { this.write(list, "people", this.member(list), { name }); }
 
   /** Members with the names that they have given themselves */
-  people(list: string): { id: string; name: string }[] {
-    const all = (this.store(list)?.allLive("people") ?? []).map((r) => ({ id: textOf(r, "id"), name: textOf(r, "name") }));
-    return all.sort((a, b) => a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1));
+  people(list: string): Person[] {
+    const all = this.store(list)?.allLive("people") ?? [], colors = tones(all.map((r) => textOf(r, "id")));
+    return all.map((r, i) => ({ id: textOf(r, "id"), name: textOf(r, "name"), tone: colors[i]! })).sort((a, b) => a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1));
   }
 
   // Editing

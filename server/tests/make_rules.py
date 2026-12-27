@@ -118,6 +118,7 @@ ROLLBACK = (
 
 PEOPLE = ["Анна Петрова", "Lev", "Петя", "anna"]
 MENTIONS = ["Купить краску @ан", "Купить краску @", "@", "@Петрова", "Краска  @Пет", "Lunch @AN", "Краска @Анна П", "Краска @анна петрова ", "Краска @ан сегодня", "lev@l", "Краска", "", "a@b @l", "Краска\n@l", "@ан @", "Краска @ ан", "Обед @нна"]
+MEMBERS = [["a1", "09", "11"], ["07ab", "0f", "17", "1f"], [f"{i:02x}" for i in range(0, 200, 9)], [f"{i:02x}8" for i in range(0, 88, 8)], ["m1", "m2", "0"], ["ff"], []]
 
 
 def main() -> None:
@@ -144,6 +145,7 @@ def main() -> None:
         "joined": [{"a": a, "b": b, "result": asterleo.join_text(a, b)} for a, b in JOINED],
         "versions": [{"note": n, "at": at, "mark": note(n, at)} for n, at in (("", 0), ("a\nб", 1798131600000))],
         "mentions": [{"text": t, "result": asterleo.mention(t, PEOPLE)} for t in MENTIONS],
+        "tones": [{"members": m, "result": asterleo.tones(m)} for m in MEMBERS],
         "digest": {"items": items, "sum": _digest(items)},
         "todo": todo(),
         "protected": [[a, asterleo.protected(a)] for a in ADDRESSES],

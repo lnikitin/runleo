@@ -249,6 +249,7 @@ private fun EmptyList(view: ViewRef, modifier: Modifier, suggest: () -> Unit) {
             }
         }
         ViewRef.Important -> Empty(Icons.StarFilled, tr("No important tasks"), tr("Star a task and it will appear here."), modifier)
+        ViewRef.Assigned -> Empty(Icons.Person, tr("Nothing assigned to you"), tr("Tasks from shared lists that are assigned to you appear here."), modifier)
         ViewRef.Completed -> Empty(Icons.Done, tr("Nothing completed yet"), tr("Completed tasks appear here."), modifier)
         else -> Empty(Icons.List, tr("The list is empty"), tr("Add your first task with the button below."), modifier)
     }
