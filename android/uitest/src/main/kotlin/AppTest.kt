@@ -80,6 +80,15 @@ class AppTest {
         id(s).click()
     }
 
+    /** Scrolls down to something and a little further, so that it can be touched. */
+    private fun down(s: String) {
+        find(By.scrollable(true)).run {
+            scrollUntil(Direction.DOWN, Until.hasObject(By.res(s)))
+            scroll(Direction.DOWN, .3f)
+        }
+        id(s)
+    }
+
     /** Presses a button until [result] is there: the keyboard may move the button away at the very moment of the touch. */
     private fun press(button: String, result: String) {
         repeat(3) {
@@ -191,6 +200,7 @@ class AppTest {
         // Another phone would have to enter it.
         tap("tab-lists")
         tap("settings")
+        down("sign-out")
         tap("sign-out")
         tap("yes")
         account("test-password")
@@ -222,7 +232,8 @@ class AppTest {
                 launch("myday")
                 tap("tab-lists")
                 tap("settings")
-                tap("sign-out")
+                down("sign-out")
+        tap("sign-out")
                 tap("yes")
             }
             signIn()
@@ -397,7 +408,6 @@ class AppTest {
             val start = SystemClock.uptimeMillis()
             while (!done()) { assertTrue(what, SystemClock.uptimeMillis() - start < 20_000); pause(300) }
         }
-        fun down(s: String) = find(By.scrollable(true)).scrollUntil(Direction.DOWN, Until.hasObject(By.res(s)))
         fun list(name: String) = launch("list/${tablet.db.lists.first { it.name == name }.id}")
         val enter = "input keyevent 66"
         if (Build.VERSION.SDK_INT >= 33) language("ru")
@@ -478,8 +488,9 @@ class AppTest {
         id("tile-completed")
         tap("settings")
         pause()
+        down("choice-due_in_my_day")
+        tap("choice-due_in_my_day")
         down("view-completed")
-        find(By.res("choice-due_in_my_day")).click()
         tap("view-completed")
         pause()
         shot("41a-settings")
@@ -720,8 +731,7 @@ class AppTest {
         signIn()
         text("Подготовить презентацию").click()
         id("task-title")
-        fun down() = find(By.scrollable(true)).scrollUntil(Direction.DOWN, Until.hasObject(By.res("task-note")))
-        down()
+        down("task-note")
         text("Презентация Q4.pptx")
         pause()
         shot("74-files")
@@ -907,6 +917,7 @@ class AppTest {
         signIn()
         tap("tab-lists")
         tap("settings")
+        down("sign-out")
         tap("sign-out")
         pause()
         device.findObjects(By.text(if (Build.VERSION.SDK_INT >= 33) "Выйти" else "Sign out")).last().click()

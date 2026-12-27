@@ -200,6 +200,37 @@ extension NoteLine {
     }
 }
 
+/// Where addresses stand in a text, in UTF-16 units like all places in a text field
+public func addresses(_ text: String) -> [Range<Int>] {
+    let s = Scalars(text.unicodeScalars)
+    var out: [Range<Int>] = [], i = 0, at = 0
+    while i < s.count {
+        let n = (s[i] == "h" || s[i] == "w") && !word(s.at(i - 1)) ? bare(s, i) ?? 0 : 0
+        let start = at
+        for k in i..<i + max(n, 1) { at += UTF16.width(s[k]) }
+        if n > 0 { out.append(start..<at) }
+        i += max(n, 1)
+    }
+    return out
+}
+
+extension NoteSpan {
+    /// The link is nothing but the address in its text.
+    var isBare: Bool { !link.isEmpty && (link == text || text.hasPrefix("www.") && link == "https://" + text) }
+}
+
+/// A new task from what another app shares: its title, and the rest for the note
+public func received(title: String, text: String, address: String = "") -> (title: String, note: String) {
+    let all = [title, text, address].map { $0.replacingOccurrences(of: "\r\n", with: "\n").trimmingCharacters(in: .whitespacesAndNewlines) }
+    var rest = lines(all[1])
+    var first = all[0].replacingOccurrences(of: "\n", with: " ")
+    if first.isEmpty { first = rest.removeFirst().trimmingCharacters(in: .whitespacesAndNewlines) }
+    if first.isEmpty { first = all[2] }
+    let note = [rest.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines), all[1].contains(all[2]) ? "" : all[2]].filter { !$0.isEmpty && $0 != first }
+    // An address alone is the title. In the note it can be opened.
+    return (String(first.prefix(1000)), note.isEmpty && !safeAddress(first).isEmpty ? first : note.joined(separator: "\n"))
+}
+
 /// The note after it has been edited: these lines, and those that are still the same as they were written before
 public func editedNote(_ note: String, _ new: [NoteLine]) -> String {
     let before = Dictionary(lines(note).map { (writeNote([readLine($0)]), $0) }) { $1 }
