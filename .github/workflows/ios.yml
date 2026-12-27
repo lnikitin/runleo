@@ -31,6 +31,10 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: {persist-credentials: false}
       - run: python3 ios/tools/strings.py --check
+      - name: Set the clock to a zone where it is morning, so that My Day does not start afresh in the middle of the tests
+        run: |
+          o=$(( (33 - 10#$(date -u +%H)) % 24 )); [ $o -le 14 ] || o=$((o - 24))
+          sudo ln -sf /var/db/timezone/zoneinfo/Etc/GMT$([ $o -ge 0 ] && echo -$o || echo +$((-o))) /etc/localtime; date
       - uses: ./.github/actions/server
       - name: Servers for the tests
         working-directory: server
@@ -110,6 +114,10 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: {persist-credentials: false}
+      - name: Set the clock to a zone where it is morning, so that My Day does not start afresh in the middle of the tests
+        run: |
+          o=$(( (33 - 10#$(date -u +%H)) % 24 )); [ $o -le 14 ] || o=$((o - 24))
+          sudo ln -sf /var/db/timezone/zoneinfo/Etc/GMT$([ $o -ge 0 ] && echo -$o || echo +$((-o))) /etc/localtime; date
       - uses: ./.github/actions/server
       - name: Server for the tests
         working-directory: server
