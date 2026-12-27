@@ -13,7 +13,7 @@ ios/*/*.entitlements
 !ios/Mac/*.entitlements
 .build/
 .swiftpm/
-cloud/node_modules/
+node_modules/
 cloud/.wrangler/
 cloud/public/
 cloud/worker-configuration.d.ts
