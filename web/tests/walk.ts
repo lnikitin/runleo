@@ -525,6 +525,11 @@ async function likeToDo(w: Walk): Promise<void> {
   await reaches("The link does not reach the phone", () => noteOf("Первая").includes("- [хлеб](https://example.com/bread)"));
   await note.press("Escape");
   await until("The address is no link", async () => (await note.locator("a").count()) === 2);
+  // An address that is changed leads to the new one.
+  await note.locator("a.bare").evaluate((a) => (a.closest<HTMLElement>("[contenteditable]")!.focus(), getSelection()!.collapse(a.firstChild, 15)));
+  await page.keyboard.type("s");
+  await reaches("The changed address does not reach the phone", () => noteOf("Первая").split("\n")[0].endsWith("https://examples.com/a_b"));
+  await note.press("Escape");
   await w.shot("23-note-formatted");
   // The other device changes the formatting.
   await phone.edit((db) => db.setNote(phone.task("Первая")!.id, "1. *раз*\n2. __два__\n## Итог", noteOf("Первая")));

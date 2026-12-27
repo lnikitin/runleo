@@ -3,7 +3,7 @@ import { type NoteLine, type Span, editedNote, noteOfPage, readNote, safeAddress
 import { tr } from "../words.ts";
 import { type IconName, IconButton, useApp } from "./parts.tsx";
 
-const TAGS: Record<string, string> = { b: "b", i: "i", u: "u" };
+const TAGS: Record<string, string> = { b: "b", i: "i", u: "u" }, KEYS: Record<string, string> = { KeyB: "bold", KeyI: "italic", KeyU: "underline" };
 
 function textNode(s: Span): Node {
   // Without this the browser would join the spaces.
@@ -15,7 +15,7 @@ function textNode(s: Span): Node {
     return e;
   };
   for (const sign of s.style) wrap(TAGS[sign]);
-  if (s.link) Object.assign(wrap("a"), { href: s.link, title: s.link });
+  if (s.link) Object.assign(wrap("a"), { href: s.link, title: s.link, className: s.link === s.text || s.link === `https://${s.text}` && s.text.startsWith("www.") ? "bare" : "" });
   return node;
 }
 
@@ -44,7 +44,13 @@ function elements(lines: NoteLine[]): Node[] {
   return out;
 }
 
-const linesOf = (box: HTMLElement): NoteLine[] => noteOfPage(box.innerHTML);
+/** What the field has. An address is a link only as long as it is an address, also after it has been changed. */
+function linesOf(box: HTMLElement): NoteLine[] {
+  const page = box.cloneNode(true) as HTMLElement;
+  for (const a of page.querySelectorAll("a.bare")) a.replaceWith(...a.childNodes);
+  page.normalize();
+  return noteOfPage(page.innerHTML);
+}
 
 /** The note of a task with its formatting. What is typed is saved after a pause and when the user leaves. */
 export function NoteField({ id, text, onSave }: { id: string; text: string; onSave: (text: string, from: string) => void }) {
@@ -193,7 +199,10 @@ export function NoteField({ id, text, onSave }: { id: string; text: string; onSa
         }} onKeyDown={(e) => {
           if (e.key === "Tab" && (document.queryCommandState("insertUnorderedList") || document.queryCommandState("insertOrderedList"))) (e.preventDefault(), run(e.shiftKey ? "outdent" : "indent"));
           else if (e.key === "Escape") (e.preventDefault(), e.stopPropagation(), box.current!.blur());
-          else if ((e.ctrlKey || e.metaKey) && e.code === "KeyK") (e.preventDefault(), e.stopPropagation(), link());
+          else if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+          else if (e.code === "KeyK") (e.preventDefault(), e.stopPropagation(), link());
+          // Not every browser does this by itself.
+          else if (e.code in KEYS) (e.preventDefault(), e.stopPropagation(), run(KEYS[e.code]));
         }} />
     </div>
   );
