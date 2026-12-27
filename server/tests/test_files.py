@@ -57,9 +57,10 @@ def room(app):
 
 
 def refusal(call):
-    with pytest.raises(Refused) as e:
+    """The status, or None if the server has hung up without waiting for the rest of a large request."""
+    with pytest.raises((Refused, BrokenPipeError, ConnectionResetError)) as e:
         call()
-    return e.value.status
+    return getattr(e.value, "status", None)
 
 
 def test_parts():
@@ -132,7 +133,7 @@ def test_an_upload_goes_on_where_it_was_broken_off(client):
     a.post(f"files/{id}/1", seal_part(bytes(32), id, data, 1))
     assert a.post(f"files/{id}", {"size": 3 * PART}) == {"have": "111"}
     for part, body in ((0, b"x"), (3, bytes(PART + SEAL)), (1, bytes(PART))):
-        assert refusal(lambda: a.post(f"files/{id}/{part}", body)) in (404, 413, 422)
+        assert refusal(lambda: a.post(f"files/{id}/{part}", body)) in (404, 413, 422, None)
     assert refusal(lambda: a.post(f"files/{id}", {"size": 5})) == 409
 
 
