@@ -10,6 +10,10 @@ public struct Database: Sendable {
     public internal(set) var shared: [String: SharedList] = [:] { didSet { touched = true } }
     /// Edits of rows that have moved into a shared list on another device in the meantime. They follow the row.
     var moving: [RowID: Row] = [:] { didSet { touched = true } }
+    /// Files that are not on the server yet, see Files.swift
+    public internal(set) var uploads: [Upload] = [] { didSet { touched = true } }
+    /// Room for files on the server, as far as it is known
+    public internal(set) var room: Room? { didSet { touched = true } }
     /// How far the clock of the server is ahead of this device, in milliseconds.
     public private(set) var clock: Int64 = 0
     public private(set) var server = ""
@@ -49,6 +53,8 @@ public struct Database: Sendable {
         username = o["username"]?.string ?? ""
         session = o["session"]?.string ?? ""
         settings = o["settings"]?.object ?? [:]
+        uploads = (o["uploads"]?.array ?? []).compactMap { $0.object.flatMap(Upload.init) }
+        room = o["room"]?.object.map(Room.init)
         touched = false
     }
 
@@ -57,6 +63,7 @@ public struct Database: Sendable {
             "shared": .object(shared.mapValues { .object($0.encoded) }), "moving": .array(moving.map { .array([.string($0.table.rawValue), .object($1)]) }),
             "format": .int(Self.format), "clock": .int(clock), "server": .string(server),
             "username": .string(username), "session": .string(session), "settings": .object(settings),
+            "uploads": .array(uploads.map { .object($0.row) }), "room": room.map { .object($0.row) } ?? .null,
         ])).data()
     }
 
@@ -79,6 +86,8 @@ public struct Database: Sendable {
         main = RowStore(DataTable.ofAccount)
         shared = [:]
         moving = [:]
+        uploads = []
+        room = nil
         username = ""
         session = ""
     }

@@ -90,6 +90,80 @@ final class ServerTests: XCTestCase {
         func edit<T>(_ body: (inout Database) -> T) -> T { syncer.storage.edit(body) }
     }
 
+    /// Files are sent and opened over a bad connection, and the app is closed in the middle.
+    func testFilesArrive() async throws {
+        let grain: Int64 = 1 << 14, a = try await Phone(server), b = try await Phone(server)
+        func keep(_ what: () async throws -> Bool) async throws {
+            for _ in 0..<500 {
+                if (try? await what()) == true { return }
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            XCTFail("it does not work")
+        }
+        a.edit { db in for t in db.tasks { db.delete(.tasks, t.id) } }
+        try await a.syncer.sync()
+        try await a.syncer.files.send()
+        try await a.syncer.files.askRoom()
+        let before = a.db.room!.used, tasks = (0..<3).map { n in a.edit { $0.addTask("File \(n)")! } }
+        let content = [0, 5, 2_500_000].enumerated().map { n, size in Data((0..<Int64(size)).map { UInt8(($0 * $0 + Int64(n)) % 251) }) }
+        for n in 0..<3 { try a.syncer.files.add(content[n], as: "\(n).bin", to: tasks[n]) }
+        let source = a.folder.appendingPathComponent("Copy.txt")
+        try Data("copy".utf8).write(to: source)
+        try a.syncer.files.add(source, to: tasks[1])
+        try FileManager.default.removeItem(at: source)
+        XCTAssertThrowsError(try a.syncer.files.add(source, to: tasks[1])) { XCTAssertEqual($0 as? NoRoom, .unreadable) }
+        try await a.syncer.sync()
+        try await b.syncer.sync()
+        XCTAssertEqual(b.db.task(tasks[2])!.files, [])  // not before it has arrived
+        #if os(Linux)
+        try await chaos("rate=0.3&polite")
+        #else
+        try await chaos("rate=0.3")
+        #endif
+        try? await a.syncer.files.send()
+        a.restart()
+        try await keep {
+            try await a.syncer.files.send()
+            try await a.syncer.sync()
+            return a.db.uploads.isEmpty
+        }
+        try await keep {
+            try await b.syncer.sync()
+            return b.db.task(tasks[1])?.files.count == 2
+        }
+        for n in 0..<3 {
+            let f = b.db.task(tasks[n])!.files[0]
+            XCTAssertEqual(f.name, "\(n).bin")
+            try await keep { try Data(contentsOf: await b.syncer.files.fetch(f)) == content[n] }
+        }
+        try await chaos("rate=0")
+        try await a.syncer.files.askRoom()
+        XCTAssertEqual(a.db.room!.used - before, (3 + 153) * grain)
+        // One is removed, one goes with its task, and one is cancelled before it is sent.
+        let copy = a.db.task(tasks[1])!.files.first { $0.name == "Copy.txt" }!
+        try a.syncer.files.add(Data("no".utf8), as: "no", to: tasks[0])
+        a.edit { db in
+            db.removeFile(copy.id, from: tasks[1])
+            db.removeFile(db.uploads[0].file.id, from: tasks[0])
+            db.delete(.tasks, tasks[2])
+        }
+        try await a.syncer.sync()
+        try await a.syncer.files.send()
+        try await b.syncer.sync()
+        XCTAssertEqual([a.db.room!.used - before, Int64(a.db.uploads.count), Int64(b.db.task(tasks[1])!.files.count)], [2 * grain, 0, 1])
+        do {
+            _ = try await b.syncer.files.fetch(Attachment(id: String(repeating: "0", count: 32), name: "x", size: 5, key: copy.key, at: 0))
+            XCTFail("there is no such file")
+        } catch { XCTAssertEqual(error as? APIError, .server(404)) }
+        func copies() -> Int { (try? FileManager.default.contentsOfDirectory(atPath: b.folder.appendingPathComponent("files").path).count) ?? 0 }
+        XCTAssertEqual(copies(), 3)
+        b.syncer.files.tidy()
+        XCTAssertEqual(copies(), 2)
+        b.syncer.signOut()
+        XCTAssertEqual(copies(), 0)
+        print("files have arrived over a bad connection")
+    }
+
     /// Five devices edit the same tasks while requests get lost, apps are closed, clocks are wrong and the server is
     /// restored from a copy. At the end everyone must have the same data and every edit.
     func testNothingIsLostOnABadConnection() async throws {

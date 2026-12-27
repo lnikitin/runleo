@@ -49,11 +49,11 @@ final class SharedTests: XCTestCase {
             let keys = (sent["key"] ?? sent["word"])?.string.flatMap { known[$0] }
             // As the recorder has written them: opened and in order
             if let items = sent["items"]?.array {
-                let rows = items.map { x -> (DataTable, JSONValue, Row) in
+                let rows = items.map { x -> (DataTable, JSONValue, Row, JSONValue?) in
                     let item = x.object!, (t, r) = keys!.open(item["id"]!.string!, item["data"]!.string!)!
-                    return (t, item["rev"]!, r)
+                    return (t, item["rev"]!, r, item["files"])
                 }
-                sent["items"] = .array(rows.sorted { "\($0.0.rawValue)/\($0.2.id)" < "\($1.0.rawValue)/\($1.2.id)" }.map { .array([.string($0.rawValue), $1, .object($2)]) })
+                sent["items"] = .array(rows.sorted { "\($0.0.rawValue)/\($0.2.id)" < "\($1.0.rawValue)/\($1.2.id)" }.map { .array([.string($0.rawValue), $1, .object($2)] + ($3.map { [$0] } ?? [])) })
             }
             if let envelopes = sent["envelopes"]?.object { sent["envelopes"] = .array(envelopes.keys.sorted().map { .string($0) }) }
             for key in Set(sent.keys).union(expected.keys) where sent[key] == nil || sent[key] == .null { (sent[key], expected[key]) = (nil, expected[key] == .null ? nil : expected[key]) }

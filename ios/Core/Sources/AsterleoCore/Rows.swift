@@ -34,7 +34,7 @@ extension Row {
     }
 
     /// The row as the others get it.
-    var wire: Row { filter { !local.contains($0.key) && !(isDeleted && texts.contains($0.key)) } }
+    var wire: Row { filter { !local.contains($0.key) && !(isDeleted && (texts.contains($0.key) || $0.key.hasPrefix(filePrefix))) } }
 
     /// What an edit of this note starts from.
     var noteBase: JSONValue { .object(["note": .string(self["note"]?.string ?? ""), "at": .int(stamp("note"))]) }

@@ -11,6 +11,9 @@ public enum APIError: Error, Equatable, Sendable {
     case notProtected
     /// The data of this account is encrypted with a key that is not on this device: it needs the recovery code.
     case needsKey
+    /// A file is not what it was when it was added.
+    case damaged
+    case diskFull
     /// The server let the user sign in with the provider but not into Asterleo: not_allowed, no_email, disabled, failed.
     case refused(String)
     case server(Int)
@@ -89,35 +92,53 @@ public struct API: Sendable {
             guard let (status, reply) = standIn(path, body, word) else { throw APIError.offline }
             return try judge(path, status, reply)
         }
+        let (status, data) = try await exchange(path, body.map { try JSONValue.object($0).data() }, "application/json", who, timeout: sync ? nil : timeout)
+        return try judge(path, status, data)
+    }
+
+    /// Sends a sealed part of a file, or gets it.
+    func part(_ id: String, _ n: Int, token: String, _ body: Data? = nil) async throws -> Data {
+        let path = "files/\(id)/\(n)", (status, data) = try await exchange(path, body, "application/octet-stream", .token(token), method: "PUT")
+        if status != 200 { _ = try judge(path, status, data) }
+        return data
+    }
+
+    /// Without a [timeout] it is a sync or a part of a file: they wait as long as is usual at the moment.
+    private func exchange(_ path: String, _ body: Data?, _ kind: String, _ who: Who?, timeout: TimeInterval? = nil, method: String = "POST") async throws -> (Int, Data) {
         guard let url = URL(string: "\(server)/api/\(path)"), url.host != nil else { throw APIError.notAsterleo }
         guard Self.isProtected(server) else { throw url.scheme == "http" ? APIError.notProtected : .notAsterleo }
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
+        let patient = timeout == nil
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
+        request.timeoutInterval = timeout ?? Patience.shared.seconds(body?.count ?? 0)  // on Linux the initializer does not do it
         switch who {
         case .token(let token): request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         case .link(let word): request.setValue("Link \(word)", forHTTPHeaderField: "Authorization")
         case nil: break
         }
         if let body {
-            request.httpMethod = "POST"
-            request.httpBody = try JSONValue.object(body).data()
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpMethod = method
+            request.httpBody = body
+            request.setValue(kind, forHTTPHeaderField: "Content-Type")
         }
-        if sync { request.timeoutInterval = Patience.shared.seconds(request.httpBody?.count ?? 0) }
         let data: Data, response: URLResponse
         do {
             do { (data, response) = try await session.data(for: request) } catch let e as URLError where e.code == .networkConnectionLost {
                 // The connection was kept from an earlier request, and the server had closed it in the meantime.
                 (data, response) = try await session.data(for: request)
             }
-            if sync { Patience.shared.answered() }
+            if patient { Patience.shared.answered() }
         } catch {
-            if sync, (error as? URLError)?.code == .timedOut { Patience.shared.lost() }
+            if patient, (error as? URLError)?.code == .timedOut { Patience.shared.lost() }
             #if DEBUG
             NSLog("Asterleo: \(path.prefix(12)) \(error)")
             #endif
             throw APIError.offline
         }
         guard let status = (response as? HTTPURLResponse)?.statusCode else { throw APIError.notAsterleo }
+        return (status, data)
+    }
+
+    private func judge(_ path: String, _ status: Int, _ data: Data) throws -> Row {
         guard let reply = try? JSONValue.parse(data).object else {
             // A proxy answers instead of a server that is being restarted.
             throw (502...504).contains(status) ? APIError.offline : .notAsterleo
@@ -130,7 +151,7 @@ public struct API: Sendable {
         case 200: return reply
         case 401: throw path == "login" ? APIError.wrongPassword : path == "oauth/token" ? .signInFailed : .unauthorized
         case 403 where path == "oauth/apple": throw APIError.refused(reply["detail"]?.string ?? "failed")
-        case 409: throw APIError.needsKey
+        case 409 where !path.hasPrefix("files"): throw APIError.needsKey
         case 426: throw APIError.oldApp
         case 413: throw APIError.limitReached
         case 429: throw path == "login" ? APIError.tooManyAttempts : .tooManyRequests
@@ -199,7 +220,10 @@ public struct API: Sendable {
             for r in table {
                 let name = keys.name(t, r.id)
                 names[name] = RowID(table: t, id: r.id)
-                items.append(.object(["id": .string(name), "rev": .int(Swift.max(r.rev, 0)), "data": .string(try keys.seal(t, r))]))
+                var item: Row = ["id": .string(name), "rev": .int(Swift.max(r.rev, 0)), "data": .string(try keys.seal(t, r))]
+                let files = t == .tasks ? r.neededFiles : []
+                if !files.isEmpty { item["files"] = .array(files.map { .string($0) }) }
+                items.append(.object(item))
             }
         }
         let body: Row = ["protocol": 3, "key": .string(keys.check), "cursor": .string(cursor), "items": .array(items), "check": .bool(check)]
@@ -236,6 +260,9 @@ public struct Syncer: Sendable {
     private let gate = Gate()
     /// What the user does with shared lists goes one after the other.
     let turns = Gate()
+    /// Files go one after the other.
+    let sending = Gate()
+    public let progress = FileProgress()
     private let standIn: StandIn?
 
     public init(storage: Storage, tokens: TokenStore, session: URLSession = .shared, makesKeys: Bool = true) {
@@ -247,6 +274,7 @@ public struct Syncer: Sendable {
     }
 
     public var sharing: Sharing { Sharing(syncer: self) }
+    public var files: Files { Files(syncer: self) }
     func api() -> API { api(storage.read()) }
     private func api(_ db: Database) -> API { API(server: db.server, session: session, standIn: standIn) }
 
@@ -266,6 +294,7 @@ public struct Syncer: Sendable {
         tokens.setToken(nil)
         if forgetKey { tokens.setSecret(nil, of: storage.read().account) }
         storage.edit { $0.signOut() }
+        files.forgetAll()
     }
 
     /// Sends local changes and takes in those from other devices. Returns when both sides have the same data. It may be

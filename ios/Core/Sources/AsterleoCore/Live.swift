@@ -71,6 +71,8 @@ public final class Live: Sendable {
     private let work = Bell()
     /// A sync has succeeded.
     private let connected = Bell()
+    /// The same for the files
+    private let synced = Bell()
 
     public init(syncer: Syncer, report: @escaping @Sendable (APIError?) async -> Void) {
         (self.syncer, self.report) = (syncer, report)
@@ -85,6 +87,24 @@ public final class Live: Sendable {
         await withTaskGroup(of: Void.self) { group in
             group.addTask { await self.exchange() }
             group.addTask { await self.listen() }
+            group.addTask { await self.sendFiles() }
+        }
+    }
+
+    /// Files are sent beside the changes: a large one does not hold them up.
+    private func sendFiles() async {
+        while !Task.isCancelled {
+            await synced.wait()
+            var pause = 0.5
+            while !Task.isCancelled, syncer.storage.read().nextUpload != nil {
+                do {
+                    try await syncer.files.send { await self.work.ring() }
+                    break
+                } catch APIError.unauthorized, APIError.oldApp { break } catch {
+                    try? await Task.sleep(for: .seconds(pause))
+                    pause = min(30, pause * 2)
+                }
+            }
         }
     }
 
@@ -96,7 +116,11 @@ public final class Live: Sendable {
             var error: APIError?
             do {
                 try await syncer.sync(check: check)
-                if check { lastCheck = time }
+                if check {
+                    lastCheck = time
+                    try? await syncer.files.askRoom()
+                    syncer.files.tidy()
+                }
             } catch let e { error = e as? APIError ?? .offline }
             if Task.isCancelled { return }
             await report(error)
@@ -104,6 +128,7 @@ public final class Live: Sendable {
             case nil:
                 pause = 0
                 await connected.ring()
+                await synced.ring()
                 await work.wait()
             case .tooManyRequests: pause = 20
             case .needsKey, .oldApp: pause = 30  // only the user can help

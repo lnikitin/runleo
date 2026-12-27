@@ -1,4 +1,9 @@
 import XCTest
+#if canImport(CryptoKit)
+import CryptoKit
+#else
+import Crypto
+#endif
 @testable import AsterleoCore
 
 final class RulesTests: XCTestCase {
@@ -177,6 +182,55 @@ final class SharedRulesTests: XCTestCase {
         for c in cases("joined") { XCTAssertEqual(joinText(c["a"]!.string!, c["b"]!.string!), c["result"]!.string) }
         for c in cases("versions") { XCTAssertEqual((["note": c["note"]!, "updated_at": c["at"]!] as Row).version, c["mark"]!.string) }
         XCTAssertEqual(mergeText(base: "a\r\nb", ours: "a\r\nb\nc", theirs: "a\nb"), "a\nb\nc")
+    }
+
+    /// How files are sealed and named, and which fields of a row are files
+    func testFiles() throws {
+        func bytes(_ hex: JSONValue?) -> Data {
+            let digits = hex!.string!.compactMap(\.hexDigitValue)
+            return Data(stride(from: 0, to: digits.count, by: 2).map { UInt8(digits[$0] << 4 | digits[$0 + 1]) })
+        }
+        let c = rules["files"]!.object!, whole = Data((0..<Int64(1 << 20) + 5).map { UInt8($0 * $0 % 251) })
+        for x in c["parts"]!.array!.map({ $0.object! }) {
+            let size = x["size"]!.int!, n = Int(x["part"]!.int!), f = Attachment(id: c["id"]!.string!, name: "", size: size, key: bytes(c["key"]), at: 0)
+            let text = whole[min(n << 20, Int(size))..<min((n + 1) << 20, Int(size))], sealed = try f.seal(n, text, nonce: bytes(c["nonce"]))
+            XCTAssertEqual([x["length"]!.int, x["sealed"]!.int], [f.length, Int64(sealed.count)])
+            XCTAssertEqual(SHA256.hash(data: sealed).hex, x["sha256"]!.string)
+            XCTAssertEqual(f.open(n, sealed), Data(text))
+            let longer = Attachment(id: f.id, name: "", size: size + (1 << 15), key: f.key, at: 0)
+            for wrong in [f.open(n + 1, sealed), f.open(n, sealed.dropFirst()), longer.open(n, sealed), f.open(0, Data())] { XCTAssertNil(wrong) }
+        }
+        let row = c["row"]!.object!, deleted = row.adding(["deleted": true])
+        XCTAssertEqual(row.files.map { JSONValue.object($0.row.adding(["id": .string($0.id)])) }, c["files"]!.array!)
+        XCTAssertEqual([row.neededFiles, deleted.neededFiles], [c["needed"]!.array!.compactMap(\.string), []])
+        XCTAssertEqual([.object(deleted.wire), .object(row.wire)], c["wire"]!.array!)
+        for x in c["names"]!.array!.map({ $0.array! }) { XCTAssertEqual(fileName(x[0].string!), x[1].string) }
+        for x in c["sizes"]!.array!.map({ $0.array! }) {
+            let (text, isMB) = sizeText(x[0].int!)
+            XCTAssertEqual([text, isMB ? "MB" : "KB"], [x[1].string, x[2].string])
+        }
+    }
+
+    func testRoomForFiles() throws {
+        var db = seeded()
+        let id = db.addTask("Налоги")!, mb: Int64 = 1 << 20
+        func room(_ used: Int64) -> Room { Room(["used": .int(used), "limit": .int(250 * mb), "file": .int(50 * mb), "task": .int(50 * mb)]) }
+        XCTAssertFalse(db.allowsFiles)
+        db.setRoom(room(100))
+        XCTAssertTrue(db.allowsFiles)
+        XCTAssertEqual([db.checkFile(id, size: 50 * mb), db.checkFile(id, size: 50 * mb + 1)], [nil, .large])
+        db.addUpload(id, Attachment(id: String(repeating: "0", count: 32), name: "1.pdf", size: 30 * mb, key: Data(count: 32), at: 0))
+        XCTAssertEqual([db.checkFile(id, size: 20 * mb), db.checkFile(id, size: 21 * mb)], [nil, .task])
+        db.setRoom(room(215 * mb))
+        XCTAssertEqual([db.checkFile("another", size: 5 * mb), db.checkFile("another", size: 6 * mb)], [nil, .full])
+        // The data file keeps what is waiting, and another account does not get it.
+        var again = try Database(data: db.data())
+        XCTAssertEqual(again.uploads, db.uploads)
+        XCTAssertEqual(again.room, db.room)
+        again.removeFile(db.uploads[0].file.id, from: id)
+        XCTAssertEqual([again.uploads(of: id).count, again.uploads.count], [0, 1])  // the server has to hear of it
+        again.signOut()
+        XCTAssertTrue(again.uploads.isEmpty && again.room == nil)
     }
 
     func testDigest() {

@@ -8,6 +8,7 @@ import Darwin
 /// The data file. The app, its widgets and its notification actions run in separate processes and all of them edit
 /// the file, so every change is made on the latest version of it under a lock.
 public final class Storage: @unchecked Sendable {
+    let directory: URL
     private let url: URL, spare: URL, lock: URL
     private let mutex = NSRecursiveLock()
     private let time: (@Sendable () -> Int64)?
@@ -20,7 +21,7 @@ public final class Storage: @unchecked Sendable {
 
     /// - Parameter time: the clock of the device in tests
     init(directory: URL, time: (@Sendable () -> Int64)?) {
-        self.time = time
+        (self.time, self.directory) = (time, directory)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         url = directory.appendingPathComponent("asterleo.json")
         spare = directory.appendingPathComponent("asterleo.json.bak")
