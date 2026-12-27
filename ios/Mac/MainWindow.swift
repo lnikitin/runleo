@@ -43,7 +43,8 @@ struct Sidebar: View {
 
     /// The built-in views in the order of their shortcuts.
     static func views(_ db: Database) -> [(view: ViewRef, icon: String)] {
-        [(.myDay, "sun.max"), (.important, "star"), (.planned, "calendar"), (.all, "infinity"), (.completed, "checkmark.circle")]
+        [(.myDay, "sun.max"), (.important, "star"), (.planned, "calendar")] + (db.shared.isEmpty ? [] : [(.assigned, "person")])
+            + [(.all, "infinity"), (.completed, "checkmark.circle")]
             + (db.defaultList.map { [(.list($0.id), "house")] } ?? [])
     }
 

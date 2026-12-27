@@ -417,9 +417,43 @@ final class AsterleoUITests: XCTestCase {
         find("Измерить стены")
         XCTAssertEqual(Set(friend.storage.read().people(flat).map(\.name)), ["Анна", "Лев"])
 
+        // A task for the friend: “@” in the entry, then one for the user in the task itself
+        app.buttons["add"].firstMatch.tap()
+        fill(app.textFields["new-task"], "Выбрать обои @ан")
+        let mention = app.buttons["mention"].firstMatch
+        XCTAssert(mention.waitForExistence(timeout: 5))
+        sleep(1)
+        shot("75a-mention")
+        mention.tap()
+        XCTAssert(mention.waitForNonExistence(timeout: 5))
+        XCTAssertEqual((app.textFields["new-task"].value as? String)?.trimmingCharacters(in: .whitespaces), "Выбрать обои")
+        shot("75b-chosen")
+        app.buttons["new-task-add"].tap()
+        find("Исполнитель: Анна")
+        app.swipeDown(velocity: .fast)
+        XCTAssert(app.textFields["new-task"].waitForNonExistence(timeout: 10))
+        run { try await friend.wait { $0.open(in: .assigned).map(\.title) == ["Выбрать обои"] } }
+        let assign = app.descendants(matching: .any)["assign"].firstMatch
+        press(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Измерить стены' AND NOT label CONTAINS 'Отметить'")).firstMatch, until: assign)
+        press(assign, until: app.buttons["Лев (вы)"])
+        app.buttons["Лев (вы)"].tap()
+        sleep(1)
+        shot("75c-task")
+        app.buttons["task-close"].tap()
+        run { try await friend.edit { db in db.open(in: .assigned).forEach { db.setDone($0.id, true) } } }
+        find("Завершено: Анна")
+        sleep(1)
+        shot("75d-list")
+
         app.navigationBars.buttons.element(boundBy: 0).tap()
         sleep(1)
         shot("76-shared-in-lists")
+        app.buttons["tile-assigned"].tap()
+        find("Измерить стены")
+        sleep(1)
+        shot("76a-assigned")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        sleep(1)
         find("Поездка в Ташкент", in: .button).tap()
         find("Обменять деньги")
         press(app.buttons["share"].firstMatch, until: app.buttons["create-link"])

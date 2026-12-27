@@ -81,7 +81,7 @@ function About({ task: t, view, steps, inside }: { task: Task; view: View | null
 /** Who should do the task or has done it */
 function Who({ task: t }: { task: Task }) {
   const { db } = useApp(), by = queries.completer(db, t), person = by ?? queries.assignee(db, t);
-  return person && <Face person={person} small title={tr(by ? "Completed: {0}" : "Assigned to {0}", words.called(person.name))} />;
+  return person && <Face person={person} small title={by ? tr("Completed: {0}", words.called(by.name)) : tr("Assigned to {0}", words.called(person.name))} />;
 }
 
 type Line = { title: string; toggle?: boolean } | { task: Task; inside?: string };

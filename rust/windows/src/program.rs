@@ -438,7 +438,7 @@ impl Program {
             has_due: due.is_some(),
             list: s(t.list()),
             open: false,
-            who: s(who.as_ref().map(|p| trf(if done_by.is_some() { "Completed: {0}" } else { "Assigned to {0}" }, &[&p.name])).unwrap_or_default()),
+            who: s(who.as_ref().map(|p| if done_by.is_some() { trf("Completed: {0}", &[&p.name]) } else { trf("Assigned to {0}", &[&p.name]) }).unwrap_or_default()),
             face: who.as_ref().map(|p| p.color).unwrap_or_default(),
             letter: who.map(|p| p.letter).unwrap_or_default(),
         }

@@ -55,6 +55,13 @@ struct TaskScreen: View {
                 option(tr("Repeat"), "repeat", t.recurrence?.label) {
                     RepeatChoices(current: t.recurrence) { r in model.edit { $0.setRecurrence(id, r) } } pick: { picking = .recurrence }
                 }
+                if let shared = model.db.sharedList(t.listID) {
+                    let who = model.db.assignee(t)
+                    option(tr("Assign to"), "person.badge.plus", who?.title) {
+                        AssignChoices(list: shared, current: who?.id) { m in model.edit { $0.assign(id, to: m) } }
+                    }
+                    .accessibilityIdentifier("assign")
+                }
             }
             Section {
                 SyncedField(tr("Add note"), value: t.note, limit: 100_000) { text, from in model.edit { $0.setNote(id, text, from: from) } }
@@ -64,8 +71,7 @@ struct TaskScreen: View {
             Section {
                 Button(role: .destructive) { model.delete(t) } label: { Label(tr("Delete task"), systemImage: "trash").foregroundStyle(.red) }
             } footer: {
-                Text(t.isDone ? tr("Completed: {0}", Day(t.completed).text(today: model.today).inPhrase)
-                    : tr("Created: {0}", t.created.formatted(Date.FormatStyle(locale: appLocale).day().month(.wide).year())))
+                Text(model.history(of: t))
                     .frame(maxWidth: .infinity)
             }
         }

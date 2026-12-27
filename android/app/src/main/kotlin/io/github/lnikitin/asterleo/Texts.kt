@@ -18,6 +18,7 @@ internal val texts = mapOf(
     "Another server" to ("Другой сервер" to "Boshqa server"),
     "Assign to" to ("Назначить" to "Tayinlash"),
     "Assigned to me" to ("Назначено мне" to "Menga tayinlangan"),
+    "Assigned to {0}" to ("Исполнитель: {0}" to "Ijrochi: {0}"),
     "Autumn" to ("Осень" to "Kuz"),
     "Back" to ("Назад" to "Orqaga"),
     "Blue" to ("Синий" to "Ko‘k"),

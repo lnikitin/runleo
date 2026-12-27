@@ -29,7 +29,9 @@ public struct SharedList: Sendable {
 public struct Person: Identifiable, Hashable, Sendable {
     public let id: String, name: String
     /// The color of their circle, see `tones`
-    public var tone = 0
+    public let tone: Int
+
+    public init(id: String, name: String, tone: Int = 0) { (self.id, self.name, self.tone) = (id, name, tone) }
 }
 
 /// A null place is the account, any other one is the id of a shared list.

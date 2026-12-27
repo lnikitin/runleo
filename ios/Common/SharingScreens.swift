@@ -18,7 +18,6 @@ extension AppModel {
     }
 }
 
-private func called(_ name: String) -> String { name.isEmpty ? tr("Without a name") : name }
 private func clean(_ name: String) -> String { String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60)) }
 
 /// What a member calls themselves
@@ -156,17 +155,18 @@ struct ShareSheet: View {
     }
 
     private func everybody(_ people: [Person]) -> some View {
-        let names = Dictionary(people.map { ($0.id, $0.name) }) { a, _ in a }, me = model.db.member(list)
+        let faces = Dictionary(people.map { ($0.id, $0) }) { a, _ in a }, me = model.db.member(list)
         let known = members?.people ?? people.map { Members.Member(id: $0.id, name: $0.name, isOwner: false, isMe: $0.id == me) }
         return Section(tr("Members")) {
-            ForEach(known) { p in member(p, called(names[p.id] ?? p.name)) }
+            ForEach(known) { p in member(p, faces[p.id] ?? Person(id: p.id, name: p.name)) }
             if members == nil, error == nil { ProgressView().frame(maxWidth: .infinity) }
         }
     }
 
-    private func member(_ p: Members.Member, _ shown: String) -> some View {
-        HStack(spacing: 12) {
-            Text(shown.prefix(1).uppercased()).fontWeight(.semibold).foregroundStyle(.tint).frame(width: 36, height: 36).background(Color.brand.opacity(0.15), in: .circle).accessibilityHidden(true)
+    private func member(_ p: Members.Member, _ face: Person) -> some View {
+        let shown = face.title
+        return HStack(spacing: 12) {
+            Face(person: face, size: 36)
             VStack(alignment: .leading) {
                 Text(shown)
                 if let role = role(p) { Text(role).font(.footnote).foregroundStyle(.secondary) }

@@ -92,6 +92,7 @@ struct ListTheme: Identifiable, Equatable {
         let tint: UInt32 = switch view {
         case .myDay: 0x3E6A8A
         case .important: 0xB34D78
+        case .assigned: 0x3F7D46
         case .all: 0xAF5F21
         case .completed: 0x5B6673
         case .planned, .list: 0x0F766E

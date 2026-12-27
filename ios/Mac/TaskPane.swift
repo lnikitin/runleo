@@ -35,7 +35,7 @@ struct TaskPane: View {
         .scrollContentBackground(.hidden)
         .environment(\.defaultMinListRowHeight, 1)
         .overlay { if open.isEmpty, done.isEmpty { empty(theme) } }
-        .safeAreaBar(edge: .bottom) { if view != .completed { AddBar(view: view) } }
+        .safeAreaBar(edge: .bottom) { if view != .completed, view != .assigned { AddBar(view: view) } }
         .background { Backdrop(theme: theme) }
         .navigationTitle(view.title(db))
         .toolbar(removing: .title)
@@ -104,6 +104,7 @@ struct TaskPane: View {
         case .myDay: (tr("Plan your day"), tr("Add the tasks you want to work on today. Tomorrow the list starts fresh."), "sun.max")
         case .important: (tr("No important tasks"), tr("Star a task and it will appear here."), "star")
         case .planned: (tr("Nothing planned"), tr("Tasks with a due date appear here."), "calendar")
+        case .assigned: (tr("Nothing assigned to you"), tr("Tasks from shared lists that are assigned to you appear here."), "person")
         case .completed: (tr("Nothing completed yet"), tr("Completed tasks appear here."), "checkmark.circle")
         default: (tr("The list is empty"), tr("Add your first task below."), "checklist")
         }
@@ -181,6 +182,7 @@ struct TaskCard: View {
         HStack(spacing: 6) {
             DoneButton(title: task.title, done: task.isDone, color: accent) { withAnimation { model.edit { $0.setDone(task.id, !task.isDone) } } }
             TaskText(task: task, view: view, found: found, query: query).frame(maxWidth: .infinity, alignment: .leading)
+            WhoMark(task: task, view: view)
             StarButton(task: task, color: accent)
         }
         .padding(.horizontal, 8)
@@ -206,18 +208,86 @@ struct AddBar: View {
     @State private var reminder: Date?
     @State private var rule: Recurrence?
     @State private var picking: Picking?
+    @State private var picked: String?
+    /// The member that Return takes, and the text for which the user wants no members
+    @State private var marked = 0
+    @State private var ignored: String?
     @FocusState private var focused: Bool
+
+    private var shared: String? { view.listID.flatMap(model.db.sharedList) }
+    /// The members of another list have other ids.
+    private var who: Person? { shared.flatMap { model.db.people($0).first { $0.id == picked } } }
+    /// “@” and the beginning of a name
+    private var meant: (rest: String, found: [Person])? { title == ignored ? nil : shared.flatMap { mention(title, model.db.people($0)) } }
 
     private var clean: String { String(title.trimmingCharacters(in: .whitespacesAndNewlines).prefix(1000)) }
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let meant { members(meant.found) }
+            bar
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 14)
+    }
+
+    private func members(_ found: [Person]) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(Array(found.prefix(8).enumerated()), id: \.element.id) { i, p in
+                Button { choose(p) } label: {
+                    HStack(spacing: 10) {
+                        Face(person: p)
+                        Text(p.title).lineLimit(1)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 8)
+                    .frame(height: 34)
+                    .background(i == mark(found) ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 10))
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("mention")
+            }
+        }
+        .padding(6)
+        .frame(width: 240)
+        .glassEffect(.regular, in: .rect(cornerRadius: 16))
+    }
+
+    private func mark(_ found: [Person]) -> Int { min(marked, min(found.count, 8) - 1) }
+
+    private func choose(_ p: Person) {
+        guard let meant else { return }
+        (picked, marked, title) = (p.id, 0, meant.rest.isEmpty ? "" : meant.rest + " ")
+        focused = true
+    }
+
+    private func step(_ by: Int) -> KeyPress.Result {
+        guard let meant else { return .ignored }
+        let n = min(meant.found.count, 8)
+        marked = (mark(meant.found) + by + n) % n
+        return .handled
+    }
+
+    private var bar: some View {
         HStack(spacing: 10) {
             Image(systemName: "plus").foregroundStyle(.tint).fontWeight(.semibold)
             TextField(tr("Add a task"), text: $title)
                 .textFieldStyle(.plain)
                 .focused($focused)
                 .onSubmit(add)
+                .onKeyPress(.upArrow) { step(-1) }
+                .onKeyPress(.downArrow) { step(1) }
+                .onKeyPress(.tab) {
+                    guard let meant else { return .ignored }
+                    choose(meant.found[mark(meant.found)])
+                    return .handled
+                }
                 .onExitCommand {
+                    if meant != nil {
+                        ignored = title
+                        return
+                    }
                     clear()
                     focused = false
                 }
@@ -226,6 +296,7 @@ struct AddBar: View {
                 choice("calendar", tr("Due date"), due?.text(today: model.today)) { DueChoices(current: due) { due = $0 } pick: { picking = .due } }
                 choice("bell", tr("Reminder"), reminder?.reminderText(today: model.today)) { ReminderChoices(current: reminder) { reminder = $0 } pick: { picking = .reminder } }
                 choice("repeat", tr("Repeat"), rule?.label) { RepeatChoices(current: rule) { rule = $0 } pick: { picking = .recurrence } }
+                if let shared { choice("person.badge.plus", tr("Assign to"), who?.title) { AssignChoices(list: shared, current: who?.id) { picked = $0 } } }
                 Button(tr("Add"), action: add).buttonStyle(.glassProminent)
             }
         }
@@ -233,8 +304,6 @@ struct AddBar: View {
         .padding(.horizontal, 16)
         .frame(minHeight: 46)
         .glassEffect(.regular, in: .rect(cornerRadius: 16))
-        .padding(.horizontal, 16)
-        .padding(.bottom, 14)
         .onChange(of: router.adding) { focused = true }
         .sheet(item: $picking) { what in
             PickerSheet(what, due: due, reminder: reminder, rule: rule) { date, value in
@@ -259,14 +328,15 @@ struct AddBar: View {
         .help(name)
     }
 
-    private func clear() { (title, due, reminder, rule) = ("", nil, nil, nil) }
+    private func clear() { (title, due, reminder, rule, picked, marked) = ("", nil, nil, nil, nil, 0) }
 
     private func add() {
+        if let meant { return choose(meant.found[mark(meant.found)]) }
         guard !clean.isEmpty else { return }
         withAnimation {
             _ = model.edit {
                 $0.addTask(clean, list: view.listID, important: view == .important, myDay: view == .myDay,
-                           due: due ?? (view == .planned ? model.today : nil), reminder: reminder, recurrence: rule)
+                           due: due ?? (view == .planned ? model.today : nil), reminder: reminder, recurrence: rule, assignee: who?.id)
             }
         }
         clear()

@@ -78,6 +78,7 @@ extension ViewRef {
         case .myDay: tr("My Day")
         case .important: tr("Important")
         case .planned: tr("Planned")
+        case .assigned: tr("Assigned to me")
         case .all: tr("All")
         case .completed: tr("Completed")
         case .list(let id): db.list(id)?.title ?? ""
@@ -88,6 +89,11 @@ extension ViewRef {
     var url: URL {
         URL(string: listID.map { "asterleo://list/\($0)" } ?? "asterleo://\(kind)")!
     }
+}
+
+extension Person {
+    /// Not every member gives a name.
+    var title: String { name.isEmpty ? tr("Without a name") : name }
 }
 
 extension TaskList {

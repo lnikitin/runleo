@@ -24,6 +24,7 @@ struct TaskRow: View {
                     .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            WhoMark(task: task, view: view)
             StarButton(task: task, color: accent)
         }
         .padding(.vertical, 6)

@@ -464,6 +464,75 @@
         }
       }
     },
+    "Assign to": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assign to"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Назначить"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tayinlash"
+          }
+        }
+      }
+    },
+    "Assigned to me": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assigned to me"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Назначено мне"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menga tayinlangan"
+          }
+        }
+      }
+    },
+    "Assigned to {0}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assigned to {0}"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Исполнитель: {0}"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ijrochi: {0}"
+          }
+        }
+      }
+    },
     "Autumn": {
       "extractionState": "manual",
       "localizations": {
@@ -3500,6 +3569,29 @@
         }
       }
     },
+    "Nothing assigned to you": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing assigned to you"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вам ничего не назначено"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sizga hech narsa tayinlanmagan"
+          }
+        }
+      }
+    },
     "Nothing completed yet": {
       "extractionState": "manual",
       "localizations": {
@@ -4117,6 +4209,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Boshqa qurilmalardagi eslatmalar bu Mac’da faqat Asterleo ishlab turganda chiqadi."
+          }
+        }
+      }
+    },
+    "Remove assignment": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove assignment"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Снять назначение"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tayinlovni olib tashlash"
           }
         }
       }
@@ -5244,6 +5359,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Qo‘shilgan vazifalar: {0}"
+          }
+        }
+      }
+    },
+    "Tasks from shared lists that are assigned to you appear here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasks from shared lists that are assigned to you appear here."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Здесь появятся задачи из общих списков, назначенные вам."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umumiy ro‘yxatlardan sizga tayinlangan vazifalar shu yerda paydo bo‘ladi."
           }
         }
       }

@@ -155,6 +155,34 @@ final class MacUITests: XCTestCase {
         sleep(1)
         shot("11-shared")
 
+        // A task for the friend: “@” in the field, then one for the user in the details
+        app.typeKey("n", modifierFlags: .command)
+        let field = app.textFields["new-task"]
+        XCTAssert(field.waitForExistence(timeout: 5))
+        field.typeText("Забронировать отель @ан")
+        XCTAssert(app.buttons["mention"].firstMatch.waitForExistence(timeout: 5))
+        shot("11a-mention")
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssert(app.buttons["mention"].firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertEqual((field.value as? String)?.trimmingCharacters(in: .whitespaces), "Забронировать отель")
+        shot("11b-chosen")
+        app.typeKey(.return, modifierFlags: [])
+        run { try await friend.wait { $0.open(in: .assigned).map(\.title) == ["Забронировать отель"] } }
+        click("Обменять деньги")
+        let assign = app.descendants(matching: .any)["assign"].firstMatch
+        XCTAssert(assign.waitForExistence(timeout: 10))
+        let menu = app.menuButtons["Назначить"].firstMatch
+        (menu.exists ? menu : assign).click()
+        app.menuItems["Лев (вы)"].firstMatch.click()
+        run { try await friend.edit { db in db.open(in: .assigned).forEach { db.setDone($0.id, true) } } }
+        find("Завершено: Анна")
+        sleep(1)
+        shot("11c-assigned")
+        app.typeKey("4", modifierFlags: .command)
+        find("Обменять деньги")
+        sleep(1)
+        shot("11d-mine")
+
         app.open(URL(string: friend.link)!)
         XCTAssert(app.buttons["join"].waitForExistence(timeout: 30))
         sleep(1)

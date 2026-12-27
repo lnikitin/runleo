@@ -165,6 +165,29 @@
         }
       }
     },
+    "Assigned to me": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assigned to me"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Назначено мне"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menga tayinlangan"
+          }
+        }
+      }
+    },
     "Autumn": {
       "extractionState": "manual",
       "localizations": {
@@ -1357,6 +1380,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Har hafta"
+          }
+        }
+      }
+    },
+    "Without a name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without a name"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без имени"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ismsiz"
           }
         }
       }

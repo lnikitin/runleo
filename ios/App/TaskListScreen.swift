@@ -132,6 +132,7 @@ struct TaskListScreen: View {
         let (title, text, icon) = switch view {
         case .myDay: (tr("Plan your day"), tr("Add the tasks you want to work on today. Tomorrow the list starts fresh."), "sun.max")
         case .important: (tr("No important tasks"), tr("Star a task and it will appear here."), "star")
+        case .assigned: (tr("Nothing assigned to you"), tr("Tasks from shared lists that are assigned to you appear here."), "person")
         case .completed: (tr("Nothing completed yet"), tr("Completed tasks appear here."), "checkmark.circle")
         default: (tr("The list is empty"), tr("Add your first task with the button below."), "checklist")
         }

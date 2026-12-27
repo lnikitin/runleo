@@ -41,6 +41,13 @@ struct TaskDetails: View {
                 option(tr("Repeat"), "repeat", t.recurrence?.label) {
                     RepeatChoices(current: t.recurrence) { r in model.edit { $0.setRecurrence(id, r) } } pick: { picking = .recurrence }
                 }
+                if let shared = model.db.sharedList(t.listID) {
+                    let who = model.db.assignee(t)
+                    option(tr("Assign to"), "person.badge.plus", who?.title) {
+                        AssignChoices(list: shared, current: who?.id) { m in model.edit { $0.assign(id, to: m) } }
+                    }
+                    .accessibilityIdentifier("assign")
+                }
                 option(tr("List"), "list.bullet", model.db.list(t.listID)?.title) {
                     ListChoice(selected: t.listID) { list in model.edit { $0.edit(.tasks, id, ["list_id": .string(list)]) } }
                 }
@@ -54,8 +61,7 @@ struct TaskDetails: View {
         .formStyle(.grouped)
         .safeAreaBar(edge: .bottom) {
             HStack {
-                Text(t.isDone ? tr("Completed: {0}", Day(t.completed).text(today: model.today).inPhrase)
-                    : tr("Created: {0}", t.created.formatted(Date.FormatStyle(locale: appLocale).day().month(.wide).year())))
+                Text(model.history(of: t))
                     .font(.callout).foregroundStyle(.secondary)
                 Spacer()
                 Button(tr("Delete task"), systemImage: "trash") {

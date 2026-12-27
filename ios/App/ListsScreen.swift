@@ -59,11 +59,14 @@ struct ListsScreen: View {
     // MARK: Built-in views
 
     private func tiles(_ db: Database) -> some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
-            tile(.important, "star", db.open(in: .important).count)
-            if let home = db.defaultList { tile(.list(home.id), "house", db.open(in: .list(home.id)).count) }
-            tile(.all, "infinity", db.open(in: .all).count)
-            tile(.completed, "checkmark.circle", db.done(in: .completed).count)
+        VStack(spacing: 10) {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+                tile(.important, "star", db.open(in: .important).count)
+                if let home = db.defaultList { tile(.list(home.id), "house", db.open(in: .list(home.id)).count) }
+                tile(.all, "infinity", db.open(in: .all).count)
+                tile(.completed, "checkmark.circle", db.done(in: .completed).count)
+            }
+            if !db.shared.isEmpty { tile(.assigned, "person", db.open(in: .assigned).count) }
         }
     }
 

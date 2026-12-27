@@ -46,6 +46,49 @@ struct StarButton: View {
     }
 }
 
+/// A member of a shared list. `about` says what they have to do with the task.
+struct Face: View {
+    let person: Person
+    var size = 24.0
+    var about: String?
+    /// White text is readable on them.
+    static let colors: [UInt32] = [0x0F766E, 0x4A6FB5, 0x7A5DA8, 0xB34D78, 0xB4483C, 0xAF5F21, 0x3F7D46, 0x5B6673]
+
+    var body: some View {
+        Text(person.title.prefix(1).uppercased())
+            .font(.system(size: size * 0.48, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(Color(hex: Self.colors[person.tone]), in: .circle)
+            .help(about ?? "")
+            .accessibilityLabel(about ?? "")
+            .accessibilityHidden(about == nil)
+    }
+}
+
+/// Who should do the task or has done it
+struct WhoMark: View {
+    let task: TaskItem
+    let view: ViewRef
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if let who = model.db.completer(task) {
+            Face(person: who, about: tr("Completed: {0}", who.title))
+        } else if view != .assigned, let who = model.db.assignee(task) {
+            Face(person: who, about: tr("Assigned to {0}", who.title))
+        }
+    }
+}
+
+extension AppModel {
+    /// When the task was created, or when it was completed and by whom
+    func history(of t: TaskItem) -> String {
+        guard t.isDone else { return tr("Created: {0}", t.created.formatted(Date.FormatStyle(locale: appLocale).day().month(.wide).year())) }
+        return tr("Completed: {0}", [Day(t.completed).text(today: today).inPhrase, db.completer(t)?.title].compactMap(\.self).joined(separator: ", "))
+    }
+}
+
 /// The title of a task and everything worth knowing about it.
 struct TaskText: View {
     let task: TaskItem
@@ -116,6 +159,11 @@ struct TaskMenu: View {
         Button(tr("Due tomorrow"), systemImage: "calendar.badge.clock") { edit { $0.setDue(task.id, model.today + 1) } }
         if task.due != nil { Button(tr("Remove due date"), systemImage: "calendar.badge.minus") { edit { $0.setDue(task.id, nil) } } }
         Divider()
+        if let shared = model.db.sharedList(task.listID) {
+            Menu(tr("Assign to"), systemImage: "person.badge.plus") {
+                AssignChoices(list: shared, current: model.db.assignee(task)?.id) { who in edit { $0.assign(task.id, to: who) } }
+            }
+        }
         Menu(tr("Move to…"), systemImage: "folder") {
             ListChoice(selected: task.listID) { id in edit { $0.edit(.tasks, task.id, ["list_id": .string(id)]) } }
         }
@@ -123,6 +171,26 @@ struct TaskMenu: View {
     }
 
     private func edit(_ body: (inout Database) -> Void) { withAnimation { model.edit(body) } }
+}
+
+/// Menu items with the members of a shared list.
+struct AssignChoices: View {
+    let list: String
+    let current: String?
+    let set: (String?) -> Void
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let me = model.db.member(list)
+        ForEach(model.db.people(list)) { p in
+            let name = p.id == me ? "\(p.title) (\(tr("You").inPhrase))" : p.title
+            Button { set(p.id) } label: { if p.id == current { Label(name, systemImage: "checkmark") } else { Text(name) } }
+        }
+        if current != nil {
+            Divider()
+            Button(tr("Remove assignment"), systemImage: "person.badge.minus", role: .destructive) { set(nil) }
+        }
+    }
 }
 
 /// Menu items with all lists.

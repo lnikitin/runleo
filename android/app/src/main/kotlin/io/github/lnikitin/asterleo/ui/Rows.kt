@@ -175,7 +175,7 @@ fun LazyItemScope.TaskRow(
             }
             val by = model.db.completer(t)
             val who = by ?: model.db.assignee(t).takeIf { view != ViewRef.Assigned }
-            if (who != null) Face(who, 28.dp, tr(if (by != null) "Completed: {0}" else "Assigned to {0}", who.title))
+            if (who != null) Face(who, 28.dp, if (by != null) tr("Completed: {0}", who.title) else tr("Assigned to {0}", who.title))
             val star = if (t.isImportant) tr("Remove importance") else tr("Mark as important")
             Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { model.edit { edit(Table.TASKS, t.id, "is_important" to !t.isImportant) } }
                 .semantics { contentDescription = star }, Alignment.Center) {
