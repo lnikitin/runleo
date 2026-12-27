@@ -14,6 +14,8 @@ adb shell dumpsys package dexopt | grep -A4 "\[$P\]"
 adb reverse tcp:18081 tcp:18081  # the address of the stand-in for Google
 adb shell am set-debug-app --persistent com.android.chrome
 adb shell "echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line"
+adb shell 'nproc; for i in 1 2 3 4 5 6; do (while :; do :; done) & done; sleep 1500; kill $(jobs -p)' > /tmp/load.txt 2>&1 &  # busy loops
+sleep 2
 adb shell am instrument -w -r -e server http://10.0.2.2:18082 -e class io.github.lnikitin.asterleo.uitest.AppTest#test1SignIn,io.github.lnikitin.asterleo.uitest.AppTest#test1SignInAgain -e again 15 $T/androidx.test.runner.AndroidJUnitRunner > $R/instrument.txt 2>&1
 adb pull /sdcard/shots $R/ > /dev/null
 adb logcat -d > $R/full.txt
