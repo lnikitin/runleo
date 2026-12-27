@@ -321,18 +321,18 @@ fn choices() {
     assert_eq!(ids(&db.open(&home, today)), [&b, &a]); // new ones first
     db.set_important(&a, true);
     assert_eq!(ids(&db.open(&home, today)), [&a, &b]); // an important one goes to the top
-    db.choose(Choice::NewBelow, true);
-    db.choose(Choice::ImportantFirst, false);
+    db.choose(Habit::NewBelow, true);
+    db.choose(Habit::ImportantFirst, false);
     let c = db.add_task(task("В")).unwrap();
     db.set_important(&c, true);
     assert_eq!(ids(&db.open(&home, today)), [&a, &b, &c]);
-    assert_eq!(Choice::ALL.map(|x| db.chosen(x)), [true, false, true, false, false]);
+    assert_eq!(Habit::ALL.map(|x| db.chosen(x)), [true, false, true, false, false]);
 
     // Due today: in My Day by itself, unless it is sent away
     db.set_due(&b, Some(today));
     assert!(db.open(&View::MyDay, today).is_empty());
     assert_eq!(ids(&db.suggestions(today).due), [&b]);
-    db.choose(Choice::DueInMyDay, true);
+    db.choose(Habit::DueInMyDay, true);
     assert_eq!(ids(&db.open(&View::MyDay, today)), [&b]);
     assert!(db.suggestions(today).due.is_empty() && db.open(&View::MyDay, today + 1).is_empty());
     db.set_my_day_on(&b, false, today);
@@ -340,12 +340,12 @@ fn choices() {
     db.set_due(&b, Some(today + 1));
     assert_eq!(ids(&db.open(&View::MyDay, today + 1)), [&b]);
     db.set_my_day_on(&b, true, today + 1);
-    db.choose(Choice::DueInMyDay, false);
+    db.choose(Habit::DueInMyDay, false);
     assert_eq!(ids(&db.open(&View::MyDay, today + 1)), [&b]);
 
     assert!(db.shows(&View::Important, today) && db.shows(&View::Completed, today));
     db.hide(&View::Important, true);
-    db.choose(Choice::HideEmpty, true);
+    db.choose(Habit::HideEmpty, true);
     assert!(!db.shows(&View::Important, today) && !db.shows(&View::Completed, today) && db.shows(&View::Planned, today) && db.shows(&View::MyDay, today));
     db.hide(&View::Important, false);
     assert!(db.shows(&View::Important, today));
@@ -996,4 +996,125 @@ fn shared_histories() {
         }
     }
     let _ = std::fs::remove_dir_all(folder);
+}
+
+// The draft of a note, the same as NoteDraftTest.kt
+
+fn draft(note: &str, from: usize, to: usize) -> NoteDraft {
+    let mut d = NoteDraft::new(note);
+    if from < usize::MAX {
+        (d.from, d.to) = (from, to);
+    }
+    d
+}
+
+fn at_end(note: &str) -> NoteDraft {
+    draft(note, usize::MAX, 0)
+}
+
+/// Puts a text in the place of what is chosen, as a text field does.
+fn put(d: &mut NoteDraft, from: usize, new: &str, typing: Option<u8>) {
+    let (mut text, new): (Vec<u16>, Vec<u16>) = (d.text().encode_utf16().collect(), new.encode_utf16().collect());
+    let to = from + new.len();
+    text.splice(from..d.to, new);
+    d.type_text(&String::from_utf16(&text).unwrap(), to, to, typing);
+}
+
+fn type_in(d: &mut NoteDraft, text: &str, typing: Option<u8>) {
+    for c in text.chars() {
+        put(d, d.from, &c.to_string(), typing);
+    }
+}
+
+fn back(d: &mut NoteDraft) {
+    let text: Vec<u16> = d.text().encode_utf16().collect();
+    let one = if d.from > 1 && (0xDC00..0xE000).contains(&text[d.from - 1]) { 2 } else { 1 };
+    put(d, if d.from < d.to { d.from } else { d.from - one }, "", None);
+}
+
+fn after(mut d: NoteDraft, change: impl Fn(&mut NoteDraft)) -> NoteDraft {
+    change(&mut d);
+    d
+}
+
+#[test]
+fn draft_typing() {
+    let mut d = at_end("");
+    type_in(&mut d, "План на ", None);
+    type_in(&mut d, "неделю", Some(BOLD));
+    type_in(&mut d, ", см. www.a.b", Some(0));
+    type_in(&mut d, "\n- хлеб\n2 * 3\n", None);
+    assert_eq!(d.note(""), "План на **неделю**, см. www.a.b\n- хлеб\n- 2 * 3\n- ");
+    assert_eq!(after(d, |d| type_in(d, "\nконец", None)).text(), "План на неделю, см. www.a.b\n• хлеб\n• 2 * 3\nконец");
+    assert_eq!(after(at_end(""), |d| { type_in(d, "1. раз\nдва\n", None); back(d) }).text(), "1. раз\n2. два\n");
+    assert_eq!(after(draft("- a\n- b", 6, 6), back).text(), "• a\nb");
+}
+
+#[test]
+fn draft_buttons() {
+    let word = || draft("один два три\nещё", 5, 8);
+    let all = || draft("один два три\nещё", 0, 16);
+    assert_eq!(after(word(), |d| d.toggle(BOLD)).note("один два три\nещё"), "один **два** три\nещё");
+    assert_eq!(after(word(), |d| { d.toggle(BOLD); d.toggle(BOLD) }).note(""), "один два три\nещё");
+    assert_eq!(after(word(), |d| d.set_link("https://a.b")).note(""), "один [два](https://a.b) три\nещё");
+    assert_eq!(after(word(), |d| d.become_kind(LineKind::Heading)).note(""), "# один два три\nещё");
+    assert_eq!(after(word(), |d| { d.become_kind(LineKind::Subheading); d.become_kind(LineKind::Text) }).note(""), "один два три\nещё");
+    let (bullet, number) = (Some(LineKind::Bullet), Some(LineKind::Number));
+    assert_eq!(after(all(), |d| d.toggle_list(number)).note(""), "1. один два три\n2. ещё");
+    assert_eq!(after(all(), |d| { d.toggle_list(number); d.toggle_list(bullet) }).note(""), "- один два три\n- ещё");
+    assert_eq!(after(all(), |d| { d.toggle_list(bullet); d.toggle_list(bullet) }).note(""), "один два три\nещё");
+    assert_eq!(after(all(), |d| { d.toggle_list(bullet); d.become_kind(LineKind::Subheading) }).note(""), "## один два три\n## ещё");
+    assert_eq!(after(at_end("# a"), |d| type_in(d, "\nb", None)).note(""), "# a\nb");
+    assert_eq!(after(at_end("[a](https://b.c)"), |d| type_in(d, "d", None)).note(""), "[a](https://b.c)d");
+    // An address is a link by itself, also after it has been changed.
+    assert_eq!(after(draft("https://a.b/c", 12, 12), |d| type_in(d, "x", None)).note(""), "https://a.b/xc");
+    assert_eq!(at_end("https://a.b").link(), "https://a.b");
+    assert_eq!(after(draft("[ab](https://a.b) e", 1, 1), |d| d.set_link("https://c.d")).note(""), "[ab](https://c.d) e");
+    assert_eq!(after(at_end("a "), |d| d.set_link("https://c.d")).note(""), "a https://c.d");
+    assert_eq!(after(draft("[ab](https://a.b) e", 1, 1), |d| d.set_link("")).note(""), "ab e");
+}
+
+/// Whatever happens, the text is what the field has, and the note says the same.
+#[test]
+fn draft_anything() {
+    let mut state = 7u64;
+    let mut random = |n: usize| {
+        state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        ((state >> 33) as usize) % n
+    };
+    let bits = ["a", "б ", "\n", "* ", "- ", "1. ", "• ", "**", "🙂", "https://a.b", "# ", " ", "x"];
+    for _ in 0..3000 {
+        let some = |random: &mut dyn FnMut(usize) -> usize| (0..random(8)).map(|_| bits[random(bits.len())]).collect::<String>();
+        let start = some(&mut random);
+        let mut d = NoteDraft::new(&start);
+        assert_eq!(d.note(&start), start);
+        for _ in 0..1 + random(11) {
+            let units: Vec<u16> = d.text().encode_utf16().collect();
+            let whole = |i: usize| if units.get(i).is_some_and(|u| (0xDC00..0xE000).contains(u)) { i - 1 } else { i };
+            let a = whole(random(d.len() + 1));
+            let b = a.max(whole(a + random(d.len() + 1 - a)));
+            (d.from, d.to) = (a, b);
+            match random(10) {
+                0 => d.toggle([BOLD, ITALIC, UNDERLINE][random(3)]),
+                1 => d.become_kind([LineKind::Text, LineKind::Heading, LineKind::Subheading][random(3)]),
+                2 => d.toggle_list(Some([LineKind::Bullet, LineKind::Number][random(2)])),
+                3 => d.set_link("https://x.y"),
+                4 if b > 0 => back(&mut d),
+                5 => d.follow(&some(&mut random)),
+                _ => put(&mut d, a, bits[random(bits.len())], None),
+            }
+            assert_eq!(d.stretches().last().map_or(0, |x| x.0.end), d.len());
+            assert!(d.from <= d.to && d.to <= d.len());
+        }
+        let note = d.note(&start);
+        assert_eq!(plain_note(&note), d.text());
+        assert_eq!(NoteDraft::new(&note).note(&note), note);
+    }
+}
+
+#[test]
+fn addresses_end_with_the_line() {
+    let draft = NoteDraft::new("см. https://example.com/seats_1\nИ [гостиница](https://example.com/hotel) рядом");
+    assert_eq!(draft.addresses(), [4..31]);
+    assert_eq!(draft.stretches().iter().map(|(r, i)| (r.clone(), i.link.as_str())).collect::<Vec<_>>(), [(0..34, ""), (34..43, "https://example.com/hotel"), (43..49, "")]);
 }

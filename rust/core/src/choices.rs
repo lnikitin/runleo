@@ -7,7 +7,7 @@ use crate::{Database, Day, Entity, Table, TaskItem, View};
 use serde_json::Value;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Choice {
+pub enum Habit {
     /// New tasks go to the end of the list.
     NewBelow,
     /// A task that becomes important goes to the top.
@@ -18,17 +18,17 @@ pub enum Choice {
     HideEmpty,
 }
 
-impl Choice {
-    pub const ALL: [Choice; 5] = [Choice::NewBelow, Choice::ImportantFirst, Choice::AskBeforeDeleting, Choice::DueInMyDay, Choice::HideEmpty];
+impl Habit {
+    pub const ALL: [Habit; 5] = [Habit::NewBelow, Habit::ImportantFirst, Habit::AskBeforeDeleting, Habit::DueInMyDay, Habit::HideEmpty];
 
     /// The field and what holds until the user chooses, the same as in Microsoft To Do
     fn field(self) -> (&'static str, bool) {
         match self {
-            Choice::NewBelow => ("new_below", false),
-            Choice::ImportantFirst => ("important_first", true),
-            Choice::AskBeforeDeleting => ("ask_before_deleting", true),
-            Choice::DueInMyDay => ("due_in_my_day", false),
-            Choice::HideEmpty => ("hide_empty", false),
+            Habit::NewBelow => ("new_below", false),
+            Habit::ImportantFirst => ("important_first", true),
+            Habit::AskBeforeDeleting => ("ask_before_deleting", true),
+            Habit::DueInMyDay => ("due_in_my_day", false),
+            Habit::HideEmpty => ("hide_empty", false),
         }
     }
 }
@@ -36,12 +36,12 @@ impl Choice {
 const SETTINGS: &str = "settings";
 
 impl Database {
-    pub fn chosen(&self, what: Choice) -> bool {
+    pub fn chosen(&self, what: Habit) -> bool {
         let (field, normal) = what.field();
         self.main.live(Table::Views, &self.view_id(SETTINGS)).and_then(|r| r.get(field)?.as_bool()).unwrap_or(normal)
     }
 
-    pub fn choose(&mut self, what: Choice, on: bool) {
+    pub fn choose(&mut self, what: Habit, on: bool) {
         if self.chosen(what) != on {
             let id = self.view_id(SETTINGS);
             self.write(None, Table::Views, &id, &fields([("kind", SETTINGS.into()), (what.field().0, on.into()), ("deleted", false.into())]));
@@ -62,7 +62,7 @@ impl Database {
 
     /// Whether the menu has this built-in view
     pub fn shows(&self, view: &View, today: Day) -> bool {
-        *view == View::MyDay || !self.hides(view) && (!self.chosen(Choice::HideEmpty) || !if *view == View::Completed { self.done(view, today) } else { self.open(view, today) }.is_empty())
+        *view == View::MyDay || !self.hides(view) && (!self.chosen(Habit::HideEmpty) || !if *view == View::Completed { self.done(view, today) } else { self.open(view, today) }.is_empty())
     }
 
     // Important, My Day
@@ -71,20 +71,20 @@ impl Database {
     pub(crate) fn new_position(&self) -> f64 {
         let tasks = self.tasks();
         let positions = tasks.iter().map(Entity::position);
-        if self.chosen(Choice::NewBelow) { positions.fold(0.0, f64::max) + 1.0 } else { positions.fold(1.0, f64::min) - 1.0 }
+        if self.chosen(Habit::NewBelow) { positions.fold(0.0, f64::max) + 1.0 } else { positions.fold(1.0, f64::min) - 1.0 }
     }
 
     pub fn set_important(&mut self, id: &str, on: bool) {
         let Some(task) = self.task(id).filter(|t| t.is_important() != on) else { return };
         let mut new = fields([("is_important", on.into())]);
-        if on && !task.is_done() && self.chosen(Choice::ImportantFirst) {
+        if on && !task.is_done() && self.chosen(Habit::ImportantFirst) {
             new.insert("position".into(), (self.tasks().iter().map(Entity::position).fold(1.0, f64::min) - 1.0).into());
         }
         self.edit(Table::Tasks, id, &new);
     }
 
     pub fn in_my_day(&self, t: &TaskItem, today: Day) -> bool {
-        in_my_day(t, today, self.chosen(Choice::DueInMyDay))
+        in_my_day(t, today, self.chosen(Habit::DueInMyDay))
     }
 
     pub fn set_my_day(&mut self, id: &str, on: bool) {
@@ -94,7 +94,7 @@ impl Database {
     pub(crate) fn set_my_day_on(&mut self, id: &str, on: bool, today: Day) {
         let Some(task) = self.task(id) else { return };
         // A task that is there by itself can be sent away for this day.
-        let away = || (self.chosen(Choice::DueInMyDay) && task.due() == Some(today)).then(|| away(today));
+        let away = || (self.chosen(Habit::DueInMyDay) && task.due() == Some(today)).then(|| away(today));
         let day = if on { Some(today.iso()) } else { away() };
         self.change(Table::Tasks, id, [("my_day", optional(day))]);
     }

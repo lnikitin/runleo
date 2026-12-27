@@ -162,7 +162,7 @@ private fun bare(s: String, i: Int): Int {
     val head = listOf("https://", "http://", "www.").find { s.startsWith(it, i) }?.length ?: return 0
     if (!word(s.getOrNull(i + head))) return 0
     var k = i
-    while (k < s.length && k - i < LONGEST_ADDRESS && !space(s[k]) && s[k] != JOINER && s[k] !in "<>\"[]") k++
+    while (k < s.length && k - i < LONGEST_ADDRESS && !space(s[k]) && s[k] != JOINER && s[k] !in "\n<>\"[]") k++
     while (k > i + head && (s[k - 1] in ".,;:!?'*_»”" || s[k - 1] == ')' && s.substring(i, k).let { t -> t.count { it == '(' } < t.count { it == ')' } })) k--
     return k - i
 }

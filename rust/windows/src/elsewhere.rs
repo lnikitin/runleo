@@ -132,3 +132,17 @@ impl TokenStore for Memory {
 pub fn tokens(_folder: &Path) -> Arc<dyn TokenStore> {
     Arc::new(Memory::default())
 }
+
+// Slint shows the note while it is written.
+
+pub fn open_field(_dark: bool, _colors: &crate::Colors) -> bool {
+    false
+}
+
+pub fn place_field(_place: [i32; 4], _seen: bool) {}
+
+pub fn show_field(_draft: &asterleo_core::NoteDraft, _style: u8) {}
+
+pub fn focus_field() {}
+
+pub fn close_field() {}

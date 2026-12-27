@@ -2,18 +2,48 @@ import { Look, T, Label, Icon, Touch, IconButton, Button, Done, Star, Face } fro
 import { App, Line, Choice } from "data.slint";
 import { ListView } from "std-widgets.slint";
 
+// Click, drag, choose with Ctrl and Shift
+component RowTouch inherits TouchArea {
+    in property <Line> line;
+    callback drag(length, length);
+    callback drop;
+    callback picked;
+    property <bool> moving;
+    property <bool> control;
+    property <bool> shift;
+    clicked => {
+        if (!self.moving) {
+            root.picked();
+            if (App.choosing || self.control || self.shift) { App.pick(line.id, self.shift); } else { App.open-task(line.id); }
+        }
+    }
+    moved => {
+        if (!line.done && (abs((self.mouse-y - self.pressed-y) / 1px) > 8 || abs((self.mouse-x - self.pressed-x) / 1px) > 12)) { self.moving = true; }
+        if (self.moving) { root.drag(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
+    }
+    pointer-event(e) => {
+        if (e.kind == PointerEventKind.down) {
+            self.moving = false;
+            self.control = e.modifiers.control;
+            self.shift = e.modifiers.shift;
+        }
+        if (e.kind == PointerEventKind.up && self.moving) { root.drop(); }
+    }
+}
+
 component TaskRow inherits Rectangle {
     in property <Line> line;
     in property <bool> dragged;
     callback drag(length, length);
     callback drop;
     callback picked;
-    property <bool> chosen: App.task == line.id;
+    property <bool> chosen: App.choosing ? line.chosen : App.task == line.id;
+    property <bool> over-tags;
     accessible-role: list-item;
     accessible-label: root.line.title;
     accessible-description: line.before + line.due + line.after + (line.who == "" ? "" : " " + line.who);
     accessible-item-selected: root.chosen;
-    accessible-action-default => { App.open-task(line.id); }
+    accessible-action-default => { if (App.choosing) { App.pick(line.id, false); } else { App.open-task(line.id); } }
     ContextMenuArea {
         Menu {
             MenuItem { title: line.my-day ? T.t("Remove from My Day") : T.t("Add to My Day"); activated => { App.set-my-day(line.id, !line.my-day); } }
@@ -34,7 +64,20 @@ component TaskRow inherits Rectangle {
                 title: T.t("Move to…");
                 for l in App.lists: MenuItem { title: l.title; enabled: l.id != line.list; activated => { App.set-list(line.id, l.id); } }
             }
-            MenuItem { title: T.t("Delete task"); activated => { App.delete-task(line.id); } }
+            Menu {
+                title: T.t("Categories");
+                for c in App.categories: MenuItem {
+                    title: c.title;
+                    checkable: true;
+                    checked: App.has-category(line.id, c.id, App.version-of-data);
+                    activated => { App.set-category(line.id, c.id, !App.has-category(line.id, c.id, App.version-of-data)); }
+                }
+                if App.categories.length > 0: MenuSeparator { }
+                MenuItem { title: T.t("New category"); activated => { App.new-category(line.id); } }
+            }
+            MenuSeparator { }
+            if !App.choosing: MenuItem { title: T.t("Select tasks"); activated => { App.begin-choosing(line.id); } }
+            MenuItem { title: line.chosen && App.chosen-count > 1 ? T.t("Delete") : T.t("Delete task"); activated => { App.delete-task(line.id); } }
         }
         Rectangle {
             y: 1px;
@@ -44,24 +87,8 @@ component TaskRow inherits Rectangle {
             border-width: root.chosen ? 2px : 0px;
             border-color: Look.tint;
             opacity: root.dragged ? 0.4 : 1;
-            Rectangle { border-radius: 7px; background: area.has-hover ? Look.hover : transparent; }
-            area := TouchArea {
-                property <bool> moving;
-                clicked => {
-                    if (!self.moving) {
-                        root.picked();
-                        App.open-task(line.id);
-                    }
-                }
-                moved => {
-                    if (!line.done && (abs((self.mouse-y - self.pressed-y) / 1px) > 8 || abs((self.mouse-x - self.pressed-x) / 1px) > 12)) { self.moving = true; }
-                    if (self.moving) { root.drag(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
-                }
-                pointer-event(e) => {
-                    if (e.kind == PointerEventKind.down) { self.moving = false; }
-                    if (e.kind == PointerEventKind.up && self.moving) { root.drop(); }
-                }
-            }
+            Rectangle { border-radius: 7px; background: area.has-hover || root.over-tags ? Look.hover : transparent; }
+            area := RowTouch { line: root.line; drag(x, y) => { root.drag(x, y); } drop => { root.drop(); } picked => { root.picked(); } }
             HorizontalLayout {
                 padding-left: 8px;
                 padding-right: 6px;
@@ -85,11 +112,16 @@ component TaskRow inherits Rectangle {
                         }
                         if line.done: Rectangle { x: 0; y: parent.height / 2 + 1px; width: min(parent.width, title.preferred-width); height: 1px; background: Look.weak; }
                     }
-                    if line.before != "" || line.due != "" || line.after != "" || line.note || line.files: HorizontalLayout {
+                    if line.before != "" || line.due != "" || line.after != "" || line.note || line.files || line.has-tags: HorizontalLayout {
                         alignment: start;
                         if line.before != "": Label { text: line.before; color: Look.weak; font-size: 12px; accessible-role: none; }
                         if line.due != "": Label { text: line.due; color: line.late ? Look.red : Look.weak; font-size: 12px; accessible-role: none; }
                         if line.after != "": Label { text: line.after; color: Look.weak; font-size: 12px; accessible-role: none; horizontal-stretch: 1; }
+                        if line.has-tags && line.before + line.due + line.after != "": Rectangle { width: 8px; }
+                        if line.has-tags: StyledText { text: line.tags; default-color: Look.weak; default-font-size: 12px; max-lines: 1; vertical-alignment: center;
+                            // Formatted text keeps the mouse for its links, and here it has none.
+                            RowTouch { line: root.line; drag(x, y) => { root.drag(x, y); } drop => { root.drop(); } picked => { root.picked(); } changed has-hover => { root.over-tags = self.has-hover; } }
+                        }
                         if line.files: Icon { source: @image-url("icons/attach.svg"); width: 24px; height: 14px; image-fit: contain; colorize: Look.weak; accessible-role: image; accessible-label: T.t("Files"); }
                         if line.note: Icon { source: @image-url("icons/note.svg"); width: 24px; height: 14px; image-fit: contain; colorize: Look.weak; }
                     }
@@ -132,6 +164,72 @@ component ChoiceButton inherits Touch {
     }
 }
 
+// What can be done with the chosen tasks. It takes the place of the field for a new one.
+component ChosenBar inherits Rectangle {
+    property <bool> any: App.chosen-count > 0;
+    height: 46px;
+    border-radius: 7px;
+    background: Look.panel;
+    accessible-role: groupbox;
+    accessible-label: count.text;
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 5px;
+        spacing: 2px;
+        count := Label { text: App.selected-text; horizontal-stretch: 1; min-width: 40px; }
+        VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                IconButton { enabled: root.any; icon: @image-url("icons/my-day.svg"); ink: App.chosen-my-day ? Look.brand : Look.text; name: App.chosen-my-day ? T.t("Remove from My Day") : T.t("Add to My Day"); clicked => { App.set-my-day("*", !App.chosen-my-day); } }
+                IconButton {
+                    enabled: root.any;
+                    icon: @image-url("icons/calendar.svg");
+                    name: T.t("Due date");
+                    clicked => {
+                        App.prepare-choices();
+                        due.show({ x: 0px, y: -8px });
+                    }
+                    due := ContextMenuArea {
+                        Menu {
+                            for c in App.due-choices: MenuItem { title: c.title; activated => { App.choose("due", "*", c.id); } }
+                            if App.chosen-due: MenuItem { title: T.t("Remove due date"); activated => { App.choose("due", "*", "none"); } }
+                        }
+                    }
+                }
+                IconButton { enabled: root.any; icon: @image-url("icons/completed.svg"); name: App.chosen-done ? T.t("Mark as not completed") : T.t("Mark as completed"); clicked => { App.set-done("*", !App.chosen-done); } }
+                IconButton { enabled: root.any; icon: App.chosen-important ? @image-url("icons/star-on.svg") : @image-url("icons/star.svg"); name: App.chosen-important ? T.t("Remove importance") : T.t("Mark as important"); clicked => { App.set-important("*", !App.chosen-important); } }
+                IconButton {
+                    enabled: root.any;
+                    icon: @image-url("icons/folder.svg");
+                    name: T.t("Move to…");
+                    clicked => { lists.show({ x: 0px, y: -8px }); }
+                    lists := ContextMenuArea { Menu { for l in App.lists: MenuItem { title: l.title; activated => { App.set-list("*", l.id); } } } }
+                }
+                IconButton {
+                    enabled: root.any;
+                    icon: @image-url("icons/tag.svg");
+                    name: T.t("Categories");
+                    clicked => { tags.show({ x: 0px, y: -8px }); }
+                    tags := ContextMenuArea {
+                        Menu {
+                            for c in App.categories: MenuItem {
+                                title: c.title;
+                                checkable: true;
+                                checked: App.has-category("*", c.id, App.version-of-data);
+                                activated => { App.set-category("*", c.id, !App.has-category("*", c.id, App.version-of-data)); }
+                            }
+                            if App.categories.length > 0: MenuSeparator { }
+                            MenuItem { title: T.t("New category"); activated => { App.new-category("*"); } }
+                        }
+                    }
+                }
+                IconButton { enabled: root.any; icon: @image-url("icons/delete.svg"); name: T.t("Delete"); clicked => { App.delete-task("*"); } }
+                IconButton { icon: @image-url("icons/close.svg"); size: 16px; name: T.t("Cancel"); clicked => { App.end-choosing(); } }
+            }
+        }
+    }
+}
+
 export component TaskPane inherits Rectangle {
     in property <bool> narrow;                   // the lists are hidden
     callback menu-clicked;
@@ -139,6 +237,7 @@ export component TaskPane inherits Rectangle {
     out property <bool> dragging: dragged >= 0;
     out property <length> drag-x;
     out property <length> drag-y;
+    out property <int> drag-count: root.dragged >= 0 && App.lines[root.dragged].chosen ? App.chosen-count : 1;
     in property <string> over-list;              // where a dragged task would go
     property <int> dragged: -1;
     property <int> target: -1;
@@ -201,6 +300,7 @@ export component TaskPane inherits Rectangle {
                             }
                         }
                     }
+                    if App.lines.length > 0 && !App.choosing: HeadButton { icon: @image-url("icons/select.svg"); name: T.t("Select tasks"); clicked => { App.begin-choosing(""); } }
                     if App.search == "": HeadButton { icon: @image-url("icons/theme.svg"); name: T.t("Theme"); clicked => { App.panel = "themes"; } }
                     if App.can-sort: HeadButton {
                         icon: @image-url("icons/more.svg");
@@ -318,8 +418,12 @@ export component TaskPane inherits Rectangle {
                 }
             }
         }
+        if App.choosing: Rectangle {
+            height: 68px;
+            ChosenBar { x: 16px; y: 8px; width: parent.width - 32px; }
+        }
         Rectangle {
-            visible: App.can-add && App.search == "";
+            visible: App.can-add && App.search == "" && !App.choosing;
             height: self.visible ? 68px : 0px;
             Rectangle {
                 x: 16px;

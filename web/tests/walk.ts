@@ -143,7 +143,7 @@ class Walk {
     return w;
   }
 
-  async window(address: string): Promise<Page> {
+  async window(address: string, again = true): Promise<Page> {
     const page = await this.context.newPage();
     page.on("pageerror", (e) => problems.push(`${this.name}: ${e.stack ?? e.message}`));
     // Only the engine of Safari complains about the style that Playwright adds for a picture.
@@ -151,11 +151,16 @@ class Walk {
     page.on("response", (r) => { if (r.status() >= 400 && ![409, 429].includes(r.status()) && !(["moved", "google"].includes(this.name) && r.status() === 410) && !(this.name.startsWith("visitor") && [403, 410].includes(r.status()))) problems.push(`${this.name}: ${r.status()} ${r.url()}`); });
     page.setDefaultTimeout(15_000);
     // What a person sees counts, and every caller waits for that: Firefox once did not report the end of loading.
-    // Another time it did not even begin; if that happens again, the warning says how often.
-    await page.goto(address, { waitUntil: "commit" }).catch(async (e) => {
+    // Now and then it does not even begin, and such a page stays as it is: a new one takes its place, and the warning says how often.
+    const begun = await page.goto(address, { waitUntil: "commit" }).then(() => true, (e) => {
       console.log(`::warning title=The page has not begun to load::${this.name}: ${String(e).split("\n")[0]}`);
-      await page.goto(address, { waitUntil: "commit" });
+      return false;
     });
+    if (!begun) {
+      assert(again, `${address} does not load`);
+      await page.close();
+      return this.window(address, false);
+    }
     return page;
   }
 

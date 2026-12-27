@@ -43,8 +43,11 @@ export component MainWindow inherits Window {
                 if (e.text == "f") { root.lists-shown = true; sidebar.focus-search(); return accept; }
                 if (e.text == "r") { App.sync-now(); return accept; }
                 if (e.text == ",") { App.panel = "settings"; return accept; }
+                if (e.text == "t" && App.choosing) { App.set-my-day("*", !App.chosen-my-day); return accept; }
+                if (e.text == "i" && App.choosing) { App.set-important("*", !App.chosen-important); return accept; }
+                if (e.text == Key.Return && App.choosing) { App.set-done("*", !App.chosen-done); return accept; }
                 if (e.text == "t" && App.task != "") { App.set-my-day(App.task, !App.open.my-day); return accept; }
-                if (e.text == "i" && App.task != "") { App.set-important(App.task, !App.open.important); return accept; }
+                if (e.text == "i" && App.task != "" && !App.writing) { App.set-important(App.task, !App.open.important); return accept; }
                 if (e.text == Key.Return && App.task != "") { App.set-done(App.task, !App.open.done); return accept; }
                 if (e.text >= "1" && e.text <= "7") { App.show(App.sides[e.text.to-float() - 1].id); return accept; }
             }
@@ -52,6 +55,9 @@ export component MainWindow inherits Window {
         }
         key-pressed(e) => {
             if (App.panel != "") { return reject; }
+            if (e.modifiers.control && e.text == "a") { App.pick-all(); return accept; }
+            if (e.text == Key.Delete && App.choosing) { App.delete-task("*"); return accept; }
+            if (e.text == Key.Escape && App.choosing) { App.end-choosing(); return accept; }
             if (e.text == Key.UpArrow) { root.move-in-list(-1); return accept; }
             if (e.text == Key.DownArrow) { root.move-in-list(1); return accept; }
             if (e.text == Key.Delete && App.task != "") { App.delete-task(App.task); return accept; }
@@ -63,7 +69,7 @@ export component MainWindow inherits Window {
         property <string> panel: App.panel;
         property <string> task: App.task;
         changed panel => {
-            if (self.panel == "") { self.focus(); }
+            if (self.panel == "" && !App.writing) { self.focus(); }
             if (self.panel == "settings") { App.settings-opened(); }
         }
         changed task => { if (self.task == "") { self.focus(); } }
@@ -104,7 +110,7 @@ export component MainWindow inherits Window {
             height: 24px;
             border-radius: 12px;
             background: Look.brand;
-            Label { width: 100%; height: 100%; text: "1"; color: Look.on-brand; horizontal-alignment: center; }
+            Label { width: 100%; height: 100%; text: pane.drag-count; color: Look.on-brand; horizontal-alignment: center; }
         }
         if App.undo != "": Rectangle {
             x: (parent.width - self.width) / 2;

@@ -124,6 +124,7 @@ impl Program {
         ui.window().on_close_requested(move || {
             if let Some(p) = program.upgrade() {
                 p.ui.upgrade().inspect(|ui| p.keep_place(ui));
+                p.stop_writing();
                 system::window_shown(0);
                 if system::autostart() {
                     system::set_tray(true);

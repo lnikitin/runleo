@@ -1,5 +1,5 @@
 use crate::choices::in_my_day;
-use crate::{Choice, Database, Day, Entity, Moment, Sort, Step, TaskItem, View, plain_note};
+use crate::{Habit, Database, Day, Entity, Moment, Sort, Step, TaskItem, View, plain_note};
 use std::cmp::Ordering;
 use std::collections::HashMap;
 
@@ -71,7 +71,7 @@ pub fn mention(text: &str, people: &[(String, String)]) -> Option<(String, Vec<(
 impl Database {
     /// Unfinished tasks of a view in the order in which it shows them. All sorting keeps the order of equals.
     pub fn open(&self, view: &View, today: Day) -> Vec<TaskItem> {
-        let (mut open, due) = (self.tasks(), self.chosen(Choice::DueInMyDay));
+        let (mut open, due) = (self.tasks(), self.chosen(Habit::DueInMyDay));
         open.retain(|t| {
             !t.is_done()
                 && match view {
@@ -105,7 +105,7 @@ impl Database {
 
     /// Finished tasks of a view, the latest first.
     pub fn done(&self, view: &View, today: Day) -> Vec<TaskItem> {
-        let (mut done, due) = (self.tasks(), self.chosen(Choice::DueInMyDay));
+        let (mut done, due) = (self.tasks(), self.chosen(Habit::DueInMyDay));
         done.retain(|t| {
             t.is_done()
                 && match view {
@@ -145,7 +145,7 @@ impl Database {
     }
 
     pub fn suggestions(&self, today: Day) -> Suggestions {
-        let (mut s, due) = (Suggestions::default(), self.chosen(Choice::DueInMyDay));
+        let (mut s, due) = (Suggestions::default(), self.chosen(Habit::DueInMyDay));
         for t in self.tasks().into_iter().filter(|t| !t.is_done() && !in_my_day(t, today, due)) {
             if t.due().is_some_and(|due| due <= today) {
                 s.due.push(t);

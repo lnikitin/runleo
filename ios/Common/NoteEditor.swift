@@ -339,6 +339,8 @@ struct NoteField: NSViewRepresentable {
 
     func sizeThatFits(_ proposal: ProposedViewSize, nsView view: NoteTextView, context: Context) -> CGSize? {
         guard let width = proposal.width, width.isFinite, width > 0, let layout = view.layoutManager, let container = view.textContainer else { return nil }
+        // SwiftUI asks about widths that the field does not get in the end.
+        defer { if view.bounds.width > 0 { container.size.width = view.bounds.width } }
         container.size = CGSize(width: width, height: .greatestFiniteMagnitude)
         layout.ensureLayout(for: container)
         return CGSize(width: width, height: max(88, ceil(layout.usedRect(for: container).height + layout.extraLineFragmentRect.height) + 4))

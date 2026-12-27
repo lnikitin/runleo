@@ -17,6 +17,7 @@ use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::Storage::Xps::{PRINT_WINDOW_FLAGS, PrintWindow};
 use windows::Win32::System::ProcessStatus::*;
 use windows::Win32::System::Threading::*;
+use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::BOOL;
 
@@ -99,6 +100,47 @@ fn picture(window: HWND, name: &str) {
         let rgb: Vec<u8> = pixels.chunks(4).flat_map(|p| [p[2], p[1], p[0]]).collect();
         image::RgbImage::from_raw(width as u32, height as u32, rgb).unwrap().save(folder.join(format!("{name}.png"))).unwrap();
     }
+}
+
+/// The field for notes in the window, if it is seen
+fn field_of(window: HWND) -> Option<HWND> {
+    unsafe extern "system" fn look(window: HWND, found: LPARAM) -> BOOL {
+        let mut class = [0; 32];
+        let length = unsafe { GetClassNameW(window, &mut class) } as usize;
+        if String::from_utf16_lossy(&class[..length]).eq_ignore_ascii_case("RICHEDIT50W") && unsafe { IsWindowVisible(window) }.as_bool() {
+            unsafe { *(found.0 as *mut Option<HWND>) = Some(window) };
+        }
+        true.into()
+    }
+    let mut found = None;
+    unsafe { let _ = EnumChildWindows(Some(window), Some(look), LPARAM(&raw mut found as isize)); }
+    found
+}
+
+/// Presses keys like a person: letters, and keys together with Ctrl
+fn keys(control: bool, text: &str) {
+    let key = |k: VIRTUAL_KEY, letter: u16, flags| INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: k, wScan: letter, dwFlags: flags, ..Default::default() } } };
+    let mut all = Vec::new();
+    let both = |k, letter, flags: KEYBD_EVENT_FLAGS| [key(k, letter, flags), key(k, letter, flags | KEYEVENTF_KEYUP)];
+    if control {
+        all.push(key(VK_CONTROL, 0, KEYBD_EVENT_FLAGS(0)));
+    }
+    for c in text.encode_utf16() {
+        all.extend(match c {
+            10 => both(VK_RETURN, 0, KEYBD_EVENT_FLAGS(0)),
+            27 => both(VK_ESCAPE, 0, KEYBD_EVENT_FLAGS(0)),
+            _ if control => both(VIRTUAL_KEY(c), 0, KEYBD_EVENT_FLAGS(0)),
+            _ => both(VIRTUAL_KEY(0), c, KEYEVENTF_UNICODE),
+        });
+    }
+    if control {
+        all.push(key(VK_CONTROL, 0, KEYEVENTF_KEYUP));
+    }
+    for one in all {
+        unsafe { SendInput(&[one], size_of::<INPUT>() as i32) };
+        sleep(Duration::from_millis(4));
+    }
+    sleep(Duration::from_millis(150));
 }
 
 struct Running(Child);
@@ -233,6 +275,58 @@ fn real() {
     start(&folder, &["asterleo://myday"]).0.wait().unwrap();
     sleep(Duration::from_millis(700));
     picture(window, "real-3-connector");
+
+    // The note in a field of Windows
+    let ticket = data.read().tasks().iter().find(|t| t.title() == "Купить билеты").unwrap().id().to_string();
+    phone.storage.edit(|db| db.set_note(&ticket, "# Поезд\n- «Афросиаб», **утром**\n- места у окна, см. https://example.com/seats_1\nИ [гостиница](https://example.com/hotel) рядом", ""));
+    phone.sync(false).unwrap();
+    until("The note does not arrive", 10, || !data.read().task(&ticket).unwrap().note().is_empty());
+    start(&folder, &[&format!("asterleo://note/{ticket}")]).0.wait().unwrap();
+    until("There is no field for the note", 10, || field_of(window).is_some());
+    let field = field_of(window).unwrap();
+    sleep(Duration::from_millis(500));
+    picture(window, "real-4-note");
+    let note = || data.read().task(&ticket).unwrap().note().to_string();
+    let before = note();
+    unsafe {
+        let _ = SetForegroundWindow(window);
+        SendMessageW(field, 0x00B1, Some(WPARAM(100_000)), Some(LPARAM(100_000))); // EM_SETSEL: the cursor goes to the end.
+    }
+    sleep(Duration::from_millis(300));
+    keys(false, "\n- паспорт\nбилеты\n\n");
+    keys(true, "B");
+    keys(false, "Всего 2");
+    keys(true, "B");
+    keys(false, " места");
+    picture(window, "real-5-written");
+    let end = Instant::now() + Duration::from_secs(5);
+    while note() == before && Instant::now() < end {
+        sleep(Duration::from_millis(20));
+    }
+    sleep(Duration::from_millis(900));
+    println!("RESULT the note: {:?}", note());
+    if note() != format!("{before}\n- паспорт\n- билеты\n**Всего 2** места") {
+        failures.push("The note is not written as it should be");
+    }
+    // Another device changes the first line, and the letters go on where the cursor is.
+    phone.sync(false).unwrap();
+    phone.storage.edit(|db| db.set_note(&ticket, &note().replace("# Поезд", "# Поезд в *Самарканд*"), &note()));
+    phone.sync(false).unwrap();
+    until("The change of the note does not arrive", 10, || note().starts_with("# Поезд в *Самарканд*"));
+    sleep(Duration::from_millis(300));
+    keys(false, "!");
+    sleep(Duration::from_millis(1200));
+    if !(note().starts_with("# Поезд в *Самарканд*") && note().ends_with("**Всего 2** места!")) {
+        println!("RESULT the note at the end: {:?}", note());
+        failures.push("The field does not follow the other device");
+    }
+    picture(window, "real-6-followed");
+    keys(false, "\u{1b}");
+    sleep(Duration::from_millis(500));
+    if field_of(window).is_some() {
+        failures.push("Esc does not close the note");
+    }
+    picture(window, "real-7-closed");
 
     // Closing the window ends the program, unless it starts with Windows.
     unsafe { PostMessageW(Some(window), WM_CLOSE, WPARAM(0), LPARAM(0)).unwrap() };

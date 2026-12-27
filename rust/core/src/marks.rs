@@ -212,12 +212,18 @@ fn bare(s: &[char], i: usize) -> Option<usize> {
     if !word(s.get(i + head)) {
         return None;
     }
-    let mut n = s[i..].iter().take(LONGEST_ADDRESS).take_while(|c| !space(**c) && !matches!(**c, JOINER | '<' | '>' | '"' | '[' | ']')).count();
+    let mut n = s[i..].iter().take(LONGEST_ADDRESS).take_while(|c| !space(**c) && !matches!(**c, '\n' | JOINER | '<' | '>' | '"' | '[' | ']')).count();
     let count = |n: usize, c: char| s[i..i + n].iter().filter(|x| **x == c).count();
     while n > head && (matches!(s[i + n - 1], '.' | ',' | ';' | ':' | '!' | '?' | '\'' | '*' | '_' | '»' | '”') || s[i + n - 1] == ')' && count(n, '(') < count(n, ')')) {
         n -= 1;
     }
     Some(n)
+}
+
+/// The length of an address that begins here and not in the middle of a word
+pub(crate) fn bare_address(s: &[char], i: usize) -> Option<usize> {
+    let begins = matches!(s[i], 'h' | 'w') && !word(if i > 0 { s.get(i - 1) } else { None });
+    begins.then(|| bare(s, i)).flatten()
 }
 
 /// The same line, where the addresses that stand in the text are links. For what comes from a page or an editor.
@@ -226,7 +232,7 @@ pub fn with_links(line: NoteLine) -> NoteLine {
     for s in &line.spans {
         let (text, mut start, mut i): (Vec<char>, _, _) = (s.text.chars().collect(), 0, 0);
         while s.link.is_empty() && i < text.len() {
-            let n = if matches!(text[i], 'h' | 'w') && !word(if i > 0 { text.get(i - 1) } else { None }) { bare(&text, i).unwrap_or(0) } else { 0 };
+            let n = bare_address(&text, i).unwrap_or(0);
             if n > 0 {
                 let address: String = text[i..i + n].iter().collect();
                 add(&mut out, &text[start..i].iter().collect::<String>(), s.style, "");

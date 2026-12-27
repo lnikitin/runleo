@@ -169,7 +169,7 @@ def _bare(s: str, i: int) -> int:
     if not head or not _word(s[i + len(head):i + len(head) + 1]):
         return 0
     k = i
-    while k < len(s) and k - i < LONGEST_ADDRESS and s[k] not in SPACES + JOINER + '<>"[]':
+    while k < len(s) and k - i < LONGEST_ADDRESS and s[k] not in SPACES + JOINER + '\n<>"[]':
         k += 1
     while k > i + len(head) and (s[k - 1] in ".,;:!?'*_»”" or s[k - 1] == ")" and s.count("(", i, k) < s.count(")", i, k)):
         k -= 1

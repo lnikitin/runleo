@@ -94,6 +94,10 @@ final class NoteDraftTests: XCTestCase {
         }
     }
 
+    func testAddressesEndWithTheLine() {
+        XCTAssertEqual(addresses("см. https://example.com/seats_1\nместо www.uzr.uz\nи"), [4..<31, 38..<48])
+    }
+
     private struct Numbers: RandomNumberGenerator {
         var state: UInt64
         mutating func next() -> UInt64 {

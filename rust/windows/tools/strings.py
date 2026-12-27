@@ -31,6 +31,8 @@ OWN = {
     "Next month": ("Следующий месяц", "Keyingi oy"),
     "Finish signing in in the browser": ("Завершите вход в браузере", "Kirishni brauzerda yakunlang"),
     "Loading your tasks…": ("Загружаются задачи…", "Vazifalar yuklanmoqda…"),
+    "Cut": ("Вырезать", "Kesib olish"),
+    "Paste": ("Вставить", "Qo‘yish"),
     "Remove": ("Убрать", "Olib tashlash"),
     "Import": ("Импортировать", "Ko‘chirish"),
     "System": ("Как в системе", "Tizimdagidek"),

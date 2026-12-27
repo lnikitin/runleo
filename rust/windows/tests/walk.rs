@@ -257,6 +257,7 @@ fn walk() {
     assert_eq!(db().steps_of(talk.id()).last().unwrap().title(), "Показать Ане");
     w.click("Заметка");
     w.write(" И примеры.");
+    w.shot("07a-note");
     // The other device changes the same note at the same moment.
     phone.storage.edit(|db| {
         let old = db.task(talk.id()).unwrap().note().to_string();
@@ -267,6 +268,55 @@ fn walk() {
         let note = find("Подготовить презентацию").unwrap().note().to_string();
         note.contains("Срок — пятница") && note.contains("И примеры.")
     });
+    // Formatting: a list, bold letters, a heading, a link
+    let note = || find("Подготовить презентацию").unwrap().note().to_string();
+    let start = note();
+    w.write("\n- хлеб\n2 * 3\n\n");
+    w.shortcut("b");
+    w.write("итого");
+    w.until("The formatting is not saved", || note() == format!("{start}\n- хлеб\n- 2 * 3\n**итого**"));
+    w.click("Заголовок");
+    w.until("The heading is not saved", || note().ends_with("\n# **итого**"));
+    for _ in 0..5 {
+        w.window.dispatch_event(WindowEvent::KeyPressed { text: Key::Shift.into() });
+        w.key(Key::LeftArrow);
+        w.window.dispatch_event(WindowEvent::KeyReleased { text: Key::Shift.into() });
+    }
+    w.click("Ссылка");
+    w.shortcut("a");
+    w.write("example.com/total");
+    w.shot("07b-link");
+    w.key(Key::Return);
+    w.until("The link is not saved", || note().ends_with("\n# **[итого](https://example.com/total)**"));
+    // The other device goes on with it.
+    phone.sync(false).unwrap();
+    phone.storage.edit(|db| {
+        let old = db.task(talk.id()).unwrap().note().to_string();
+        db.set_note(talk.id(), &old.replace("хлеб", "*«хлеб»*, см. https://example.com/a_b"), &old);
+    });
+    phone.sync(false).unwrap();
+    w.until("The formatting of the other device does not appear", || w.app().get_draft().contains("см. https://example.com/a_b"));
+    w.shot("07c-note");
+    w.click("Назад");
+    w.rest(100);
+    program.open_link("asterleo://task/none");
+    program.open_task(talk.id());
+    w.size(1100, 1100, 1.25);
+    w.shot("07d-note-in-task");
+    w.size(1100, 720, 1.25);
+    assert_eq!(w.app().get_note().iter().map(|l| l.kind).collect::<Vec<_>>(), [0, 0, 0, 3, 3, 1]);
+    // Categories
+    w.app().invoke_new_category(talk.id().into());
+    w.write("Срочно");
+    w.key(Key::Return);
+    w.app().invoke_set_category(talk.id().into(), "Срочно".into(), true);
+    w.until("The category does not reach the other device", || {
+        std::thread::sleep(Duration::from_millis(60));
+        phone.sync(false).unwrap();
+        phone.storage.read().task(talk.id()).unwrap().categories() == ["Срочно"]
+    });
+    assert!(w.app().invoke_has_category(talk.id().into(), "Срочно".into(), 0));
+    w.shot("07e-category");
     w.click("Срок");
     w.rest(100);
     w.shot("08-menu");
@@ -372,6 +422,67 @@ fn walk() {
     w.app().invoke_choose("repeat".into(), id.as_str().into(), "pick".into());
     w.shot("17-repeat");
     w.key(Key::Escape);
+
+    // Several tasks at once: with Ctrl, with Shift, and what can be done with them
+    program.show(&format!("list:{}", find("Обменять деньги").unwrap().list()));
+    w.rest(100);
+    let with = |key: Key, label: &str| {
+        w.window.dispatch_event(WindowEvent::KeyPressed { text: key.into() });
+        w.click(label);
+        w.window.dispatch_event(WindowEvent::KeyReleased { text: key.into() });
+        w.rest(30);
+    };
+    let order = titles();
+    w.click(&order[0]);
+    with(Key::Control, &order[2]);
+    assert_eq!((w.app().get_chosen_count(), w.app().get_task().as_str()), (2, ""));
+    with(Key::Control, &order[2]);
+    with(Key::Control, &order[0]);
+    assert!(!w.app().get_choosing());
+    w.click(&order[0]);
+    with(Key::Shift, &order[2]);
+    assert_eq!(w.app().get_chosen_count(), 3);
+    w.shot("18-chosen");
+    w.click("Отметить как важное");
+    let first: Vec<TaskItem> = order[..3].iter().map(|t| find(t).unwrap()).collect();
+    assert!(first.iter().all(TaskItem::is_important));
+    // Those that were not important yet go to the top and keep their order.
+    assert_eq!(titles()[..2], order[1..3]);
+    w.click("Добавить в «Мой день»");
+    assert!(first.iter().all(|t| db().in_my_day(&db().task(t.id()).unwrap(), Day::today())));
+    w.app().invoke_new_category("*".into());
+    w.write("Поездка");
+    w.key(Key::Return);
+    w.until("The category is not there", || first.iter().all(|t| db().task(t.id()).unwrap().categories() == ["Поездка"]));
+    w.shot("18-categories");
+    w.key(Key::Delete);
+    assert_eq!(w.app().get_panel(), "ask");
+    w.shot("18-question");
+    w.key(Key::Escape);
+    assert!(first.iter().all(|t| db().task(t.id()).is_some()));
+    w.key(Key::Escape);
+    assert!(!w.app().get_choosing());
+
+    // The settings are the same on the phone.
+    program.open_panel("settings");
+    w.click("Подтверждать удаление");
+    w.app().invoke_set_smart_list("completed".into(), false);
+    w.click("Новые задачи сверху");
+    w.shot("18-settings");
+    w.until("The settings do not reach the other device", || {
+        std::thread::sleep(Duration::from_millis(60));
+        phone.sync(false).unwrap();
+        let there = phone.storage.read();
+        !there.chosen(Habit::AskBeforeDeleting) && there.chosen(Habit::NewBelow) && there.hides(&View::Completed)
+    });
+    assert!(!w.app().get_sides().iter().any(|x| x.id == "completed"));
+    phone.storage.edit(|db| {
+        db.hide(&View::Completed, false);
+        db.choose(Habit::NewBelow, false);
+    });
+    phone.sync(false).unwrap();
+    w.key(Key::Escape);
+    w.until("The smart list does not come back", || w.app().get_sides().iter().any(|x| x.id == "completed"));
 
     // Deleting and undoing
     w.app().invoke_delete_task(id.as_str().into());
@@ -532,7 +643,8 @@ fn walk() {
     w.shot("33-behind");
     let rev = send(json!([]))["items"].as_array().unwrap().iter().find(|x| x["id"] == row).unwrap()["rev"].clone();
     send(json!([{"id": row, "rev": rev, "data": "AQ=="}]));
-    w.until("The notice does not go away", || w.app().get_notice() == "");
+    // After a while the program looks for a new version by itself, so there may be another notice.
+    w.until("The notice does not go away", || !w.app().get_notice().starts_with("Часть задач изменена"));
     let last = Day(Day::today().0 + 20);
     syncer.storage.edit(|db| db.set("ends", last.iso()));
     program.refresh();

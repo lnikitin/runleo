@@ -170,7 +170,7 @@ public func safeAddress(_ address: String) -> String {
 /// The length of an address that starts here
 private func bare(_ s: Scalars, _ i: Int) -> Int? {
     guard let head = ["https://", "http://", "www."].first(where: { s[i...].starts(with: $0.unicodeScalars) })?.count, word(s.at(i + head)) else { return nil }
-    let found = s[i...].prefix(longestAddress).prefix { !space($0) && $0 != joiner && !"<>\"[]".unicodeScalars.contains($0) }
+    let found = s[i...].prefix(longestAddress).prefix { !space($0) && $0 != joiner && !"\n<>\"[]".unicodeScalars.contains($0) }
     var n = found.count
     func count(_ c: Unicode.Scalar) -> Int { found.prefix(n).count { $0 == c } }
     while n > head, ".,;:!?'*_»”".unicodeScalars.contains(s[i + n - 1]) || s[i + n - 1] == ")" && count("(") < count(")") { n -= 1 }

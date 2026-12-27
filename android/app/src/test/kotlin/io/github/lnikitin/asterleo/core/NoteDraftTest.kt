@@ -55,6 +55,11 @@ class NoteDraftTest {
 
     /** Whatever happens, the text is what the field has, and the note says the same. */
     @Test
+    fun addressesEndWithTheLine() {
+        assertEquals(listOf(4..30, 38..47), addresses("см. https://example.com/seats_1\nместо www.uzr.uz\nи"))
+    }
+
+    @Test
     fun anything() {
         val r = Random(3)
         val bits = listOf("a", "б ", "\n", "* ", "- ", "1. ", "• ", "**", "🙂", "https://a.b", "# ", " ", "x")

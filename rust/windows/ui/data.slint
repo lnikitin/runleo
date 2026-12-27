@@ -38,6 +38,9 @@ export struct Line {
     letter: string,   // of the member who should do it or has done it
     face: color,
     who: string,      // "Assigned to Anna"
+    tags: styled-text, // its categories with their colors
+    has-tags: bool,
+    chosen: bool,     // one of several that the user has chosen
 }
 
 export struct StepLine { id: string, title: string, done: bool }
@@ -67,7 +70,21 @@ export struct Open {
     shared: bool,     // is in a shared list
     assignee: string,
     footer: string,
+    tags: styled-text,
+    has-tags: bool,
 }
+
+// A line of a note as it is read
+export struct NoteText {
+    text: styled-text,
+    kind: int,        // 0 text, 1 heading, 2 a smaller one, 3 with a bullet, 4 with a number
+    level: int,
+    mark: string,     // "•" or "2."
+    linked: bool,     // It has links.
+}
+
+// A smart list in the settings
+export struct SmartList { id: string, title: string, shown: bool }
 
 export struct Theme { id: string, name: string, color: color, dot: color, picture: image }
 
@@ -123,11 +140,48 @@ export global App {
     callback typed(string);
     callback mention(string, int) -> string;     // takes one of them and gives the text without the mention
 
+    // Several tasks: "*" stands for all chosen ones where a task is asked for
+    in property <bool> choosing;
+    in property <int> chosen-count;
+    in property <string> selected-text;          // "Selected: 3"
+    in property <bool> chosen-my-day;
+    in property <bool> chosen-important;
+    in property <bool> chosen-done;
+    in property <bool> chosen-due;
+    callback begin-choosing(string);             // with this task, or with none
+    callback pick(string, bool);                 // one more or one less, or all up to this one
+    callback pick-all;
+    callback end-choosing;
+    in property <[Choice]> categories;
+    pure callback has-category(string, string, int) -> bool;  // task, category, and a number that changes with the data
+    in property <int> version-of-data;
+    callback set-category(string, string, bool);
+    callback new-category(string);
+
     // One task
     in-out property <string> task;               // "" if none is open
     in property <Open> open;
     in property <Source> title-source;
-    in property <Source> note-source;
+    in property <[NoteText]> note;
+    in property <bool> writing;                  // the note has the place of the details
+    callback write-note;
+    callback stop-writing;
+    callback open-link(string);
+    // While the note is written: a field of Windows shows the formatting, or without one a plain field with the same text
+    in property <bool> field-of-windows;
+    callback place-field(length, length, length, length, bool);
+    in property <string> draft;
+    in property <int> draft-from;
+    in property <int> draft-to;
+    in property <int> draft-version;
+    callback draft-typed(string, int, int);
+    callback draft-moved(int, int);
+    in property <bool> draft-bold;
+    in property <bool> draft-italic;
+    in property <bool> draft-underline;
+    in property <bool> draft-linked;
+    in property <int> draft-kind;                // as in NoteText
+    callback format(string);                     // "bold", "italic", "underline", "heading", "subheading", "bullets", "numbers", "link"
     in property <[StepLine]> steps;
     in property <[FileLine]> files;
     in property <bool> takes-files;              // the server keeps files
@@ -136,7 +190,6 @@ export global App {
     callback remove-file(string);
     callback open-task(string);
     callback save-title(string, string);
-    callback save-note(string, string, string);
     callback add-step(string);
     callback save-step(string, string);
     callback set-step(string, bool);
@@ -177,6 +230,7 @@ export global App {
     // Asking
     in-out property <string> name;
     in property <string> name-title;
+    in property <bool> name-optional;
     callback name-given;
     in property <string> ask-title;
     in property <string> ask-text;
@@ -277,6 +331,10 @@ export global App {
     callback bring-back;
 
     // Settings
+    in property <[bool]> habits;                 // new tasks on top, important ones first, ask before deleting, due today in My Day, hide empty
+    in property <[SmartList]> smart-lists;
+    callback set-habit(int, bool);
+    callback set-smart-list(string, bool);
     in property <int> language;                  // 0 as in Windows, then Russian, English, Uzbek
     in property <int> mode;                      // 0 as in Windows, 1 light, 2 dark
     in property <bool> autostart;

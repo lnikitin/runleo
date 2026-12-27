@@ -15,7 +15,8 @@ struct MainWindow: View {
                 if router.query.trimmingCharacters(in: .whitespaces).isEmpty { TaskPane(view: router.view).id(router.view) } else { SearchPane() }
             }
             .overlay(alignment: .bottom) { UndoBar() }
-            .inspector(isPresented: Binding(get: { router.task != nil }, set: { if !$0 { router.task = nil } })) {
+            // It also closes when several tasks are chosen, and then they stay chosen.
+            .inspector(isPresented: Binding(get: { router.task != nil }, set: { if !$0, router.task != nil { router.task = nil } })) {
                 Group { if let id = router.task { TaskDetails(id: id).id(id) } }
                     .inspectorColumnWidth(min: 270, ideal: 330, max: 480)
             }

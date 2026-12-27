@@ -21,10 +21,16 @@ thread_local! {
     static PROGRAM: RefCell<Option<Rc<Program>>> = const { RefCell::new(None) };
 }
 
+/// The program, if this is the thread of the interface
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn here() -> Option<Rc<Program>> {
+    PROGRAM.with(|p| p.borrow().clone())
+}
+
 /// Runs in the thread of the interface.
 pub(crate) fn on_screen(body: impl FnOnce(&Rc<Program>) + Send + 'static) {
     let _ = slint::invoke_from_event_loop(move || {
-        if let Some(program) = PROGRAM.with(|p| p.borrow().clone()) {
+        if let Some(program) = here() {
             body(&program);
         }
     });
@@ -37,6 +43,7 @@ pub(crate) const CODE_LATER: &str = "code_later";
 #[derive(Clone, PartialEq)]
 pub(crate) enum Ask {
     DeleteList(String),
+    DeleteTasks(Vec<String>),
     /// Of this task
     DeleteFile(String, String),
     Shared(String, sharing::Act),
@@ -85,6 +92,19 @@ struct Models {
     members: Rc<VecModel<Choice>>,
     mentions: Rc<VecModel<Person>>,
     cells: Rc<VecModel<DayCell>>,
+    note: Rc<VecModel<NoteText>>,
+    categories: Rc<VecModel<Choice>>,
+    smart_lists: Rc<VecModel<SmartList>>,
+}
+
+/// The tasks that the user has chosen to do something with all of them
+#[derive(Default)]
+struct Chosen {
+    /// The user chooses, even if there is none yet.
+    on: bool,
+    ids: Vec<String>,
+    /// Where a choice with Shift begins
+    anchor: String,
 }
 
 pub struct Program {
@@ -99,7 +119,9 @@ pub struct Program {
     draft: RefCell<Draft>,
     pick: RefCell<Pick>,
     naming: RefCell<String>,
-    deleted: RefCell<Option<TaskItem>>,
+    deleted: RefCell<Vec<TaskItem>>,
+    chosen: RefCell<Chosen>,
+    pub(crate) note: note::State,
     undo: Timer,
     today: Cell<Day>,
     clock: Timer,
@@ -172,6 +194,8 @@ impl Program {
             pick: RefCell::default(),
             naming: RefCell::default(),
             deleted: RefCell::default(),
+            chosen: RefCell::default(),
+            note: note::State::default(),
             undo: Timer::default(),
             today: Cell::new(Day::today()),
             clock: Timer::default(),
@@ -191,6 +215,7 @@ impl Program {
         program.connect_models(ui);
         program.connect_callbacks(ui);
         program.connect_account(ui);
+        program.connect_note(ui);
         program.connect_sharing(ui);
         program.refresh();
         program.look_for_update();
@@ -332,6 +357,9 @@ impl Program {
         app.set_members(m.members.clone().into());
         app.set_mentions(m.mentions.clone().into());
         app.set_cells(m.cells.clone().into());
+        app.set_note(m.note.clone().into());
+        app.set_categories(m.categories.clone().into());
+        app.set_smart_lists(m.smart_lists.clone().into());
     }
 
     // What is on the screen
@@ -350,7 +378,10 @@ impl Program {
         self.show_stage(&app, &db);
         self.show_sides(&app, &db);
         self.show_lines(&app, &db);
+        self.show_chosen(&app, &db);
         self.show_task(&app, &db);
+        self.show_habits(&app, &db);
+        self.follow_note(&db);
         self.show_suggestions(&db);
         self.show_sharing(&app, &db);
         self.show_look(&ui, &db);
@@ -384,7 +415,7 @@ impl Program {
         let (lists, groups) = (db.lists(), db.groups());
         let home = db.default_list().map(|l| View::List(l.id().into()));
         let built_in = [(View::MyDay, 0), (View::Important, 1), (View::Planned, 2), (View::Assigned, 6), (View::All, 3), (View::Completed, 4)].into_iter().chain(home.map(|h| (h, 5)));
-        let shown = built_in.filter(|(view, _)| *view != View::Assigned || !db.shared.is_empty());
+        let shown = built_in.filter(|(view, _)| (*view != View::Assigned || !db.shared.is_empty()) && (view.list().is_some() || db.shows(view, self.today.get())));
         let mut sides: Vec<Side> = shown.map(|(view, icon)| self.side(&view, Some(icon), false, db)).collect();
         // A group that has been deleted elsewhere leaves its lists behind.
         let group_of = |l: &TaskList| l.group().filter(|g| groups.iter().any(|x| x.id() == *g)).map(String::from);
@@ -411,7 +442,7 @@ impl Program {
         let (due, reminder) = (t.due(), t.reminder().filter(|_| !t.is_done()));
         let late = !t.is_done() && due.is_some_and(|d| d < today);
         let mut before: Vec<String> = Vec::new();
-        if !matches!(view, Some(View::MyDay | View::Planned)) && t.my_day() == Some(today) {
+        if !matches!(view, Some(View::MyDay | View::Planned)) && db.in_my_day(t, today) {
             before.push(tr("My Day").into());
         }
         // Planned tasks already have the day in the title of their section.
@@ -448,14 +479,97 @@ impl Program {
             files: t.has_files(),
             done: t.is_done(),
             important: t.is_important(),
-            my_day: t.my_day() == Some(today),
+            my_day: db.in_my_day(t, today),
             has_due: due.is_some(),
             list: s(t.list()),
             open: false,
             who: s(who.as_ref().map(|p| if done_by.is_some() { trf("Completed: {0}", &[&p.name]) } else { trf("Assigned to {0}", &[&p.name]) }).unwrap_or_default()),
             face: who.as_ref().map(|p| p.color).unwrap_or_default(),
             letter: who.map(|p| p.letter).unwrap_or_default(),
+            tags: note::tags(&t.categories(), note::tone(self.is_dark())),
+            has_tags: !t.categories().is_empty(),
+            chosen: self.chosen.borrow().ids.iter().any(|id| id == t.id()),
         }
+    }
+
+    fn show_chosen(&self, app: &App, db: &Database) {
+        // What has gone from the list is not chosen any more.
+        let there: Vec<String> = self.models.lines.iter().filter(|l| l.kind == 0).map(|l| l.id.into()).collect();
+        let mut chosen = self.chosen.borrow_mut();
+        let before = chosen.ids.len();
+        chosen.ids.retain(|id| there.contains(id));
+        chosen.on &= before == 0 || !chosen.ids.is_empty();
+        let tasks: Vec<TaskItem> = chosen.ids.iter().filter_map(|id| db.task(id)).collect();
+        let all = |what: &dyn Fn(&TaskItem) -> bool| !tasks.is_empty() && tasks.iter().all(what);
+        app.set_choosing(chosen.on);
+        app.set_chosen_count(tasks.len() as i32);
+        app.set_selected_text(s(trf("Selected: {0}", &[&tasks.len()])));
+        app.set_chosen_my_day(all(&|t| db.in_my_day(t, self.today.get())));
+        app.set_chosen_important(all(&TaskItem::is_important));
+        app.set_chosen_done(all(&TaskItem::is_done));
+        app.set_chosen_due(tasks.iter().any(|t| t.due().is_some()));
+        update(&self.models.categories, db.categories().iter().map(|c| choice(c, c)).collect());
+        app.set_version_of_data(app.get_version_of_data() + 1);
+    }
+
+    fn show_habits(&self, app: &App, db: &Database) {
+        // The first switch says the opposite: new tasks on top.
+        let habits: Vec<bool> = Habit::ALL.iter().map(|h| db.chosen(*h) != (*h == Habit::NewBelow)).collect();
+        if app.get_habits().iter().collect::<Vec<_>>() != habits {
+            app.set_habits(ModelRc::new(VecModel::from(habits)));
+        }
+        let views = [View::Important, View::Planned, View::Assigned, View::All, View::Completed].into_iter().filter(|v| *v != View::Assigned || !db.shared.is_empty());
+        update(&self.models.smart_lists, views.map(|v| SmartList { id: s(v.kind()), title: s(words::view(&v, db)), shown: !db.hides(&v) }).collect());
+    }
+
+    /// The tasks that an action is about: with "*" or one of the chosen tasks all of them, in the order of the list
+    fn meant(&self, id: &str) -> Vec<String> {
+        let chosen = self.chosen.borrow();
+        if id != "*" && !chosen.ids.iter().any(|x| x == id) {
+            return vec![id.into()];
+        }
+        self.models.lines.iter().filter(|l| l.kind == 0 && chosen.ids.iter().any(|x| *x == l.id.as_str())).map(|l| l.id.into()).collect()
+    }
+
+    fn each(self: &Rc<Self>, id: &str, body: impl Fn(&mut Database, &str)) {
+        let ids = self.meant(id);
+        self.edit(|db| ids.iter().for_each(|id| body(db, id)));
+    }
+
+    /// One more task or one less, or all from the last one up to this one
+    pub fn pick(self: &Rc<Self>, id: &str, range: bool) {
+        let open = self.app(|a| a.get_task().to_string()).unwrap_or_default();
+        {
+            let mut chosen = self.chosen.borrow_mut();
+            // The task that is open is the first of them.
+            if !chosen.on && !open.is_empty() && open != id {
+                (chosen.ids, chosen.anchor) = (vec![open.clone()], open);
+            }
+            let ids: Vec<String> = self.models.lines.iter().filter(|l| l.kind == 0).map(|l| l.id.into()).collect();
+            let place = |x: &str| ids.iter().position(|y| y == x);
+            match (range.then(|| place(&chosen.anchor)).flatten(), place(id)) {
+                (Some(a), Some(b)) => chosen.ids = ids[a.min(b)..=a.max(b)].to_vec(),
+                _ => {
+                    if let Some(i) = chosen.ids.iter().position(|x| x == id) {
+                        chosen.ids.remove(i);
+                    } else {
+                        chosen.ids.push(id.into());
+                    }
+                    chosen.anchor = id.into();
+                }
+            }
+            chosen.on = !chosen.ids.is_empty();
+        }
+        self.app(|a| a.set_task("".into()));
+        self.refresh();
+    }
+
+    fn choose_tasks(self: &Rc<Self>, on: bool, ids: Vec<String>) {
+        *self.chosen.borrow_mut() = Chosen { on, anchor: ids.first().cloned().unwrap_or_default(), ids };
+        if on {
+            self.app(|a| a.set_task("".into()));
+        }
+        self.refresh();
     }
 
     fn show_lines(&self, app: &App, db: &Database) {
@@ -572,7 +686,9 @@ impl Program {
             list_name: s(db.list(t.list()).as_ref().map(words::list).unwrap_or_default()),
             done: t.is_done(),
             important: t.is_important(),
-            my_day: t.my_day() == Some(today),
+            my_day: db.in_my_day(&t, today),
+            tags: note::tags(&t.categories(), note::tone(self.is_dark())),
+            has_tags: !t.categories().is_empty(),
             reminder: s(t.reminder().map(at).unwrap_or_default()),
             due: s(t.due().map(|d| trf("Due: {0}", &[&words::day(d, today)])).unwrap_or_default()),
             repeat: s(t.recurrence().as_ref().map(words::recurrence).unwrap_or_default()),
@@ -582,7 +698,7 @@ impl Program {
             footer: s(words::created(t.created(), t.is_done().then(|| t.completed()), today, done_by.as_ref().map(|(_, name)| words::called(name)))),
         });
         app.set_title_source(Source { key: s(t.id()), text: s(t.title()) });
-        app.set_note_source(Source { key: s(t.id()), text: s(t.note()) });
+        update(&self.models.note, note::lines(t.note()));
         self.show_files(&t, db);
         update(&self.models.steps, db.steps_of(t.id()).iter().map(|x| StepLine { id: s(x.id()), title: s(x.title()), done: x.is_done() }).collect());
     }
@@ -729,6 +845,8 @@ impl Program {
         let Some(view) = parse_view(name) else { return };
         let changed = *self.view.borrow() != view;
         *self.view.borrow_mut() = view;
+        self.stop_writing();
+        self.chosen.take();
         self.app(|app| {
             if changed {
                 app.set_task("".into());
@@ -741,6 +859,8 @@ impl Program {
     }
 
     pub fn open_task(self: &Rc<Self>, id: &str) {
+        self.stop_writing();
+        self.chosen.take();
         self.app(|app| app.set_task(id.into()));
         self.refresh();
     }
@@ -756,23 +876,40 @@ impl Program {
         self.refresh();
     }
 
-    fn delete_task(self: &Rc<Self>, id: &str) {
-        let Some(task) = self.db().task(id) else { return };
+    /// Asks first, if the user wants to be asked.
+    fn delete_tasks(self: &Rc<Self>, id: &str) {
+        let (db, ids) = (self.db(), self.meant(id));
+        let tasks: Vec<TaskItem> = ids.iter().filter_map(|id| db.task(id)).collect();
+        if tasks.is_empty() {
+            return;
+        }
+        if db.chosen(Habit::AskBeforeDeleting) {
+            return match &tasks[..] {
+                [one] => self.ask(Ask::DeleteTasks(ids), "Delete task?", trf("The task “{0}” will be deleted permanently.", &[&one.title()]), "Delete"),
+                _ => self.ask(Ask::DeleteTasks(ids), "Delete selected tasks?", trf("Tasks to be deleted permanently: {0}", &[&tasks.len()]), "Delete"),
+            };
+        }
         self.app(|app| {
-            if app.get_task() == id {
-                app.set_task("".into());
-            }
             app.set_said("".into());
-            app.set_undo(tr("Task deleted").into());
+            app.set_undo(if tasks.len() > 1 { trf("Tasks deleted: {0}", &[&tasks.len()]) } else { tr("Task deleted").into() }.into());
         });
-        *self.deleted.borrow_mut() = Some(task);
-        self.edit(|db| db.delete(Table::Tasks, id));
+        *self.deleted.borrow_mut() = tasks;
+        self.remove_tasks(&ids);
         self.undo.start(TimerMode::SingleShot, Duration::from_secs(6), || {
             on_screen(|p| {
                 p.deleted.take();
                 p.app(|app| app.set_undo("".into()));
             });
         });
+    }
+
+    pub(crate) fn remove_tasks(self: &Rc<Self>, ids: &[String]) {
+        self.app(|app| {
+            if ids.iter().any(|id| *id == app.get_task().as_str()) {
+                app.set_task("".into());
+            }
+        });
+        self.edit(|db| ids.iter().for_each(|id| db.delete(Table::Tasks, id)));
     }
 
     /// Shows for some seconds what the user should know.
@@ -869,8 +1006,24 @@ impl Program {
         });
     }
 
+    /// Asks for a name or something like that. `what` says for what, see name_given.
+    pub(crate) fn ask_name(self: &Rc<Self>, what: &str, title: &str, old: &str) {
+        self.naming.replace(what.into());
+        self.app(|a| {
+            a.set_name(old.into());
+            a.set_name_title(tr(title).into());
+            a.set_name_optional(what == "link");
+        });
+        self.open_panel("name");
+    }
+
     fn name_given(self: &Rc<Self>) {
-        let (what, name) = (self.naming.take(), self.app(|a| trimmed(&a.get_name(), 200)).unwrap_or_default());
+        let (what, name) = (self.naming.take(), self.app(|a| trimmed(&a.get_name(), 2000)).unwrap_or_default());
+        if what == "link" {
+            self.open_panel("");
+            return self.link_given(&name);
+        }
+        let name = trimmed(&name, 200);
         if name.is_empty() {
             return;
         }
@@ -880,6 +1033,11 @@ impl Program {
         }
         let rename = |t: Table, id: &str| self.edit(|db| db.change(t, id, [("name", name.as_str().into())]));
         match what.split_once(':') {
+            Some(("category", id)) => {
+                // The same name in other letters is no other category.
+                let known = self.db().categories().into_iter().find(|c| c.to_lowercase() == name.to_lowercase());
+                self.set_category(id, &known.unwrap_or(trimmed(&name, 100)), true);
+            }
             Some(("list", id)) => rename(Table::Lists, id),
             Some(("group", id)) => rename(Table::Groups, id),
             Some((_, group)) => {
@@ -892,6 +1050,17 @@ impl Program {
                 self.show(&format!("list:{id}"));
             }
         }
+    }
+
+    fn set_category(self: &Rc<Self>, id: &str, name: &str, on: bool) {
+        self.each(id, |db, id| {
+            let mut all = db.task(id).map(|t| t.categories()).unwrap_or_default();
+            all.retain(|c| c != name);
+            if on {
+                all.push(name.into());
+            }
+            db.set_categories(id, &all);
+        });
     }
 
     pub(crate) fn ask(self: &Rc<Self>, what: Ask, title: &str, text: String, yes: &str) {
@@ -1001,10 +1170,18 @@ impl Program {
                     self.draft.borrow_mut().assignee = member.map(String::from);
                     return self.refresh();
                 }
-                self.edit(|db| db.assign(task, member))
+                self.each(task, |db, id| db.assign(id, member))
             }
-            _ => self.edit(|db| db.change(Table::Tasks, task, [("list_id", what.into())])),
+            _ => self.move_tasks(task, what),
         }
+    }
+
+    fn move_tasks(self: &Rc<Self>, id: &str, list: &str) {
+        self.each(id, |db, id| {
+            if db.task(id).is_some_and(|t| t.list() != list) {
+                db.change(Table::Tasks, id, [("list_id", list.into())]);
+            }
+        });
     }
 
     fn set_due(self: &Rc<Self>, task: &str, due: Option<Day>) {
@@ -1012,7 +1189,7 @@ impl Program {
             self.draft.borrow_mut().due = due;
             return self.refresh();
         }
-        self.edit(|db| db.set_due(task, due));
+        self.each(task, |db, id| db.set_due(id, due));
     }
 
     fn set_reminder(self: &Rc<Self>, task: &str, at: Option<Moment>) {
@@ -1119,20 +1296,33 @@ impl Program {
             })
         });
         on!(app, on_name_wanted, |p, what, old| {
-            let title = match what.as_str() {
+            p.ask_name(&what, match what.as_str() {
                 "list" => "New list",
                 "group" => "New group",
                 x if x.starts_with("list-in:") => "New list",
                 x if x.starts_with("group:") => "Group name",
                 "me" => "Your name",
                 _ => "List name",
-            };
-            p.naming.replace(what.into());
-            p.app(|a| {
-                a.set_name(old);
-                a.set_name_title(tr(title).into());
-            });
-            p.open_panel("name")
+            }, &old)
+        });
+        on!(app, on_new_category, |p, id| p.ask_name(&format!("category:{id}"), "New category", ""));
+        on!(app, on_set_category, |p, id, name, on| p.set_category(&id, &name, on));
+        let program = Rc::downgrade(self);
+        app.on_has_category(move |id, name, _| {
+            let Some(p) = program.upgrade() else { return false };
+            let (db, ids) = (p.db(), p.meant(&id));
+            !ids.is_empty() && ids.iter().all(|id| db.task(id).is_some_and(|t| t.categories().iter().any(|c| *c == name.as_str())))
+        });
+        on!(app, on_begin_choosing, |p, id| p.choose_tasks(true, if id.is_empty() { Vec::new() } else { vec![id.into()] }));
+        on!(app, on_pick, |p, id, range| p.pick(&id, range));
+        on!(app, on_pick_all, |p| p.choose_tasks(true, p.models.lines.iter().filter(|l| l.kind == 0).map(|l| l.id.into()).collect()));
+        on!(app, on_end_choosing, |p| p.choose_tasks(false, Vec::new()));
+        on!(app, on_set_habit, |p, i, on| {
+            let habit = Habit::ALL[i as usize % Habit::ALL.len()];
+            p.edit(|db| db.choose(habit, on != (habit == Habit::NewBelow)))
+        });
+        on!(app, on_set_smart_list, |p, id, shown| {
+            if let Some(view) = parse_view(&id) { p.edit(|db| db.hide(&view, !shown)) }
         });
         on!(app, on_name_given, |p| p.name_given());
         on!(app, on_delete_side, |p, id| match id.split_once(':') {
@@ -1151,17 +1341,20 @@ impl Program {
             let group = if group.is_empty() { Value::Null } else { group.as_str().into() };
             p.edit(|db| db.change(Table::Lists, list.trim_start_matches("list:"), [("group_id", group)]))
         });
-        on!(app, on_set_done, |p, id, done| p.edit(|db| db.set_done(&id, done)));
-        on!(app, on_set_important, |p, id, on| p.edit(|db| db.change(Table::Tasks, &id, [("is_important", on.into())])));
-        on!(app, on_set_my_day, |p, id, on| p.edit(|db| db.set_my_day(&id, on)));
+        on!(app, on_set_done, |p, id, done| p.each(&id, |db, id| db.set_done(id, done)));
+        on!(app, on_set_important, |p, id, on| {
+            // The first one comes last, and so it stays above the others.
+            let ids = p.meant(&id);
+            p.edit(|db| ids.iter().rev().for_each(|id| db.set_important(id, on)))
+        });
+        on!(app, on_set_my_day, |p, id, on| p.each(&id, |db, id| db.set_my_day(id, on)));
         on!(app, on_set_due, |p, id, days| p.set_due(&id, (days >= 0).then(|| p.today.get() + days)));
-        on!(app, on_set_list, |p, id, list| p.edit(|db| db.change(Table::Tasks, &id, [("list_id", list.trim_start_matches("list:").into())])));
-        on!(app, on_delete_task, |p, id| p.delete_task(&id));
+        on!(app, on_set_list, |p, id, list| p.move_tasks(&id, list.trim_start_matches("list:")));
+        on!(app, on_delete_task, |p, id| p.delete_tasks(&id));
         on!(app, on_undo_clicked, |p| {
             p.app(|a| a.set_undo("".into()));
-            if let Some(task) = p.deleted.take() {
-                p.edit(|db| db.restore(&task));
-            }
+            let tasks = p.deleted.take();
+            p.edit(|db| tasks.iter().for_each(|t| db.restore(t)))
         });
         on!(app, on_reorder, |p, from, to| p.reorder(from as usize, to as usize));
         on!(app, on_set_sort, |p, key| {
@@ -1224,7 +1417,6 @@ impl Program {
         });
         on!(app, on_open_task, |p, id| p.open_task(&id));
         on!(app, on_save_title, |p, id, text| p.edit(|db| db.change(Table::Tasks, &id, [("title", trimmed(&text.replace('\n', " "), 1000).into())])));
-        on!(app, on_save_note, |p, id, text, from| p.edit(|db| db.set_note(&id, &text, &from)));
         on!(app, on_add_step, |p, text| {
             let (text, id) = (trimmed(&text, 1000), p.app(|a| a.get_task()).unwrap_or_default());
             if !text.is_empty() { p.edit(|db| db.add_step(&text, &id)); }

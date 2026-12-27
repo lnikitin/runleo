@@ -331,6 +331,14 @@ pub fn place(width: i32, height: i32) -> Option<[i32; 4]> {
     Some([(area.left + area.right - width) / 2, (area.top + area.bottom - height - title) / 2, width, height])
 }
 
+// The field for notes
+
+pub use crate::field::{close_field, focus_field, place_field, show_field};
+
+pub fn open_field(dark: bool, colors: &crate::Colors) -> bool {
+    window().is_some_and(|w| crate::field::open_field(w, dark, [colors.get_text(), colors.get_brand(), colors.get_panel()]))
+}
+
 // The clipboard
 
 pub fn copy(text: &str) {

@@ -246,6 +246,10 @@ impl Program {
             }
             "share" => self.invited(link),
             "task" => self.open_task(id),
+            "note" => {
+                self.open_task(id);
+                self.write_note();
+            }
             "list" => self.show(&format!("list:{id}")),
             "myday" | "planned" => self.show(place),
             "done" => self.edit(|db| db.set_done(id, true)),
@@ -292,6 +296,7 @@ impl Program {
         self.app(|a| a.set_panel("".into()));
         match what {
             Ask::DeleteList(id) => self.edit(|db| db.delete_list(&id)),
+            Ask::DeleteTasks(ids) => self.remove_tasks(&ids),
             Ask::DeleteFile(task, id) => self.edit(|db| db.remove_file(&task, &id)),
             Ask::Shared(list, act) => self.sharing_confirmed(&list, act),
             Ask::MoveTo(server) => {

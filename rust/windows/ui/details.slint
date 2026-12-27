@@ -90,9 +90,118 @@ component FileRow inherits Rectangle {
     }
 }
 
-export component Details inherits Rectangle {
-    background: Look.window;
-    public function focus-title() { title.begin(); }
+component Format inherits IconButton {
+    in property <bool> on;
+    in property <string> kind;
+    width: 32px;
+    height: 32px;
+    size: 18px;
+    ink: root.on ? Look.brand : Look.text;
+    usual: root.on ? Look.chosen : transparent;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    clicked => { App.format(root.kind); }
+}
+
+// The note while it is written. It has the whole place of the details, as in Microsoft To Do on a phone.
+component NotePage inherits VerticalLayout {
+    HorizontalLayout {
+        height: 48px;
+        padding: 6px;
+        spacing: 6px;
+        IconButton { icon: @image-url("icons/chevron-left.svg"); name: T.t("Back"); clicked => { App.stop-writing(); } }
+        Label { text: App.title-source.text; font-weight: 600; horizontal-stretch: 1; }
+    }
+    VerticalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        vertical-stretch: 1;
+        frame := Block {
+            vertical-stretch: 1;
+            place := Rectangle {
+                x: 12px;
+                y: 10px;
+                width: parent.width - 14px;
+                height: parent.height - 20px;
+                // The field of Windows lies above everything that is drawn here, so it hides while a question is on the screen.
+                property <length> left: self.absolute-position.x;
+                property <length> top: self.absolute-position.y;
+                property <bool> free: App.panel == "";
+                function tell() { App.place-field(self.left, self.top, self.width, self.height, self.free); }
+                init => { self.tell(); }
+                changed left => { self.tell(); }
+                changed top => { self.tell(); }
+                changed width => { self.tell(); }
+                changed height => { self.tell(); }
+                changed free => { self.tell(); }
+                if !App.field-of-windows: scroll := ScrollView {
+                    content-width: self.visible-width;
+                    content-height: max(input.preferred-height, self.visible-height);
+                    input := TextInput {
+                        width: scroll.visible-width;
+                        height: scroll.content-height;
+                        single-line: false;
+                        wrap: word-wrap;
+                        font-size: 14px;
+                        color: Look.text;
+                        selection-background-color: Look.brand;
+                        selection-foreground-color: Look.on-brand;
+                        accessible-role: text-input;
+                        accessible-label: T.t("Note");
+                        accessible-placeholder-text: T.t("Add note");
+                        accessible-value: self.text;
+                        property <int> version: App.draft-version;
+                        function show() {
+                            if (self.text != App.draft) { self.text = App.draft; }
+                            self.set-selection-offsets(App.draft-from, App.draft-to);
+                        }
+                        init => {
+                            self.show();
+                            self.focus();
+                        }
+                        changed version => { self.show(); }
+                        // After a question the keyboard and the selection come back.
+                        property <bool> free: place.free;
+                        changed free => {
+                            if (self.free) {
+                                self.focus();
+                                self.show();
+                            }
+                        }
+                        edited => { App.draft-typed(self.text, min(self.anchor-position-byte-offset, self.cursor-position-byte-offset), max(self.anchor-position-byte-offset, self.cursor-position-byte-offset)); }
+                        cursor-position-changed => { App.draft-moved(min(self.anchor-position-byte-offset, self.cursor-position-byte-offset), max(self.anchor-position-byte-offset, self.cursor-position-byte-offset)); }
+                        key-pressed(event) => {
+                            if (event.text == Key.Escape) { App.stop-writing(); return accept; }
+                            if (event.modifiers.control && !event.modifiers.alt) {
+                                if (event.text == "b") { App.format("bold"); return accept; }
+                                if (event.text == "i") { App.format("italic"); return accept; }
+                                if (event.text == "u") { App.format("underline"); return accept; }
+                                if (event.text == "k") { App.format("link"); return accept; }
+                            }
+                            reject
+                        }
+                    }
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        height: 48px;
+        padding: 8px;
+        alignment: center;
+        spacing: 2px;
+        Format { icon: @image-url("icons/style.svg"); name: T.t("Heading"); kind: "heading"; on: App.draft-kind == 1; }
+        Format { icon: @image-url("icons/style.svg"); size: 14px; name: T.t("Subheading"); kind: "subheading"; on: App.draft-kind == 2; }
+        Format { icon: @image-url("icons/bold.svg"); name: T.t("Bold"); kind: "bold"; on: App.draft-bold; }
+        Format { icon: @image-url("icons/italic.svg"); name: T.t("Italic"); kind: "italic"; on: App.draft-italic; }
+        Format { icon: @image-url("icons/underline.svg"); name: T.t("Underline"); kind: "underline"; on: App.draft-underline; }
+        Format { icon: @image-url("icons/bullets.svg"); name: T.t("Bulleted list"); kind: "bullets"; on: App.draft-kind == 3; }
+        Format { icon: @image-url("icons/numbers.svg"); name: T.t("Numbered list"); kind: "numbers"; on: App.draft-kind == 4; }
+        Format { icon: @image-url("icons/link.svg"); name: T.t("Link"); kind: "link"; on: App.draft-linked; }
+    }
+}
+
+component TaskPage inherits Rectangle {
     VerticalLayout {
         HorizontalLayout {
             padding: 8px;
@@ -254,6 +363,32 @@ export component Details inherits Rectangle {
                         if App.open.shared: Rectangle { height: 1px; background: Look.line; }
                         if App.open.shared: Option { icon: @image-url("icons/person-add.svg"); kind: "assign"; name: T.t("Assign to"); value: App.open.assignee; choices: App.assign-choices; }
                         Rectangle { height: 1px; background: Look.line; }
+                        tags := Touch {
+                            height: 44px;
+                            name: T.t("Categories");
+                            clicked => { tag-menu.show({ x: 40px, y: 40px }); }
+                            HorizontalLayout {
+                                padding-left: 14px;
+                                padding-right: 14px;
+                                spacing: 14px;
+                                VerticalLayout { alignment: center; Icon { source: @image-url("icons/tag.svg"); colorize: App.open.has-tags ? Look.brand : Look.weak; } }
+                                if !App.open.has-tags: Label { text: T.t("Categories"); color: Look.weak; horizontal-stretch: 1; accessible-role: none; }
+                                if App.open.has-tags: StyledText { text: App.open.tags; default-color: Look.text; default-font-size: 14px; max-lines: 1; vertical-alignment: center; horizontal-stretch: 1; TouchArea { clicked => { tags.clicked(); } } }
+                            }
+                            tag-menu := ContextMenuArea {
+                                Menu {
+                                    for c in App.categories: MenuItem {
+                                        title: c.title;
+                                        checkable: true;
+                                        checked: App.has-category(App.open.id, c.id, App.version-of-data);
+                                        activated => { App.set-category(App.open.id, c.id, !App.has-category(App.open.id, c.id, App.version-of-data)); }
+                                    }
+                                    if App.categories.length > 0: MenuSeparator { }
+                                    MenuItem { title: T.t("New category"); activated => { App.new-category(App.open.id); } }
+                                }
+                            }
+                        }
+                        Rectangle { height: 1px; background: Look.line; }
                         Option { icon: @image-url("icons/list.svg"); kind: "list"; name: T.t("List"); value: App.open.list-name; choices: App.lists; }
                     }
                 }
@@ -276,14 +411,33 @@ export component Details inherits Rectangle {
                     }
                 }
                 Block {
+                    // A tap anywhere opens the note, and one on a link opens the link.
+                    Touch {
+                        width: 100%;
+                        height: 100%;
+                        name: T.t("Note");
+                        clicked => { App.write-note(); }
+                    }
                     VerticalLayout {
                         padding: 14px;
-                        SyncedText {
-                            source: App.note-source;
-                            name: T.t("Note");
-                            prompt: T.t("Add note");
-                            least: 110px;
-                            commit(key, text, start) => { App.save-note(key, text, start); }
+                        min-height: 110px;
+                        alignment: start;
+                        spacing: 3px;
+                        if App.note.length == 0: Label { text: T.t("Add note"); color: Look.weak; accessible-role: none; }
+                        for l in App.note: HorizontalLayout {
+                            padding-left: l.level * 18px;
+                            padding-top: l.kind == 1 || l.kind == 2 ? 4px : 0px;
+                            if l.mark != "": Text { text: l.mark; color: Look.text; font-size: 14px; min-width: 18px; accessible-role: none; }
+                            StyledText {
+                                horizontal-stretch: 1;
+                                text: l.text;
+                                default-color: Look.text;
+                                default-font-size: l.kind == 1 ? 20px : l.kind == 2 ? 17px : 14px;
+                                link-color: Look.brand;
+                                link-clicked(address) => { App.open-link(address); }
+                                // Formatted text takes every click, also beside its links.
+                                if !l.linked: TouchArea { clicked => { App.write-note(); } }
+                            }
                         }
                     }
                 }
@@ -298,4 +452,10 @@ export component Details inherits Rectangle {
             IconButton { icon: @image-url("icons/delete.svg"); ink: Look.weak; name: T.t("Delete task"); clicked => { App.delete-task(App.open.id); } }
         }
     }
+}
+
+export component Details inherits Rectangle {
+    background: Look.window;
+    if App.writing: NotePage { width: 100%; height: 100%; }
+    if !App.writing: TaskPage { width: 100%; height: 100%; }
 }

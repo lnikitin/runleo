@@ -408,7 +408,10 @@ class AppTest {
             val start = SystemClock.uptimeMillis()
             while (!done()) { assertTrue(what, SystemClock.uptimeMillis() - start < 20_000); pause(300) }
         }
-        fun list(name: String) = launch("list/${tablet.db.lists.first { it.name == name }.id}")
+        fun list(name: String) {
+            launch("list/${tablet.db.lists.first { it.name == name }.id}")
+            pause(1500) // until the screen stands still
+        }
         val enter = "input keyevent 66"
         if (Build.VERSION.SDK_INT >= 33) language("ru")
         signIn()
@@ -422,7 +425,7 @@ class AppTest {
         id("note")
         pause(1500)
         // The keys of a keyboard, as the program for the test cannot use the one on the screen
-        for (command in listOf(enter, "input text '- bread'", enter, "input text milk", enter, enter)) { shell(command); pause(400) }
+        for (command in listOf(enter, "input text -%sbread", enter, "input text milk", enter, enter)) { shell(command); pause(400) }
         find(By.desc(say("Полужирный", "Bold"))).click()
         pause(400)
         shell("input text total")

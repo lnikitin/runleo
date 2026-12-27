@@ -19,6 +19,7 @@ component Panel inherits Rectangle {
     in property <length> wide: 440px;
     in property <bool> stays: App.panel-stays;
     in property <length> inner: 0px;             // height of the content
+    in property <bool> has-entry;                // It begins with a line for typing, which takes the keyboard.
     pure public function high() -> length { return min(root.height - 32px, root.inner + 56px); }
     background: #00000052;
     TouchArea { clicked => { if (!root.stays) { App.panel-closed(); } } }
@@ -31,7 +32,7 @@ component Panel inherits Rectangle {
             reject
         }
     }
-    init => { keys.focus(); }
+    init => { if (!root.has-entry) { keys.focus(); } }
     card := Rectangle {
         width: min(root.wide, parent.width - 32px);
         height: root.high();
@@ -77,6 +78,7 @@ component Buttons inherits HorizontalLayout {
 }
 
 component NamePanel inherits Panel {
+    has-entry: true;
     title: App.name-title;
     wide: 380px;
     inner: column.preferred-height;
@@ -91,7 +93,7 @@ component NamePanel inherits Panel {
         }
         Buttons {
             Button { text: T.t("Cancel"); clicked => { App.panel-closed(); } }
-            Button { text: T.t("Save"); prominent: true; enabled: App.name != ""; clicked => { App.name-given(); } }
+            Button { text: T.t("Save"); prominent: true; enabled: App.name != "" || App.name-optional; clicked => { App.name-given(); } }
         }
     }
 }
@@ -386,6 +388,7 @@ component CodePanel inherits Panel {
 }
 
 component EnterCodePanel inherits Panel {
+    has-entry: true;
     title: T.t("Enter the recovery code");
     wide: 460px;
     inner: column.preferred-height;
@@ -616,6 +619,12 @@ component Several inherits HorizontalLayout {
     for n[i] in root.names: Button { text: n; min-width: 48px; prominent: root.chosen == i; clicked => { root.choose(i); } }
 }
 
+// Something that is the same on all devices of the user
+component Habit inherits Setting {
+    in property <int> index;
+    Switch { on: App.habits[root.index]; name: root.title; toggled => { App.set-habit(root.index, !App.habits[root.index]); } }
+}
+
 component SettingsPanel inherits Panel {
     title: T.t("Settings");
     wide: 620px;
@@ -645,6 +654,25 @@ component SettingsPanel inherits Panel {
                 }
                 Rectangle { height: 1px; background: Look.line; }
                 Setting { title: T.t("Import from Microsoft To Do"); Button { text: T.t("Import"); clicked => { App.open-import(); } } }
+            }
+        }
+        Part {
+            VerticalLayout {
+                Habit { index: 0; title: T.t("Add new tasks on top"); }
+                Rectangle { height: 1px; background: Look.line; }
+                Habit { index: 1; title: T.t("Move important tasks to the top"); }
+                Rectangle { height: 1px; background: Look.line; }
+                Habit { index: 2; title: T.t("Confirm before deleting"); }
+                Rectangle { height: 1px; background: Look.line; }
+                Habit { index: 3; title: T.t("Show tasks due today in My Day"); }
+            }
+        }
+        Part {
+            VerticalLayout {
+                VerticalLayout { padding: 16px; padding-top: 10px; padding-bottom: 2px; Words { text: T.t("Smart lists"); font-weight: 600; } }
+                for l in App.smart-lists: Setting { title: l.title; Switch { on: l.shown; name: l.title; toggled => { App.set-smart-list(l.id, !l.shown); } } }
+                Rectangle { height: 1px; background: Look.line; }
+                Habit { index: 4; title: T.t("Hide empty smart lists"); }
             }
         }
         Part {

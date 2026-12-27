@@ -132,7 +132,7 @@ function addressAt(s: string, i: number): number {
   const head = ["https://", "http://", "www."].find((h) => s.startsWith(h, i))?.length;
   if (!head || !word(s[i + head])) return 0;
   let n = 0;
-  while (i + n < s.length && n < LONGEST_ADDRESS && !space(s[i + n]) && !`${JOINER}<>"[]`.includes(s[i + n])) n++;
+  while (i + n < s.length && n < LONGEST_ADDRESS && !space(s[i + n]) && !`\n${JOINER}<>"[]`.includes(s[i + n])) n++;
   const count = (c: string): number => s.slice(i, i + n).split(c).length;
   while (n > head && (".,;:!?'*_»”".includes(s[i + n - 1]) || (s[i + n - 1] === ")" && count("(") < count(")")))) n--;
   return n;
