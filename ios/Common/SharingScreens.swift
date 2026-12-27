@@ -32,7 +32,11 @@ private struct NameField: View {
                 #if os(iOS)
                 .textContentType(.name).submitLabel(.go)
                 #endif
-        } header: { Text(tr("Your name")) } footer: { Text(tr("Only the members see it. For the server it is encrypted, like the whole list.")) }
+        } header: {
+            #if os(iOS)
+            Text(tr("Your name"))  // on a Mac it stands beside the field
+            #endif
+        } footer: { Text(tr("Only the members see it. For the server it is encrypted, like the whole list.")) }
     }
 }
 
@@ -103,7 +107,7 @@ struct ShareSheet: View {
                     Problem(text: error)
                 }
             }
-            .sheetTitle(isShared ? db.list(list)?.title ?? "" : tr("Share list"), height: isShared ? 640 : 440)
+            .sheetTitle(isShared ? db.list(list)?.title ?? "" : tr("Share list"), height: isShared ? 540 : 400)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() }.accessibilityIdentifier("share-close") } }
             .safeAreaInset(edge: .bottom) {
                 if !isShared { MainButton(title: tr("Create link"), id: "create-link", busy: busy, ready: !clean(name).isEmpty, act: share) }
@@ -280,7 +284,7 @@ struct JoinSheet: View {
                 Problem(text: error)
                 if look == nil, !busy, invitation.link != nil { Section { Button(tr("Try again"), action: read) } }
             }
-            .sheetTitle(look == nil ? tr("Shared list") : tr("Join the list?"), height: 400)
+            .sheetTitle(look == nil ? tr("Shared list") : tr("Join the list?"), height: 380)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() }.accessibilityIdentifier("join-close") } }
             .safeAreaInset(edge: .bottom) {
                 if look != nil { MainButton(title: tr("Join"), id: "join", busy: busy, ready: !clean(name).isEmpty, act: join) }
