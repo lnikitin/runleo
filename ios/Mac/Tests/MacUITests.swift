@@ -74,7 +74,7 @@ final class MacUITests: XCTestCase {
         XCTAssert(field.waitForExistence(timeout: 5))
         field.typeText("Позвонить маме")
         shot("2-new-task")
-        field.typeText("\r")
+        app.typeKey(.return, modifierFlags: [])  // to the window: the field may be on its way to a new width
         find("Позвонить маме")
         run {
             for _ in 0..<40 where !tablet.storage.read().tasks.contains(where: { $0.title == "Позвонить маме" }) {
