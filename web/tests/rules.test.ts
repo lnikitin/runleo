@@ -8,7 +8,7 @@ import { fileName, filesOf, lengthOf, needed, openPart, sealPart, sizeText } fro
 import { day, dayAt, isoDay, later, nextMonday, parseDay, timeOn, weekday } from "../src/core/day.ts";
 import { hex, named, sha1, sha256, unhex, urlSafe, utf8 } from "../src/core/hash.ts";
 import { convert, imported, marks } from "../src/core/import.ts";
-import { Keys, qrText, readCode, recoveryCode } from "../src/core/keys.ts";
+import { Keys, isNewer, qrText, readCode, recoveryCode } from "../src/core/keys.ts";
 import { findLink, linkText, newPair, openKey, sealKey } from "../src/core/links.ts";
 import { joinText, mergeText } from "../src/core/notes.ts";
 import * as queries from "../src/core/queries.ts";
@@ -21,7 +21,7 @@ import { Syncer } from "../src/core/sync.ts";
 const shared = (name: string): any => JSON.parse(readFileSync(new URL(`../../tests/${name}`, import.meta.url), "utf8"));
 const rules = shared("rules.json");
 const anyKeys = await Keys.fromSecret(new Uint8Array(16));
-const reply = (r: Partial<Reply>): Reply => ({ cursor: "", more: false, reset: false, now: 0, copy: 0, accepted: new Map(), items: [], rejected: new Set(), damaged: new Map(), digest: null, ...r });
+const reply = (r: Partial<Reply>): Reply => ({ cursor: "", more: false, reset: false, now: 0, copy: 0, accepted: new Map(), items: [], rejected: new Set(), damaged: new Map(), newer: new Map(), digest: null, ...r });
 
 /** The time zone of the program */
 function inZone<T>(zone: string, body: () => T): T {
@@ -119,6 +119,10 @@ test("encryption", async () => {
     assert.equal(key.extractable, false);
     await assert.rejects(crypto.subtle.exportKey("raw", key));
   }
+});
+
+test("rows of a newer app", () => {
+  for (const [data, expected] of rules.newer) assert.equal(isNewer(data), expected, data);
 });
 
 test("digest", async () => {

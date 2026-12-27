@@ -85,6 +85,7 @@ input:focus-visible, textarea:focus-visible { outline: none; }
 .below::after { bottom: -3px; }
 .notice { display: flex; gap: 12px; align-items: center; width: 100%; padding: 10px 16px; font-size: 12px; border-top: 1px solid var(--line); }
 .notice .icon { color: var(--weak); }
+.notice small.act { color: var(--brand); font-weight: 600; }
 button.notice:hover { background: var(--hover); }
 .sidebar footer { display: flex; align-items: center; padding: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
 .new-list { flex: 1; height: 36px; padding: 0 8px; border-radius: 6px; display: flex; align-items: center; gap: 12px; color: var(--brand); }

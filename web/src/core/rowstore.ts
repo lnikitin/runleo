@@ -20,6 +20,8 @@ export interface Reply {
   rejected: Set<string>;
   /** Names and revisions of rows that cannot be read. */
   damaged: Map<string, number>;
+  /** The same for rows that only a newer app can read. */
+  newer: Map<string, number>;
   digest: string | null;
 }
 
@@ -42,6 +44,9 @@ export class Rows {
   #refused = new Map<string, number>();
   /** Rows on the server that are not kept here, by their names there: forgotten deletions and what cannot be read. */
   #others = new Map<string, number>();
+  /** Names of rows that a newer app has written, and which of the rows here they are, by "table/id". Nothing is sent over them:
+   * what is here is older, and nobody knows what would be lost. */
+  #newer = new Map<string, string | null>();
   /** There is something to save. */
   touched = false;
 
@@ -52,6 +57,8 @@ export class Rows {
 
   get pending(): number { return this.tables.reduce((n, t) => n + this.#dirty[t].size, 0); }
   get revision(): number { return parseInt(this.cursor) || 0; }
+  /** Another device has a newer app. */
+  get isBehind(): boolean { return this.#newer.size > 0; }
   /** Everything has been read at least once. */
   get isReady(): boolean { return this.cursor !== "" && !this.reading; }
   row(t: Table, id: string): Row | undefined { return this.#rows[t].get(id); }
@@ -93,6 +100,7 @@ export class Rows {
       s.#dirty[t] = new Set(o.dirty[t] ?? []);
     }
     s.#others = new Map(Object.entries(o.others));
+    s.#newer = new Map(Object.entries(o.newer ?? {}));
     s.cursor = o.cursor;
     s.reading = o.reading ?? s.cursor === "";
     return s;
@@ -100,7 +108,7 @@ export class Rows {
 
   saved(): object {
     return {
-      rows: Object.fromEntries(this.tables.map((t) => [t, this.all(t)])), dirty: Object.fromEntries(this.tables.map((t) => [t, this.dirty(t)])), others: Object.fromEntries(this.#others), cursor: this.cursor, reading: this.reading,
+      rows: Object.fromEntries(this.tables.map((t) => [t, this.all(t)])), dirty: Object.fromEntries(this.tables.map((t) => [t, this.dirty(t)])), others: Object.fromEntries(this.#others), newer: Object.fromEntries(this.#newer), cursor: this.cursor, reading: this.reading,
     };
   }
 
@@ -108,10 +116,10 @@ export class Rows {
 
   /** `held` are rows that have to wait. */
   #waiting(held: (t: Table, id: string) => boolean): [Table, Row][] {
-    const out: [Table, Row][] = [];
+    const out: [Table, Row][] = [], newer = new Set(this.#newer.values());
     for (const t of this.tables) for (const id of this.#dirty[t]) {
       const row = this.row(t, id);
-      if (row && this.#refused.get(`${t}/${id}`) !== updated(row) && !held(t, id)) out.push([t, row]);
+      if (row && !newer.has(`${t}/${id}`) && this.#refused.get(`${t}/${id}`) !== updated(row) && !held(t, id)) out.push([t, row]);
     }
     return out;
   }
@@ -180,12 +188,19 @@ export class Rows {
   }
 
   /** Takes notice of the names in the answer that say nothing about the row. If a damaged row is here, it is sent again. The
-   * names of all rows have to be known if there are damaged ones. */
+   * names of all rows have to be known if there are damaged or newer ones. */
   mergeAll(reply: Reply, sent: [Table, Row][], keys: Keys): void {
     this.merge(reply, sent);
-    if (this.#others.size) for (const [t, row] of reply.items) this.#others.delete(keys.name(t, textOf(row, "id")));
-    if (!reply.damaged.size) return;
+    if (this.#others.size) for (const name of [...reply.items.map(([t, row]) => keys.name(t, textOf(row, "id"))), ...reply.damaged.keys()]) {
+      this.#others.delete(name);
+      this.#newer.delete(name);
+    }
+    if (!reply.damaged.size && !reply.newer.size) return;
     const here = new Map(this.names().map((x) => [keys.name(...x), x]));
+    for (const [name, rev] of reply.newer) {
+      this.#others.set(name, rev);
+      this.#newer.set(name, here.get(name)?.join("/") ?? null);
+    }
     for (const [name, rev] of reply.damaged) {
       const found = here.get(name);
       if (found) {
@@ -207,7 +222,7 @@ export class Rows {
       low %= 0x100000000;
     };
     this.#others.forEach((rev, name) => add(name, rev));
-    for (const t of this.tables) this.#rows[t].forEach((r, id) => revOf(r) > 0 && add(keys.name(t, id), revOf(r)));
+    for (const t of this.tables) this.#rows[t].forEach((r, id) => revOf(r) > 0 && !this.#newer.has(keys.name(t, id)) && add(keys.name(t, id), revOf(r)));
     const out = new DataView(new ArrayBuffer(8));
     out.setUint32(0, high);
     out.setUint32(4, low);
@@ -223,15 +238,16 @@ export class Rows {
       }
     }
     this.#others.clear();
+    this.#newer.clear();
     [this.cursor, this.reading, this.touched] = ["", true, true];
   }
 
   /** Old deletions do not have to take up space on every device. */
   forgetDeletions(keys: Keys, now: Moment): void {
-    const oldest = now - KEEP_DELETED;
+    const oldest = now - KEEP_DELETED, newer = new Set(this.#newer.values());
     for (const t of this.tables) {
       for (const [id, r] of [...this.#rows[t]]) {
-        if (!isDeleted(r) || updated(r) >= oldest || this.#dirty[t].has(id)) continue;
+        if (!isDeleted(r) || updated(r) >= oldest || this.#dirty[t].has(id) || newer.has(`${t}/${id}`)) continue;
         this.#rows[t].delete(id);
         this.#others.set(keys.name(t, id), revOf(r));
         this.touched = true;

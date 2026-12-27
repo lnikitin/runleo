@@ -1,6 +1,6 @@
 import type { TodoAccess } from "./import.ts";
 import { needed } from "./files.ts";
-import type { Keys } from "./keys.ts";
+import { type Keys, isNewer } from "./keys.ts";
 import { ACCOUNT, type Json, type Row, SHARED, type Table, revOf, textOf } from "./rows.ts";
 import type { Reply } from "./rowstore.ts";
 
@@ -8,9 +8,10 @@ import type { Reply } from "./rowstore.ts";
  * - oldServer: the server has to be updated; oldApp is the other way round
  * - needsKey: the data of this account is encrypted with a key that is not on this device: it needs the recovery code
  * - damaged: a file is not what it was when it was added
+ * - moved: the server is at another address now, and `detail` is what it says about that
  * - refused: the server let the user sign in with the provider but not into Asterleo, for the reason in `detail` */
 export type Problem = "offline" | "notAsterleo" | "oldServer" | "oldApp" | "needsKey" | "wrongPassword" | "unauthorized" | "signInFailed" | "limitReached"
-  | "tooManyAttempts" | "tooManyRequests" | "refused" | "damaged" | "server";
+  | "tooManyAttempts" | "tooManyRequests" | "refused" | "damaged" | "moved" | "server";
 
 export class ApiError extends Error {
   readonly problem: Problem;
@@ -94,6 +95,8 @@ export class Api {
     // A proxy answers instead of a server that is being restarted.
     if (typeof reply !== "object" || reply === null || Array.isArray(reply)) throw new ApiError(status >= 502 && status <= 504 ? "offline" : "notAsterleo");
     if (status === 200) return reply as Row;
+    const moved = text(reply as Row, "moved");
+    if (status === 410 && moved) throw new ApiError("moved", moved);
     const own: Record<number, Problem> = {
       401: path === "login" ? "wrongPassword" : path === "oauth/token" ? "signInFailed" : "unauthorized", 409: path.startsWith("files") ? "server" : "needsKey", 426: "oldApp", 413: "limitReached",
       429: path === "login" ? "tooManyAttempts" : "tooManyRequests",
@@ -146,7 +149,7 @@ export class Api {
     const part = (name: string): [string, Json][] => Object.entries((r[name] ?? {}) as Row).flatMap(([k, v]) => (own.has(k) ? [[own.get(k)!, v]] : []));
     const number = (x: Json | undefined): number => (typeof x === "number" ? Math.trunc(x) : 0);
     const reply: Reply = {
-      cursor: r.cursor, more: r.more === true, reset: r.reset === true, now: number(r.now), copy: number(r.copy), items: [], damaged: new Map(),
+      cursor: r.cursor, more: r.more === true, reset: r.reset === true, now: number(r.now), copy: number(r.copy), items: [], damaged: new Map(), newer: new Map(),
       accepted: new Map(part("accepted").map(([row, rev]) => [row, number(rev)])), rejected: new Set(part("rejected").map(([row]) => row)), digest: typeof r.digest === "string" ? r.digest : null,
     };
     const got = (Array.isArray(r.items) ? r.items : []) as Row[], opened = await Promise.all(got.map((x) => keys.open(text(x, "id"), text(x, "data"))));
@@ -154,7 +157,7 @@ export class Api {
       const rev = number(got[i].rev);
       // Rows of other tables have no business there.
       if (found && (list === null ? ACCOUNT : SHARED).includes(found[0])) reply.items.push([found[0], { ...found[1], rev }]);
-      else reply.damaged.set(text(got[i], "id"), rev);
+      else (isNewer(text(got[i], "data")) ? reply.newer : reply.damaged).set(text(got[i], "id"), rev);
     });
     return reply;
   }

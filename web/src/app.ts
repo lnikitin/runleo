@@ -17,7 +17,7 @@ import { Store } from "./core/store.ts";
 import { CODE_SAVED, Syncer } from "./core/sync.ts";
 import { Visit } from "./core/visit.ts";
 import { photoKey } from "./themes.ts";
-import { problem as explain, fileProblem, language, noRoom, listName, setLanguage, sharingProblem, tr } from "./words.ts";
+import { problem as explain, fileProblem, isAddress, language, noRoom, listName, setLanguage, sharingProblem, tr } from "./words.ts";
 
 /** The address of the sync server: the one that this version was built for, or the one that this page comes from. */
 const meta = (name: string): string => document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.content ?? "";
@@ -130,6 +130,8 @@ export class App {
     const app = new App(store, safe);
     // The browser may otherwise throw the data away when it runs out of space.
     if (store.db.hasAccount) void navigator.storage?.persist?.();
+    // This version of the page belongs to another server than the one before: the account has moved there.
+    await app.syncer.moveTo(SERVER);
     void app.#arrived();
     return app;
   }
@@ -165,6 +167,13 @@ export class App {
     if (this.#live) this.#live.nudge();
     else tell("work");
     return result;
+  }
+
+  /** The address that the user's own server names as its new one. A page that was built for a public service only believes the page
+   * itself: a new version of it knows the new server. */
+  get newAddress(): string {
+    const { error } = this, to = error instanceof ApiError && error.problem === "moved" ? error.detail : "";
+    return !meta("asterleo-server") && isAddress(to) ? to : "";
   }
 
   syncNow(): void { this.#live ? this.#live.reconnect() : tell("work"); }

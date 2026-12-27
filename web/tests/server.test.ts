@@ -2,6 +2,8 @@
 
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import { Api, ApiError } from "../src/core/api.ts";
 import { Database } from "../src/core/database.ts";
@@ -12,6 +14,7 @@ import { MicrosoftToDo, convert } from "../src/core/import.ts";
 import type { KeptKeys } from "../src/core/keys.ts";
 import { Live } from "../src/core/live.ts";
 import { every } from "../src/core/recurrence.ts";
+import type { Row } from "../src/core/rows.ts";
 import { type Safe, type Shelf, Store } from "../src/core/store.ts";
 import { CODE_SAVED, Syncer, inMemory, oneByOne } from "../src/core/sync.ts";
 
@@ -101,6 +104,8 @@ test("against a server", { skip: !server, timeout: 280_000 }, async (t) => {
   await t.test("two windows", twoWindows);
   await t.test("a lost code", lostCode);
   await t.test("one key", oneKey);
+  await t.test("a newer app", aNewerApp);
+  await t.test("another address", anotherAddress);
   await t.test("files arrive", filesArrive);
   await t.test("files from Microsoft", filesFromMicrosoft);
   await t.test("changes arrive at once", changesArriveAtOnce);
@@ -267,6 +272,54 @@ async function lostCode(): Promise<void> {
 }
 
 /** Right after the first sign-in several syncs start at once. All of them must use the same key. */
+/** Another device has a newer app, which seals its rows in a way that this one does not know. */
+async function aNewerApp(): Promise<void> {
+  const a = await Device.make(), b = await Device.make(), task = a.add("Old");
+  await a.syncer.sync();
+  await b.syncer.sync();
+  const keys = a.syncer.keys()!, api = new Api(server), later = `Ag${"A".repeat(82)}`, strange = Date.now().toString(16).padStart(32, "0");
+  await keys.learn([["tasks", task]]);
+  const name = keys.name("tasks", task);
+  const send = async (items: Row[] = []): Promise<Row[]> => (await api.call("sync", { protocol: 3, key: keys.check, cursor: "", items }, { token: a.safe.token! })).items as Row[];
+  const stored = async (id = name): Promise<Row> => (await send()).find((x) => x.id === id)!;
+  await send([{ id: name, rev: (await stored()).rev, data: later }, { id: strange, rev: 0, data: later }]);
+  b.edit((db) => db.edit("tasks", task, { title: "Mine" }));
+  await b.syncer.sync(true);
+  const other = b.add("Other");
+  await b.syncer.sync(true);
+  assert.deepEqual([(await stored()).data, b.db.isBehind, b.db.pending, b.db.task(task)?.title], [later, true, 1, "Mine"]);
+  await a.syncer.sync(true);
+  assert.deepEqual([a.db.task(other)?.title, a.db.task(task)?.title], ["Other", "Old"]);
+  // Even a page that starts again and compares everything leaves it alone.
+  await b.restart();
+  await b.syncer.sync(true);
+  assert.deepEqual([(await stored()).data, b.db.isBehind], [later, true]);
+  // The newer app has written the row the old way again: now both changes come together.
+  await send([{ id: name, rev: (await stored()).rev, data: await keys.seal("tasks", { ...a.db.main.row("tasks", task)!, note: "from the new app" }) }]);
+  await b.syncer.sync(true);
+  await a.syncer.sync(true);
+  assert.deepEqual([a.db.task(task)?.title, b.db.pending], ["Mine", 0]);
+  await send([{ id: strange, rev: (await stored(strange)).rev, data: "AQ==" }]); // the server forgets it for the next tests
+  await b.syncer.sync(true);
+  assert.equal(b.db.isBehind, false);
+}
+
+/** The next version of the page belongs to another server. */
+async function anotherAddress(): Promise<void> {
+  const a = await Device.make(), body = JSON.stringify({ detail: "The server has moved", moved: server });
+  const old = createServer((_, r) => void r.writeHead(410, { Connection: "close" }).end(body)).listen(0, "127.0.0.1");
+  await new Promise((go) => old.once("listening", go));
+  await a.syncer.moveTo(`http://127.0.0.1:${(old.address() as AddressInfo).port}`);
+  const task = a.add("On the way"), { session } = a.db;
+  await assert.rejects(a.syncer.sync(), (e: ApiError) => e.problem === "moved" && e.detail === server);
+  old.close();
+  await a.syncer.moveTo(server);
+  assert.notEqual(a.db.session, session);
+  await a.syncer.sync(true);
+  const b = await Device.make();
+  assert.deepEqual([b.db.task(task)?.title, a.db.pending], ["On the way", 0]);
+}
+
 async function oneKey(): Promise<void> {
   for (let n = 0; n < 3; n++) {
     const name = `t${Date.now() % 1e9}${n}`;

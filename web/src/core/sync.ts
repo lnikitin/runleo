@@ -75,7 +75,7 @@ export class Syncer {
       for (const list of this.store.db.sharedIds) try {
         if (await this.sharing.sync(list, check)) synced.push(list);
       } catch (e) {
-        if (!(e instanceof ApiError) || e.problem === "offline" || e.problem === "unauthorized") throw e;
+        if (!(e instanceof ApiError) || ["offline", "unauthorized", "moved"].includes(e.problem)) throw e;
         trouble = e;
       }
       again = this.store.edit((db) => {
@@ -111,7 +111,7 @@ export class Syncer {
       }
       if (reply.more && reply.cursor === cursor) throw new ApiError("notAsterleo"); // this would never end
       const names = (): [Table, string][] => store.db.store(place)?.names() ?? [];
-      await keys.learn([...(reply.digest || reply.damaged.size ? names() : []), ...reply.items.map(([t, r]) => [t, textOf(r, "id")] as const)]);
+      await keys.learn([...(reply.digest || reply.damaged.size || reply.newer.size ? names() : []), ...reply.items.map(([t, r]) => [t, textOf(r, "id")] as const)]);
       const done = store.edit((db): "over" | "again" | "check" | "ready" => {
         if (db.session !== session || (secret === null && safe.keys(account)?.check !== keys.check)) return "over"; // signed out in the meantime
         // Another window has synced while this request was on its way. Its answer is newer, so ask again.
@@ -137,6 +137,19 @@ export class Syncer {
       }
       if (done !== "again" && checked && store.db.store(place)?.cursor !== "") return true;
     }
+  }
+
+  /** The account is at another address from now on, because this version of the program was made for that one. The key stays the same,
+   * and so does everything that is here: if the new server lacks something, the next sync brings it there. */
+  moveTo(server: string): Promise<void> {
+    return this.#gate(async () => {
+      const before = this.store.db.account, keys = this.safe.keys(before), code = this.safe.code(before);
+      if (!this.store.db.hasAccount || this.store.db.server === server) return;
+      const after = `${this.store.db.username} ${server}`;
+      if (keys) this.safe.setKeys(after, keys);
+      if (code) this.safe.setCode(after, code);
+      this.store.edit((db) => db.moved(server));
+    });
   }
 
   /** The server does not accept the key. Resolves if it is right after all. */

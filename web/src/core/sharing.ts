@@ -192,7 +192,7 @@ export class Sharing {
     for (;;) {
       const reply = await api.sync(link.list, keys, store.cursor, [], { word: keys.word }, false);
       if (reply.more && reply.cursor === store.cursor) throw new ApiError("notAsterleo");
-      await keys.learn([...(reply.damaged.size ? store.names() : []), ...reply.items.map(([t, r]) => [t, textOf(r, "id")] as const)]);
+      await keys.learn([...(reply.damaged.size || reply.newer.size ? store.names() : []), ...reply.items.map(([t, r]) => [t, textOf(r, "id")] as const)]);
       store.mergeAll(reply, [], keys);
       if (!reply.more) return;
     }
@@ -244,7 +244,7 @@ export class Sharing {
     if (!this.#db.owns(list)) {
       this.#edit(session, (db) => db.write(list, "people", db.member(list), { deleted: true }));
       await this.#syncer.exchange(list, false).catch((e) => {
-        if (["offline", "unauthorized"].includes(status(e))) throw e;
+        if (["offline", "unauthorized", "moved"].includes(status(e))) throw e;
       });
     }
     this.#edit(session, (db) => {

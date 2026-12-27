@@ -1,4 +1,5 @@
 import type { Item } from "../app.ts";
+import { ApiError } from "../core/api.ts";
 import type { Database } from "../core/database.ts";
 import { type List, type View, listOf } from "../core/entities.ts";
 import { open } from "../core/queries.ts";
@@ -47,9 +48,14 @@ export function Sidebar({ under }: { under: string }) {
     { line: true, title: "" }, db.sharedList(l.id) && !db.owns(l.id) ? { title: tr("Leave list"), icon: "sign-out", danger: true, act: () => app.leaveList(l.id) } : { title: tr("Delete list"), icon: "delete", danger: true, act: () => app.deleteList(l.id) },
   ];
 
-  const error = !app.safe.token ? tr("Sign in again to sync") : app.error ? problem(app.error) : app.syncer.code ? tr("Save the recovery code: without it you may lose your tasks") : "";
+  // Another version of this page may already be there: then the notice above says so.
+  const outdated = app.error instanceof ApiError && (app.error.problem === "oldApp" || (app.error.problem === "moved" && !app.newAddress)), old = !!app.safe.token && (outdated || (!app.error && db.isBehind));
+  const error = !app.safe.token ? tr("Sign in again to sync") : outdated ? tr("Update the app to keep syncing") : app.error ? problem(app.error)
+    : db.isBehind ? tr("Some tasks were changed in a newer version of Asterleo. Update the app to see the changes.") : app.syncer.code ? tr("Save the recovery code: without it you may lose your tasks") : "";
   const act = (): void => {
     if (!app.safe.token) app.syncNow();
+    else if (app.newAddress) location.assign(app.newAddress);
+    else if (old) state.update ? state.update() : location.reload();
     else if (app.error) app.syncNow();
     else app.update({ panel: "code" });
   };
@@ -83,7 +89,7 @@ export function Sidebar({ under }: { under: string }) {
       </div>
       {state.update && <button type="button" class="notice" onClick={state.update}><Icon name="sync" /><span>{tr("A new version is ready")}<small>{tr("Update")}</small></span></button>}
       {state.full && <p class="notice"><Icon name="offline" /><span>{tr("The browser has no room left for your tasks. Free some space.")}</span></p>}
-      {error && <button type="button" class="notice" onClick={act}><Icon name={app.error || !app.safe.token ? "offline" : "key"} /><span>{error}{app.error && db.pending > 0 ? <small>{tr("Waiting to be sent: {0}", db.pending)}</small> : null}</span></button>}
+      {error && <button type="button" class="notice" onClick={act}><Icon name={old ? "sync" : app.newAddress ? "open" : app.error || !app.safe.token ? "offline" : "key"} /><span>{error}{app.error && db.pending > 0 ? <small>{tr("Waiting to be sent: {0}", db.pending)}</small> : null}{app.newAddress ? <small class="act">{tr("Use the new address")}</small> : old ? <small class="act">{tr("Update")}</small> : null}</span></button>}
       <footer>
         <button type="button" class="new-list" onClick={() => app.newList()}><Icon name="add" />{tr("New list")}</button>
         <IconButton icon="folder-add" title={tr("Create group")} onClick={() => app.name(tr("New group"), "", (name) => app.edit((d) => d.addGroup(name)))} />

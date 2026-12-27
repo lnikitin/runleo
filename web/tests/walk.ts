@@ -12,7 +12,7 @@ import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, writeFil
 import { createServer } from "node:http";
 import { type Socket, connect, createServer as listen } from "node:net";
 import { tmpdir } from "node:os";
-import { type Browser, type BrowserContext, type Locator, type Page, chromium, firefox, webkit } from "playwright-core";
+import { type Browser, type BrowserContext, type Locator, type Page, type Route, chromium, firefox, webkit } from "playwright-core";
 import { Api } from "../src/core/api.ts";
 import { today } from "../src/core/day.ts";
 import type { KeptKeys } from "../src/core/keys.ts";
@@ -22,7 +22,7 @@ import { Syncer, oneByOne } from "../src/core/sync.ts";
 import { setLanguage, tr } from "../src/words.ts";
 
 const kind = process.env.ASTERLEO_BROWSER ?? "chromium", shots = process.env.ASTERLEO_SHOTS, folder = `${tmpdir()}/asterleo-web`;
-const SERVER = 18710, LINE = 18715, MICROSOFT = 18711, SSO = 18712, PAGE = 18713, at = (port: number): string => `http://127.0.0.1:${port}`;
+const SERVER = 18710, LINE = 18715, MICROSOFT = 18711, SSO = 18712, PAGE = 18713, ELSEWHERE = 18716, at = (port: number): string => `http://127.0.0.1:${port}`;
 const sleep = (ms: number): Promise<void> => new Promise((go) => setTimeout(go, ms)), running: ChildProcess[] = [], problems: string[] = [];
 const chaos = async (query: string): Promise<void> => void (await (await fetch(`${at(SERVER)}/chaos?${query}`)).text());
 const ZONE = "Asia/Manila";
@@ -147,7 +147,7 @@ class Walk {
     page.on("pageerror", (e) => problems.push(`${this.name}: ${e.stack ?? e.message}`));
     // Only the engine of Safari complains about the style that Playwright adds for a picture.
     page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|ERR_|NetworkError|Cross-Origin Request|access control|due to|interactive-widget|because its hash/.test(m.text())) problems.push(`${this.name}: ${m.text()}`); });
-    page.on("response", (r) => { if (r.status() >= 400 && ![409, 429].includes(r.status()) && !(this.name.startsWith("visitor") && [403, 410].includes(r.status()))) problems.push(`${this.name}: ${r.status()} ${r.url()}`); });
+    page.on("response", (r) => { if (r.status() >= 400 && ![409, 429].includes(r.status()) && !(["moved", "google"].includes(this.name) && r.status() === 410) && !(this.name.startsWith("visitor") && [403, 410].includes(r.status()))) problems.push(`${this.name}: ${r.status()} ${r.url()}`); });
     page.setDefaultTimeout(15_000);
     // What a person sees counts, and every caller waits for that: Firefox once did not report the end of loading.
     await page.goto(address, { waitUntil: "commit" });
@@ -175,6 +175,7 @@ async function main(): Promise<void> {
   python(MICROSOFT, "fake_microsoft.py", {});
   python(SSO, "fake_sso_server.py", { ASTERLEO_WEB_FILES: `${folder}/sso`, ALL_BUTTONS: "1", ASTERLEO_DB: `${folder}/sso-${Date.now()}.db` });
   line(LINE, SERVER);
+  line(ELSEWHERE, SERVER);
   host(PAGE, () => version);
   for (const port of [SERVER, SSO]) await until(`The server ${port} does not start`, () => fetch(`${at(port)}/api/health`).then((r) => r.ok, () => false), 30);
 
@@ -182,7 +183,7 @@ async function main(): Promise<void> {
   const browser = await engine.launch({ executablePath: process.env.ASTERLEO_CHROME, args: kind === "chromium" ? ["--force-color-profile=srgb"] : [], env: { ...process.env, LC_ALL: "C.UTF-8" } }); // names of files
   try {
     const only = process.argv.slice(2);
-    for (const part of [google, desktop, small, files, together, attacked].filter((p) => !only.length || only.includes(p.name))) {
+    for (const part of [google, desktop, small, files, together, moved, attacked].filter((p) => !only.length || only.includes(p.name))) {
       const begin = performance.now();
       await part(browser);
       console.log(`${kind}: ${part.name} in ${((performance.now() - begin) / 1000).toFixed(1)} s`);
@@ -208,7 +209,68 @@ async function google(browser: Browser): Promise<void> {
   assert.equal(new URL(w.page.url()).search, "", "the one-time code stays in the address");
   await w.click(tr("I have saved the code"));
   await w.text(tr("Plan your day")).waitFor();
+  // The page comes from the user's own server, so it can say where the other one is.
+  await w.page.route("**/api/sync", (r) => r.fulfill({ status: 410, json: { detail: "The server has moved", moved: "https://todo.example.com" } }));
+  await w.page.locator("#new-task").fill("Полить цветы");
+  await w.page.keyboard.press("Enter");
+  await w.page.getByText(tr("The server is now at another address: {0}", "https://todo.example.com")).waitFor();
+  await w.shot("01-moved");
   await w.context.close();
+}
+
+/** The server has another address: the next version of the page knows it, and a page that comes from the server itself says so. */
+async function moved(browser: Browser): Promise<void> {
+  const name = `n${Date.now() % 1_000_000_000}`, asked = new Set<string>();
+  await chaos(`rate=0&user=${name}`);
+  const before = version;
+  version = "a";
+  const w = await Walk.open(browser, "moved", at(PAGE)), { page } = w;
+  await page.getByPlaceholder(tr("Username")).fill(name);
+  await page.getByPlaceholder(tr("Password")).fill("test-password");
+  await page.keyboard.press("Enter");
+  await w.text(tr("Save your recovery code")).waitFor();
+  const code = (await page.locator("output").textContent())!;
+  await w.click(tr("I have saved the code"));
+  await page.locator("#new-task").fill("Полить цветы");
+  await page.keyboard.press("Enter");
+  const tablet = await Phone.open(name, code);
+  await until("The task does not arrive", async () => (await tablet.sync(), await sleep(60), tablet.task("Полить цветы")));
+
+  // Another device has a newer app.
+  const keys = tablet.syncer.keys()!, row = Date.now().toString(16).padStart(32, "0"), api = new Api(at(SERVER)), token = tablet.syncer.safe.token!;
+  await api.call("sync", { protocol: 3, key: keys.check, cursor: "", items: [{ id: row, rev: 0, data: `Ag${"A".repeat(82)}` }] }, { token });
+  await page.getByText(tr("Some tasks were changed in a newer version of Asterleo. Update the app to see the changes.")).waitFor();
+  await w.shot("60-behind");
+  const { items } = await api.call("sync", { protocol: 3, key: keys.check, cursor: "", items: [] }, { token }), rev = (items as { id: string; rev: number }[]).find((x) => x.id === row)!.rev;
+  await api.call("sync", { protocol: 3, key: keys.check, cursor: "", items: [{ id: row, rev, data: "AQ==" }] }, { token });
+  await page.getByText(tr("Some tasks were changed in a newer version of Asterleo. Update the app to see the changes.")).waitFor({ state: "detached" });
+
+  // This page was made for a public service: it believes no address that a server names.
+  const says = (route: Route): Promise<void> => route.fulfill({ status: 410, json: { detail: "The server has moved", moved: "https://todo.example.com" } });
+  await page.route("**/api/sync", says);
+  await page.locator("#new-task").fill("Купить хлеб");
+  await page.keyboard.press("Enter");
+  await page.getByText(tr("Update the app to keep syncing")).waitFor();
+  assert.equal(await page.getByText("todo.example.com").count(), 0);
+  await w.shot("61-outdated");
+  await page.unroute("**/api/sync", says);
+  page.on("request", (r) => asked.add(new URL(r.url()).port));
+  build("elsewhere", at(ELSEWHERE));
+  version = "elsewhere";
+  await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r!.update()).then(() => undefined));
+  await page.getByText(tr("A new version is ready")).click();
+  await until("The new version does not talk to the new server", () => asked.has(`${ELSEWHERE}`));
+  asked.clear();
+  await until("The task does not arrive", async () => (await tablet.sync(), await sleep(60), tablet.task("Купить хлеб")));
+  await tablet.edit((db) => void db.addTask({ title: "С планшета", myDay: true }));
+  await w.task("С планшета").waitFor();
+  await page.locator("#new-task").fill("Всё на месте");
+  await page.keyboard.press("Enter");
+  await until("The task does not arrive", async () => (await tablet.sync(), await sleep(60), tablet.task("Всё на месте")));
+  assert.deepEqual([...asked], [`${ELSEWHERE}`]);
+  await w.shot("62-moved");
+  await w.context.close();
+  version = before;
 }
 
 const user = `w${Date.now() % 1_000_000_000}`;

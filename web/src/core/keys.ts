@@ -97,6 +97,12 @@ export class Keys implements KeptKeys {
   }
 }
 
+/** Sealed by an app that is newer than this one: it cannot be read here, but it is not damaged either. */
+export function isNewer(data: string): boolean {
+  const first = data.length % 4 ? undefined : unbase64(data)?.[0];
+  return first !== undefined && first !== 1;
+}
+
 // Recovery code: 128 bits of the secret and 12 of the checksum, five bits in a character
 
 function checksum(secret: Uint8Array): bigint {

@@ -56,6 +56,8 @@ export class Database extends SharedLists {
   get account(): string { return `${this.username} ${this.server}`; }
   /** Edits that the server does not have yet */
   get pending(): number { return this.stores.reduce((n, s) => n + s.pending, this.uploads.filter((u) => u.state === "waiting" && !u.problem).length); }
+  /** Another device has a newer app. */
+  get isBehind(): boolean { return this.stores.some((s) => s.isBehind); }
   /** There is something to save. */
   get touched(): boolean { return this.#touched || this.stores.some((s) => s.touched); }
   set touched(on: boolean) {
@@ -90,6 +92,9 @@ export class Database extends SharedLists {
     if (this.hasAccount && (server !== this.server || username !== this.username)) this.signOut();
     [this.server, this.username, this.session, this.touched] = [server, username, randomId(), true];
   }
+
+  /** The account is at another address. What the old server still answers does not count. */
+  moved(server: string): void { [this.server, this.session, this.touched] = [server, randomId(), true]; }
 
   /** Forgets the user but keeps the server address and the settings of the device. */
   signOut(): void {

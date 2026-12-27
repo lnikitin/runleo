@@ -129,6 +129,9 @@ export function sharingProblem(e: unknown): string {
   return (e instanceof ApiError && e.problem === "server" && known[e.detail]) || problem(e);
 }
 
+/** What a server says about its new address: an address, or a line that only apps with another server can read. */
+export const isAddress = (text: string): boolean => /^https?:\/\/[^\s?#@]+$/.test(text);
+
 export function problem(e: unknown): string {
   if (e instanceof ImportError) {
     return {
@@ -147,6 +150,6 @@ export function problem(e: unknown): string {
     offline: tr("Cannot reach the server"), notAsterleo: tr("There is no Asterleo server at this address"), oldServer: tr("The server needs an update to sync with this version of the app"),
     oldApp: tr("Update the app to keep syncing"), needsKey: tr("The data is encrypted with a new key. Enter the recovery code."), wrongPassword: tr("Wrong username or password"),
     unauthorized: tr("Sign-in required"), limitReached: tr("Your account has reached its limit. Delete tasks you no longer need."), tooManyAttempts: tr("Too many attempts, try again in 15 minutes"),
-    tooManyRequests: tr("Too many requests. Try again later."), damaged: tr("The file is damaged"), server: tr("Error {0}", e.detail), refused: refused[e.detail] ?? failed, signInFailed: failed,
+    tooManyRequests: tr("Too many requests. Try again later."), damaged: tr("The file is damaged"), moved: isAddress(e.detail) ? tr("The server is now at another address: {0}", e.detail) : tr("Update the app to keep syncing"), server: tr("Error {0}", e.detail), refused: refused[e.detail] ?? failed, signInFailed: failed,
   }[e.problem];
 }

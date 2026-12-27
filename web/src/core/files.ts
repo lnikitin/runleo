@@ -289,8 +289,8 @@ export class Files {
     this.moved();
     try {
       await eachPart(Array.from({ length: all }, (_, n) => n), async (n) => {
-        const text = await openPart(f, n, await api.part(f.id, n, token));
-        if (!text) throw new ApiError("damaged");
+        const part = await api.part(f.id, n, token), text = await openPart(f, n, part);
+        if (!text) throw new ApiError(part.length && part[0] !== 1 ? "oldApp" : "damaged");
         parts[n] = text;
         this.progress.set(f.id, ++done / all);
         this.moved();

@@ -87,7 +87,7 @@ export class Live {
       }
       const problem = error instanceof ApiError ? error.problem : null;
       if (problem === "tooManyRequests") pause = 20;
-      else if (problem === "needsKey" || problem === "oldApp") pause = 30; // only the user can help
+      else if (problem === "needsKey" || problem === "oldApp" || problem === "moved") pause = 30; // only the user can help
       else pause = Math.min(Math.max(pause * 2, 0.3), 30);
       // Without a connection it is tried again and again. An edit does not have to wait for the next attempt.
       await this.#work.wait(pause * 1000 * (1 + Math.random() / 2));
@@ -111,7 +111,7 @@ export class Live {
       await files.send();
       break;
     } catch (e) {
-      if (e instanceof ApiError && (e.problem === "unauthorized" || e.problem === "oldApp")) break;
+      if (e instanceof ApiError && ["unauthorized", "oldApp", "moved"].includes(e.problem)) break;
       await new Promise((go) => setTimeout(go, pause * 1000));
     }
     this.#busy = false;
