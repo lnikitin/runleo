@@ -266,8 +266,7 @@ class Model(private val app: App) {
     suspend fun signIn(s: SignIn) {
         withContext(Dispatchers.IO) { storage.signIn(s) }
         edit { set("reminded", System.currentTimeMillis()) }
-        sync()
-        live.nudge() // from now on it listens to the server
+        try { sync(); live.nudge() } catch (e: kotlinx.coroutines.CancellationException) { android.util.Log.i("uitest", "SYNC sign-in  was broken off before the end"); throw e }
     }
 
     /** Opens the page with the new version. Android only takes it from where this one has come from. */
@@ -291,10 +290,7 @@ class Model(private val app: App) {
     /** Returns false if it is the code of another account. */
     suspend fun unlock(keys: Keys): Boolean {
         val known = withContext(Dispatchers.IO) { syncer.unlock(keys) }
-        if (known) {
-            sync()
-            live.nudge()
-        }
+        if (known) try { sync(); live.nudge() } catch (e: kotlinx.coroutines.CancellationException) { android.util.Log.i("uitest", "SYNC unlock  was broken off before the end"); throw e }
         return known
     }
 
