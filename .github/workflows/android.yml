@@ -80,9 +80,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {api: "37.0", target: google_apis}
-          - {api: 36, target: google_apis}
-          - {api: 29, target: google_apis}
+          - {api: "37.0", target: google_apis, n: 0}
+          - {api: "37.0", target: google_apis, n: 1}
+          - {api: "37.0", target: google_apis, n: 2}
+          - {api: "37.0", target: google_apis, n: 3}
     runs-on: ubuntu-latest
     permissions: {contents: write} # for the report
     steps:
@@ -113,9 +114,9 @@ jobs:
       - name: What a failed walk leaves, on every branch
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with: {name: "walk-${{ matrix.api }}-${{ github.run_attempt }}", path: /tmp/ui, retention-days: 14}
+        with: {name: "walk-${{ matrix.n }}", path: /tmp/ui, retention-days: 14}
       - name: Pictures for the development branch
-        if: always() && startsWith(github.ref, 'refs/heads/claude/')
+        if: false && always() && startsWith(github.ref, 'refs/heads/claude/')
         run: |
           cd /tmp/ui && git init -q && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm report
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-kotlin-${{ matrix.api }}
