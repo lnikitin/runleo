@@ -418,7 +418,7 @@ final class AsterleoUITests: XCTestCase {
         XCTAssertEqual(Set(friend.storage.read().people(flat).map(\.name)), ["Анна", "Лев"])
 
         // A task for the friend: “@” in the entry, then one for the user in the task itself
-        app.buttons["add"].firstMatch.tap()
+        app.buttons["add-task"].firstMatch.tap()
         fill(app.textFields["new-task"], "Выбрать обои @ан")
         let mention = app.buttons["mention"].firstMatch
         XCTAssert(mention.waitForExistence(timeout: 5))
