@@ -291,7 +291,7 @@ internal val texts = mapOf(
     "The provider did not confirm the email address of this account" to ("Почта этой учётной записи не подтверждена" to "Bu hisobning elektron pochtasi tasdiqlanmagan"),
     "The server is now at another address: {0}" to ("Сервер теперь по другому адресу: {0}" to "Server endi boshqa manzilda: {0}"),
     "The server needs an update to sync with this version of the app" to ("Серверу нужно обновление, чтобы синхронизироваться с этой версией приложения" to "Ilovaning bu versiyasi bilan sinxronlash uchun serverni yangilash kerak"),
-    "The server {0} says that it is now at {1}. Agree only if you or its administrator have moved it. Your tasks stay where they are." to ("Сервер {0} сообщает, что теперь он находится по адресу {1}. Соглашайтесь, только если его перенесли вы или его администратор. Ваши задачи сохранятся." to "{0} serveri endi {1} manzilida ekanini bildirdi. Uni o‘zingiz yoki administratori ko‘chirgan bo‘lsagina rozi bo‘ling. Vazifalaringiz saqlanib qoladi."),
+    "The server {0} says that it is now at {1}. Agree only if you or its administrator have moved it. You keep all your tasks." to ("Сервер {0} сообщает, что теперь он находится по адресу {1}. Соглашайтесь, только если его перенесли вы или его администратор. Ваши задачи сохранятся." to "{0} serveri endi {1} manzilida ekanini bildirdi. Uni o‘zingiz yoki administratori ko‘chirgan bo‘lsagina rozi bo‘ling. Vazifalaringiz saqlanib qoladi."),
     "Theme" to ("Тема" to "Mavzu"),
     "There is a mistake in the code. Check the characters." to ("В коде ошибка. Проверьте символы." to "Kodda xato bor. Belgilarni tekshiring."),
     "There is no Asterleo server at this address" to ("По этому адресу нет сервера Asterleo" to "Bu manzilda Asterleo serveri yo‘q"),

@@ -6375,13 +6375,13 @@
         }
       }
     },
-    "The server {0} says that it is now at {1}. Agree only if you or its administrator have moved it. Your tasks stay where they are.": {
+    "The server {0} says that it is now at {1}. Agree only if you or its administrator have moved it. You keep all your tasks.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The server {0} says that it is now at {1}. Agree only if you or its administrator have moved it. Your tasks stay where they are."
+            "value": "The server {0} says that it is now at {1}. Agree only if you or its administrator have moved it. You keep all your tasks."
           }
         },
         "ru": {

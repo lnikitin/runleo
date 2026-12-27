@@ -360,7 +360,7 @@ fun SyncNotice(modifier: Modifier = Modifier) {
     }
     moving?.let { to ->
         Question(
-            tr("Use the new address?"), tr("The server {0} says that it is now at {1}. Agree only if you or its administrator have moved it. Your tasks stay where they are.", db.server, to),
+            tr("Use the new address?"), tr("The server {0} says that it is now at {1}. Agree only if you or its administrator have moved it. You keep all your tasks.", db.server, to),
             tr("Use the new address"), { moving = null },
         ) { scope.launch { model.moveTo(to) } }
     }

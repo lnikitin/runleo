@@ -98,7 +98,7 @@ struct SyncNotice: View {
                 Button(tr("Use the new address")) { Task { await model.move(to: to) } }
                 Button(tr("Cancel"), role: .cancel) {}
             } message: { to in
-                Text(tr("The server {0} says that it is now at {1}. Agree only if you or its administrator have moved it. Your tasks stay where they are.", model.db.server, to))
+                Text(tr("The server {0} says that it is now at {1}. Agree only if you or its administrator have moved it. You keep all your tasks.", model.db.server, to))
             }
             .onChange(of: model.signedIn) { if model.signedIn { open = nil } }
         }

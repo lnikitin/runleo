@@ -59,7 +59,7 @@ impl Program {
         let error = self.error.borrow().clone();
         match self.db().notice(error.as_ref(), Day::today()) {
             Some(Notice::Moved(to)) => {
-                let text = trf("The server {0} says that it is now at {1}. Agree only if you or its administrator have moved it. Your tasks stay where they are.", &[&self.db().server, &to]);
+                let text = trf("The server {0} says that it is now at {1}. Agree only if you or its administrator have moved it. You keep all your tasks.", &[&self.db().server, &to]);
                 self.ask(Ask::MoveTo(to), "Use the new address?", text, "Use the new address");
             }
             None if error.as_ref().is_some_and(|e| *e != ApiError::Offline) || self.update.borrow().found.is_none() => return false,

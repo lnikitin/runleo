@@ -280,7 +280,7 @@ pub const TEXTS: &[(&str, &str, &str)] = &[
     ("The provider did not confirm the email address of this account", "Почта этой учётной записи не подтверждена", "Bu hisobning elektron pochtasi tasdiqlanmagan"),
     ("The server is now at another address: {0}", "Сервер теперь по другому адресу: {0}", "Server endi boshqa manzilda: {0}"),
     ("The server needs an update to sync with this version of the app", "Серверу нужно обновление, чтобы синхронизироваться с этой версией приложения", "Ilovaning bu versiyasi bilan sinxronlash uchun serverni yangilash kerak"),
-    ("The server {0} says that it is now at {1}. Agree only if you or its administrator have moved it. Your tasks stay where they are.", "Сервер {0} сообщает, что теперь он находится по адресу {1}. Соглашайтесь, только если его перенесли вы или его администратор. Ваши задачи сохранятся.", "{0} serveri endi {1} manzilida ekanini bildirdi. Uni o‘zingiz yoki administratori ko‘chirgan bo‘lsagina rozi bo‘ling. Vazifalaringiz saqlanib qoladi."),
+    ("The server {0} says that it is now at {1}. Agree only if you or its administrator have moved it. You keep all your tasks.", "Сервер {0} сообщает, что теперь он находится по адресу {1}. Соглашайтесь, только если его перенесли вы или его администратор. Ваши задачи сохранятся.", "{0} serveri endi {1} manzilida ekanini bildirdi. Uni o‘zingiz yoki administratori ko‘chirgan bo‘lsagina rozi bo‘ling. Vazifalaringiz saqlanib qoladi."),
     ("Theme", "Тема", "Mavzu"),
     ("There is a mistake in the code. Check the characters.", "В коде ошибка. Проверьте символы.", "Kodda xato bor. Belgilarni tekshiring."),
     ("There is no Asterleo server at this address", "По этому адресу нет сервера Asterleo", "Bu manzilda Asterleo serveri yo‘q"),
