@@ -73,6 +73,14 @@ def account() -> list[dict]:
     return lists + [{"id": f"E{n}", "displayName": f"Список {n}", "wellknownListName": "none", "tasks": [task(f"e{n}", f"Задача {n}")]} for n in range(15)]
 
 
+# The first one is as large as To Do allows for one request, the last one says that it is something else.
+FILES = {"rent": [("f1=", "Счёт 42.pdf", 2_900_000), ("f2/+", "Квитанция: март.jpg", 40_000), ("f3", "Пустой.txt", 0), ("f4", "Ссылка", None)]}
+
+
+def content(name: str, size: int) -> bytes:
+    return (name.encode() * (size // len(name.encode()) + 1))[:size]
+
+
 class Microsoft(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     disable_nagle_algorithm = True
@@ -84,7 +92,7 @@ class Microsoft(BaseHTTPRequestHandler):
         pass
 
     def answer(self, status: int, body=None, **headers) -> None:
-        data = json.dumps(body or {}).encode()
+        data = body if isinstance(body, bytes) else json.dumps(body or {}).encode()
         self.send_response(status)
         for k, v in headers.items():
             self.send_header(k.replace("_", "-"), v)
@@ -120,6 +128,16 @@ class Microsoft(BaseHTTPRequestHandler):
         if not parts:
             return self.page([{k: v for k, v in x.items() if k != "tasks"} for x in self.lists], url.path, query, 16, link=False)
         tasks = next(x for x in self.lists if x["id"] == parts[0])["tasks"]
+        if "attachments" in parts:
+            files = FILES.get(parts[2], [])
+            if len(parts) == 4:
+                kind = lambda size: "#microsoft.graph.taskFileAttachment" if size is not None else "#microsoft.graph.somethingElse"
+                rows = [{"@odata.type": kind(size), "id": id, "name": name, "size": (size or 0) + 300, "contentType": "application/octet-stream"} for id, name, size in files]
+                return self.page(rows, url.path, query, 2)
+            _, name, size = next(f for f in files if f[0] == parts[4])
+            if len(parts) == 6 and parts[5] == "$value":
+                return self.answer(200, content(name, size))
+            return self.answer(200, {"id": parts[4], "name": name, "contentBytes": base64.b64encode(content(name, size)).decode()})
         if len(parts) == 4:
             return self.page(next(t for t in tasks if t["id"] == parts[2])["checklistItems"], url.path, query, 10)
         if "$expand" in query and token == "plain":

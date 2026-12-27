@@ -166,7 +166,7 @@ def test_password(base, user):
     assert login(base, user, "wrong") == 401 and login(base, "nobody") == 401
     token = login(base, user.upper())
     keys, _ = begin(base, token)
-    assert sync(base, "x" + token[1:], keys) == 401 and sync(base, token[:-1], keys) == 401 and sync(base, "", keys) == 401
+    assert sync(base, ("x" if token[0] != "x" else "y") + token[1:], keys) == 401 and sync(base, token[:-1], keys) == 401 and sync(base, "", keys) == 401
     other = login(base, user)
     assert call(f"{base}/api/logout", {}, token)[0] == 200
     assert sync(base, token, keys) == 401 and sync(base, other, keys)["accepted"] == {}

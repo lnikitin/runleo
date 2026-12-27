@@ -38,7 +38,7 @@ pub(crate) struct State {
     journey: RefCell<Option<Journey>>,
     todo: RefCell<Option<TodoAccess>>,
     going_on: RefCell<Option<Arc<AtomicBool>>>,
-    brought: RefCell<Option<(TodoData, Brought)>>,
+    brought: RefCell<Option<(TodoData, Brought, usize)>>,
 }
 
 impl Program {
@@ -346,15 +346,18 @@ impl Program {
         *self.account.going_on.borrow_mut() = Some(going_on.clone());
         self.app(|a| {
             a.set_import_stage(1);
+            a.set_import_files_now(false);
             a.set_import_progress(0.0);
             a.set_import_lists("".into());
             a.set_import_tasks("".into());
         });
         self.open_panel("import");
+        let files_go_on = going_on.clone();
         self.work(
             move |s| {
                 let microsoft = MicrosoftToDo::new(access, &s.agent);
-                let lists = microsoft.read(&microsoft.token(&code, &verifier)?, |done, all, tasks| {
+                let token = microsoft.token(&code, &verifier)?;
+                let lists = microsoft.read(&token, |done, all, tasks| {
                     on_screen(move |p| {
                         p.app(|a| {
                             a.set_import_progress(done as f32 / all.max(1) as f32);
@@ -366,12 +369,12 @@ impl Program {
                 })?;
                 let _ = s.sync(false); // another device may have imported or changed something
                 let home = s.storage.read().default_list().ok_or(ImportError::Offline)?;
-                Ok(convert(&lists, home.id(), &chrono::Local))
+                Ok((convert(&lists, home.id(), &chrono::Local), microsoft, token))
             },
-            |p, result: Result<TodoData, ImportError>| match result {
-                Ok(data) => {
+            |p, result: Result<(TodoData, MicrosoftToDo, String), ImportError>| match result {
+                Ok((data, microsoft, token)) => {
                     let brought = p.edit(|db| db.bring(&data, false));
-                    p.imported(data, brought);
+                    if data.attachments.is_empty() { p.imported(data, brought, 0) } else { p.import_files(data, brought, microsoft, token, files_go_on) }
                 }
                 Err(e) => {
                     p.app(|a| {
@@ -383,9 +386,38 @@ impl Program {
         );
     }
 
-    fn imported(&self, data: TodoData, b: Brought) {
+    /// The tasks are here already. Whoever does not want to wait for the files goes on without them.
+    fn import_files(self: &Rc<Self>, mut data: TodoData, brought: Brought, microsoft: MicrosoftToDo, token: String, going_on: Arc<AtomicBool>) {
+        self.app(|a| {
+            a.set_import_files_now(true);
+            a.set_import_progress(0.0);
+            a.set_import_lists("".into());
+            a.set_import_tasks("".into());
+        });
+        self.work(
+            move |s| {
+                let added = s.bring_files(&microsoft, &token, &mut data, |done, all| {
+                    on_screen(move |p| {
+                        p.changed_outside();
+                        p.app(|a| {
+                            a.set_import_progress(done as f32 / all.max(1) as f32);
+                            a.set_import_lists(trf("Tasks with files: {0} of {1}", &[&done, &all]).into());
+                        });
+                    });
+                    going_on.load(Ordering::Relaxed)
+                });
+                (data, added)
+            },
+            move |p, (data, added)| {
+                p.changed_outside();
+                p.imported(data, brought, added);
+            },
+        );
+    }
+
+    fn imported(&self, data: TodoData, b: Brought, files: usize) {
         let db = self.db();
-        let lines = [("Tasks added: {0}", b.added, true), ("Tasks updated: {0}", b.changed, false), ("Already up to date: {0}", b.same, false), ("Deleted in Asterleo and not brought back: {0}", b.deleted, false)];
+        let lines = [("Tasks added: {0}", b.added, true), ("Files added: {0}", files, false), ("Tasks updated: {0}", b.changed, false), ("Already up to date: {0}", b.same, false), ("Deleted in Asterleo and not brought back: {0}", b.deleted, false)];
         let lines: Vec<slint::SharedString> = lines.iter().filter(|(_, n, always)| *always || *n > 0).map(|(text, n, _)| trf(text, &[n]).into()).collect();
         let tasks = |ids: &[String]| {
             let found: Vec<Choice> = ids.iter().filter_map(|id| db.task(id)).map(|t| Choice { id: t.id().into(), title: t.title().into() }).collect();
@@ -398,13 +430,13 @@ impl Program {
             a.set_import_files(tasks(&data.attachments));
             a.set_import_stage(2);
         });
-        *self.account.brought.borrow_mut() = Some((data, b));
+        *self.account.brought.borrow_mut() = Some((data, b, files));
     }
 
     fn bring_back(self: &Rc<Self>) {
-        let Some((data, before)) = self.account.brought.take() else { return };
+        let Some((data, before, files)) = self.account.brought.take() else { return };
         let now = self.edit(|db| db.bring(&data, true));
-        self.imported(data, Brought { added: before.added + now.added, deleted: 0, ..before });
+        self.imported(data, Brought { added: before.added + now.added, deleted: 0, ..before }, files);
     }
 
     fn page(&self, name: &str) {
@@ -500,7 +532,7 @@ impl Program {
         on!(on_start_import, |p| p.start_import());
         on!(on_stop_import, |p| {
             if let Some(going_on) = p.account.going_on.take() { going_on.store(false, Ordering::Relaxed) }
-            p.close_panel()
+            if !p.app(|a| a.get_import_files_now()).unwrap_or_default() { p.close_panel() }
         });
         on!(on_bring_back, |p| p.bring_back());
         on!(on_set_connector, |p, on| {

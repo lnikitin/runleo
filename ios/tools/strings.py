@@ -71,18 +71,17 @@ OWN = {
     "This week and the nearest tasks with a due date.": ("Неделя и ближайшие задачи со сроком.", "Shu hafta va muddati yaqin vazifalar."),
     "Opens the entry of a new task.": ("Открывает ввод новой задачи.", "Yangi vazifa kiritishni ochadi."),
     "Import from Microsoft To Do": ("Импорт из Microsoft To Do", "Microsoft To Do’dan ko‘chirish"),
-    "Lists, tasks, steps, notes, due dates, reminders and recurrences are copied. Nothing changes in Microsoft To Do.": (
-        "Копируются списки, задачи, шаги, заметки, сроки, напоминания и повторы. В самом Microsoft To Do ничего не меняется.",
-        "Ro‘yxatlar, vazifalar, bosqichlar, izohlar, muddatlar, eslatmalar va takrorlashlar nusxalanadi. Microsoft To Do’da hech narsa o‘zgarmaydi."),
+    "Lists, tasks, steps, notes, files, due dates, reminders and recurrences are copied. Nothing changes in Microsoft To Do.": (
+        "Копируются списки, задачи, шаги, заметки, файлы, сроки, напоминания и повторы. В самом Microsoft To Do ничего не меняется.",
+        "Ro‘yxatlar, vazifalar, bosqichlar, izohlar, fayllar, muddatlar, eslatmalar va takrorlashlar nusxalanadi. Microsoft To Do’da hech narsa o‘zgarmaydi."),
     "This device gets the tasks directly from Microsoft and encrypts them. The Asterleo server sees neither the tasks nor the permission to read them.": (
         "Устройство получает задачи прямо от Microsoft и шифрует их. Сервер Asterleo не видит ни задач, ни разрешения на их чтение.",
         "Qurilma vazifalarni to‘g‘ridan-to‘g‘ri Microsoft’dan oladi va shifrlaydi. Asterleo serveri vazifalarni ham, ularni o‘qish ruxsatini ham ko‘rmaydi."),
     "You can repeat the import at any time: there will be no duplicates, and what you have changed in Asterleo stays.": (
         "Импорт можно повторить в любой момент: дубликатов не будет, а ваши изменения в Asterleo сохранятся.",
         "Ko‘chirishni istalgan vaqtda takrorlash mumkin: nusxalar ko‘paymaydi, Asterleo’dagi o‘zgarishlaringiz saqlanadi."),
-    "Groups of lists, My Day, themes and attached files are not copied.": (
-        "Не копируются группы списков, «Мой день», темы и вложенные файлы.",
-        "Ro‘yxatlar guruhlari, «Mening kunim», mavzular va biriktirilgan fayllar nusxalanmaydi."),
+    "Groups of lists, My Day and themes are not copied.": (
+        "Не копируются группы списков, «Мой день» и темы.", "Ro‘yxatlar guruhlari, «Mening kunim» va mavzular nusxalanmaydi."),
     "This server is not set up for the import. Its administrator can turn it on.": (
         "Импорт на этом сервере не настроен. Включить его может администратор.",
         "Bu serverda ko‘chirish sozlanmagan. Uni administrator yoqishi mumkin."),
@@ -91,6 +90,10 @@ OWN = {
     "Lists: {0} of {1}": ("Списки: {0} из {1}", "Ro‘yxatlar: {0}/{1}"),
     "Tasks: {0}": ("Задачи: {0}", "Vazifalar: {0}"),
     "Import finished": ("Импорт завершён", "Ko‘chirish tugadi"),
+    "Copying the files…": ("Копируются файлы…", "Fayllar nusxalanmoqda…"),
+    "Tasks with files: {0} of {1}": ("Задачи с файлами: {0} из {1}", "Faylli vazifalar: {0}/{1}"),
+    "Skip the files": ("Пропустить файлы", "Fayllarni o‘tkazib yuborish"),
+    "Files added: {0}": ("Добавлено файлов: {0}", "Qo‘shilgan fayllar: {0}"),
     "Tasks added: {0}": ("Добавлено задач: {0}", "Qo‘shilgan vazifalar: {0}"),
     "Tasks updated: {0}": ("Обновлено задач: {0}", "Yangilangan vazifalar: {0}"),
     "Already up to date: {0}": ("Без изменений: {0}", "O‘zgarishsiz: {0}"),
@@ -98,8 +101,8 @@ OWN = {
     "Bring back": ("Вернуть", "Qaytarish"),
     "Check the recurrence of these tasks: Asterleo repeats them in a simpler way.": (
         "Проверьте повтор этих задач: в Asterleo он проще.", "Bu vazifalarning takrorlanishini tekshiring: Asterleo’da u soddaroq."),
-    "The files attached to these tasks stay in Microsoft To Do.": (
-        "Файлы, вложенные в эти задачи, остались в Microsoft To Do.", "Bu vazifalarga biriktirilgan fayllar Microsoft To Do’da qoldi."),
+    "Not all files of these tasks were copied. They are still in Microsoft To Do.": (
+        "Не все файлы этих задач удалось скопировать. Они остались в Microsoft To Do.", "Bu vazifalarning hamma fayllari nusxalanmadi. Ular Microsoft To Do’da qoldi."),
     "Cannot reach Microsoft": ("Нет связи с Microsoft", "Microsoft bilan aloqa yo‘q"),
     "Microsoft did not allow access to the tasks. A work or school account may need the permission of its administrator.": (
         "Microsoft не разрешил доступ к задачам. Для рабочей или учебной учётной записи может понадобиться разрешение администратора.",

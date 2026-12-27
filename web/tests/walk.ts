@@ -493,7 +493,7 @@ async function files(browser: Browser): Promise<void> {
   await files.send();
   await mine.sync();
   const [download] = await Promise.all([page.waitForEvent("download"), row("Фото зала.jpg").getByRole("button").first().click()]);
-  assert.equal(download.suggestedFilename(), "Фото зала.jpg");
+  assert.equal(download.suggestedFilename().replace("_", " "), "Фото зала.jpg"); // WebKit for Linux does not like spaces
   assert(readFileSync((await download.path())!).equals(content(4_800)));
   await w.shot("60-files");
 

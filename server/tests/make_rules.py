@@ -106,7 +106,8 @@ def files() -> dict:
     names = ["Счёт № 5.pdf", "../../etc/passwd", "a/b\\c:d.txt", " .bashrc ", "CON", "nul.txt", "Com1", "console.log", "invoice\u202efdp.exe", "", "...", "a\nb\0.txt", "x" * 300 + ".jpeg", "ж" * 101, "trailing. . ", "😀.png", "a.b.c",
              "no extension but.a very long ending here", ".", "x.", "a\u0085b", "tab\there"]
     sizes = (0, 1, 1024, 1025, 999 * 1024, 999 * 1024 + 1, 1 << 20, 1258291, (10 << 20) - 1, 10 << 20, 50 << 20, (105 << 20) // 2)
-    return {"key": key.hex(), "id": id, "nonce": nonce.hex(), "parts": parts, "row": row, "files": asterleo.files(row), "needed": asterleo.needed(row), "wire": [asterleo.wire(row | {"deleted": True}), asterleo.wire(row)],
+    imported = [{"secret": s.hex(), "source": x, "id": Keys(s).file(x)[0], "key": Keys(s).file(x)[1]} for s in SECRETS for x in ("AAMkADliMm=", "счёт/1")]
+    return {"imported": imported, "key": key.hex(), "id": id, "nonce": nonce.hex(), "parts": parts, "row": row, "files": asterleo.files(row), "needed": asterleo.needed(row), "wire": [asterleo.wire(row | {"deleted": True}), asterleo.wire(row)],
             "names": [[n, asterleo.file_name(n)] for n in names], "sizes": [[n, *asterleo.size_text(n)] for n in sizes]}
 
 

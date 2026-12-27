@@ -96,6 +96,12 @@ impl Keys {
         hex(&hmac(&self.names, format!("{}/{id}", table.name()).as_bytes())[..16])
     }
 
+    /// The id and the key of a file from another app. They are the same at every import and on every device, so that nothing comes twice.
+    pub(crate) fn file(&self, source: &str) -> (String, [u8; 32]) {
+        let of = |what: &str| hmac(&self.names, format!("{what}/{source}").as_bytes());
+        (hex(&of("file")[..16]), of("file key"))
+    }
+
     pub fn seal(&self, table: Table, row: &Row) -> String {
         let mut whole = row.wire();
         whole.insert("t".into(), table.name().into());

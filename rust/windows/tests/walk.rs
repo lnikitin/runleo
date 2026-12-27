@@ -486,6 +486,35 @@ fn walk() {
     w.until("A damaged link is not noticed", || !w.app().get_error().is_empty());
     w.click("Закрыть");
 
+    // Import: Microsoft answers with a link that the browser gives to the program.
+    if let Ok(microsoft) = std::env::var("ASTERLEO_TEST_MICROSOFT") {
+        w.app().invoke_open_import();
+        w.until("The import is not ready", || w.app().get_import_ready());
+        w.shot("30-import");
+        let import = || {
+            w.app().invoke_start_import();
+            let asked = system::ASKED.lock().unwrap().last().unwrap().clone();
+            assert!(asked.starts_with(&format!("open {microsoft}/common/oauth2/v2.0/authorize?")), "{asked}");
+            let state = asked.split('&').find_map(|x| x.strip_prefix("state=")).unwrap().to_string();
+            program.open_link(&format!("asterleo://import?code=expand&state={state}"));
+        };
+        import();
+        w.until("The files are not copied", || w.app().get_import_files_now());
+        w.shot("31-import-files");
+        w.until("The import does not end", || w.app().get_import_stage() == 2);
+        w.shot("32-imported");
+        let results: Vec<String> = w.app().get_import_results().iter().map(Into::into).collect();
+        assert!(results.contains(&"Добавлено файлов: 3".to_string()) && w.app().get_import_files().iter().count() == 0, "{results:?}");
+        let files = || db().tasks().iter().map(|t| t.files().len()).max().unwrap_or(0); // another task has fewer
+        w.until("The files do not reach the server", || files() == 3);
+        w.app().invoke_open_import();
+        w.until("The import is not ready", || w.app().get_import_ready());
+        import();
+        w.until("The import does not end", || w.app().get_import_stage() == 2);
+        assert_eq!((files(), w.app().get_import_files().iter().count()), (3, 0));
+        w.key(Key::Escape);
+    }
+
     // Dark, English, narrow
     w.app().invoke_set_mode(2);
     w.app().invoke_set_language(2);

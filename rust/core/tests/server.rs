@@ -120,9 +120,60 @@ fn against_a_server() {
     lost_code(&server);
     one_key(&server);
     files_arrive(&server);
+    files_from_microsoft(&server);
     changes_arrive_at_once(&server);
     nothing_is_lost(&server);
     nothing_is_lost_between_people(&server);
+}
+
+struct Program(std::process::Child);
+
+impl Drop for Program {
+    fn drop(&mut self) {
+        let _ = self.0.kill().and_then(|()| self.0.wait());
+    }
+}
+
+/// The import brings the files of To Do, but only once, and not those that the user has removed here.
+fn files_from_microsoft(server: &str) {
+    const PORT: &str = "18087";
+    let _microsoft = Program(std::process::Command::new("python3").args(["../../server/tests/fake_microsoft.py", PORT]).stderr(std::process::Stdio::null()).spawn().unwrap());
+    while std::net::TcpStream::connect(format!("127.0.0.1:{PORT}")).is_err() {
+        thread::sleep(Duration::from_millis(50));
+    }
+    let (a, b) = (Device::new(server, 0), Device::new(server, 0));
+    wipe(&a);
+    a.syncer.ask_room().unwrap();
+    let source = |d: &Device| MicrosoftToDo::stand_in(TodoAccess { client: "client".into(), tenant: "common".into() }, &format!("http://127.0.0.1:{PORT}"), &d.syncer.agent);
+    let import = |d: &Device| {
+        let lists = source(d).read("plain", |_, _, _| true).unwrap();
+        let mut data = convert(&lists, d.db().default_list().unwrap().id(), &chrono::Utc);
+        d.edit(|db| db.bring(&data, true));
+        assert_eq!(data.attachments.len(), 1);
+        let added = d.syncer.bring_files(&source(d), "plain", &mut data, |_, _| true);
+        (added, data.attachments.len())
+    };
+    assert_eq!(import(&a), (3, 0));
+    let rent = |d: &Device| d.db().tasks().into_iter().find(|t| t.title() == "Оплатить аренду").unwrap();
+    assert_eq!(import(&a), (0, 0)); // they are on their way
+    a.syncer.sync(false).unwrap();
+    a.syncer.send_files(&|_, _| (), &|| ()).unwrap();
+    a.syncer.sync(false).unwrap();
+    assert_eq!(import(&a), (0, 0));
+    b.syncer.sync(false).unwrap();
+    let files = rent(&b).files();
+    let mut names: Vec<_> = files.iter().map(|f| (f.name.as_str(), f.size)).collect();
+    names.sort_unstable();
+    assert_eq!(names, [("Квитанция_ март.jpg", 40_000), ("Пустой.txt", 0), ("Счёт 42.pdf", 2_900_000)]);
+    let bill = files.iter().find(|f| f.name == "Счёт 42.pdf").unwrap();
+    let content = std::fs::read(b.syncer.fetch_file(bill, &|_| ()).unwrap()).unwrap();
+    assert!(content == "Счёт 42.pdf".as_bytes().iter().cycle().take(2_900_000).copied().collect::<Vec<_>>());
+    let task = rent(&b);
+    b.edit(|db| db.remove_file(task.id(), &bill.id));
+    b.syncer.sync(false).unwrap();
+    assert_eq!((import(&b), rent(&b).files().len()), ((0, 0), 2));
+    wipe(&b);
+    b.syncer.sync(false).unwrap();
 }
 
 /// Files are sent and opened over a bad connection, and the program is closed in the middle.

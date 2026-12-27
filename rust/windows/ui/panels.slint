@@ -550,17 +550,17 @@ component ImportPanel inherits Panel {
     inner: column.preferred-height;
     column := Column {
         width: min(root.wide, root.width - 32px);
-        if App.import-stage == 0: Words { text: T.t("Lists, tasks, steps, notes, due dates, reminders and recurrences are copied. Nothing changes in Microsoft To Do."); }
+        if App.import-stage == 0: Words { text: T.t("Lists, tasks, steps, notes, files, due dates, reminders and recurrences are copied. Nothing changes in Microsoft To Do."); }
         if App.import-stage == 0: Words { text: T.t("This device gets the tasks directly from Microsoft and encrypts them. The Asterleo server sees neither the tasks nor the permission to read them."); }
         if App.import-stage == 0: Words { text: T.t("You can repeat the import at any time: there will be no duplicates, and what you have changed in Asterleo stays."); }
-        if App.import-stage == 0: Words { text: T.t("Groups of lists, My Day, themes and attached files are not copied."); color: Look.weak; font-size: 12px; }
+        if App.import-stage == 0: Words { text: T.t("Groups of lists, My Day and themes are not copied."); color: Look.weak; font-size: 12px; }
         if App.import-stage == 0 && App.import-missing: Problem { text: T.t("This server is not set up for the import. Its administrator can turn it on."); }
         if App.import-stage == 0 && App.error != "": Problem { text: App.error; }
         if App.import-stage == 0: Buttons {
             if App.import-missing: Button { text: T.t("Instructions"); clicked => { App.page("import"); } }
             if !App.import-missing: Button { text: T.t("Continue with Microsoft"); prominent: true; enabled: App.import-ready; clicked => { App.start-import(); } }
         }
-        if App.import-stage == 1: Words { text: T.t("Reading your tasks…"); font-weight: 600; }
+        if App.import-stage == 1: Words { text: App.import-files-now ? T.t("Copying the files…") : T.t("Reading your tasks…"); font-weight: 600; }
         if App.import-stage == 1: Rectangle {
             height: 4px;
             border-radius: 2px;
@@ -571,13 +571,13 @@ component ImportPanel inherits Panel {
         }
         if App.import-stage == 1: Words { text: App.import-lists; color: Look.weak; }
         if App.import-stage == 1: Words { text: App.import-tasks; color: Look.weak; }
-        if App.import-stage == 1: Buttons { Button { text: T.t("Cancel"); clicked => { App.stop-import(); } } }
+        if App.import-stage == 1: Buttons { Button { text: App.import-files-now ? T.t("Skip the files") : T.t("Cancel"); clicked => { App.stop-import(); } } }
         if App.import-stage == 2: VerticalLayout {
             spacing: 12px;
             for r[i] in App.import-results: Words { text: r; font-weight: i == 0 ? 600 : 400; }
             if App.import-deleted: HorizontalLayout { alignment: start; Button { text: T.t("Bring back"); clicked => { App.bring-back(); } } }
             if App.import-repeat.length > 0: Tasks { text: T.t("Check the recurrence of these tasks: Asterleo repeats them in a simpler way."); tasks: App.import-repeat; }
-            if App.import-files.length > 0: Tasks { text: T.t("The files attached to these tasks stay in Microsoft To Do."); tasks: App.import-files; }
+            if App.import-files.length > 0: Tasks { text: T.t("Not all files of these tasks were copied. They are still in Microsoft To Do."); tasks: App.import-files; }
             Buttons { Button { text: T.t("Done"); prominent: true; clicked => { App.panel-closed(); } } }
         }
     }

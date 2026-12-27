@@ -28,9 +28,10 @@ jobs:
       - run: |
           python3 rust/windows/tools/strings.py --check
           sudo apt-get -qq update && sudo apt-get -qq install -y libfontconfig1-dev fonts-inter > /dev/null
-          (cd server && nohup python3 tests/chaos.py 18080 > /tmp/chaos.txt 2>&1 &)
+          (cd server && MICROSOFT_IMPORT_CLIENT_ID=test-client nohup python3 tests/chaos.py 18080 > /tmp/chaos.txt 2>&1 &)
+          (cd server && nohup python3 tests/fake_microsoft.py 18083 > /tmp/microsoft.txt 2>&1 &)
           for i in $(seq 60); do grep -q ready /tmp/chaos.txt && break; sleep 1; done
-          mkdir -p /tmp/shots && cd rust && ASTERLEO_TEST_SERVER=http://127.0.0.1:18080 ASTERLEO_SHOTS=/tmp/shots cargo test -p asterleo -- --nocapture
+          mkdir -p /tmp/shots && cd rust && ASTERLEO_TEST_SERVER=http://127.0.0.1:18080 ASTERLEO_TEST_MICROSOFT=http://127.0.0.1:18083 ASTERLEO_SHOTS=/tmp/shots cargo test -p asterleo -- --nocapture
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with: {name: windows-pictures, path: /tmp/shots}

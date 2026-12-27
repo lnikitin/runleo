@@ -2235,29 +2235,6 @@
         }
       }
     },
-    "Groups of lists, My Day, themes and attached files are not copied.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Groups of lists, My Day, themes and attached files are not copied."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Не копируются группы списков, «Мой день», темы и вложенные файлы."
-          }
-        },
-        "uz": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ro‘yxatlar guruhlari, «Mening kunim», mavzular va biriktirilgan fayllar nusxalanmaydi."
-          }
-        }
-      }
-    },
     "Hide completed": {
       "extractionState": "manual",
       "localizations": {
@@ -2967,29 +2944,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ularga ko‘rinadigan ro‘yxatlar"
-          }
-        }
-      }
-    },
-    "Lists, tasks, steps, notes, due dates, reminders and recurrences are copied. Nothing changes in Microsoft To Do.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lists, tasks, steps, notes, due dates, reminders and recurrences are copied. Nothing changes in Microsoft To Do."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Копируются списки, задачи, шаги, заметки, сроки, напоминания и повторы. В самом Microsoft To Do ничего не меняется."
-          }
-        },
-        "uz": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ro‘yxatlar, vazifalar, bosqichlar, izohlar, muddatlar, eslatmalar va takrorlashlar nusxalanadi. Microsoft To Do’da hech narsa o‘zgarmaydi."
           }
         }
       }
@@ -5911,29 +5865,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fayl juda katta"
-          }
-        }
-      }
-    },
-    "The files attached to these tasks stay in Microsoft To Do.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The files attached to these tasks stay in Microsoft To Do."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Файлы, вложенные в эти задачи, остались в Microsoft To Do."
-          }
-        },
-        "uz": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu vazifalarga biriktirilgan fayllar Microsoft To Do’da qoldi."
           }
         }
       }

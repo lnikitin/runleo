@@ -128,6 +128,11 @@ class Keys:
     def name(self, table: str, id: str) -> str:
         return hmac.digest(self._names, f"{table}/{id}".encode(), "sha256")[:16].hex()
 
+    def file(self, source: str) -> tuple[str, str]:
+        """The id and the key of a file from another app. They are the same at every import and on every device, so that nothing comes twice."""
+        id, key = (hmac.digest(self._names, f"{what}/{source}".encode(), "sha256") for what in ("file", "file key"))
+        return id[:16].hex(), _url(key)
+
     def _cipher(self):
         from cryptography.hazmat.primitives.ciphers.aead import AESGCM
         return AESGCM(self._rows)

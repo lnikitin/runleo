@@ -4,7 +4,8 @@
 use crate::api::fetch;
 use crate::keys::named_in;
 use crate::rows::{RowExt, short_note};
-use crate::{Day, Frequency, Moment, Recurrence, Row, Table, join_text, sha256, url_safe};
+use crate::files::files;
+use crate::{Day, Frequency, Keys, Moment, Recurrence, Row, Syncer, Table, join_text, sha256, url_safe};
 use chrono::{TimeZone, Timelike};
 use serde_json::{Value, json};
 use std::collections::HashSet;
@@ -25,8 +26,10 @@ pub struct TodoData {
     pub rows: Vec<(Table, Row)>,
     /// Tasks that Asterleo repeats in a simpler way.
     pub recurrence: Vec<String>,
-    /// Tasks that had files.
+    /// Tasks whose files are still only at Microsoft
     pub attachments: Vec<String>,
+    /// The same tasks with their places there
+    pub(crate) files: Vec<(String, String)>,
 }
 
 /// Numbers of tasks.
@@ -74,8 +77,16 @@ impl MicrosoftToDo {
     pub fn new(access: TodoAccess, agent: &ureq::Agent) -> Self {
         // Automated tests ask a stand-in for Microsoft.
         let test = std::env::var("ASTERLEO_TEST_MICROSOFT").ok().filter(|_| cfg!(debug_assertions));
-        let (login, graph) = test.map_or(("https://login.microsoftonline.com".into(), "https://graph.microsoft.com/v1.0".into()), |t| (t.clone(), t + "/v1.0"));
-        MicrosoftToDo { access, login, graph, agent: agent.clone() }
+        match test {
+            Some(address) => Self::stand_in(access, &address, agent),
+            None => MicrosoftToDo { access, login: "https://login.microsoftonline.com".into(), graph: "https://graph.microsoft.com/v1.0".into(), agent: agent.clone() },
+        }
+    }
+
+    /// server/tests/fake_microsoft.py
+    #[doc(hidden)]
+    pub fn stand_in(access: TodoAccess, address: &str, agent: &ureq::Agent) -> Self {
+        MicrosoftToDo { access, login: address.into(), graph: format!("{address}/v1.0"), agent: agent.clone() }
     }
 
     fn base(&self) -> String {
@@ -104,6 +115,10 @@ impl MicrosoftToDo {
     }
 
     fn call(&self, address: &str, token: Option<&str>, body: Option<&str>) -> Result<(u16, Row)> {
+        self.load(address, token, body).map(|(status, data)| (status, serde_json::from_slice(&data).unwrap_or_default()))
+    }
+
+    fn load(&self, address: &str, token: Option<&str>, body: Option<&str>) -> Result<(u16, Vec<u8>)> {
         let bearer = token.map(|t| format!("Bearer {t}"));
         let mut headers: Vec<(&str, &str)> = Vec::new();
         if let Some(bearer) = &bearer {
@@ -115,7 +130,7 @@ impl MicrosoftToDo {
                     let wait = wait.and_then(|w| w.parse().ok()).unwrap_or(f64::from(1 << attempt));
                     thread::sleep(Duration::from_secs_f64(wait.clamp(0.0, 60.0)));
                 }
-                Some((status, _, data)) => return Ok((status, serde_json::from_slice(&data).unwrap_or_default())),
+                Some((status, _, data)) => return Ok((status, data)),
                 // The code works only once: the request for the token is not repeated.
                 None if body.is_some() || attempt == ATTEMPTS => break,
                 None => thread::sleep(Duration::from_millis(500 << attempt)),
@@ -185,6 +200,71 @@ impl MicrosoftToDo {
             list.insert("tasks".into(), tasks.into());
         }
         if progress(all, all, count) { Ok(lists) } else { Err(ImportError::Cancelled) }
+    }
+
+    /// Ids, names and sizes of the files of a task. The sizes are not exact.
+    fn files(&self, token: &str, task: &str) -> Result<Vec<(String, String, u64)>> {
+        let found = self.pages(format!("{}/me/todo/{task}/attachments", self.graph), token)?.unwrap_or_default();
+        let files = found.iter().filter(|f| f.get("@odata.type").and_then(Value::as_str).is_none_or(|t| t.ends_with("taskFileAttachment")));
+        Ok(files.map(|f| (f.id().to_string(), f.text("name").to_string(), f.int("size").unwrap_or(0).max(0) as u64)).collect())
+    }
+
+    fn content(&self, token: &str, task: &str, file: &str) -> Result<Vec<u8>> {
+        match self.load(&format!("{}/me/todo/{task}/attachments/{}/$value", self.graph, encode(file)), Some(token), None)? {
+            (200, data) => Ok(data),
+            (401 | 403 | 404, _) => Err(ImportError::Refused),
+            (status, _) => Err(ImportError::Failed(status)),
+        }
+    }
+}
+
+impl Syncer {
+    /// Brings the files of the tasks in `data`, which are here already, and returns how many. They are sent to the server like any other
+    /// file. `data.attachments` keeps the tasks whose files have not all come. `progress` gets the number of tasks and returns false if
+    /// the user does not want to go on.
+    pub fn bring_files(&self, microsoft: &MicrosoftToDo, token: &str, data: &mut TodoData, progress: impl Fn(usize, usize) -> bool) -> usize {
+        let _ = self.ask_room();
+        let Some(keys) = self.keys().filter(|_| self.storage.read().allows_files()) else { return 0 };
+        let (mut added, mut left, mut goes_on) = (0, Vec::new(), true);
+        for (i, (task, place)) in data.files.iter().enumerate() {
+            let db = self.storage.read();
+            if db.main.live(Table::Tasks, task).is_none() {
+                // A deleted one has no files if the user brings it back. What happens to a task in a shared list is up to its members.
+                if db.task(task).is_none() && db.main.row(Table::Tasks, task).is_some_and(|r| files(r).is_empty()) {
+                    left.push(task.clone());
+                }
+                continue;
+            }
+            drop(db);
+            goes_on = goes_on && progress(i, data.files.len());
+            let all = goes_on && self.bring_files_of(microsoft, token, &keys, task, place, &mut added).unwrap_or_else(|e| {
+                goes_on = e != ImportError::Offline;
+                false
+            });
+            if !all {
+                left.push(task.clone());
+            }
+        }
+        data.attachments = left;
+        added
+    }
+
+    /// False if there was no room for some of them.
+    fn bring_files_of(&self, microsoft: &MicrosoftToDo, token: &str, keys: &Keys, task: &str, place: &str, added: &mut usize) -> Result<bool> {
+        let mut all = true;
+        for (source, name, size) in microsoft.files(token, place)? {
+            let (id, key) = keys.file(&source);
+            // Here already, or the user has removed it here.
+            if self.storage.read().knows_file(task, &id) {
+                continue;
+            }
+            all &= self.check_room(task, size).is_ok() && {
+                let content = microsoft.content(token, place, &source)?;
+                self.add_known(task, &name, &mut content.as_slice(), Some((id, key))).is_ok()
+            };
+            *added += usize::from(self.storage.read().knows_file(task, &keys.file(&source).0));
+        }
+        Ok(all)
     }
 }
 
@@ -321,6 +401,7 @@ pub fn convert<Z: TimeZone>(lists: &[Row], home: &str, local: &Z) -> TodoData {
             }
             if t.flag("hasAttachments") {
                 data.attachments.push(task.clone());
+                data.files.push((task.clone(), format!("lists/{}/tasks/{}", encode(list.id()), encode(t.id()))));
             }
             all_tasks.push(json!({
                 "id": task, "list_id": list_id, "title": t.text("title"), "note": note(t.get("body").and_then(Value::as_object)),

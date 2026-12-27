@@ -224,6 +224,11 @@ impl Database {
         self.uploads.iter().filter(move |u| u.task == task && u.state == State::Waiting)
     }
 
+    /// The task has this file, or has had it, or it is on its way.
+    pub(crate) fn knows_file(&self, task: &str, id: &str) -> bool {
+        self.uploads.iter().any(|u| u.file.id == id) || self.main.row(Table::Tasks, task).is_some_and(|r| r.contains_key(&format!("{FILE}{id}")))
+    }
+
     /// How many files are about to be sent
     pub fn waiting_files(&self) -> usize {
         self.uploads.iter().filter(|u| u.state == State::Waiting && u.problem.is_none()).count()
@@ -250,9 +255,10 @@ impl Database {
         }
     }
 
-    pub(crate) fn add_upload(&mut self, task: &str, name: &str, size: u64) -> Attachment {
+    pub(crate) fn add_upload(&mut self, task: &str, name: &str, size: u64, known: Option<(String, [u8; 32])>) -> Attachment {
         let last = self.task(task).iter().flat_map(TaskItem::files).map(|f| f.at).chain(self.uploads_of(task).map(|u| u.file.at)).max().unwrap_or(0);
-        let file = Attachment { id: hex(&random::<16>()), name: file_name(name), size, key: random(), at: (self.time)().max(last + 1) };
+        let (id, key) = known.unwrap_or_else(|| (hex(&random::<16>()), random()));
+        let file = Attachment { id, name: file_name(name), size, key, at: (self.time)().max(last + 1) };
         self.uploads.push(Upload { task: task.into(), file: file.clone(), problem: None, state: State::Waiting });
         self.touched = true;
         file
@@ -366,7 +372,7 @@ impl Syncer {
     }
 
     /// The user may have deleted files in the meantime, here or on another device: only the server knows how much room there is now.
-    fn check_room(&self, task: &str, size: u64) -> std::result::Result<(), NoRoom> {
+    pub(crate) fn check_room(&self, task: &str, size: u64) -> std::result::Result<(), NoRoom> {
         match self.storage.read().check_file(task, size) {
             Err(NoRoom::Full) if self.ask_room().is_ok() => self.storage.read().check_file(task, size),
             known => known,
@@ -375,6 +381,11 @@ impl Syncer {
 
     pub fn add_content(&self, task: &str, name: &str, size: u64, content: &mut dyn Read) -> std::result::Result<Attachment, NoRoom> {
         self.check_room(task, size)?;
+        self.add_known(task, name, content, None)
+    }
+
+    /// `known`: the id and the key, if they are not up to chance
+    pub(crate) fn add_known(&self, task: &str, name: &str, content: &mut dyn Read, known: Option<(String, [u8; 32])>) -> std::result::Result<Attachment, NoRoom> {
         let partial = self.files_folder().join(format!("{}.tmp", hex(&random::<8>())));
         let copied = (|| {
             fs::create_dir_all(self.files_folder())?;
@@ -386,7 +397,7 @@ impl Syncer {
         let added = copied.map_err(|_| NoRoom::Unreadable).and_then(|size| {
             self.storage.edit(|db| {
                 db.check_file(task, size)?;
-                let file = db.add_upload(task, name, size);
+                let file = db.add_upload(task, name, size, known);
                 // Before the data file is saved: an upload in it always has its content.
                 if self.keep(&partial, &file).is_err() {
                     db.drop_upload(&file.id);

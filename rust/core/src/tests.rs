@@ -619,6 +619,10 @@ fn files_of_tasks() {
         assert!(f.open(n("part") + 1, &sealed).is_none() && f.open(n("part"), &sealed[1..]).is_none() && f.open(0, &[]).is_none());
         assert!(Attachment { size: f.size + (1 << 15), ..f.clone() }.open(n("part"), &sealed).is_none());
     }
+    for x in cases!(rules, "imported") {
+        let (id, key) = Keys::from_secret(crate::keys::unhex(text(&x["secret"])).unwrap()).file(text(&x["source"]));
+        assert_eq!((id.as_str(), url_safe(key).as_str()), (text(&x["id"]), text(&x["key"])));
+    }
     let mut r = row(&rules["row"]);
     let found: Vec<Value> = files(&r).iter().map(|f| json!({"id": f.id, "name": f.name, "size": f.size, "key": url_safe(f.key), "at": f.at})).collect();
     assert_eq!((json!(found), json!(needed(&r))), (rules["files"].clone(), rules["needed"].clone()));
@@ -640,7 +644,7 @@ fn room_for_files() {
     assert!(!db.allows_files());
     db.room = Some(Room { used: 100, limit: 250 << 20, file: 50 << 20, task: 50 << 20 });
     assert_eq!((db.allows_files(), db.check_file(&id, 50 << 20), db.check_file(&id, (50 << 20) + 1)), (true, Ok(()), Err(NoRoom::TooLarge)));
-    let one = db.add_upload(&id, "a/b.pdf", 30 << 20);
+    let one = db.add_upload(&id, "a/b.pdf", 30 << 20, None);
     assert_eq!((one.name.as_str(), db.check_file(&id, 20 << 20), db.check_file(&id, 21 << 20)), ("a_b.pdf", Ok(()), Err(NoRoom::TaskFull)));
     db.room = Some(Room { used: 215 << 20, ..db.room.unwrap() });
     assert_eq!((db.check_file("another", 5 << 20), db.check_file("another", 6 << 20)), (Ok(()), Err(NoRoom::Full)));

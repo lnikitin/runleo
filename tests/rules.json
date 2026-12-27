@@ -261,15 +261,15 @@
     "deleted": false
    },
    "result": {
+    "deleted": false,
     "title": "new",
     "due_date": "2026-12-25",
-    "deleted": false,
     "note": "",
     "id": "t",
     "updated_at": 30,
     "stamps": {
-     "title": 20,
      "deleted": 5,
+     "title": 20,
      "note": 5
     },
     "rev": 2
@@ -410,8 +410,8 @@
     "deleted": true
    },
    "result": {
-    "title": "x",
     "is_important": true,
+    "title": "x",
     "deleted": false,
     "position": 1.5,
     "note": "text",
@@ -496,9 +496,9 @@
     "deleted": false
    },
    "result": {
+    "deleted": false,
     "name": "Tasks 2",
     "is_default": true,
-    "deleted": false,
     "id": "t",
     "updated_at": 40,
     "stamps": {
@@ -535,14 +535,14 @@
     "done": false
    },
    "result": {
-    "done": true,
-    "secret": "ab",
     "deleted": true,
+    "secret": "ab",
+    "done": true,
     "id": "t",
     "updated_at": 40,
     "stamps": {
-     "secret": 5,
-     "deleted": 30
+     "deleted": 30,
+     "secret": 5
     },
     "rev": 2
    }
@@ -575,15 +575,15 @@
     "done": false
    },
    "result": {
-    "done": false,
-    "secret": "cd",
-    "sort_by": "due",
     "deleted": true,
+    "sort_by": "due",
+    "secret": "cd",
+    "done": false,
     "id": "t",
     "updated_at": 40,
     "stamps": {
-     "done": 30,
-     "deleted": 30
+     "deleted": 30,
+     "done": 30
     },
     "rev": 2
    }
@@ -611,9 +611,9 @@
     "done": true
    },
    "result": {
-    "done": false,
-    "secret": "cd",
     "deleted": false,
+    "secret": "cd",
+    "done": false,
     "id": "t",
     "updated_at": 40,
     "rev": 2
@@ -665,26 +665,26 @@
     "file/c": null
    },
    "result": {
-    "file/c": null,
-    "file/d": {
-     "name": "d"
-    },
-    "title": "x",
-    "deleted": false,
     "file/b": {
      "name": "b"
     },
+    "deleted": false,
+    "title": "x",
     "file/a": {
      "name": "a"
     },
+    "file/d": {
+     "name": "d"
+    },
+    "file/c": null,
     "id": "t",
     "updated_at": 41,
     "stamps": {
-     "file/c": 30,
-     "title": 5,
-     "deleted": 5,
      "file/b": 40,
-     "file/a": 5
+     "deleted": 5,
+     "title": 5,
+     "file/a": 5,
+     "file/c": 30
     },
     "rev": 2
    }
@@ -716,11 +716,11 @@
     "deleted": true
    },
    "result": {
-    "deleted": false,
-    "title": "x",
     "file/a": {
      "name": "a"
     },
+    "title": "x",
+    "deleted": false,
     "id": "t",
     "updated_at": 40,
     "stamps": {
@@ -756,16 +756,16 @@
     "deleted": true
    },
    "result": {
-    "deleted": true,
-    "title": "x",
     "file/a": {
      "name": "a"
     },
+    "title": "x",
+    "deleted": true,
     "id": "t",
     "updated_at": 30,
     "stamps": {
-     "title": 5,
-     "file/a": 20
+     "file/a": 20,
+     "title": 5
     },
     "rev": 2
    }
@@ -1626,6 +1626,56 @@
   }
  ],
  "files": {
+  "imported": [
+   {
+    "secret": "000102030405060708090a0b0c0d0e0f",
+    "source": "AAMkADliMm=",
+    "id": "4fe24d2a9bb681d72d909e8805bf6aa2",
+    "key": "Vxnln2EGc8T5howf_M0ugtrK46yvXwqAHYQ8wxLkVjY"
+   },
+   {
+    "secret": "000102030405060708090a0b0c0d0e0f",
+    "source": "счёт/1",
+    "id": "b180678b69f16249117fa955c0b3c9bd",
+    "key": "wkVukhyThLYdAfx157oZ4Jgt3m4http56AWh3pvTo1k"
+   },
+   {
+    "secret": "00000000000000000000000000000000",
+    "source": "AAMkADliMm=",
+    "id": "9078a0cd652a0170ffa8c3ac89bf3ef2",
+    "key": "-wEROXqj3T8nnLq0Ee-64xGfoynkUGvCnkf0adL0qkg"
+   },
+   {
+    "secret": "00000000000000000000000000000000",
+    "source": "счёт/1",
+    "id": "b6090dc4ed179fdfa1b89e20f491bad8",
+    "key": "wgznsdPiD4mhXx8uOJ8WWBqt-3EKfH6CQPvd3Qv3fbE"
+   },
+   {
+    "secret": "ffffffffffffffffffffffffffffffff",
+    "source": "AAMkADliMm=",
+    "id": "8bfd6fda5396e3423ebcf211b529ab32",
+    "key": "ma2a7w2hMjSVqcWRsGBMR_1YNLcFptkTsVe3dJoYzEM"
+   },
+   {
+    "secret": "ffffffffffffffffffffffffffffffff",
+    "source": "счёт/1",
+    "id": "1226901d438d34e00b5ff494346e5bd1",
+    "key": "5Ibfpy5oDaJqNroVxaEU2lUNNbp74QFQ3vhs_Iuq_is"
+   },
+   {
+    "secret": "5b0f9c3a77e1420d8c6612ab90fe34d1",
+    "source": "AAMkADliMm=",
+    "id": "ca232d0f89f52bb9cb6f870b2650c0f2",
+    "key": "8ukeWX5nLhN0NnABdUfVzHeXpjaD4LsutnW3NVkjSPg"
+   },
+   {
+    "secret": "5b0f9c3a77e1420d8c6612ab90fe34d1",
+    "source": "счёт/1",
+    "id": "676b04055f76a005afc6ca36127b5d56",
+    "key": "V8fE8ArvE1ddtC9pp_0TMARirD6Gd7qdMyMb2-Zix0w"
+   }
+  ],
   "key": "6465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f80818283",
   "id": "0123456789abcdef0123456789abcdef",
   "nonce": "000102030405060708090a0b",
