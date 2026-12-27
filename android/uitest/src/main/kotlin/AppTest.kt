@@ -14,12 +14,8 @@ import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import com.google.zxing.BinaryBitmap
-import com.google.zxing.DecodeHintType
-import com.google.zxing.RGBLuminanceSource
-import com.google.zxing.common.GlobalHistogramBinarizer
-import com.google.zxing.common.HybridBinarizer
-import com.google.zxing.qrcode.QRCodeReader
+import com.google.zxing.common.BitMatrix
+import com.google.zxing.qrcode.decoder.Decoder
 import io.github.lnikitin.asterleo.core.Keys
 import io.github.lnikitin.asterleo.core.Link
 import io.github.lnikitin.asterleo.core.Table
@@ -106,17 +102,17 @@ class AppTest {
         find(By.pkg(APP).depth(0))
     }
 
+    /** What the QR code says. Its place is known: looking for it goes wrong now and then even in a perfect picture. */
     private fun qrCodeOnTheScreen(): String {
-        val whole = instrumentation.uiAutomation.takeScreenshot().copy(android.graphics.Bitmap.Config.ARGB_8888, false)
-        // Now and then this reader fails on a perfect picture. A camera gives it many of them, and here it gets several sizes and cuts.
-        return listOf(1f, .5f, .75f).firstNotNullOf { size ->
-            val picture = android.graphics.Bitmap.createScaledBitmap(whole, (whole.width * size).toInt(), (whole.height * size).toInt(), true)
-            val pixels = IntArray(picture.width * picture.height).also { picture.getPixels(it, 0, picture.width, 0, 0, picture.width, picture.height) }
-            val source = RGBLuminanceSource(picture.width, picture.height, pixels)
-            (0..5).firstNotNullOfOrNull { i ->
-                val cut = source.crop(i * 7, i * picture.height / 40, picture.width - i * 14, picture.height / 2 + picture.height / 10)
-                runCatching { QRCodeReader().decode(BinaryBitmap(if (i % 2 == 0) HybridBinarizer(cut) else GlobalHistogramBinarizer(cut)), mapOf(DecodeHintType.TRY_HARDER to true)).text }.getOrNull()
+        val place = find(By.desc("QR")).visibleBounds
+        val screen = instrumentation.uiAutomation.takeScreenshot().copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+        return (21..57 step 4).firstNotNullOf { n ->
+            val code = BitMatrix(n)
+            for (y in 0 until n) for (x in 0 until n) {
+                val color = screen.getPixel(place.left + place.width() * (2 * x + 1) / (2 * n), place.top + place.height() * (2 * y + 1) / (2 * n))
+                if (android.graphics.Color.luminance(color) < .5f) code.set(x, y)
             }
+            runCatching { Decoder().decode(code).text }.getOrNull()
         }
     }
 
@@ -197,6 +193,31 @@ class AppTest {
         assertEquals(code, id("code").contentDescription)
         device.pressBack()
         device.pressBack()
+    }
+
+    /** With the recovery code the account is open, and this screen is gone. From then on the app hears of every change, each time. */
+    @Test
+    fun test1SignInAgain() {
+        val tablet = SecondDevice(context.cacheDir, server)
+        val times = InstrumentationRegistry.getArguments().getString("again")?.toInt() ?: 3
+        var late = 0
+        for (n in 1..times) {
+            launch()
+            if (device.wait(Until.hasObject(By.res("tab-lists")), 8000) == true) {
+                launch("myday")
+                id("tab-lists").click()
+                id("settings").click()
+                id("sign-out").click()
+                id("yes").click()
+            }
+            signIn()
+            // What was there before the sign-in has come with it, but only an app that listens gets this one.
+            pause(1500)
+            tablet.edit { addTask("Again $n", defaultList!!.id, myDay = true) }
+            if (device.wait(Until.hasObject(By.textContains("Again $n")), 10_000) != true) late++.also { shot("06-late-$n") }
+        }
+        android.util.Log.i("uitest", "SYNC after signing in again: $late of $times too late")
+        assertEquals("the app did not listen after a sign-in", 0, late)
     }
 
     @Test

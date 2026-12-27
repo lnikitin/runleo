@@ -248,10 +248,16 @@ class Model(private val app: App) {
         }
     }
 
-    /** Something with shared lists. It is finished even if the user leaves the screen. */
-    suspend fun <T> sharing(body: Sharing.() -> T): T = scope.async {
+    /**
+     * Goes on to the end even if the screen that has begun it is gone meanwhile. A sign-in sees to that itself: as soon as the
+     * account is open, another screen comes, and what is left to do would never be done.
+     */
+    private suspend fun <T> toTheEnd(body: suspend () -> T): T = scope.async { body() }.await()
+
+    /** Something with shared lists */
+    suspend fun <T> sharing(body: Sharing.() -> T): T = toTheEnd {
         try { withContext(Dispatchers.IO) { syncer.sharing.body() } } finally { refresh() }
-    }.await()
+    }
 
     /** How the user was called in the last shared list, or something to begin with */
     val ownName: String
@@ -263,7 +269,7 @@ class Model(private val app: App) {
 
     // Account
 
-    suspend fun signIn(s: SignIn) {
+    suspend fun signIn(s: SignIn) = toTheEnd {
         withContext(Dispatchers.IO) { storage.signIn(s) }
         edit { set("reminded", System.currentTimeMillis()) }
         sync()
@@ -281,7 +287,7 @@ class Model(private val app: App) {
     }
 
     /** The user's own server has another address now, and the user knows about it. */
-    suspend fun moveTo(server: String) {
+    suspend fun moveTo(server: String) = toTheEnd {
         withContext(Dispatchers.IO) { syncer.moveTo(server) }
         error = null
         sync()
@@ -289,17 +295,17 @@ class Model(private val app: App) {
     }
 
     /** Returns false if it is the code of another account. */
-    suspend fun unlock(keys: Keys): Boolean {
+    suspend fun unlock(keys: Keys): Boolean = toTheEnd {
         val known = withContext(Dispatchers.IO) { syncer.unlock(keys) }
         if (known) {
             sync()
             live.nudge()
         }
-        return known
+        known
     }
 
     /** The recovery code is lost: a new key and an empty account. */
-    suspend fun replaceKey() {
+    suspend fun replaceKey() = toTheEnd {
         withContext(Dispatchers.IO) { syncer.replaceKey() }
         sync()
         live.nudge()
@@ -312,18 +318,19 @@ class Model(private val app: App) {
         refresh()
     }
 
-    suspend fun signOut() {
+    suspend fun signOut() = toTheEnd {
         val (server, token) = db.server to db.token
         forget()
         if (token.isNotEmpty()) withContext(Dispatchers.IO) { runCatching { Api(server).signOut(token) } }
+        Unit
     }
 
-    suspend fun signOutEverywhere() {
+    suspend fun signOutEverywhere() = toTheEnd {
         withContext(Dispatchers.IO) { Api(db.server).signOut(db.token, everywhere = true) }
         forget()
     }
 
-    suspend fun deleteAccount() {
+    suspend fun deleteAccount() = toTheEnd {
         withContext(Dispatchers.IO) { Api(db.server).deleteAccount(db.token) }
         forget()
     }
