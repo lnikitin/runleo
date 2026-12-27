@@ -6,6 +6,8 @@ This folder is the server of the public service. It answers the same requests as
 
 Every account is a small object of its own (`src/account.ts`) with a private SQLite database, its devices and its live connections. A request carries the address of the object in its token, so it goes straight there and never touches the data of anybody else. A shared list is an object of the same kind (`src/space.ts`) that belongs to nobody alone: it has its own rows, knows which accounts are its members, and tells them when something has changed. A third kind of object (`src/name.ts`) knows which account belongs to a Google, Microsoft or Apple identity or to an email address; it is asked only when somebody signs in.
 
+The files that people add to tasks lie in a bucket of Cloudflare R2, cut into encrypted parts, and every file has a small object (`src/attachment.ts`) that knows which entries need it and erases it 30 days after the last one is gone.
+
 | Question | Answer |
 | --- | --- |
 | What happens when there are more people? | There are more objects. Cloudflare places and runs them; nothing has to be added by hand. |
@@ -17,17 +19,20 @@ Every account is a small object of its own (`src/account.ts`) with a private SQL
 
 One changed task costs about four written rows, and in a shared list one more for every member. The free plan includes 100,000 written rows a day, which is about 25,000 changes a day; an import of 300 tasks takes about 600 rows. The free plan stops answering when a daily limit is reached and starts again the next day, and the apps send everything then. The paid plan has no such stop.
 
+R2 keeps 10 GB for free, which is about 40 people who use all of their 250 MB, or many more who do not. After that a gigabyte costs $0.015 a month; loading files costs nothing.
+
 ## Setting it up
 
 You need a Cloudflare account and a domain that is managed there. The free plan is enough for the start.
 
-1. In Cloudflare open **My profile → API tokens → Create token**, take the template **Edit Cloudflare Workers** and limit it to your account and your domain.
-2. In GitHub open **Settings → Secrets and variables → Actions** of this repository and add the values below.
-3. Run the workflow **cloud** on the branch `main`. It runs the tests, publishes the server at your domain and waits until it answers.
+1. In Cloudflare open **R2** and turn it on. It may ask for a payment method, although the start is free. The workflow below makes the bucket `asterleo-files` by itself. To run the server without files, remove `r2_buckets` from `wrangler.jsonc` instead: the apps then do not offer them.
+2. In Cloudflare open **My profile → API tokens → Create token**, take the template **Edit Cloudflare Workers** and limit it to your account and your domain.
+3. In GitHub open **Settings → Secrets and variables → Actions** of this repository and add the values below.
+4. Run the workflow **cloud** on the branch `main`. It runs the tests, publishes the server at your domain and waits until it answers.
 
 | Secrets | |
 | --- | --- |
-| `CLOUDFLARE_API_TOKEN` | the token from step 1 |
+| `CLOUDFLARE_API_TOKEN` | the token from step 2 |
 | `ADMIN_TOKEN` | a long random text for `admin.mjs`, for example from `openssl rand -hex 32`; shorter ones than 24 characters are refused |
 | `GOOGLE_CLIENT_SECRET`, `MICROSOFT_CLIENT_SECRET`, `APPLE_PRIVATE_KEY` | from the registrations with Google, Microsoft and Apple |
 
@@ -50,7 +55,7 @@ node admin.mjs stats
 node admin.mjs show friend@example.com
 ```
 
-Run `node admin.mjs` without arguments for the list of actions. None of them can show tasks: the key exists only on the devices of the owner.
+Run `node admin.mjs` without arguments for the list of actions. `storage` gives one account more room for files than the usual 250 MB, for example `node admin.mjs storage friend@example.com 1000`. None of them can show tasks: the key exists only on the devices of the owner.
 
 ## Other regions
 

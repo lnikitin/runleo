@@ -8,6 +8,8 @@ With Apple you can hide your address: then we receive one that Apple creates for
 We never receive your password.</li>
 <li><b>Your content:</b> the lists, tasks, steps, notes, dates and reminders that you create, encrypted. The server has no
 key to them. It can only see how many entries you have, how large they are and when they change.</li>
+<li><b>Your files:</b> the files and photos that you add to tasks, encrypted as well, with their names. The server sees how
+many files an entry has, how large they are, and when an entry does not need them any more.</li>
 <li><b>Shared lists:</b> which accounts share a list, which of them is its owner, and when each of them joined or left. The
 list itself, its name and the names that the members give themselves are encrypted.</li>
 <li><b>Your devices:</b> the name of each device you sign in on and when it last connected.</li>
@@ -30,7 +32,7 @@ off, make a new one or stop sharing. Whoever joins can also change the list, and
 yourself. My Day, stars, reminders and themes stay yours alone. You can remove a member at any time, but not take back what
 they have already seen.</p>
 <h2>Import from Microsoft To Do</h2>
-<p>If you import your tasks, your device asks Microsoft for them directly. We receive neither the tasks nor the permission to
+<p>If you import your tasks, your device asks Microsoft for them and for their files directly. We receive neither the tasks nor the permission to
 read them, and the app forgets that permission right after the import.</p>
 <h2>Claude, ChatGPT and other assistants</h2>
 <p>The apps for the computer can let an assistant on the same computer work with your tasks. This is off until you turn it on,
@@ -41,9 +43,11 @@ whether their assistant may read it.</p>
 <p>The web version uses no cookies for tracking. It keeps your tasks, encrypted, and the key in your browser, until you sign
 out.</p>
 <h2>How long we keep it</h2>
-<p>As long as you have an account. A task you delete is erased from the server at the next sync. To delete
+<p>As long as you have an account. A task you delete is erased from the server at the next sync. A file that you delete,
+alone or with its task, stays on the server for another 30 days, encrypted, in case you bring the task back, and is then erased.
+To delete
 the account with everything in it, open Settings in the app and choose Delete account: this takes effect
-immediately. A list that you share stays with the other members, and the one who joined first becomes its owner.{copies} If you cannot use the app, write to <a href="mailto:{contact}">{contact}</a> from the address of
+immediately. A list that you share stays with the other members, together with its files, and the one who joined first becomes its owner.{copies} If you cannot use the app, write to <a href="mailto:{contact}">{contact}</a> from the address of
 your account.</p>
 <p>The steps are also described on the <a href="/delete-account">account deletion page</a>.</p>
 <h2>Your rights</h2>

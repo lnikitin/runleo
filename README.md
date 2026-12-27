@@ -2,11 +2,13 @@
 
 A to-do list in the spirit of Microsoft To Do with end-to-end encryption. It consists of a server (Docker), your own or a public one, and apps for Windows, Mac, Android, iPhone and the browser. The apps work offline and sync their changes once a connection is available. The interface is available in Russian, English and Uzbek: it follows the system language by default, and you can change it in the settings.
 
-It has My Day with suggestions, Important, Planned, All and Completed views, lists and groups, steps, notes, due dates, reminders, recurring tasks, sorting, search, a dark theme, and a theme for every list and view: colors, light shades and pictures (drawn by `design/themes/draw.py`). You can share a list with other people by sending them a link. There are no attachments and no Outlook integration.
+It has My Day with suggestions, Important, Planned, All and Completed views, lists and groups, steps, notes, files, due dates, reminders, recurring tasks, sorting, search, a dark theme, and a theme for every list and view: colors, light shades and pictures (drawn by `design/themes/draw.py`). You can share a list with other people by sending them a link. There is no Outlook integration.
 
-**Encryption.** The apps encrypt everything you write before they send it, and the server has no key: whoever gets into the server or finds a copy of its database cannot read a single task, not even its date or whether it is done. The first device of an account makes the key and shows a recovery code. Another device gets the key by scanning the QR code or by typing that code. **Keep the code in a safe place: if you lose all your devices and the code, nobody can bring your tasks back.** The server still knows the names and addresses of the users, the names of their devices, and how many entries they have, how large they are and when they change. The details are in [server/tools/asterleo.py](server/tools/asterleo.py), and [SECURITY.md](SECURITY.md) says what is protected from whom and what is not.
+**Encryption.** The apps encrypt everything you write before they send it, and the server has no key: whoever gets into the server or finds a copy of its database cannot read a single task, not even its date or whether it is done. The first device of an account makes the key and shows a recovery code. Another device gets the key by scanning the QR code or by typing that code. **Keep the code in a safe place: if you lose all your devices and the code, nobody can bring your tasks back.** The server still knows the names and addresses of the users, the names of their devices, how many entries they have, how large they are and when they change, and how many files belong to an entry and how large they are. The details are in [server/tools/asterleo.py](server/tools/asterleo.py), and [SECURITY.md](SECURITY.md) says what is protected from whom and what is not.
 
 **Shared lists.** The owner of a list makes a link or a QR code. Whoever opens it sees the list, even without an account; whoever signs in and joins can also change it, up to 50 people per list. Tasks, steps, notes and due dates are shared, while My Day, stars, reminders and themes stay everybody's own. A task can be assigned to a member, in its details or by typing `@` and a name in a new task; what is assigned to you is also in the view **Assigned to me**, and a completed task shows who has done it. A shared list has a key of its own. It is in the part of the link that browsers do not send, so the server never gets it. When the owner removes somebody, the list gets a new key, which the others receive by themselves. The owner can also switch the link off and keep the members. Links open in the web version: set `ASTERLEO_WEB_URL` on your server if the web version has an address of its own. Without a web version the link starts with `asterleo://` and opens only in the apps.
+
+**Files.** A task can have files and photos, up to 50 MB in one task and 250 MB for each user; whoever runs a server can choose other limits. They are encrypted like everything else, and the server learns neither their names nor what they are. A file is sent in parts, so an upload that breaks off goes on where it was, and other devices load it when somebody opens it. In a shared list a file counts for the one who has added it, and only members can open it. When you delete a file or its task, the space is free at once, and the server erases the file 30 days later: until then, a task that you bring back brings its files back.
 
 ## 1. Server
 
@@ -26,7 +28,7 @@ The server listens on port 8080. To check it, open `http://ADDRESS:8080/api/heal
 
 **In the browser.** With HTTPS the server also shows the web version at `https://YOUR_DOMAIN/app/`. How it protects the tasks is described in [web/README.md](web/README.md).
 
-**Backup.** The server makes a copy of the database every day and keeps the last 7 in `data/backups`. `docker compose exec asterleo asterleo copy /data/backups/now.db` makes one at once. They are on the same disk, so also copy that folder somewhere else, or turn on backups at your hosting provider. To restore, stop the server, replace `data/asterleo.db` with a copy, delete `data/asterleo.db-wal` and `data/asterleo.db-shm`, and start the server again. The apps notice it and bring back by themselves what is newer than the copy.
+**Backup.** The server makes a copy of the database every day and keeps the last 7 in `data/backups`. `docker compose exec asterleo asterleo copy /data/backups/now.db` makes one at once. They are on the same disk, so also copy that folder somewhere else, or turn on backups at your hosting provider. The files that belong to tasks are not in these copies but in `data/files`: copy that folder as well. To restore, stop the server, replace `data/asterleo.db` with a copy, delete `data/asterleo.db-wal` and `data/asterleo.db-shm`, and start the server again. The apps notice it and bring back by themselves what is newer than the copy.
 
 **Users.** The password in `.env` is used only when the user is first created. After that:
 
@@ -94,7 +96,7 @@ The server then shows a home page, a privacy policy (`/privacy`) and terms of se
 3. **Apps.** In the GitHub repository, open Settings → Secrets and variables → Actions → **Variables** and add `ASTERLEO_SERVER` with the value `https://YOUR_DOMAIN`. The next build opens with the Google and Microsoft buttons and does not ask for a server address.
 4. **Signing key.** Create it before you give out the APK (see [Development](#development)).
 
-Each user may have up to 100,000 entries (`ASTERLEO_MAX_ITEMS`; lists, tasks, steps and marks of deleted ones) and 100 MB (`ASTERLEO_MAX_MB`). Users can delete their account in the app settings. Accounts that use the same address through Google and Microsoft are joined only when the provider runs that mailbox; otherwise they stay separate, for safety.
+Each user may have up to 100,000 entries (`ASTERLEO_MAX_ITEMS`; lists, tasks, steps and marks of deleted ones) and 100 MB (`ASTERLEO_MAX_MB`), and besides 250 MB of files (`ASTERLEO_MAX_FILES_MB`; 0 switches files off) with up to 50 MB in one task (`ASTERLEO_MAX_FILE_MB`). `asterleo storage NAME 1000` gives one user more room. Users can delete their account in the app settings. Accounts that use the same address through Google and Microsoft are joined only when the provider runs that mailbox; otherwise they stay separate, for safety.
 
 ```bash
 docker compose exec asterleo asterleo stats
@@ -120,9 +122,9 @@ The files are not signed with a publisher certificate, so Windows SmartScreen an
 
 ## 3. Moving from Microsoft To Do
 
-**In the app**, open Settings → Import from Microsoft To Do and sign in to your Microsoft account. The app copies lists, tasks (completed ones included), steps, notes, due dates, reminders, importance and recurrence. It gets them directly from Microsoft and encrypts them: neither the tasks nor the permission to read them pass through the Asterleo server. Nothing changes in To Do.
+**In the app**, open Settings → Import from Microsoft To Do and sign in to your Microsoft account. The app copies lists, tasks (completed ones included), steps, notes, attached files, due dates, reminders, importance and recurrence. It gets them directly from Microsoft and encrypts them: neither the tasks nor the permission to read them pass through the Asterleo server. Nothing changes in To Do.
 
-You can repeat the import, for example if you use both apps for a while. There are no duplicates, and what you have changed in Asterleo stays. Groups of lists, My Day and themes are not available from Microsoft, and attached files stay in To Do; the app shows the tasks that had them.
+You can repeat the import, for example if you use both apps for a while. There are no duplicates, and what you have changed in Asterleo stays. Groups of lists, My Day and themes are not available from Microsoft. If there is no room for all files, the app shows the tasks whose files have stayed in To Do.
 
 **On the server**, the administrator turns the import on once:
 
@@ -134,7 +136,7 @@ You can repeat the import, for example if you use both apps for a while. There a
 
 Some organizations let their employees use an app only after an administrator approves it.
 
-**Without the app**, use the script `server/tools/import_ms_todo.py`. It needs no app registration and also saves a full copy of your To Do data to `ms-todo-backup.json`. Run it on your own computer and not on the server: it asks for your recovery code and encrypts the tasks before it sends them.
+**Without the app**, use the script `server/tools/import_ms_todo.py`. It does not copy attached files. It needs no app registration and also saves a full copy of your To Do data to `ms-todo-backup.json`. Run it on your own computer and not on the server: it asks for your recovery code and encrypts the tasks before it sends them.
 
 1. Open [Graph Explorer](https://developer.microsoft.com/graph/graph-explorer) and sign in to your Microsoft account.
 2. Run the query `GET https://graph.microsoft.com/v1.0/me/todo/lists`. If permissions are missing, grant `Tasks.Read` on the **Modify permissions** tab.
