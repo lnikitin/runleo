@@ -128,7 +128,7 @@ impl Shared {
         loop {
             let error = self.work_for_files(&mut asked).err();
             let mut files = self.files.lock().unwrap();
-            if self.is_over() || matches!(error, Some(ApiError::Unauthorized | ApiError::OldApp)) || !self.has_work_for_files(asked) {
+            if self.is_over() || matches!(error, Some(ApiError::Unauthorized | ApiError::OldApp | ApiError::Moved(_))) || !self.has_work_for_files(asked) {
                 *files = (false, asked);
                 return;
             }
@@ -153,7 +153,7 @@ impl Shared {
     }
 
     fn exchange(self: &Arc<Self>) {
-        let (mut pause, mut last_check) = (0.0f64, None::<Instant>);
+        let (mut pause, mut last_check, mut failures, mut looked) = (0.0f64, None::<Instant>, 0u32, None::<Instant>);
         while !self.is_over() {
             let check = is_time(last_check);
             let start = Instant::now();
@@ -165,6 +165,16 @@ impl Shared {
                 return;
             }
             (self.report)(error.clone());
+            // If only the server of the service does not answer, while others do, it may have another address.
+            failures = if matches!(error, Some(ApiError::Offline | ApiError::NotAsterleo)) { failures + 1 } else { 0 };
+            if failures >= 3 && looked.is_none_or(|t| t.elapsed() > Duration::from_secs(3600)) {
+                let found = self.syncer.look_for_server();
+                looked = found.map(|_| Instant::now()).or(looked);
+                if found == Some(true) {
+                    (pause, last_check) = (0.0, None);
+                    continue;
+                }
+            }
             match error {
                 None => {
                     pause = 0.0;
@@ -174,7 +184,7 @@ impl Shared {
                     continue;
                 }
                 Some(ApiError::TooManyRequests) => pause = 20.0,
-                Some(ApiError::NeedsKey | ApiError::OldApp) => pause = 30.0, // only the user can help
+                Some(ApiError::NeedsKey | ApiError::OldApp | ApiError::Moved(_)) => pause = 30.0, // only the user can help
                 _ => pause = (pause * 2.0).clamp(0.3, 30.0),
             }
             // Without a connection it is tried again and again. An edit does not have to wait for the next attempt.

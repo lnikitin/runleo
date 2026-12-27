@@ -1,7 +1,7 @@
 use crate::api::{StandIn, Who, agent};
-use crate::{Api, ApiError, Database, Keys, SignIn, Storage};
+use crate::{Api, ApiError, Database, Keys, Service, SignIn, Storage};
 use serde_json::Value;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 /// Where the device token and the secret of the account are kept: protected by Windows on a computer, memory in tests.
 pub trait TokenStore: Send + Sync {
@@ -24,13 +24,20 @@ pub struct Syncer {
     /// Everything that makes, checks or replaces the key goes one after the other: of two keys made at once, one would be lost.
     gate: Mutex<()>,
     pub(crate) stand_in: Option<StandIn>,
+    /// The address of the public service that this app is made for; empty for one that asks for the address
+    pub public: String,
+    pub service: Service,
 }
 
 pub(crate) type Result<T> = std::result::Result<T, ApiError>;
 
 impl Syncer {
     pub fn new(storage: Storage, tokens: Arc<dyn TokenStore>, makes_keys: bool) -> Syncer {
-        Syncer { storage, tokens, agent: agent(), makes_keys, gate: Mutex::new(()), stand_in: None }
+        Syncer { storage, tokens, agent: agent(), makes_keys, gate: Mutex::new(()), stand_in: None, public: String::new(), service: Service::built_in() }
+    }
+
+    pub(crate) fn gate(&self) -> MutexGuard<'_, ()> {
+        self.gate.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     pub fn api(&self, server: &str) -> Api {
@@ -68,7 +75,14 @@ impl Syncer {
     ///
     /// First the rows of the account, because they tell which shared lists there are, and then those of each shared list. A list
     /// that makes trouble does not keep the others from going on.
-    pub fn sync(&self, mut check: bool) -> Result<()> {
+    pub fn sync(&self, check: bool) -> Result<()> {
+        match self.sync_all(check) {
+            Err(ApiError::Moved(line)) if self.follow(&line) => self.sync_all(true),
+            r => r,
+        }
+    }
+
+    fn sync_all(&self, mut check: bool) -> Result<()> {
         loop {
             if !self.exchange(None, check)? {
                 return Ok(());
@@ -80,7 +94,7 @@ impl Syncer {
                 match self.sync_list(list, check) {
                     Ok(true) => synced.push(list.clone()),
                     Ok(false) => {}
-                    Err(e @ (ApiError::Offline | ApiError::Unauthorized)) => return Err(e),
+                    Err(e @ (ApiError::Offline | ApiError::Unauthorized | ApiError::Moved(_))) => return Err(e),
                     Err(e) => trouble = Some(e),
                 }
             }
@@ -113,7 +127,7 @@ impl Syncer {
                     None => return Ok(false),
                 },
                 None => {
-                    let _gate = self.gate.lock();
+                    let _gate = self.gate();
                     match self.keys_of(&start) {
                         Some(keys) => keys,
                         None => self.make_key(&api, &token, &account)?,
@@ -189,7 +203,7 @@ impl Syncer {
 
     /// The server does not accept the key. Ok if it is right after all.
     fn check_key(&self, api: &Api, token: &str, account: &str, keys: &Keys) -> Result<()> {
-        let _gate = self.gate.lock();
+        let _gate = self.gate();
         let known = api.key(token, None, None)?;
         if known.as_ref() == Some(&keys.check) {
             return Ok(());
@@ -224,7 +238,7 @@ impl Syncer {
 
     /// The user has entered the recovery code. Returns false if it is the code of another account.
     pub fn unlock(&self, keys: &Keys) -> Result<bool> {
-        let _gate = self.gate.lock();
+        let _gate = self.gate();
         let token = self.tokens.token().ok_or(ApiError::Unauthorized)?;
         let db = self.storage.read();
         let api = self.api(&db.server);
@@ -245,7 +259,7 @@ impl Syncer {
 
     /// The code is lost and with it everything on the server. What is on this device stays.
     pub fn replace_key(&self) -> Result<()> {
-        let _gate = self.gate.lock();
+        let _gate = self.gate();
         let token = self.tokens.token().ok_or(ApiError::Unauthorized)?;
         let db = self.storage.read();
         let (api, keys) = (self.api(&db.server), Keys::random());

@@ -55,7 +55,11 @@ pub struct Reply {
     pub rejected: HashSet<RowId>,
     /// Names and revisions of rows that cannot be read.
     pub damaged: HashMap<String, i64>,
+    /// The same for rows that only a newer app can read.
+    pub newer: HashMap<String, i64>,
     pub digest: Option<String>,
+    /// The last day on which the server speaks this protocol, or nothing
+    pub ends: String,
 }
 
 /// The rows of the account or those of a shared list
@@ -73,6 +77,9 @@ pub struct Store {
     refused: HashMap<RowId, i64>,
     /// Rows on the server that are not kept here, by their names there: forgotten deletions and what cannot be read.
     others: HashMap<String, i64>,
+    /// Names of rows that a newer app has written, and which of the rows here they are. Nothing is sent over them: what is here is
+    /// older, and nobody knows what would be lost.
+    newer: HashMap<String, Option<RowId>>,
     /// There is something to save.
     pub(crate) touched: bool,
 }
@@ -81,7 +88,7 @@ const KEEP_DELETED: i64 = 60 * 24 * 3_600_000;
 
 impl Store {
     pub(crate) fn new(tables: &'static [Table]) -> Store {
-        Store { tables, rows: Default::default(), dirty: Default::default(), cursor: String::new(), reading: true, refused: HashMap::new(), others: HashMap::new(), touched: false }
+        Store { tables, rows: Default::default(), dirty: Default::default(), cursor: String::new(), reading: true, refused: HashMap::new(), others: HashMap::new(), newer: HashMap::new(), touched: false }
     }
 
     pub fn pending(&self) -> usize {
@@ -98,6 +105,13 @@ impl Store {
     }
     pub(crate) fn all_live(&self, t: Table) -> impl Iterator<Item = &Row> {
         self.rows[t as usize].values().filter(|r| !r.is_deleted())
+    }
+    /// Another device has a newer app.
+    pub(crate) fn is_behind(&self) -> bool {
+        !self.newer.is_empty()
+    }
+    fn is_newer(&self, t: Table, id: &str) -> bool {
+        !self.newer.is_empty() && self.newer.values().flatten().any(|(table, row)| *table == t && row == id)
     }
     /// Everything has been read at least once.
     pub(crate) fn is_ready(&self) -> bool {
@@ -142,6 +156,8 @@ impl Store {
         s.cursor = o.text("cursor").into();
         s.reading = s.cursor.is_empty() || o.flag("reading");
         s.others = o.get("others").and_then(Value::as_object).into_iter().flatten().filter_map(|(k, v)| Some((k.clone(), rows::number(v)?))).collect();
+        let row_id = |v: &Value| Some((Table::parse(v[0].as_str()?)?, v[1].as_str()?.to_string()));
+        s.newer = o.get("newer").and_then(Value::as_object).into_iter().flatten().map(|(k, v)| (k.clone(), row_id(v))).collect();
         if !current {
             s.start_over(); // The versions before the encryption counted the changes in another way.
             s.touched = false;
@@ -163,14 +179,15 @@ impl Store {
             out.push(b']');
         }
         let marks: Map<String, Value> = self.tables.iter().map(|t| (t.name().into(), self.dirty[*t as usize].iter().cloned().collect())).collect();
-        out.extend(format!("}},\"dirty\":{},\"cursor\":{},\"reading\":{},\"others\":{},", Value::Object(marks), json!(self.cursor), self.reading, json!(self.others)).bytes());
+        let newer: Map<String, Value> = self.newer.iter().map(|(name, row)| (name.clone(), row.as_ref().map_or(Value::Null, |(t, id)| json!([t.name(), id])))).collect();
+        out.extend(format!("}},\"dirty\":{},\"cursor\":{},\"reading\":{},\"others\":{},\"newer\":{},", Value::Object(marks), json!(self.cursor), self.reading, json!(self.others), Value::Object(newer)).bytes());
     }
 
     // Sync
 
     fn may_go(&self, t: Table, id: &str) -> Option<&Row> {
         let row = self.row(t, id)?;
-        (self.refused.is_empty() || self.refused.get(&(t, id.to_string())) != Some(&row.updated())).then_some(row)
+        (self.refused.is_empty() || self.refused.get(&(t, id.to_string())) != Some(&row.updated())).then_some(row).filter(|_| !self.is_newer(t, id))
     }
 
     fn waiting(&self, held: impl Fn(Table, &str) -> bool) -> impl Iterator<Item = (Table, &Row)> {
@@ -251,14 +268,22 @@ impl Store {
         self.merge(reply, sent);
         if !self.others.is_empty() {
             for (t, row) in &reply.items {
-                self.others.remove(&keys.name(*t, row.id()));
+                let name = keys.name(*t, row.id());
+                self.others.remove(&name);
+                self.newer.remove(&name);
             }
         }
-        if reply.damaged.is_empty() {
+        if reply.damaged.is_empty() && reply.newer.is_empty() {
             return;
         }
         let here: HashMap<String, RowId> = self.tables.iter().copied().flat_map(|t| self.rows[t as usize].keys().map(move |id| (keys.name(t, id), (t, id.clone())))).collect();
+        for (name, rev) in &reply.newer {
+            self.others.insert(name.clone(), *rev);
+            self.newer.insert(name.clone(), here.get(name).cloned());
+        }
         for (name, rev) in &reply.damaged {
+            self.others.remove(name);
+            self.newer.remove(name);
             if let Some((t, id)) = here.get(name) {
                 self.rows[*t as usize].get_mut(id).unwrap().insert("rev".into(), (*rev).into());
                 self.dirty[*t as usize].insert(id.clone());
@@ -272,7 +297,8 @@ impl Store {
     pub fn digest(&self, keys: &Keys) -> String {
         let one = |name: &str, rev: i64| u64::from_be_bytes(sha256(format!("{name}/{rev}"))[..8].try_into().unwrap());
         let others = self.others.iter().map(|(name, rev)| one(name, *rev));
-        let rows = self.tables.iter().copied().flat_map(|t| self.rows[t as usize].iter().filter(|(_, r)| r.rev() > 0).map(move |(id, r)| one(&keys.name(t, id), r.rev())));
+        let rows = self.tables.iter().copied().flat_map(|t| self.rows[t as usize].iter().filter(|(_, r)| r.rev() > 0).map(move |(id, r)| (keys.name(t, id), r.rev())));
+        let rows = rows.filter(|(name, _)| !self.newer.contains_key(name)).map(|(name, rev)| one(&name, rev));
         hex(&others.chain(rows).fold(0u64, u64::wrapping_add).to_be_bytes())
     }
 
@@ -286,6 +312,7 @@ impl Store {
             }
         }
         self.others.clear();
+        self.newer.clear();
         self.cursor.clear();
         self.reading = true;
         self.touched = true;
@@ -296,7 +323,7 @@ impl Store {
         let oldest = now - KEEP_DELETED;
         for t in self.tables.iter().copied() {
             let dirty = &self.dirty[t as usize];
-            let old: Vec<String> = self.rows[t as usize].iter().filter(|(id, r)| r.is_deleted() && r.updated() < oldest && !dirty.contains(*id)).map(|(id, _)| id.clone()).collect();
+            let old: Vec<String> = self.rows[t as usize].iter().filter(|(id, r)| r.is_deleted() && r.updated() < oldest && !dirty.contains(*id) && !self.is_newer(t, id)).map(|(id, _)| id.clone()).collect();
             for id in old {
                 let row = self.rows[t as usize].remove(&id).unwrap();
                 self.others.insert(keys.name(t, &id), row.rev());

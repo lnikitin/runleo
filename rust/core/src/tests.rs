@@ -603,6 +603,102 @@ impl TokenStore for Pocket {
     fn set_secret(&self, _: Option<&[u8; 16]>, _: &str) {}
 }
 
+/// What the operator has signed, and rows that a newer app has sealed
+#[test]
+fn signed_messages() {
+    let rules = &shared("rules.json")["signed"];
+    let keys: Vec<String> = rules["keys"].as_array().unwrap().iter().map(|k| text(k).into()).collect();
+    for x in cases!(rules, "moved") {
+        let expected = x["result"].as_array().map(|r| (text(&r[0]).to_string(), r[1].as_i64().unwrap()));
+        assert_eq!(crate::moved(text(&x["line"]), &keys, text(&x["here"]), x["number"].as_i64().unwrap()), expected, "{x}");
+    }
+    for x in cases!(rules, "updates") {
+        let expected = x["result"].as_object().map(|r| Update { version: r.text("version").into(), address: r.text("address").into(), size: r["size"].as_u64().unwrap(), sha256: r.text("sha256").into() });
+        assert_eq!(crate::update(text(&x["line"]), &keys, text(&x["version"])), expected, "{x}");
+    }
+    assert_eq!(crate::moved(text(&rules["moved"][0]["line"]), &[], "https://api.old.example", 0), None);
+    for x in cases!(shared("rules.json"), "newer") {
+        assert_eq!(Keys::is_newer(text(&x[0])), x[1] == true, "{x}");
+    }
+    Service::built_in().keys.iter().for_each(|k| assert_eq!(k.len(), 86)); // the file can be read
+    assert!(Service::built_in().update.starts_with("https://"));
+}
+
+#[derive(Default)]
+struct Safe(std::sync::Mutex<std::collections::HashMap<String, [u8; 16]>>);
+
+impl TokenStore for Safe {
+    fn token(&self) -> Option<String> {
+        Some("token".into())
+    }
+    fn set_token(&self, _: Option<&str>) {}
+    fn secret(&self, account: &str) -> Option<[u8; 16]> {
+        self.0.lock().unwrap().get(account).copied()
+    }
+    fn set_secret(&self, secret: Option<&[u8; 16]>, account: &str) {
+        self.0.lock().unwrap().insert(account.into(), *secret.unwrap());
+    }
+}
+
+/// An app that has lost its server finds the new one on another page, and takes the account and its key along.
+#[test]
+fn a_new_address() {
+    use std::io::{Read, Write};
+    let rules = &shared("rules.json")["signed"];
+    let (line, forged) = (text(&rules["moved"][0]["line"]).to_string(), text(&rules["moved"][4]["line"]).to_string());
+    let page = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let place = format!("http://{}/moved.txt", page.local_addr().unwrap());
+    let answer = format!("{forged}\n{line}\n");
+    std::thread::spawn(move || {
+        for mut s in page.incoming().flatten() {
+            let _ = s.read(&mut [0; 4096]);
+            let _ = write!(s, "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{answer}", answer.len());
+        }
+    });
+    let folder = std::env::temp_dir().join(format!("asterleo-{}", crate::random_id()));
+    let mut s = Syncer::new(Storage::new(&folder), std::sync::Arc::new(Safe::default()), true);
+    let keys = rules["keys"].as_array().unwrap().iter().map(|k| text(k).into()).collect();
+    (s.public, s.service) = ("https://api.old.example".into(), Service { keys, places: vec!["http://127.0.0.1:1/x".into(), place], ..Service::default() });
+    s.sign_in(&SignIn { server: "https://todo.example.com".into(), username: "anna".into(), token: "token".into() });
+    assert!(s.look_for_server() == Some(false) && !s.follow(&line)); // the user has a server of their own
+    s.sign_in(&SignIn { server: "https://api.old.example".into(), username: "anna".into(), token: "token".into() });
+    s.tokens.set_secret(Some(&[7; 16]), "anna https://api.old.example");
+    s.storage.edit(|db| {
+        let list = db.add_list("Дом", None);
+        db.add_task(NewTask { list: Some(&list), ..task("Налоги") })
+    });
+    let before = s.storage.read();
+    assert!(!s.follow(&forged) && !s.follow("https://evil.example"));
+    assert_eq!(s.look_for_server(), Some(true));
+    let db = s.storage.read();
+    assert_eq!((db.server.as_str(), db.username.as_str(), db.tasks().len(), s.keys().unwrap().secret), ("https://api.new.example", "anna", 1, [7; 16]));
+    assert!(db.session != before.session && s.public_server() == "https://api.new.example");
+    assert!(!s.follow(&line)); // it counts once
+    // Without an account the next sign-in goes to the new address at once.
+    s.sign_out(false);
+    assert_eq!((s.storage.read().server.as_str(), s.public_server().as_str()), ("https://api.new.example", "https://api.new.example"));
+    s.service.places.clear();
+    assert_eq!(s.look_for_server(), None);
+    let _ = std::fs::remove_dir_all(folder);
+}
+
+#[test]
+fn notices() {
+    let mut db = seeded();
+    let today = Day::parse("2027-03-01").unwrap();
+    assert_eq!(db.notice(None, today), None);
+    db.set("ends", "2027-05-01");
+    assert_eq!(db.notice(None, today), None);
+    let last = Day::parse("2027-04-30").unwrap();
+    db.set("ends", "2027-04-30");
+    assert_eq!(db.notice(Some(&ApiError::Offline), today), Some(Notice::Ends(last)));
+    assert_eq!(db.notice(Some(&ApiError::OldApp), today), Some(Notice::Outdated));
+    assert_eq!(db.notice(Some(&ApiError::Moved("https://todo.example.com".into())), today), Some(Notice::Moved("https://todo.example.com".into())));
+    for wrong in ["http://todo.example.com", "https://todo.example.com/", "https://me@todo.example.com", "abc.def", ""] {
+        assert_eq!(db.notice(Some(&ApiError::Moved(wrong.into())), today), Some(Notice::Outdated), "{wrong}");
+    }
+}
+
 /// How files are sealed and named, and which fields of a row are files
 #[test]
 fn files_of_tasks() {

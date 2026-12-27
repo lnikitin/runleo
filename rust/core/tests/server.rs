@@ -119,6 +119,8 @@ fn against_a_server() {
     two_devices(&server);
     lost_code(&server);
     one_key(&server);
+    a_newer_app(&server);
+    another_address(&server);
     files_arrive(&server);
     files_from_microsoft(&server);
     changes_arrive_at_once(&server);
@@ -132,6 +134,73 @@ impl Drop for Program {
     fn drop(&mut self) {
         let _ = self.0.kill().and_then(|()| self.0.wait());
     }
+}
+
+/// A device that is out of date does not write over what it cannot read, and goes on with everything else.
+fn a_newer_app(server: &str) {
+    let (a, b) = (Device::new(server, 0), Device::new(server, 0));
+    let task = a.add("Old");
+    a.syncer.sync(false).unwrap();
+    b.syncer.sync(false).unwrap();
+    let (keys, token) = (a.syncer.keys().unwrap(), a.tokens.token().unwrap());
+    let name = keys.name(Table::Tasks, &task);
+    let send = |items: serde_json::Value| -> serde_json::Value {
+        let body = serde_json::json!({"protocol": 3, "key": keys.check, "cursor": "", "items": items}).to_string();
+        let mut r = ureq::post(format!("{server}/api/sync")).header("Authorization", format!("Bearer {token}")).send(&body).unwrap();
+        serde_json::from_str(&r.body_mut().read_to_string().unwrap()).unwrap()
+    };
+    let stored = || send(serde_json::json!([]))["items"].as_array().unwrap().iter().find(|x| x["id"] == name).unwrap().clone();
+    let later = "Ag".to_string() + &"A".repeat(82);
+    let new = format!("{:032x}", now());
+    send(serde_json::json!([{"id": name, "rev": stored()["rev"], "data": later}, {"id": new, "rev": 0, "data": later}]));
+    b.edit(|db| db.change(Table::Tasks, &task, [("title", "Mine".into())]));
+    b.syncer.sync(true).unwrap();
+    let other = b.add("Other");
+    b.syncer.sync(true).unwrap();
+    assert!(stored()["data"] == later && b.db().is_behind() && b.db().pending() == 1 && b.db().task(&task).unwrap().title() == "Mine");
+    a.syncer.sync(true).unwrap();
+    assert!(a.db().task(&other).is_some() && a.db().task(&task).unwrap().title() == "Old");
+    // Even an app that starts again and compares everything leaves it alone.
+    let mut b = b;
+    b.restart();
+    b.syncer.sync(true).unwrap();
+    assert!(stored()["data"] == later && b.db().is_behind());
+    // The newer app has written the row the old way again: now both changes come together.
+    let mut row = a.db().main.row(Table::Tasks, &task).unwrap().clone();
+    row.insert("note".into(), "from the new app".into());
+    send(serde_json::json!([{"id": name, "rev": stored()["rev"], "data": keys.seal(Table::Tasks, &row)}]));
+    b.syncer.sync(true).unwrap();
+    a.syncer.sync(true).unwrap();
+    assert!(a.db().task(&task).unwrap().title() == "Mine" && b.db().pending() == 0);
+    // The one that nobody here knows is still there; the server forgets it for the next tests.
+    let rev = send(serde_json::json!([]))["items"].as_array().unwrap().iter().find(|x| x["id"] == new).unwrap()["rev"].clone();
+    send(serde_json::json!([{"id": new, "rev": rev, "data": "AQ=="}]));
+    b.syncer.sync(true).unwrap();
+    assert!(!b.db().is_behind());
+}
+
+/// The user's own server has moved: the program says so, and goes over when the user agrees.
+fn another_address(server: &str) {
+    use std::io::{Read, Write};
+    let a = Device::new(server, 0);
+    let old = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = format!("http://{}", old.local_addr().unwrap());
+    let body = serde_json::json!({"detail": "The server has moved", "moved": server}).to_string();
+    thread::spawn(move || {
+        for mut s in old.incoming().flatten() {
+            let _ = s.read(&mut [0; 65536]);
+            let _ = write!(s, "HTTP/1.1 410 Gone\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+        }
+    });
+    a.syncer.move_to(&address);
+    let task = a.add("On the way");
+    let error = a.syncer.sync(false).unwrap_err();
+    assert_eq!(error, ApiError::Moved(server.into()));
+    assert_eq!(a.db().notice(Some(&error), Day::parse("2027-01-01").unwrap()), Some(Notice::Moved(server.into())));
+    a.syncer.move_to(server);
+    a.syncer.sync(true).unwrap();
+    let b = Device::new(server, 0);
+    assert!(a.db().pending() == 0 && b.db().task(&task).is_some());
 }
 
 /// The import brings the files of To Do, but only once, and not those that the user has removed here.

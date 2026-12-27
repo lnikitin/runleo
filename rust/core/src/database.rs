@@ -212,6 +212,9 @@ impl Database {
         if let Some(s) = self.store_mut(place) {
             s.merge_all(reply, sent, keys);
         }
+        if place.is_none() {
+            self.set("ends", if reply.ends.is_empty() { Value::Null } else { reply.ends.as_str().into() });
+        }
         self.follow_moves(late);
     }
 

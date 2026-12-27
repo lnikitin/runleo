@@ -362,7 +362,7 @@ impl Syncer {
         if !db.owns(list) {
             self.storage.edit(|db| db.write(Some(list), Table::People, &db.member(list), &fields([("deleted", true.into())])));
             match self.exchange(Some(list), false) {
-                Err(e @ (ApiError::Offline | ApiError::Unauthorized)) => return Err(e),
+                Err(e @ (ApiError::Offline | ApiError::Unauthorized | ApiError::Moved(_))) => return Err(e),
                 _ => {}
             }
         }

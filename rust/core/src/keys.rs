@@ -115,6 +115,11 @@ impl Keys {
         BASE64_STANDARD.encode([&[1][..], &nonce, &sealed.unwrap()].concat())
     }
 
+    /// Whether this is sealed in a way that only a newer app knows.
+    pub fn is_newer(data: &str) -> bool {
+        BASE64_STANDARD.decode(data).is_ok_and(|raw| raw.first().is_some_and(|b| *b != 1))
+    }
+
     /// None if this is not something that a device with the same key has made.
     pub fn open(&self, name: &str, data: &str) -> Option<(Table, Row)> {
         let raw = BASE64_STANDARD.decode(data).ok()?;

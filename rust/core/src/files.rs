@@ -531,7 +531,9 @@ impl Syncer {
             out.set_len(f.size).map_err(full)?;
             let out = Mutex::new(out);
             each_part((0..f.parts()).collect(), f.parts(), progress, |n| {
-                let text = f.open(n, &api.part(&f.id, n, &token, None)?).ok_or(ApiError::Damaged)?;
+                let part = api.part(&f.id, n, &token, None)?;
+                let is_newer = part.first().is_some_and(|b| *b != 1); // sealed by a newer app
+                let text = f.open(n, &part).ok_or(if is_newer { ApiError::OldApp } else { ApiError::Damaged })?;
                 let mut out = out.lock().unwrap();
                 out.seek(SeekFrom::Start(n * PART)).and_then(|_| out.write_all(&text)).map_err(full)
             })?;

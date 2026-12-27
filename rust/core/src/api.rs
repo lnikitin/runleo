@@ -13,6 +13,8 @@ pub enum ApiError {
     /// The server has to be updated: it does not know this way of syncing yet. `OldApp` is the other way round.
     OldServer,
     OldApp,
+    /// The server is at another address now: what it says about that, see `Syncer::follow`.
+    Moved(String),
     /// The data of this account is encrypted with a key that is not on this device: it needs the recovery code.
     NeedsKey,
     WrongPassword,
@@ -211,6 +213,9 @@ impl Api {
             // A proxy answers instead of a server that is being restarted.
             return Err(if (502..=504).contains(&status) { ApiError::Offline } else { ApiError::NotAsterleo });
         };
+        if let Some(moved) = reply.get("moved").and_then(Value::as_str).filter(|_| status == 410) {
+            return Err(ApiError::Moved(moved.into()));
+        }
         Err(match status {
             200 => return Ok(reply),
             401 if path == "login" => ApiError::WrongPassword,
@@ -300,6 +305,7 @@ impl Api {
             accepted: part("accepted").filter_map(|(row, rev)| Some((row, number(rev)?))).collect(),
             rejected: part("rejected").map(|(row, _)| row).collect(),
             digest: r.get("digest").and_then(Value::as_str).map(Into::into),
+            ends: r.text("ends").into(),
             ..Reply::default()
         };
         for x in r.get("items").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_object) {
@@ -309,6 +315,8 @@ impl Api {
             if let Some((t, mut row)) = keys.open(x.text("id"), x.text("data")).filter(|(t, _)| mine(t)) {
                 row.insert("rev".into(), rev.into());
                 reply.items.push((t, row));
+            } else if Keys::is_newer(x.text("data")) {
+                reply.newer.insert(x.text("id").into(), rev);
             } else {
                 reply.damaged.insert(x.text("id").into(), rev);
             }
