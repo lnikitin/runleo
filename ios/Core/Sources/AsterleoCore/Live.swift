@@ -108,7 +108,7 @@ public final class Live: Sendable {
                     }
                     try await syncer.files.send { await self.work.ring() }
                     break
-                } catch APIError.unauthorized, APIError.oldApp { break } catch {
+                } catch APIError.unauthorized, APIError.oldApp, APIError.moved { break } catch {
                     try? await Task.sleep(for: .seconds(pause))
                     pause = min(30, pause * 2)
                 }
@@ -118,7 +118,7 @@ public final class Live: Sendable {
 
     private func exchange() async {
         let clock = ContinuousClock()
-        var pause = 0.0, lastCheck: ContinuousClock.Instant?
+        var pause = 0.0, lastCheck: ContinuousClock.Instant?, failures = 0, looked: ContinuousClock.Instant?
         while !Task.isCancelled {
             let time = clock.now, check = lastCheck.map { time - $0 > .seconds(6 * 3600) } ?? true
             var error: APIError?
@@ -128,6 +128,16 @@ public final class Live: Sendable {
             } catch let e { error = e as? APIError ?? .offline }
             if Task.isCancelled { return }
             await report(error)
+            // If only the server of the service does not answer, while others do, it may have another address.
+            failures = error == .offline || error == .notAsterleo ? failures + 1 : 0
+            if failures >= 3, looked.map({ clock.now - $0 > .seconds(3600) }) ?? true {
+                let found = await syncer.lookForServer()
+                if found != nil { looked = clock.now }
+                if found == true {
+                    (pause, lastCheck) = (0, nil)
+                    continue
+                }
+            }
             switch error {
             case nil:
                 pause = 0
@@ -135,7 +145,7 @@ public final class Live: Sendable {
                 await synced.ring()
                 await work.wait()
             case .tooManyRequests: pause = 20
-            case .needsKey, .oldApp: pause = 30  // only the user can help
+            case .needsKey, .oldApp, .moved: pause = 30  // only the user can help
             default: pause = min(30, max(0.3, pause * 2))
             }
             // Without a connection it is tried again and again. An edit does not have to wait for the next attempt.

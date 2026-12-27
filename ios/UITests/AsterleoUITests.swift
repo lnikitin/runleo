@@ -330,6 +330,28 @@ final class AsterleoUITests: XCTestCase {
         XCTAssertEqual(db.tasks.first { $0.title == "Позвонить родителям" }?.isDone, true)
     }
 
+    /// The server says how long it understands this version, and that it has another address.
+    func test9News() throws {
+        launch("ru")
+        find("Подготовить презентацию")
+        tab("Списки")
+        let server = server
+        addTeardownBlock { try? await SecondDevice.set(["ASTERLEO_PROTOCOL_ENDS": "", "ASTERLEO_MOVED": ""], on: server) }
+        run { try await SecondDevice.set(["ASTERLEO_PROTOCOL_ENDS": "3=\((Day.today + 20).iso)"], on: server) }
+        find("перестанет синхронизироваться", timeout: 45)
+        sleep(1)
+        shot("91-ends")
+        run { try await SecondDevice.set(["ASTERLEO_PROTOCOL_ENDS": "", "ASTERLEO_MOVED": "https://todo.example.com"], on: server) }
+        let notice = find("https://todo.example.com", in: .button, timeout: 45)
+        sleep(1)
+        shot("92-moved")
+        notice.tap()
+        XCTAssert(app.alerts.buttons["Отмена"].waitForExistence(timeout: 10))
+        sleep(1)
+        shot("93-move")
+        app.alerts.buttons["Отмена"].tap()
+    }
+
     func test4OtherLanguages() throws {
         launch("uz")
         find("Подготовить презентацию")

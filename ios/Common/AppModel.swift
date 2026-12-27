@@ -53,6 +53,8 @@ final class AppModel {
         steps = db.stepsByTask
         keys = Shared.syncer.keys
         live = Live(syncer: Shared.syncer) { [weak self] error in await self?.synced(error) }
+        // This version may know of a move that the previous one did not.
+        if !Shared.service.moved.isEmpty { Task { [weak self] in if await Shared.syncer.follow(Shared.service.moved) { self?.becameActive() } } }
         Shared.syncer.progress.listen { [weak self] in Task { @MainActor in self?.progress = Shared.syncer.progress.all } }
         NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.reload() }
@@ -356,6 +358,14 @@ final class AppModel {
         live.nudge()  // from now on it listens to the server
     }
 
+    /// The user's own server has another address now, and the user knows about it.
+    func move(to server: String) async {
+        await Shared.syncer.move(to: server)
+        syncError = nil
+        reload()
+        connect()
+    }
+
     /// Returns false if it is the code of another account.
     func unlock(_ keys: Keys) async throws -> Bool {
         guard try await Shared.syncer.unlock(keys) else { return false }
@@ -416,6 +426,7 @@ extension APIError {
         case .notProtected: tr("Without https:// your password could be read on its way. Only a server in your own network may do without it.")
         case .oldServer: tr("The server needs an update to sync with this version of the app")
         case .oldApp: tr("Update the app to keep syncing")
+        case .moved(let to): to.hasPrefix("http") ? tr("The server is now at another address: {0}", to) : tr("Update the app to keep syncing")
         case .needsKey: tr("The data is encrypted with a new key. Enter the recovery code.")
         case .wrongPassword: tr("Wrong username or password")
         case .unauthorized: tr("Sign-in required")

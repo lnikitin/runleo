@@ -21,6 +21,13 @@ final class SecondDevice: @unchecked Sendable {
         try await syncer.sync()
     }
 
+    /// Starts the server again with these settings.
+    static func set(_ settings: [String: String], on server: String) async throws {
+        var c = URLComponents(string: "\(server)/chaos")!
+        c.queryItems = settings.map { URLQueryItem(name: "set", value: "\($0):\($1)") }
+        _ = try await URLSession.shared.data(from: c.url!)
+    }
+
     /// Somebody else with an account of their own
     func signUp(server: String) async throws {
         let name = "friend\(Int.random(in: 1...1_000_000_000))"

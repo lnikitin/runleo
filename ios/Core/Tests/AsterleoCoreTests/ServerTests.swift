@@ -478,6 +478,60 @@ final class ServerTests: XCTestCase {
         return s
     }
 
+    /// Another device has a newer app, which seals its rows in a way that this one does not know.
+    func testANewerApp() async throws {
+        let a = try await Phone(server), b = try await Phone(server)
+        let task = a.edit { $0.addTask("Old")! }
+        try await a.syncer.sync()
+        try await b.syncer.sync()
+        let keys = a.syncer.keys!, name = keys.name(.tasks, task), api = API(server: server), token = a.tokens.token()!
+        func send(_ items: [Row] = []) async throws -> [Row] {
+            let body: Row = ["protocol": 3, "key": .string(keys.check), "cursor": "", "items": .array(items.map { .object($0) })]
+            return try await api.call("sync", body: body, who: .token(token))["items"]!.array!.map { $0.object! }
+        }
+        func stored(_ id: String) async throws -> Row { try await send().first { $0["id"] == .string(id) }! }
+        let later = JSONValue.string("Ag" + String(repeating: "A", count: 82)), new = Identifiers.random().replacingOccurrences(of: "-", with: "")
+        var rev = try await stored(name)["rev"]!
+        _ = try await send([["id": .string(name), "rev": rev, "data": later], ["id": .string(new), "rev": 0, "data": later]])
+        b.edit { $0.edit(.tasks, task, ["title": "Mine"]) }
+        try await b.syncer.sync(check: true)
+        let other = b.edit { $0.addTask("Other")! }
+        try await b.syncer.sync(check: true)
+        var data = try await stored(name)["data"]!
+        XCTAssert(data == later && b.db.isBehind && b.db.pending == 1 && b.db.task(task)?.title == "Mine")
+        try await a.syncer.sync(check: true)
+        XCTAssert(a.db.task(other) != nil && a.db.task(task)?.title == "Old")
+        // Even an app that starts again and compares everything leaves it alone.
+        b.restart()
+        try await b.syncer.sync(check: true)
+        data = try await stored(name)["data"]!
+        XCTAssert(data == later && b.db.isBehind)
+        // The newer app has written the row the old way again: now both changes come together.
+        rev = try await stored(name)["rev"]!
+        _ = try await send([["id": .string(name), "rev": rev, "data": .string(try keys.seal(.tasks, a.db.main.row(.tasks, task)!.adding(["note": "from the new app"])))]])
+        try await b.syncer.sync(check: true)
+        try await a.syncer.sync(check: true)
+        XCTAssert(a.db.task(task)?.title == "Mine" && b.db.pending == 0)
+        rev = try await stored(new)["rev"]!
+        _ = try await send([["id": .string(new), "rev": rev, "data": "AQ=="]])  // the server forgets it for the next tests
+        try await b.syncer.sync(check: true)
+        XCTAssertFalse(b.db.isBehind)
+    }
+
+    /// The user's own server has moved: the app says so, and goes over when the user agrees.
+    func testAnotherAddress() async throws {
+        Pages.all = ["old.example": (410, #"{"detail":"The server has moved","moved":"\#(server)"}"#)]
+        let a = try await Phone(server), syncer = Syncer(storage: a.syncer.storage, tokens: a.tokens, session: Pages.session)
+        await syncer.move(to: "https://old.example")
+        let task = a.edit { $0.addTask("On the way")! }
+        await expect(.moved(server)) { try await syncer.sync() }
+        XCTAssertEqual(a.db.notice(.moved(server), today: Day(2027, 1, 1)), .moved(server))
+        await syncer.move(to: server)
+        try await syncer.sync(check: true)
+        let b = try await Phone(server)
+        XCTAssert(b.db.task(task)?.title == "On the way" && a.db.pending == 0)
+    }
+
     func testLostCode() async throws {
         let a = try await device()
         let task = a.storage.edit { $0.addTask("Паспорт")! }

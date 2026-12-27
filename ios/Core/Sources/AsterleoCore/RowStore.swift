@@ -28,7 +28,11 @@ struct Reply {
     var rejected: Set<RowID> = []
     /// Names and revisions of rows that cannot be read.
     var damaged: [String: Int64] = [:]
+    /// The same for rows that only a newer app can read.
+    var newer: [String: Int64] = [:]
     var digest: String?
+    /// The last day on which the server speaks this protocol, or nothing
+    var ends = ""
 }
 
 /// The rows that are encrypted with one key, and what a device has to know about them for the sync: those of the account or
@@ -46,6 +50,9 @@ struct RowStore: Sendable {
     private var refused: [RowID: Int64] = [:]
     /// Rows on the server that are not kept here, by their names there: forgotten deletions and what cannot be read.
     private var others: [String: Int64] = [:]
+    /// Names of rows that a newer app has written, and which of the rows here they are. Nothing is sent over them: what is here is
+    /// older, and nobody knows what would be lost.
+    private var newer: [String: RowID?] = [:]
 
     private static let keepDeleted: Int64 = 60 * 24 * 3_600_000
 
@@ -53,6 +60,8 @@ struct RowStore: Sendable {
 
     var revision: Int64 { Int64(cursor.prefix { $0 != "." }) ?? 0 }
     var pending: Int { dirty.values.reduce(0) { $0 + $1.count } }
+    /// Another device has a newer app.
+    var isBehind: Bool { !newer.isEmpty }
     /// Everything has been read at least once.
     var isReady: Bool { !cursor.isEmpty && !reading }
 
@@ -94,6 +103,10 @@ struct RowStore: Sendable {
         cursor = o["cursor"]?.string ?? ""
         reading = o["reading"]?.bool ?? cursor.isEmpty
         others = (o["others"]?.object ?? [:]).compactMapValues(\.int)
+        newer = (o["newer"]?.object ?? [:]).mapValues { row in
+            guard let row = row.array, row.count == 2, let t = row[0].string.flatMap(DataTable.init(rawValue:)), let id = row[1].string else { return nil }
+            return RowID(table: t, id: id)
+        }
         // The versions before the encryption counted the changes in another way.
         if !current { startOver() }
     }
@@ -104,14 +117,23 @@ struct RowStore: Sendable {
             tables[t.rawValue] = .array(all(t).map { .object($0) })
             marks[t.rawValue] = .array(marked(t).map { .string($0) })
         }
-        return ["rows": .object(tables), "dirty": .object(marks), "cursor": .string(cursor), "reading": .bool(reading), "others": .object(others.mapValues { .int($0) })]
+        return [
+            "rows": .object(tables), "dirty": .object(marks), "cursor": .string(cursor), "reading": .bool(reading), "others": .object(others.mapValues { .int($0) }),
+            "newer": .object(newer.mapValues { row in row.map { .array([.string($0.table.rawValue), .string($0.id)]) } ?? .null }),
+        ]
     }
 
     // MARK: Sync. [held] are rows that have to wait.
 
+    private func isNewer(_ row: RowID) -> Bool { !newer.isEmpty && newer.values.contains(row) }
+    private func mayGo(_ t: DataTable, _ r: Row) -> Bool {
+        let name = RowID(table: t, id: r.id)
+        return refused[name] != r.updated && !isNewer(name)
+    }
+
     /// Whether there is something to send or to read.
     func isWaiting(held: (DataTable, String) -> Bool) -> Bool {
-        cursor.isEmpty || dirty.contains { t, ids in ids.contains { id in row(t, id).map { refused[RowID(table: t, id: id)] != $0.updated && !held(t, id) } ?? false } }
+        cursor.isEmpty || dirty.contains { t, ids in ids.contains { id in row(t, id).map { mayGo(t, $0) && !held(t, id) } ?? false } }
     }
 
     /// Rows to send, at most [limit]. A list goes after its tasks: otherwise the other devices would think that they are to
@@ -127,7 +149,7 @@ struct RowStore: Sendable {
         }
         for t in kinds {
             for id in marked(t) {
-                guard let r = row(t, id), refused[RowID(table: t, id: id)] != r.updated, !held(t, id) else { continue }
+                guard let r = row(t, id), mayGo(t, r), !held(t, id) else { continue }
                 if t == .lists, r.isDeleted { last.append(r) } else { take(t, r) }
             }
         }
@@ -181,10 +203,19 @@ struct RowStore: Sendable {
     /// Takes notice of the names in the answer that say nothing about the row. If a damaged row is here, it is sent again.
     mutating func merge(_ reply: Reply, sent: Changes, keys: Keys) {
         merge(reply, sent: sent)
-        if !others.isEmpty { for (t, r) in reply.items { others[keys.name(t, r.id)] = nil } }
-        guard !reply.damaged.isEmpty else { return }
+        if !others.isEmpty {
+            for name in reply.items.map({ keys.name($0, $1.id) }) + reply.damaged.keys {
+                others[name] = nil
+                newer.removeValue(forKey: name)
+            }
+        }
+        guard !reply.damaged.isEmpty || !reply.newer.isEmpty else { return }
         var here: [String: RowID] = [:]
         for (t, table) in rows { for id in table.keys { here[keys.name(t, id)] = RowID(table: t, id: id) } }
+        for (name, rev) in reply.newer {
+            others[name] = rev
+            newer.updateValue(here[name], forKey: name)
+        }
         for (name, rev) in reply.damaged {
             if let at = here[name] { put(at.table, row(at.table, at.id)!.adding(["rev": .int(rev)])) } else { others[name] = rev }
         }
@@ -195,7 +226,12 @@ struct RowStore: Sendable {
         var sum: UInt64 = 0
         func add(_ name: String, _ rev: Int64) { sum &+= sha256("\(name)/\(rev)").prefix(8).reduce(0) { $0 << 8 | UInt64($1) } }
         for (name, rev) in others { add(name, rev) }
-        for (t, table) in rows { for (id, r) in table where r.rev > 0 { add(keys.name(t, id), r.rev) } }
+        for (t, table) in rows {
+            for (id, r) in table where r.rev > 0 {
+                let name = keys.name(t, id)
+                if newer.isEmpty || !newer.keys.contains(name) { add(name, r.rev) }
+            }
+        }
         let s = String(sum, radix: 16)
         return String(repeating: "0", count: 16 - s.count) + s
     }
@@ -207,6 +243,7 @@ struct RowStore: Sendable {
             rows[t] = table.mapValues { $0.adding(["rev": $0.rev == 0 ? 0 : -1]) }
         }
         others = [:]
+        newer = [:]
         cursor = ""
         reading = true
     }
@@ -215,7 +252,7 @@ struct RowStore: Sendable {
     mutating func forgetDeletions(_ keys: Keys, now: Int64) {
         let oldest = now - Self.keepDeleted
         for (t, table) in rows {
-            for (id, r) in table where r.isDeleted && r.updated < oldest && !marked(t).contains(id) {
+            for (id, r) in table where r.isDeleted && r.updated < oldest && !marked(t).contains(id) && !isNewer(RowID(table: t, id: id)) {
                 others[keys.name(t, id)] = r.rev
                 rows[t]![id] = nil
             }

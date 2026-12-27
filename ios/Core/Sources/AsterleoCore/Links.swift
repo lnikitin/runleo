@@ -7,7 +7,7 @@ import Crypto
 
 // Links to shared lists, and the envelopes in which their members get a new secret.
 
-private extension Data {
+extension Data {
     var url: String { base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "") }
 
     init?(url: String) {

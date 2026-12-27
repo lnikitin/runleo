@@ -7,6 +7,8 @@ public enum APIError: Error, Equatable, Sendable {
     case offline, notAsterleo, oldServer, wrongPassword, unauthorized, signInFailed, limitReached, tooManyAttempts, tooManyRequests
     // oldServer has to be updated: it does not know this way of syncing yet. oldApp is the other way round.
     case oldApp
+    /// The server is at another address now: what it says about that, see [Syncer.follow].
+    case moved(String)
     /// Passwords and tokens would travel through the internet without protection.
     case notProtected
     /// The data of this account is encrypted with a key that is not on this device: it needs the recovery code.
@@ -17,6 +19,16 @@ public enum APIError: Error, Equatable, Sendable {
     /// The server let the user sign in with the provider but not into Asterleo: not_allowed, no_email, disabled, failed.
     case refused(String)
     case server(Int)
+}
+
+extension APIError {
+    /// Whatever else was to be done with the server does not work either.
+    var isAboutTheServer: Bool {
+        switch self {
+        case .offline, .unauthorized, .moved: true
+        default: false
+        }
+    }
 }
 
 public struct SignIn: Equatable, Sendable {
@@ -152,6 +164,7 @@ public struct API: Sendable {
         case 401: throw path == "login" ? APIError.wrongPassword : path == "oauth/token" ? .signInFailed : .unauthorized
         case 403 where path == "oauth/apple": throw APIError.refused(reply["detail"]?.string ?? "failed")
         case 409 where !path.hasPrefix("files"): throw APIError.needsKey
+        case 410 where reply["moved"]?.string != nil: throw APIError.moved(reply["moved"]!.string!)
         case 426: throw APIError.oldApp
         case 413: throw APIError.limitReached
         case 429: throw path == "login" ? APIError.tooManyAttempts : .tooManyRequests
@@ -229,13 +242,14 @@ public struct API: Sendable {
         let body: Row = ["protocol": 3, "key": .string(keys.check), "cursor": .string(cursor), "items": .array(items), "check": .bool(check)]
         let r = try await call(list.map { "spaces/\($0)/sync" } ?? "sync", body: body, who: who, sync: true), kinds = list == nil ? DataTable.ofAccount : DataTable.ofSharedList
         guard let cursor = r["cursor"]?.string else { throw APIError.notAsterleo }
-        var reply = Reply(cursor: cursor, more: r["more"]?.bool == true, reset: r["reset"]?.bool == true, now: r["now"]?.int ?? 0, copy: r["copy"]?.int ?? 0, digest: r["digest"]?.string)
+        var reply = Reply(cursor: cursor, more: r["more"]?.bool == true, reset: r["reset"]?.bool == true, now: r["now"]?.int ?? 0, copy: r["copy"]?.int ?? 0, digest: r["digest"]?.string, ends: r["ends"]?.string ?? "")
         for (name, rev) in r["accepted"]?.object ?? [:] { if let row = names[name] { reply.accepted[row] = rev.int } }
         reply.rejected = Set((r["rejected"]?.object ?? [:]).keys.compactMap { names[$0] })
         for case .object(let x) in r["items"]?.array ?? [] {
             guard let name = x["id"]?.string, let rev = x["rev"] else { continue }
             // Rows of other tables have no business there.
-            if let (t, row) = keys.open(name, x["data"]?.string ?? ""), kinds.contains(t) { reply.items.append((t, row.adding(["rev": rev]))) } else { reply.damaged[name] = rev.int }
+            let data = x["data"]?.string ?? ""
+            if let (t, row) = keys.open(name, data), kinds.contains(t) { reply.items.append((t, row.adding(["rev": rev]))) } else if Keys.isNewer(data) { reply.newer[name] = rev.int } else { reply.damaged[name] = rev.int }
         }
         return reply
     }
@@ -257,26 +271,31 @@ public struct Syncer: Sendable {
     /// Only the app itself makes the key of a new account, not its widgets.
     let makesKeys: Bool
     /// Everything that makes, checks or replaces the key.
-    private let gate = Gate()
+    let gate = Gate()
     /// What the user does with shared lists goes one after the other.
     let turns = Gate()
     /// Files go one after the other.
     let sending = Gate()
     public let progress = FileProgress()
     private let standIn: StandIn?
+    /// The address of the public service that this app is made for; empty for one that asks for the address
+    let server: String
+    public let service: Service
 
-    public init(storage: Storage, tokens: TokenStore, session: URLSession = .shared, makesKeys: Bool = true) {
-        self.init(storage: storage, tokens: tokens, session: session, makesKeys: makesKeys, standIn: nil)
+    public init(storage: Storage, tokens: TokenStore, session: URLSession = .shared, makesKeys: Bool = true, server: String = "", service: Service = Service()) {
+        self.init(storage: storage, tokens: tokens, session: session, makesKeys: makesKeys, server: server, service: service, standIn: nil)
     }
 
-    init(storage: Storage, tokens: TokenStore, session: URLSession = .shared, makesKeys: Bool = true, standIn: StandIn?) {
+    init(storage: Storage, tokens: TokenStore, session: URLSession = .shared, makesKeys: Bool = true, server: String = "", service: Service = Service(), standIn: StandIn?) {
+        (self.server, self.service) = (server, service)
         (self.storage, self.tokens, self.session, self.makesKeys, self.standIn) = (storage, tokens, session, makesKeys, standIn)
     }
 
     public var sharing: Sharing { Sharing(syncer: self) }
     public var files: Files { Files(syncer: self) }
     func api() -> API { api(storage.read()) }
-    private func api(_ db: Database) -> API { API(server: db.server, session: session, standIn: standIn) }
+    private func api(_ db: Database) -> API { api(db.server) }
+    func api(_ server: String) -> API { API(server: server, session: session, standIn: standIn) }
 
     /// False until the user has written down the recovery code that this device has made.
     public static let codeSaved = "code_saved"
@@ -304,6 +323,13 @@ public struct Syncer: Sendable {
     /// First the rows of the account, because they tell which shared lists there are, and then those of each shared list. A
     /// list that makes trouble does not keep the others from going on.
     public func sync(check: Bool = false) async throws {
+        do { try await syncAll(check: check) } catch APIError.moved(let line) {
+            guard await follow(line) else { throw APIError.moved(line) }
+            try await syncAll(check: true)
+        }
+    }
+
+    private func syncAll(check: Bool) async throws {
         var first = true
         while try await exchange(nil, check: check && first) {
             storage.edit { $0.openSpaces() }
@@ -312,7 +338,7 @@ public struct Syncer: Sendable {
             for list in storage.read().sharedIDs {
                 do {
                     if try await sharing.sync(list, check: check && first) { synced.append(list) }
-                } catch let e as APIError where e != .offline && e != .unauthorized { trouble = e }
+                } catch let e as APIError where !e.isAboutTheServer { trouble = e }
             }
             let again = storage.edit { [synced] db -> Bool in
                 for list in synced { db.follow(list) }

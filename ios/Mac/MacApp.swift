@@ -7,7 +7,7 @@ import UserNotifications
 enum Main {
     @MainActor static func main() {
         guard CommandLine.arguments.contains("--mcp") else { return AsterleoMac.main() }
-        let syncer = Syncer(storage: Shared.storage, tokens: Shared.tokens, makesKeys: false)
+        let syncer = Syncer(storage: Shared.storage, tokens: Shared.tokens, makesKeys: false, server: Shared.server, service: Shared.service)
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
         Connector(storage: Shared.storage, folder: Shared.directory, version: version).serve(
             syncer, input: { readLine() }, output: { FileHandle.standardOutput.write($0) },

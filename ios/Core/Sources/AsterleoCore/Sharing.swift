@@ -266,7 +266,7 @@ public struct Sharing: Sendable {
             if db.shared[list] == nil { return }
             if !db.owns(list) {
                 edit(db) { $0.write(list, .people, $0.member(list), ["deleted": true]) }
-                do { _ = try await syncer.exchange(list, check: false) } catch let e as APIError where e != .offline && e != .unauthorized {}
+                do { _ = try await syncer.exchange(list, check: false) } catch let e as APIError where !e.isAboutTheServer {}
             }
             edit(db) { db in
                 if keep, db.owns(list), let row = db.shared[list]?.store.row(.lists, list) {

@@ -81,6 +81,13 @@ public struct Database: Sendable {
         touched = true
     }
 
+    /// The account is at another address from now on. What the old server still answers does not count.
+    mutating func move(to server: String) {
+        self.server = server
+        if hasAccount { session = Identifiers.random() }
+        touched = true
+    }
+
     /// Forgets the user but keeps the server address and the settings of the device.
     public mutating func signOut() {
         main = RowStore(DataTable.ofAccount)
@@ -108,6 +115,7 @@ public struct Database: Sendable {
     mutating func merge(_ place: String? = nil, _ reply: Reply, sent: Changes, keys: Keys) {
         let late = place == nil ? late(reply) : [:]
         change(place) { $0.merge(reply, sent: sent, keys: keys) }
+        if place == nil { set("ends", reply.ends.isEmpty ? nil : .string(reply.ends)) }
         followMoves(late)
     }
 

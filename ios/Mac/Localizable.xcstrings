@@ -5294,6 +5294,29 @@
         }
       }
     },
+    "Some tasks were changed in a newer version of Asterleo. Update the app to see the changes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some tasks were changed in a newer version of Asterleo. Update the app to see the changes."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часть задач изменена в более новой версии Asterleo. Обновите приложение, чтобы увидеть изменения."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ba’zi vazifalar Asterleo’ning yangiroq versiyasida o‘zgartirilgan. O‘zgarishlarni ko‘rish uchun ilovani yangilang."
+          }
+        }
+      }
+    },
     "Sort": {
       "extractionState": "manual",
       "localizations": {
@@ -6306,6 +6329,29 @@
         }
       }
     },
+    "The server is now at another address: {0}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server is now at another address: {0}"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сервер теперь по другому адресу: {0}"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server endi boshqa manzilda: {0}"
+          }
+        }
+      }
+    },
     "The server needs an update to sync with this version of the app": {
       "extractionState": "manual",
       "localizations": {
@@ -6325,6 +6371,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ilovaning bu versiyasi bilan sinxronlash uchun serverni yangilash kerak"
+          }
+        }
+      }
+    },
+    "The server {0} says that it is now at {1}. Agree only if you or its administrator have moved it. Your tasks stay where they are.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server {0} says that it is now at {1}. Agree only if you or its administrator have moved it. Your tasks stay where they are."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сервер {0} сообщает, что теперь он находится по адресу {1}. Соглашайтесь, только если его перенесли вы или его администратор. Ваши задачи сохранятся."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{0} serveri endi {1} manzilida ekanini bildirdi. Uni o‘zingiz yoki administratori ko‘chirgan bo‘lsagina rozi bo‘ling. Vazifalaringiz saqlanib qoladi."
           }
         }
       }
@@ -6628,6 +6697,29 @@
         }
       }
     },
+    "This version of the app will stop syncing after {0}. Update it in time.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This version of the app will stop syncing after {0}. Update it in time."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эта версия приложения перестанет синхронизироваться после {0}. Обновите её заранее."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ilovaning bu versiyasi {0} dan keyin sinxronlashni to‘xtatadi. Uni oldindan yangilang."
+          }
+        }
+      }
+    },
     "To connect a new device, sign in on it and scan this QR code or type the code.": {
       "extractionState": "manual",
       "localizations": {
@@ -6858,6 +6950,29 @@
         }
       }
     },
+    "Update": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновить"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yangilash"
+          }
+        }
+      }
+    },
     "Update the app to keep syncing": {
       "extractionState": "manual",
       "localizations": {
@@ -6877,6 +6992,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sinxronlash davom etishi uchun ilovani yangilang"
+          }
+        }
+      }
+    },
+    "Use the new address": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the new address"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перейти"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O‘tish"
+          }
+        }
+      }
+    },
+    "Use the new address?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the new address?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перейти на новый адрес?"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yangi manzilga o‘tilsinmi?"
           }
         }
       }
@@ -7383,6 +7544,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "O‘z rasmim"
+          }
+        }
+      }
+    },
+    "Your server is now at another address: {0}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your server is now at another address: {0}"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваш сервер теперь по другому адресу: {0}"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serveringiz endi boshqa manzilda: {0}"
           }
         }
       }

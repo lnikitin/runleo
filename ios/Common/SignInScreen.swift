@@ -4,9 +4,6 @@ import AsterleoCore
 import SwiftUI
 
 struct SignInScreen: View {
-    /// Address of the public service, set when the app is built. Empty in builds for self-hosting.
-    private static let publicServer = (Bundle.main.object(forInfoDictionaryKey: "AsterleoServer") as? String) ?? ""
-
     #if os(iOS)
     private static let height = 54.0
     #else
@@ -25,6 +22,9 @@ struct SignInScreen: View {
     @State private var busy = false
     @State private var error: String?
     @State private var nonce = ""
+
+    /// Empty in builds for self-hosting
+    private var publicServer: String { Shared.syncer.publicServer }
 
     var body: some View {
         #if os(iOS)
@@ -46,9 +46,9 @@ struct SignInScreen: View {
         }
         .task {
             guard server.isEmpty else { return }
-            server = model.db.server.isEmpty ? Self.publicServer : model.db.server
+            server = model.db.server.isEmpty ? publicServer : model.db.server
             username = model.db.username
-            ownServer = Self.publicServer.isEmpty || server != Self.publicServer
+            ownServer = publicServer.isEmpty || server != publicServer
             if !server.isEmpty { await connect() }
         }
     }
@@ -112,15 +112,15 @@ struct SignInScreen: View {
                 link(withPassword ? tr("Back") : tr("Sign in with a password")) { withPassword.toggle() }
             }
             if options != nil || !ownServer {
-                link(Self.publicServer.isEmpty || ownServer ? tr("Another server") : tr("I have my own server")) {
+                link(publicServer.isEmpty || ownServer ? tr("Another server") : tr("I have my own server")) {
                     options = nil
                     error = nil
                     ownServer = true
-                    if server == Self.publicServer { server = "" }
+                    if server == publicServer { server = "" }
                 }
-            } else if !Self.publicServer.isEmpty {
+            } else if !publicServer.isEmpty {
                 link(tr("Back")) {
-                    server = Self.publicServer
+                    server = publicServer
                     ownServer = false
                     Task { await connect() }
                 }
@@ -170,7 +170,8 @@ struct SignInScreen: View {
     private func connect() async {
         guard !server.trimmingCharacters(in: .whitespaces).isEmpty else { return }
         await run {
-            let o = try await API(server: server).authOptions()
+            let (address, o) = try await Shared.syncer.authOptions(server)
+            server = address
             model.edit { $0.set("terms", .bool(o.terms)) }
             withPassword = o.providers.isEmpty && !o.apple
             options = o

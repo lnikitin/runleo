@@ -428,7 +428,8 @@ public struct Files: Sendable {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             guard FileManager.default.createFile(atPath: partial.path, contents: nil) else { throw APIError.diskFull }
             try await eachPart(f, Array(0..<f.parts)) { n in
-                guard let text = f.open(n, try await api.part(f.id, n, token: token)) else { throw APIError.damaged }
+                let part = try await api.part(f.id, n, token: token)
+                guard let text = f.open(n, part) else { throw part.first.map { $0 != 1 } ?? false ? APIError.oldApp : .damaged }
                 let out = try FileHandle(forWritingTo: partial)
                 defer { try? out.close() }
                 try out.seek(toOffset: UInt64(Int64(n) * partSize))

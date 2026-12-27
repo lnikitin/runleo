@@ -22,7 +22,7 @@ targets:
   Asterleo:
     type: application
     platform: iOS
-    sources: [App, Common, Shared]
+    sources: [App, Common, Shared, &service {path: ../design/service.json, buildPhase: resources}]
     dependencies:
       - {package: Core, product: AsterleoCore}
       - target: AsterleoWidgets
@@ -63,7 +63,7 @@ targets:
   AsterleoWidgets:
     type: app-extension
     platform: iOS
-    sources: [Widgets, Shared]
+    sources: [Widgets, Shared, *service]
     dependencies:
       - {package: Core, product: AsterleoCore}
     settings:
@@ -91,6 +91,7 @@ targets:
       - {path: Mac, excludes: [Tests]}
       - Common
       - Shared
+      - *service
     dependencies:
       - {package: Core, product: AsterleoCore}
     settings:

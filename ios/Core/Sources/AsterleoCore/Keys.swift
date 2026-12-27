@@ -61,6 +61,9 @@ public struct Keys: Equatable, Sendable {
         return (table, row)
     }
 
+    /// Sealed by an app that is newer than this one: it cannot be read here, but it is not damaged either.
+    static func isNewer(_ data: String) -> Bool { Data(base64Encoded: data)?.first.map { $0 != 1 } ?? false }
+
     // MARK: Recovery code
 
     private static let letters = Array("0123456789ABCDEFGHJKMNPQRSTVWXYZ")  // no I, L, O and U: they are easily misread

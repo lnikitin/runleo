@@ -162,6 +162,28 @@ final class MacUITests: XCTestCase {
         run { try await tablet.wait { $0.tasks.first { $0.title == title }?.files.count == 1 } }
     }
 
+    /// The server says how long it understands this version, and that it has another address.
+    func test5News() throws {
+        launch()
+        find("Подготовить презентацию", timeout: 40)
+        let server = server
+        addTeardownBlock { try? await SecondDevice.set(["ASTERLEO_PROTOCOL_ENDS": "", "ASTERLEO_MOVED": ""], on: server) }
+        run { try await SecondDevice.set(["ASTERLEO_PROTOCOL_ENDS": "3=\((Day.today + 20).iso)"], on: server) }
+        find("перестанет синхронизироваться", timeout: 45)
+        sleep(1)
+        shot("18-ends")
+        run { try await SecondDevice.set(["ASTERLEO_PROTOCOL_ENDS": "", "ASTERLEO_MOVED": "https://todo.example.com"], on: server) }
+        find("https://todo.example.com", timeout: 45)
+        sleep(1)
+        shot("19-moved")
+        app.buttons["notice"].firstMatch.click()
+        let cancel = app.windows.buttons["Отмена"].firstMatch
+        XCTAssert(cancel.waitForExistence(timeout: 10))
+        sleep(1)
+        shot("20-move")
+        cancel.click()
+    }
+
     func test2Dark() throws {
         launch("en", dark: true)
         find("Подготовить презентацию", timeout: 40)
