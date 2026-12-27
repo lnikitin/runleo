@@ -30,6 +30,12 @@ itself is sealed with that key, in parts of 1 MB, and is on the server before th
 can also get the file. Next to an encrypted row the server is told the IDs of its files, and a deleted row has none: then
 nobody needs them any more. See rust/server/src/files.rs.
 
+What comes later. A new app has to get along with old ones that somebody has not updated. A field that an app does not know stays in
+the row and goes back to the server with it. The first byte of a sealed row, of a part of a file and of an envelope is the way in
+which it is sealed: 1. If an app finds another one, a newer app has made this, so it touches nothing: it keeps what it has itself, sends
+none of its own changes of that row, and asks the user to update it. How the versions of the protocol get along is in
+rust/server/src/sync.rs, and how an app follows a server that has moved is below, at signed().
+
 `assigned_to` and `completed_by` of a task are ids of members. Each list has its own, so in another one they mean nobody.
 A member joins with a link that has the secret in its last part, which browsers do not send. When somebody is removed, the
 owner makes a new secret and seals it for each of the others with a key that only the two of them can compute (ECDH on P-256
@@ -157,6 +163,70 @@ class Keys:
             return (table, row) if table in TABLES + SHARED and self.name(table, row["id"]) == name else None
         except (InvalidTag, ValueError, KeyError):
             return None
+
+
+def is_newer(data: str) -> bool:
+    """Whether this is sealed in a way that only a newer app knows."""
+    try:
+        return base64.b64decode(data, validate=True)[:1] not in (b"", b"\1")
+    except ValueError:
+        return False
+
+
+# ---------- What the operator has signed ----------
+#
+# Two things may reach an app without a new version of it: that its server has another address now, and, on Windows, that there is a new
+# version. Whoever could forge them would lead the apps to a server of his own, or get his own program to run on the computer. So they
+# are signed with a key that is on no server and in no build (server/tools/sign.py), and the apps know its public half
+# (design/service.json). Then it does not matter where they come from: from the old server or from a page that anybody runs.
+
+
+def signed(purpose: str, line: str, keys: list[str]) -> Row | None:
+    """What is signed in this line for this purpose by one of these keys: TEXT.SIGNATURE, both in base64url. The signature is ECDSA with
+    P-256 and SHA-256, 64 bytes. There may be several, one for each key that the operator has."""
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import ec, utils
+    parts = line.strip().split(".")
+    if len(line) > 10_000 or len(parts) < 2 or not all(re.fullmatch(r"[A-Za-z0-9_-]+", p) for p in parts):
+        return None
+    try:
+        text, points = _unurl(parts[0]), [_unurl(k) for k in keys]
+        marks = [_unurl(p) for p in parts[1:]]
+    except ValueError:
+        return None
+    for point in points:
+        key = ec.EllipticCurvePublicNumbers(int.from_bytes(point[:32], "big"), int.from_bytes(point[32:], "big"), ec.SECP256R1()).public_key()
+        for mark in (m for m in marks if len(m) == 64):
+            try:
+                key.verify(utils.encode_dss_signature(int.from_bytes(mark[:32], "big"), int.from_bytes(mark[32:], "big")), f"asterleo/{purpose}/1\n".encode() + text, ec.ECDSA(hashes.SHA256()))
+                found = json.loads(text)
+                return found if isinstance(found, dict) else None
+            except (InvalidSignature, ValueError):
+                pass
+    return None
+
+
+ADDRESS = r"https://[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?"
+
+
+def moved(line: str, keys: list[str], here: str, number: int) -> tuple[str, int] | None:
+    """Where the server is now for an app whose server is [here], and the number of this message. [number] is that of the last one that the
+    app has followed: an older message never counts again, or somebody who got hold of an abandoned address could call the apps back."""
+    m = signed("moved", line, keys) or {}
+    server, new, old = m.get("server"), m.get("number"), m.get("from")
+    if not (isinstance(server, str) and re.fullmatch(ADDRESS, server) and type(new) is int and number < new < 2**31 and isinstance(old, list)):
+        return None
+    return (server, new) if here == server or here in old else None
+
+
+def update(line: str, keys: list[str], version: str) -> Row | None:
+    """The new version of the program for Windows, if it is newer than [version]. A signed older one is not taken: it may have a hole that
+    has been closed since."""
+    u = signed("update", line, keys) or {}
+    number = lambda v: [int(x) for x in v.split(".")] if isinstance(v, str) and re.fullmatch(r"[0-9]{1,6}(\.[0-9]{1,6}){2}", v) else []
+    good = number(u.get("version")) > number(version) and re.match(r"https://", str(u.get("address"))) and re.fullmatch(r"[0-9a-f]{64}", str(u.get("sha256"))) and type(u.get("size")) is int and 0 < u["size"] < 200 << 20
+    return {k: u[k] for k in ("version", "address", "size", "sha256")} if good else None
 
 
 # ---------- Links and envelopes of shared lists ----------
@@ -717,6 +787,7 @@ class Store(Device):
         super().__init__(clock, tables)
         self.keys, self.post, self.path = keys, post, path
         self.others: dict[str, int] = {}  # rows on the server that are not kept here: forgotten deletions and what cannot be read
+        self.newer: dict[str, tuple[str, str] | None] = {}  # names of rows that only a newer app can read, and which of the rows here they are
         self.refused: dict[tuple[str, str], int] = {}  # not accepted; tried again after the next edit
         self.held = lambda t, id: False  # rows that have to wait
 
@@ -737,11 +808,11 @@ class Store(Device):
 
     def start_over(self) -> None:
         super().start_over()
-        self.others = {}
+        self.others, self.newer = {}, {}
 
     def digest(self) -> str:
         total = 0
-        revs = self.others | {self.keys.name(t, i): r["rev"] for t, rows in self.rows.items() for i, r in rows.items() if r.get("rev", 0) > 0}
+        revs = {self.keys.name(t, i): r["rev"] for t, rows in self.rows.items() for i, r in rows.items() if r.get("rev", 0) > 0} | self.others
         for name, rev in revs.items():
             total += int.from_bytes(hashlib.sha256(f"{name}/{rev}".encode()).digest()[:8], "big")
         return f"{total % 2**64:016x}"
@@ -759,7 +830,11 @@ class Store(Device):
             self.take(request, reply | {"items": items, "accepted": {keys[k]: v for k, v in reply["accepted"].items()}})
             for x in reply["items"]:
                 self.others.pop(x["id"], None)
-                if not opened[x["id"]]:
+                self.newer.pop(x["id"], None)
+                if is_newer(x["data"]):
+                    self.others[x["id"]] = x["rev"]
+                    self.newer[x["id"]] = self._row_of(x["id"])
+                elif not opened[x["id"]]:
                     self._damaged(x["id"], x["rev"])
             if reply["more"] or request["more"] or self.reading:
                 continue
@@ -776,20 +851,22 @@ class Store(Device):
         return found if found and found[0] in self.tables else None
 
     def _may_go(self, t: str, id: str) -> bool:
-        return self.refused.get((t, id)) != self.rows[t][id]["updated_at"] and not self.held(t, id)
+        return self.refused.get((t, id)) != self.rows[t][id]["updated_at"] and not self.held(t, id) and (t, id) not in self.newer.values()
 
     def _waiting(self) -> bool:
         return not self.cursor or any(self._may_go(t, i) for t, ids in self.dirty.items() for i in ids)
 
     def _damaged(self, name: str, rev: int) -> None:
         """If the row is here, it goes to the server again."""
-        for t, rows in self.rows.items():
-            for id, r in rows.items():
-                if self.keys.name(t, id) == name:
-                    rows[id] = r | {"rev": rev}
-                    self.dirty[t].add(id)
-                    return
-        self.others[name] = rev
+        if row := self._row_of(name):
+            t, id = row
+            self.rows[t][id] |= {"rev": rev}
+            self.dirty[t].add(id)
+        else:
+            self.others[name] = rev
+
+    def _row_of(self, name: str) -> tuple[str, str] | None:
+        return next(((t, id) for t, rows in self.rows.items() for id in rows if self.keys.name(t, id) == name), None)
 
 
 class SharedList(Store):

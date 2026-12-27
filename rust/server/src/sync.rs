@@ -21,6 +21,13 @@
 //!               does not know the cursor: after a restore the last one that comes from the copy, otherwise 0
 //!     now       the server clock, for the stamps of a device whose own clock is wrong
 //!     digest    checksum of the names and revisions, if `check` was set
+//!     ends      the last day of this protocol, 2030-12-31, if it is known. The app says so in time
+//! A request in a protocol that the server does not speak is refused with status 426 and `protocols`, the ones it does speak. A
+//! device that knows several takes the highest of them: so a new app gets along with an old server, and the other way round as long
+//! as the server still speaks the old protocol.
+//!
+//! The first byte of the data says how it is sealed. An app that finds another one than it knows leaves such a row alone, whatever it
+//! has itself: it comes from a newer app.
 //! Any request may be repeated. If only the answer was lost, the device gets its own row back as a newer version, and nothing
 //! is left to do.
 
@@ -29,6 +36,9 @@ use crate::{files, sha256};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+
+/// The versions of the protocol that this server speaks
+pub const PROTOCOLS: [i64; 1] = [3];
 
 #[derive(Clone, Debug)]
 pub struct Limits {
@@ -60,6 +70,7 @@ pub struct Item {
 
 #[derive(Deserialize)]
 pub struct Request {
+    pub protocol: i64,
     #[serde(default)]
     pub key: String,
     #[serde(default)]
@@ -82,6 +93,9 @@ pub struct Reply {
     pub items: Vec<Item>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub digest: Option<String>,
+    /// The last day of the version of the protocol that the device speaks
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ends: Option<String>,
     /// The new revision if the other devices have something to fetch
     #[serde(skip)]
     pub news: Option<i64>,
@@ -245,6 +259,7 @@ pub fn sync(t: &Connection, store: i64, user: i64, r: &Request, limits: &Limits,
         rejected,
         items: found,
         digest: r.check.then(|| digest(t, store)).transpose()?,
+        ends: None,
         news,
         unknown,
     })))

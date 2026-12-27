@@ -158,7 +158,7 @@ pub struct First {
 impl First {
     fn put(self, t: &Connection, store: i64, user: i64) -> Answer<()> {
         let key = t.query_row("SELECT key_check FROM stores WHERE id = ?", [store], |r| r.get(0))?;
-        let request = Request { key, cursor: String::new(), items: self.rows, check: false };
+        let request = Request { protocol: 3, key, cursor: String::new(), items: self.rows, check: false };
         match sync::sync(t, store, user, &request, &Limits { page: 0, ..self.limits }, now_ms(), true)? {
             Outcome::Done(reply) if reply.rejected.is_empty() => Ok(()),
             _ => Err(No::Full),

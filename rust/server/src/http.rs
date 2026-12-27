@@ -7,7 +7,7 @@ use crate::live::Hub;
 use crate::sso::{self, Code, Flow, Once, Refused};
 use crate::spaces::{self, No};
 use crate::sync::{self, Outcome};
-use crate::{files, log, now_ms, pages, random, upkeep};
+use crate::{date, files, log, now_ms, pages, random, upkeep};
 use axum::body::{Body, Bytes, HttpBody};
 use axum::extract::ws::{CloseFrame, Message, WebSocket, WebSocketUpgrade};
 use axum::extract::{Extension, Path, Query, State};
@@ -83,11 +83,13 @@ struct Visitor(String);
 struct Refusal {
     status: StatusCode,
     detail: String,
+    /// Something that an app has to know
+    more: Option<(&'static str, Value)>,
     retry_after: Option<&'static str>,
 }
 
 fn refuse(status: StatusCode, detail: impl Into<String>) -> Refusal {
-    Refusal { status, detail: detail.into(), retry_after: None }
+    Refusal { status, detail: detail.into(), more: None, retry_after: None }
 }
 
 fn wait(seconds: &'static str) -> Refusal {
@@ -105,7 +107,11 @@ fn wrong(field: &str) -> Refusal {
 
 impl IntoResponse for Refusal {
     fn into_response(self) -> Response {
-        let mut r = (self.status, Json(json!({"detail": self.detail}))).into_response();
+        let mut body = json!({"detail": self.detail});
+        if let Some((name, value)) = self.more {
+            body[name] = value;
+        }
+        let mut r = (self.status, Json(body)).into_response();
         if let Some(seconds) = self.retry_after {
             r.headers_mut().insert(header::RETRY_AFTER, HeaderValue::from_static(seconds));
         }
@@ -358,6 +364,9 @@ async fn front(app: Arc<App>, mut router: Router, peer: SocketAddr, mut request:
         (StatusCode::NO_CONTENT, allow).into_response()
     } else if [Method::POST, Method::PUT, Method::PATCH].contains(&method) && !(known && length.parse::<u64>().is_ok_and(|n| n <= longest)) {
         refuse(if known { StatusCode::PAYLOAD_TOO_LARGE } else { StatusCode::LENGTH_REQUIRED }, "Request too large").into_response()
+    } else if !config.moved.is_empty() && path.starts_with("/api/") && path != "/api/health" {
+        // Nothing that comes here would ever get to the devices that have gone over already.
+        Refusal { more: Some(("moved", config.moved.clone().into())), ..refuse(StatusCode::GONE, "The server has moved") }.into_response()
     } else {
         request.extensions_mut().insert(Visitor(visitor.clone()));
         router.call(request).await.unwrap_or_else(|e| match e {})
@@ -523,7 +532,7 @@ async fn auth_options(State(app): Shared) -> Json<Value> {
     // With this app registration the apps ask Microsoft for the lists in To Do. They do it themselves: neither the
     // permission nor the tasks pass through this server.
     let todo = c.todo_import.as_ref().map(|(client, tenant)| json!({"client": client, "tenant": tenant}));
-    Json(json!({"providers": c.providers.iter().map(|p| p.name).collect::<Vec<_>>(), "apple": c.apple.is_some(), "terms": c.pages.is_some(), "todo": todo, "web": c.web_url}))
+    Json(json!({"providers": c.providers.iter().map(|p| p.name).collect::<Vec<_>>(), "apple": c.apple.is_some(), "terms": c.pages.is_some(), "todo": todo, "web": c.web_url, "protocols": protocols(c)}))
 }
 
 fn private(mut response: Response) -> Response {
@@ -729,7 +738,13 @@ async fn key(State(app): Shared, headers: HeaderMap, body: Body) -> Answer {
 
 // ---------- Sync ----------
 
-fn parse(text: &[u8]) -> Answer<sync::Request> {
+/// The versions of the protocol that this server speaks today
+fn protocols(config: &Config) -> Vec<i64> {
+    let today = date(now_ms());
+    sync::PROTOCOLS.into_iter().filter(|p| !config.ends.iter().any(|(n, last)| n == p && *last < today)).collect()
+}
+
+fn parse(text: &[u8], protocols: &[i64]) -> Answer<sync::Request> {
     #[derive(Deserialize)]
     struct Version {
         #[serde(default)]
@@ -737,8 +752,8 @@ fn parse(text: &[u8]) -> Answer<sync::Request> {
     }
     // Older versions sent the data without encryption, and in another form.
     let version: Version = serde_json::from_slice(text).map_err(|_| wrong(""))?;
-    if version.protocol != 3 {
-        return Err(refuse(StatusCode::UPGRADE_REQUIRED, "Update the app"));
+    if !protocols.contains(&version.protocol) {
+        return Err(Refusal { more: Some(("protocols", json!(protocols))), ..refuse(StatusCode::UPGRADE_REQUIRED, "Update the app") });
     }
     let r: sync::Request = serde_json::from_slice(text).map_err(|_| wrong("items"))?;
     if r.key.chars().count() > 100 || r.cursor.chars().count() > 100 {
@@ -810,7 +825,8 @@ fn answer(app: &App, t: &rusqlite::Transaction, who: &Who, space: Option<&str>, 
         }
     };
     match sync::sync(t, store, user, r, &app.config.limits.sync, now_ms(), writing)? {
-        Outcome::Done(reply) => {
+        Outcome::Done(mut reply) => {
+            reply.ends = app.config.ends.iter().find(|(n, _)| *n == r.protocol).map(|(_, last)| last.clone());
             let users = if space.is_some() && reply.news.is_some() { spaces::users(t, store)? } else { Vec::new() };
             Ok(Some(Synced { device, store, users, reply }))
         }
@@ -835,7 +851,8 @@ async fn synced(app: Arc<App>, who: Who, space: Option<String>, headers: HeaderM
     // Only a signed-in device may send much: its token is checked before the request is read.
     let large = if body.size_hint().lower() > SMALL_BODY { Some(Large::begin(&app, app.device(&headers).await?.0, false)?) } else { None };
     let text = read(body).await?;
-    let parsed = if large.is_some() { spawn_blocking(move || parse(&text)).await.unwrap_or_else(|_| Err(wrong(""))) } else { parse(&text) };
+    let spoken = protocols(&app.config);
+    let parsed = if large.is_some() { spawn_blocking(move || parse(&text, &spoken)).await.unwrap_or_else(|_| Err(wrong(""))) } else { parse(&text, &spoken) };
     let request = match parsed {
         Ok(r) => Arc::new(r),
         Err(e) => {

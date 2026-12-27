@@ -6,6 +6,7 @@ Run it after a change of the rules, read the difference, and only then change th
 import base64
 import hashlib
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -13,6 +14,7 @@ sys.path[:0] = [str(Path(__file__).parents[1] / "tools"), str(Path(__file__).par
 
 import import_ms_todo  # noqa: E402
 import asterleo  # noqa: E402
+import sign  # noqa: E402
 from fake_microsoft import account  # noqa: E402
 from asterleo import Keys, merge_rows  # noqa: E402
 
@@ -111,6 +113,31 @@ def files() -> dict:
             "names": [[n, asterleo.file_name(n)] for n in names], "sizes": [[n, *asterleo.size_text(n)] for n in sizes]}
 
 
+def signed() -> dict:
+    """What the operator signs: where the server is now, and a new version for Windows"""
+    from cryptography.hazmat.primitives.asymmetric import ec
+    own, spare, stranger = (ec.derive_private_key(int.from_bytes(bytes([n]) * 32, "big"), ec.SECP256R1()) for n in (11, 12, 13))
+    keys = [sign.public(own), sign.public(spare)]
+    old, older, new = "https://api.old.example", "https://api.older.example", "https://api.new.example"
+    move = {"number": 4, "server": new, "from": [older, old]}
+    line = sign.sign(own, "moved", move)
+    text, mark = line.split(".")
+    make = lambda **fields: sign.sign(own, "moved", move | fields)
+    lines = [line, sign.sign(spare, "moved", move), f"{sign.sign(stranger, 'moved', move)}.{mark}", f" {line}\n", sign.sign(stranger, "moved", move), sign.sign(own, "update", move),
+             asterleo._url(json.dumps(move | {"server": "https://evil.example"}, separators=(",", ":")).encode()) + "." + mark, text, f"{text}.", f"{text}.{mark[:-4]}", f"{text}.{mark}x", f"{text}.{'A' * 86}", "", ".", "x.y", f"{text}..{mark}",
+             *(make(server=x) for x in ("http://api.new.example", "https://api.new.example/", "https://api.new.example/x", "https://me@api.new.example", "https://API.new.example", "https://api.new.example:8443", "", None)),
+             make(number="5"), make(number=4.5), make(number=2**31), make(number=True), {**move}, make(**{"from": old}), make(**{"from": []}), make(more=[1])]
+    lines = [x for x in lines if isinstance(x, str)] + [sign.sign(own, "moved", [move]), sign.sign(own, "moved", {})]
+    moves = [{"line": x, "here": old, "number": 0} for x in lines] + [{"line": line, "here": h, "number": n} for h, n in ((older, 3), (new, 3), (new, 4), (old, 4), (old, 5), ("https://todo.example.com", 0), ("", 0))]
+    found = {"version": "1.10.0", "address": "https://github.com/x/Asterleo-Setup.exe", "size": 5_000_000, "sha256": "ab" * 32}
+    offer = lambda **fields: sign.sign(own, "update", found | fields)
+    updates = [(offer(), v) for v in ("1.9.9", "1.10.0", "1.11.0", "2.0.0", "0.0.1")] + [
+        (x, "1.0.0") for x in (offer(version="1.4"), offer(version="1.4.0-beta"), offer(version=2), offer(address="http://github.com/x"), offer(size=0), offer(size=200 << 20), offer(size="5"), offer(sha256="AB" * 32), offer(sha256="ab"),
+                                sign.sign(own, "moved", found), sign.sign(stranger, "update", found), offer(more=1))]
+    return {"keys": keys, "moved": [x | {"result": (r := asterleo.moved(x["line"], keys, x["here"], x["number"])) and list(r)} for x in moves],
+            "updates": [{"line": x, "version": v, "result": asterleo.update(x, keys, v)} for x, v in updates]}
+
+
 def todo() -> dict:
     """The import from Microsoft To Do and what happens when it is repeated."""
     lists = [x for x in account() if x["id"] in ("AAA=", "BBB+/=", "CCC", "MAIL")]
@@ -181,6 +208,8 @@ def main() -> None:
         "mentions": [{"text": t, "result": asterleo.mention(t, PEOPLE)} for t in MENTIONS],
         "tones": [{"members": m, "result": asterleo.tones(m)} for m in MEMBERS],
         "files": files(),
+        "newer": [[x, asterleo.is_newer(x)] for x in (data, base64.b64encode(b"\2" + raw[1:]).decode(), "Ag==", "AQ==", "AA==", "", "x", "*", "AgI")],
+        "signed": signed(),
         "digest": {"items": items, "sum": _digest(items)},
         "todo": todo(),
         "protected": [[a, asterleo.protected(a)] for a in ADDRESSES],
@@ -220,4 +249,6 @@ def _digest(items: list[dict]) -> str:
 
 
 if __name__ == "__main__":
+    if os.environ.get("PYTHONHASHSEED") != "0":  # the fields of a row stand in the same order every time
+        os.execve(sys.executable, [sys.executable, *sys.argv], os.environ | {"PYTHONHASHSEED": "0"})
     main()

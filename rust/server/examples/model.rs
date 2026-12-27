@@ -24,7 +24,7 @@ fn main() {
             }
             "sync" => {
                 let items = r["items"].as_array().unwrap().iter().map(|x| Item { id: x[0].as_str().unwrap().into(), rev: x[1].as_i64().unwrap(), data: x[2].as_str().unwrap().into(), files: Vec::new() }).collect();
-                let request = Request { key: "k".into(), cursor: r["cursor"].as_str().unwrap().into(), items, check: false };
+                let request = Request { protocol: 3, key: "k".into(), cursor: r["cursor"].as_str().unwrap().into(), items, check: false };
                 let now = r["now"].as_i64().unwrap();
                 let t = conn.transaction().unwrap();
                 // The server tries without writing first, too.

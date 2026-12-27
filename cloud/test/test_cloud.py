@@ -7,6 +7,7 @@ The apps test the rest against it: server/tests/chaos.py PORT cloud.
 
 import asyncio
 import base64
+import contextlib
 import hashlib
 import json
 import os
@@ -72,14 +73,14 @@ def free_port():
         return s.getsockname()[1]
 
 
-@pytest.fixture(scope="module")
-def base():
+@contextlib.contextmanager
+def running(**more):
     google = ThreadingHTTPServer(("127.0.0.1", 0), Google)
     threading.Thread(target=google.serve_forever, daemon=True).start()
     port = free_port()
     settings = {"ADMIN_TOKEN": ADMIN, "GOOGLE_CLIENT_ID": "g", "GOOGLE_CLIENT_SECRET": "gs", "TEST_GOOGLE": f"http://127.0.0.1:{google.server_port}", "ASTERLEO_ALLOWED": "*",
                 "ASTERLEO_MAX_ITEMS": "2500", "MICROSOFT_IMPORT_CLIENT_ID": "m", "ASTERLEO_WEB_URL": "https://app.example.com",
-                "TEST_KEEP": "15000"}
+                "TEST_KEEP": "15000"} | more
     command = ["npx", "wrangler", "dev", "--ip", "127.0.0.1", "--port", str(port), "--inspector-port", str(free_port()), "--persist-to", tempfile.mkdtemp(), "--log-level", "warn",
                "--show-interactive-dev-session", "false", *(x for k, v in settings.items() for x in ("--var", f"{k}:{v}"))]
     (ROOT / "cloud/public").mkdir(exist_ok=True)
@@ -95,6 +96,12 @@ def base():
     finally:
         os.killpg(process.pid, signal.SIGKILL)
         google.shutdown()
+
+
+@pytest.fixture(scope="module")
+def base():
+    with running() as address:
+        yield address
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -217,6 +224,21 @@ def test_sign_ins_from_one_network_are_limited(base, user):
     assert call(f"{base}/api/login", {"username": user, "password": "correct horse"}, CF_Connecting_IP="203.0.113.2")[0] == 200
 
 
+def test_a_server_that_has_moved_and_the_end_of_a_protocol():
+    with running(ASTERLEO_MOVED="https://api.example.com", ASTERLEO_PROTOCOL_ENDS="3=2999-12-31") as base:
+        for path, body in (("sync", {}), ("login", {}), ("auth", None), ("files", None), ("nothing", {})):
+            status, _, text = call(f"{base}/api/{path}", body)
+            assert (status, json.loads(text)["moved"]) == (410, "https://api.example.com")
+        assert call(f"{base}/api/health")[0] == 200 and admin(base, action="stats")[0] == 200
+    with running(ASTERLEO_PROTOCOL_ENDS="2=2020-01-01, 3=2999-12-31") as base:
+        admin(base, action="add", name="lev", password="correct horse")
+        token = login(base, "lev")
+        keys, cursor = begin(base, token)
+        assert sync(base, token, keys, cursor)["ends"] == "2999-12-31"
+    with running(ASTERLEO_PROTOCOL_ENDS="3=2020-01-01") as base:
+        assert json.loads(call(f"{base}/api/auth")[2])["protocols"] == []
+
+
 def test_headers(base):
     _, headers, _ = call(f"{base}/api/health")
     assert headers["X-Content-Type-Options"] == "nosniff" and "default-src 'none'" in headers["Content-Security-Policy"] and headers["Strict-Transport-Security"]
@@ -241,7 +263,7 @@ def test_sync(base, user):
         r = sync(base, token, keys, cursor, [(4, 0, "d")])
         assert r["reset"] and r["accepted"] == {} and len(r["items"]) == 3
     assert sync(base, token, Keys(bytes(16)), late["cursor"]) == 409
-    assert sync(base, token, keys, late["cursor"], protocol=2) == 426
+    assert sync(base, token, keys, late["cursor"], protocol=2) == 426 and "ends" not in late
     assert sync(base, token, keys, late["cursor"], [(4, -1, "d")]) == 422
     assert sync(base, token, keys, late["cursor"], [(4, 0, "x" * 700_001)])["rejected"] == {f"{4:032x}": "too large"}
 
@@ -460,7 +482,7 @@ def test_room_and_erasing(base):
 
 def test_strangers(base):
     assert admin(base, token="x" * 30, action="stats")[0] == 404
-    assert call(f"{base}/api/auth")[2] == json.dumps({"providers": ["google"], "apple": False, "terms": False, "todo": {"client": "m", "tenant": "common"}, "web": "https://app.example.com/"}, separators=(",", ":"))
+    assert call(f"{base}/api/auth")[2] == json.dumps({"providers": ["google"], "apple": False, "terms": False, "todo": {"client": "m", "tenant": "common"}, "web": "https://app.example.com/", "protocols": [3]}, separators=(",", ":"))
     for path in ("api/oauth/start/google?redirect=https://evil.example&state=" + "s" * 20 + "&challenge=" + "c" * 43, "api/oauth/start/google"):
         assert call(f"{base}/{path}")[0] == 400
     assert call(f"{base}/api/oauth/start/microsoft")[0] == 404 and call(f"{base}/nothing")[0] == 404

@@ -1,5 +1,7 @@
 """Encryption, versions, cursors, rows that are not accepted, waiting for changes."""
 
+import base64
+import hashlib
 import json
 import random
 import time
@@ -11,6 +13,7 @@ from websockets.exceptions import ConnectionClosed, InvalidStatus
 from websockets.sync.client import connect
 
 import asterleo
+import sign
 from asterleo import Keys, merge_rows, merge_text, read_code, recovery_code
 
 RULES = json.loads((Path(__file__).parents[2] / "tests/rules.json").read_text(encoding="utf-8"))
@@ -163,7 +166,90 @@ def test_wrong_key_and_starting_over(client):
 def test_old_apps_are_asked_to_update(client):
     h = start(client)
     for old in ({"protocol": 2, "cursor": "", "changes": {}}, {"protocol": 2, "items": {"tasks": []}}, {"cursor": 5}):
-        assert client.post("/api/sync", old, h).status == 426
+        r = client.post("/api/sync", old, h)
+        assert (r.status, r.json()["protocols"]) == (426, [3])
+
+
+def test_the_end_of_a_protocol(client):
+    """The apps hear of it in time, and after the last day they are asked to update."""
+    h = start(client)
+    ask = lambda: client.post("/api/sync", {"protocol": 3, "key": KEY.check, "cursor": ""}, h)
+    assert "ends" not in ask().json()
+    client.restart(ASTERLEO_PROTOCOL_ENDS="2=2020-01-01, 3=2999-12-31")
+    assert ask().json()["ends"] == "2999-12-31" and client.get("/api/auth").json()["protocols"] == [3]
+    client.restart(ASTERLEO_PROTOCOL_ENDS="3=2020-01-01")
+    r = ask()
+    assert (r.status, r.json()["protocols"], client.get("/api/auth").json()["protocols"]) == (426, [], [])
+
+
+@pytest.mark.parametrize("where", ["https://todo.example.com", RULES["signed"]["moved"][0]["line"]])
+def test_a_server_that_has_moved(client, where):
+    h = start(client)
+    client.restart(ASTERLEO_MOVED=where)
+    for path in ("sync", "login", "key", "files/" + "0" * 32, "nothing"):
+        r = client.post(f"/api/{path}", {}, h)
+        assert (r.status, r.json()["moved"]) == (410, where)
+    assert client.get("/api/auth").status == client.get("/api/live", h).status == 410 and client.get("/api/health").status == 200
+
+
+def test_rows_of_a_newer_app(client):
+    """An app that is out of date does not write over what it cannot read, and goes on with everything else."""
+    h = start(client)
+    a, b = device(client, h), device(client, h)
+    add(a)
+    b.sync()
+    name = KEY.name("tasks", "t1")
+    stored = lambda: client.sql("SELECT rev, data FROM items WHERE id = ?", name)[0]
+    send = lambda data, id=name, rev=None: client.post("/api/sync", {"protocol": 3, "key": KEY.check, "cursor": "", "items": [{"id": id, "rev": stored()[0] if rev is None else rev, "data": data}]}, h).json()
+    later = base64.b64encode(b"\2" + bytes(60)).decode()
+    assert name in send(later)["accepted"] and send(later, "ab" * 16, 0)["accepted"]
+    b.edit("tasks", "t1", title="mine")
+    b.sync(check=True)
+    add(b, "Other", "t2")
+    b.sync(check=True)
+    assert stored()[1] == later and sorted(titles(b)) == ["Other", "mine"] and b.newer == {name: ("tasks", "t1"), "ab" * 16: None} and b.pending() == 1
+    b.start_over()
+    b.sync(check=True)
+    assert stored()[1] == later and len(b.newer) == 2
+    a.sync(check=True)
+    assert sorted(titles(a)) == ["Other", "Task"]
+    # The newer app has the row the old way again: now both changes come together.
+    send(KEY.seal("tasks", a.rows["tasks"]["t1"] | {"note": "from the new app"}))
+    b.sync(check=True)
+    a.sync(check=True)
+    assert [t for t in a.live("tasks") if t["id"] == "t1"][0]["title"] == "mine" and list(b.newer) == ["ab" * 16] and b.pending() == 0
+
+
+def test_what_the_operator_signs():
+    rules = RULES["signed"]
+    for x in rules["moved"]:
+        assert asterleo.moved(x["line"], rules["keys"], x["here"], x["number"]) == (tuple(x["result"]) if x["result"] else None)
+    for x in rules["updates"]:
+        assert asterleo.update(x["line"], rules["keys"], x["version"]) == x["result"]
+    assert asterleo.signed("moved", rules["moved"][0]["line"], []) is None
+    assert [asterleo.is_newer(x) for x, _ in RULES["newer"]] == [y for _, y in RULES["newer"]]
+
+
+def test_signing(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr("getpass.getpass", lambda *_: "correct horse battery")
+    monkeypatch.setattr(sign, "SERVICE", tmp_path / "service.json")
+    run = lambda *args: (monkeypatch.setattr("sys.argv", ["sign.py", *map(str, args)]), sign.main(), capsys.readouterr().out)[2]
+    key, line = tmp_path / "a.key", tmp_path / "line.txt"
+    public = run("key", key).strip().splitlines()[-1]
+    sign.SERVICE.write_text(json.dumps({"keys": [public]}))
+    assert b"ENCRYPTED" in key.read_bytes() and key.stat().st_mode & 0o77 == 0
+    with pytest.raises(SystemExit):
+        run("key", key)  # it is not written over
+    line.write_text(run("moved", key, "--number", 1, "--from", "https://a.example", "--from", "https://b.example", "--to", "https://c.example"))
+    assert asterleo.moved(line.read_text(), [public], "https://b.example", 0) == ("https://c.example", 1) and "c.example" in run("read", line)
+    with pytest.raises(SystemExit):
+        run("moved", key, "--number", 2, "--from", "https://a.example", "--to", "https://c.example/")
+    program = tmp_path / "setup.exe"
+    program.write_bytes(b"MZ")
+    line.write_text(run("update", key, "--version", "1.4.0", "--address", "https://x.example/setup.exe", program))
+    assert asterleo.update(line.read_text(), [public], "1.3.0") == {"version": "1.4.0", "address": "https://x.example/setup.exe", "size": 2, "sha256": hashlib.sha256(b"MZ").hexdigest()}
+    line.write_text(line.read_text().replace(".", "A.", 1))
+    assert "do not believe" in run("read", line)
 
 
 def test_two_devices(client):

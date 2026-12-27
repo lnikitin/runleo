@@ -15,6 +15,10 @@ export interface Settings {
   /** Room for the files of one user, and for one file */
   ASTERLEO_MAX_FILES_MB?: string;
   ASTERLEO_MAX_FILE_MB?: string;
+  /** Where the server is now, if this is not it any more: an address, or what server/tools/sign.py has signed */
+  ASTERLEO_MOVED?: string;
+  /** The last day of versions of the protocol, like 3=2030-12-31 */
+  ASTERLEO_PROTOCOL_ENDS?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   MICROSOFT_CLIENT_ID?: string;
@@ -35,13 +39,20 @@ export interface Settings {
 
 /** An answer that is not the expected one. */
 export class Refusal extends Error {
-  constructor(readonly status: number, message: string, readonly headers: Record<string, string> = {}) {
+  /** [more]: something that an app has to know */
+  constructor(readonly status: number, message: string, readonly headers: Record<string, string> = {}, readonly more: object = {}) {
     super(message);
   }
   get response(): Response {
-    return Response.json({ detail: this.message }, { status: this.status, headers: this.headers });
+    return Response.json({ detail: this.message, ...this.more }, { status: this.status, headers: this.headers });
   }
 }
+
+/** The last day of a version of the protocol, if it is known */
+export const endOf = (env: Settings, protocol: number): string | undefined => new RegExp(`(?:^|,)\\s*${protocol}=(\\d{4}-\\d\\d-\\d\\d)\\s*(?:,|$)`).exec(env.ASTERLEO_PROTOCOL_ENDS ?? "")?.[1];
+
+/** The versions of the protocol that this server speaks today, see rust/server/src/sync.rs */
+export const protocols = (env: Settings): number[] => [3].filter((p) => (endOf(env, p) ?? "9") >= new Date().toISOString().slice(0, 10));
 
 export const sha256 = (text: string | Uint8Array): Buffer => createHash("sha256").update(text).digest();
 export const s256 = (text: string): string => sha256(text).toString("base64url");

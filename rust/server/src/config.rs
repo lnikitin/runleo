@@ -27,6 +27,10 @@ pub struct Config {
     pub todo_import: Option<(String, String)>,
     pub pages: Option<Pages>,
     pub backups: usize,
+    /// Where the server is now, if this is not it any more: an address, or what server/tools/sign.py has signed
+    pub moved: String,
+    /// The last day of a version of the protocol
+    pub ends: Vec<(i64, String)>,
     pub proxies: Proxies,
     pub limits: Limits,
     /// ASTERLEO_TEST changes the limits and the addresses of Google, Microsoft and Apple.
@@ -101,6 +105,16 @@ impl Config {
             _ => String::new(),
         };
         let backups = number("ASTERLEO_BACKUPS", 7)? as usize;
+        let moved = env("ASTERLEO_MOVED");
+        if !moved.is_empty() && !moved.starts_with("http://") && !moved.starts_with("https://") && !(moved.contains('.') && moved.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))) {
+            return Err("ASTERLEO_MOVED is neither an address with https:// nor the line that sign.py has made".into());
+        }
+        let mut ends = Vec::new();
+        for x in env("ASTERLEO_PROTOCOL_ENDS").split(',').map(str::trim).filter(|x| !x.is_empty()) {
+            let day = |d: &str| d.len() == 10 && d.bytes().enumerate().all(|(i, b)| if i == 4 || i == 7 { b == b'-' } else { b.is_ascii_digit() });
+            let end = x.split_once('=').and_then(|(n, d)| Some((n.parse().ok()?, d.to_owned()))).filter(|(_, d)| day(d));
+            ends.push(end.ok_or(format!("ASTERLEO_PROTOCOL_ENDS: {x} is not like 3=2030-12-31"))?);
+        }
         let allowed: Vec<String> =
             env("ASTERLEO_ALLOWED").split(|c: char| c == ',' || c == ';' || c.is_whitespace()).map(|x| x.to_lowercase()).map(|x| x.strip_prefix('@').unwrap_or(&x).to_owned()).filter(|x| !x.is_empty()).collect();
         let (operator, contact) = (env("ASTERLEO_OPERATOR"), env("ASTERLEO_CONTACT"));
@@ -179,6 +193,8 @@ impl Config {
             todo_import,
             pages: (!operator.is_empty() && !contact.is_empty()).then(|| Pages::new(&operator, &contact, backups)),
             backups,
+            moved,
+            ends,
             proxies: Proxies::new(Some(env("FORWARDED_ALLOW_IPS")).filter(|x| !x.is_empty()).as_deref().unwrap_or("127.0.0.0/8,::1"))?,
             limits,
             testing: !test.is_empty(),
@@ -291,7 +307,7 @@ mod tests {
         assert_eq!((c.public_url.as_str(), &c.allowed[..], c.providers.len(), c.backups), ("https://todo.example.com", &["company.com".to_owned(), "friend@gmail.com".to_owned()][..], 2, 7));
         for (name, value) in [
             ("ASTERLEO_ALLOWED", ""), ("MICROSOFT_TENANT", "company.com"), ("GOOGLE_CLIENT_SECRET", ""), ("ASTERLEO_PUBLIC_URL", ""), ("ASTERLEO_ALLOWED", "*"), ("APPLE_KEY_ID", "k"), ("ASTERLEO_BACKUPS", "many"),
-            ("ASTERLEO_TEST", "sign_in=https://evil.example"), ("ASTERLEO_TEST", "sign_in=http://127.0.0.1:80@evil.example"), ("ASTERLEO_TEST", "page=x"),
+            ("ASTERLEO_TEST", "sign_in=https://evil.example"), ("ASTERLEO_TEST", "sign_in=http://127.0.0.1:80@evil.example"), ("ASTERLEO_TEST", "page=x"), ("ASTERLEO_MOVED", "todo.example.com/x"), ("ASTERLEO_PROTOCOL_ENDS", "3"), ("ASTERLEO_PROTOCOL_ENDS", "3=soon"),
         ] {
             assert!(with(name, value).is_err_and(|e| !e.is_empty()), "{name}={value}");
         }

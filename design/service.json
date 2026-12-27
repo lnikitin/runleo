@@ -1,0 +1,12 @@
+{
+  "keys": [],
+  "moved": "",
+  "places": [],
+  "update": "https://github.com/lnikitin/runleo/releases/latest/download/windows.txt",
+  "stores": {
+    "windows": "https://github.com/lnikitin/runleo/releases/latest",
+    "android": "https://play.google.com/store/apps/details?id=io.github.lnikitin.asterleo",
+    "ios": "",
+    "mac": ""
+  }
+}

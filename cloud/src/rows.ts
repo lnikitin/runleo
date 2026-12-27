@@ -2,7 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { randomBytes } from "node:crypto";
 import { MANY, keep, limits } from "./attachment";
 import type { Env } from "./index";
-import { Refusal, checkSize, json, sha256, text } from "./tools";
+import { checkSize, endOf, json, protocols, Refusal, sha256, text } from "./tools";
 
 const MAX_DATA = 700_000; // one row; a note of 100 000 characters fits in any language
 const PAGE = 1000, PAGE_BYTES = 4_000_000;
@@ -156,13 +156,14 @@ export abstract class Rows extends DurableObject<Env> {
     if (large && this.large >= MAX_LARGE) throw new Refusal(429, "Too many requests", { "Retry-After": "5" });
     if (large) this.large++;
     const body = await json(request, MAX_BODY).finally(() => { if (large) this.large--; });
-    if (body.protocol !== 3) throw new Refusal(426, "Update the app");
+    const protocol = Number(body.protocol), spoken = protocols(this.env), ends = endOf(this.env, protocol);
+    if (!spoken.includes(protocol)) throw new Refusal(426, "Update the app", {}, { protocols: spoken });
     const rows = items(body, 1000);
     // Nothing is awaited from here on, so no other request comes in between.
     const { account, writes } = enter();
     if (rows.length && !writes) throw new Refusal(401, "Sign-in required");
     const { reply, written } = this.sync(account, text(body, "key", 100, ""), text(body, "cursor", 100, ""), rows, body.check === true);
-    return { response: Response.json(reply), written };
+    return { response: Response.json(ends ? { ...reply, ends } : reply), written };
   }
 
   protected sync(account: string, key: string, cursor: string, items: Sent[], check = false, page = PAGE): { reply: { rejected: Record<string, string> } & Record<string, unknown>; written: number } {

@@ -193,7 +193,7 @@ def users(c):
 
 
 def test_sso_creates_a_user_once(web, stand_in):
-    assert web.get("/api/auth").json() == {"providers": ["google", "microsoft"], "apple": False, "terms": False, "todo": {"client": "m", "tenant": TENANT}, "web": ""}
+    assert web.get("/api/auth").json() == {"providers": ["google", "microsoft"], "apple": False, "terms": False, "todo": {"client": "m", "tenant": TENANT}, "web": "", "protocols": [3]}
     for _ in range(2):
         got = go(web, stand_in, google())
         r = exchange(web, got["code"]).json()
@@ -431,7 +431,7 @@ APP = "io.github.lnikitin.asterleo"
 
 
 def test_apple_on_iphone(apple, stand_in):
-    assert apple.get("/api/auth").json() == {"providers": ["google", "microsoft", "apple"], "apple": True, "terms": True, "todo": {"client": "m", "tenant": "common"}, "web": ""}
+    assert apple.get("/api/auth").json() == {"providers": ["google", "microsoft", "apple"], "apple": True, "terms": True, "todo": {"client": "m", "tenant": "common"}, "web": "", "protocols": [3]}
     nonce = "n" * 32
     stand_in.claims["nonce"] = hashlib.sha256(nonce.encode()).hexdigest()
     r = apple.post("/api/oauth/apple", {"code": "c1", "nonce": nonce, "device_name": "iPhone"}).json()

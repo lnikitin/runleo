@@ -3,7 +3,7 @@ import { type Attachment, PART, SEAL } from "./attachment";
 import type { Name } from "./name";
 import type { Space } from "./space";
 import * as sso from "./sso";
-import { Refusal, type Settings, checkSize, json, random, readToken, sha256, text, tokenOf, webUrl, wordOf } from "./tools";
+import { checkSize, json, protocols, random, readToken, Refusal, type Settings, sha256, text, tokenOf, webUrl, wordOf } from "./tools";
 
 export { Account } from "./account";
 export { Attachment } from "./attachment";
@@ -87,9 +87,11 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   // What anybody may ask for without a token. The rest is limited for each account.
   if (/^\/api\/(login|oauth|admin)/.test(url.pathname) && env.SIGN_IN && !(await env.SIGN_IN.limit({ key: address(request) })).success)
     throw new Refusal(429, "Too many sign-ins from this network, try again in a minute", { "Retry-After": "60" });
+  // Nothing that comes here would ever get to the devices that have gone over already.
+  if (env.ASTERLEO_MOVED && url.pathname.startsWith("/api/") && !/^\/api\/(health|admin)$/.test(url.pathname)) throw new Refusal(410, "The server has moved", {}, { moved: env.ASTERLEO_MOVED });
   switch (path) {
     case "GET /api/health": return Response.json({ app: "asterleo", version: VERSION });
-    case "GET /api/auth": return Response.json({ providers: Object.keys(sso.providers(env)), apple: sso.appleReady(env), terms: !!(env.ASTERLEO_OPERATOR && env.ASTERLEO_CONTACT), todo: sso.todoImport(env), web: webUrl(env) });
+    case "GET /api/auth": return Response.json({ providers: Object.keys(sso.providers(env)), apple: sso.appleReady(env), terms: !!(env.ASTERLEO_OPERATOR && env.ASTERLEO_CONTACT), todo: sso.todoImport(env), web: webUrl(env), protocols: protocols(env) });
     case "POST /api/sync": case "POST /api/key": case "GET /api/live": case "POST /api/logout": case "POST /api/logout/all": {
       // The account checks the token itself. Nothing here depends on how many accounts there are.
       const token = readToken(tokenOf(request));
