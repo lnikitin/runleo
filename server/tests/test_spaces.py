@@ -346,6 +346,54 @@ def test_assigning_tasks(client):
     assert who(a, "t5") is None and sorted(a.people(X).values()) == ["Anna", "Lev"]
 
 
+def file(n):
+    return {"name": f"{n}.pdf", "size": n, "key": asterleo._url(bytes([n]) * 32), "at": n}
+
+
+def test_files_go_along(client):
+    """The fields of files, and what the server is told about them. The files themselves are a matter of test_files.py."""
+    lev, anna = people(client, "lev", "anna")
+    a, a2, b = lev.device(), lev.device(), anna.device()
+    one, two, three, four = (f"{asterleo.FILE}{n}" + "a" * 31 for n in range(1, 5))
+    make_list(a, X, "Tickets", "Hotel", "Visa")
+    a.sync()
+    a2.sync()
+    a.change("tasks", "t0", **{one: file(1)})
+    a2.change("tasks", "t0", **{two: file(2)})
+    for d in (a, a2, a):
+        d.sync()
+    assert [[f["name"] for f in d.files_of("t0")] for d in (a, a2)] == [["1.pdf", "2.pdf"]] * 2
+    # They go into a shared list with the task, and out of it again.
+    a.share(X, "Lev")
+    a2.change("tasks", "t1", **{three: file(3)})  # it does not know yet that the list is shared
+    a2.sync()
+    b.join(a.link(X, WEB), "Anna")
+    b.change("tasks", "t2", **{four: file(4), "assigned_to": b.rows["spaces"][X]["member"]})
+    b.change("tasks", "t0", **{one: None})
+    b.add("lists", Y, name="Private", position=1.0)
+    b.change("tasks", "t1", list_id=Y)
+    for d in (b, a, a2):
+        d.sync()
+    assert [[f["name"] for t in ("t0", "t1", "t2") for f in d.files_of(t)] for d in (a, a2, b)] == [["2.pdf", "4.pdf"]] * 2 + [["2.pdf", "3.pdf", "4.pdf"]]
+    # The next one of a repeating task has them, too. A deleted task has none, until it comes back.
+    a.change("tasks", "t0", recurrence="weekly", due_date="2027-01-05")
+    a.finish("t0", "t0-next", due_date="2027-01-12")
+    a.change("tasks", "t2", deleted=True)
+    a.sync()
+    b.change("tasks", "t2", title="Visa for Lev")
+    b.sync()
+    for d in (a, a2):
+        d.sync()
+    for d in (a, a2, b):
+        assert [[f["name"] for f in d.files_of(t)] for t in ("t0", "t0-next", "t2")] == [["2.pdf"], ["2.pdf"], ["4.pdf"]]
+    a.leave(X)
+    a.change("tasks", "t0", deleted=True)
+    for d in (a, b, a2):
+        d.sync()
+    assert [[f["name"] for f in a2.files_of(t)] for t in ("t0", "t0-next", "t2")] == [[], ["2.pdf"], ["4.pdf"]]
+    assert asterleo.FILE not in json.dumps({k: v for k, v in a2.rows["tasks"]["t0"].items() if k != "stamps"})
+
+
 def test_visitors(client):
     """Whoever has the link sees the list without an account and can change nothing."""
     lev, anna = people(client, "lev", "anna")

@@ -8,6 +8,7 @@ const actions = {
   show: "NAME    numbers about an account: devices, encrypted rows and their size",
   disable: "NAME    signs the user out everywhere and does not let them in; the data stays",
   enable: "NAME    lets them in again",
+  storage: "NAME MB    room for files of tasks for this account; without a number the usual room",
   delete: "NAME    deletes the account",
   rewind: "NAME TIME    returns an account, or a shared list by its number, to how it was at TIME (2026-12-25T18:00Z), up to 30 days ago",
 };
@@ -16,7 +17,7 @@ if (!(action in actions) || !url || !token || (action !== "stats" && !name)) {
   console.log("ASTERLEO_URL=… ADMIN_TOKEN=… node admin.mjs ACTION\n\n" + Object.entries(actions).map(([k, v]) => `  ${k.padEnd(9)}${v}`).join("\n"));
   process.exit(2);
 }
-const body = { action, name, time };
+const body = action === "storage" ? { action, name, ...(time ? { mb: Number(time) } : {}) } : { action, name, time };
 if (action === "add") {
   const { createInterface } = await import("node:readline/promises");
   const input = createInterface({ input: process.stdin, output: process.stdout });

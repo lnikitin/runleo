@@ -7,14 +7,14 @@ use crate::live::Hub;
 use crate::sso::{self, Code, Flow, Once, Refused};
 use crate::spaces::{self, No};
 use crate::sync::{self, Outcome};
-use crate::{log, now_ms, pages, random};
+use crate::{files, log, now_ms, pages, random, upkeep};
 use axum::body::{Body, Bytes, HttpBody};
 use axum::extract::ws::{CloseFrame, Message, WebSocket, WebSocketUpgrade};
 use axum::extract::{Extension, Path, Query, State};
 use axum::http::header::{self, HeaderMap, HeaderName, HeaderValue};
 use axum::http::{Method, Request, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use hyper_util::rt::{TokioIo, TokioTimer};
 use serde::Deserialize;
@@ -34,8 +34,9 @@ use tower_service::Service;
 /// Longest body of a sync and of everything else
 const MAX_BODY: u64 = 8 << 20;
 const SMALL_BODY: u64 = 64 << 10;
-/// Large requests that a user may send at the same time
+/// Large requests that a user may send at the same time: changes, and parts of files
 const MAX_LARGE: u32 = 3;
+const MAX_PARTS: u32 = 6;
 /// A device that sends nothing for so long has gone: the apps ask "ping" twice a minute.
 const SILENCE: Duration = Duration::from_secs(120);
 /// No password leads to it, but looking for one takes as long as with every other.
@@ -58,12 +59,14 @@ pub struct App {
     /// Questions to Google, Microsoft and Apple may take seconds.
     provider_slots: Semaphore,
     requests: RateLimit<i64>,
+    /// Parts of files, per user
+    parts: RateLimit<i64>,
     /// Of people without an account who look at a shared list, per address
     visits: RateLimit<String>,
     /// Per address; mobile networks put many people behind one
     starts: RateLimit<String>,
-    /// Large requests that are being received, per user
-    large: Mutex<HashMap<i64, u32>>,
+    /// Large requests that are being received, per user and whether they are parts of files
+    large: Mutex<HashMap<(i64, bool), u32>>,
     flows: Once<Flow>,
     codes: Once<Code>,
 }
@@ -220,6 +223,7 @@ impl App {
             scrypt_slots: Semaphore::new(2),
             provider_slots: Semaphore::new(16),
             requests: RateLimit::new(config.limits.requests, 60),
+            parts: RateLimit::new(1200, 60),
             visits: RateLimit::new(300, 60),
             starts: RateLimit::new(100, 600),
             large: Mutex::default(),
@@ -266,17 +270,17 @@ impl App {
 }
 
 /// A place among the large requests of a user
-struct Large(Arc<App>, i64);
+struct Large(Arc<App>, (i64, bool));
 
 impl Large {
-    fn begin(app: &Arc<App>, user: i64) -> Answer<Large> {
+    fn begin(app: &Arc<App>, user: i64, part: bool) -> Answer<Large> {
         let mut all = app.large.lock().unwrap_or_else(|e| e.into_inner());
-        let n = all.entry(user).or_insert(0);
-        if *n >= MAX_LARGE {
-            return Err(wait("5"));
+        let n = all.entry((user, part)).or_insert(0);
+        if *n >= if part { MAX_PARTS } else { MAX_LARGE } {
+            return Err(wait(if part { "1" } else { "5" }));
         }
         *n += 1;
-        Ok(Large(app.clone(), user))
+        Ok(Large(app.clone(), (user, part)))
     }
 }
 
@@ -308,6 +312,10 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/key", post(key))
         .route("/api/sync", post(do_sync))
         .route("/api/live", get(live))
+        .route("/api/files", get(file_room))
+        .route("/api/files/{id}", post(file_create))
+        .route("/api/files/{id}/delete", post(file_give_up))
+        .route("/api/files/{id}/{n}", put(file_put).get(file_get))
         .route("/api/spaces", post(space_create))
         .route("/api/spaces/{name}", get(space_info))
         .route("/api/spaces/{name}/join", post(space_join))
@@ -339,10 +347,14 @@ async fn front(app: Arc<App>, mut router: Router, peer: SocketAddr, mut request:
     let origin = pages::origin(&config.web_url).filter(|o| header(request.headers(), &header::ORIGIN) == o);
 
     let length = header(request.headers(), &header::CONTENT_LENGTH);
-    let longest = if path == "/api/sync" || path.starts_with("/api/spaces/") && path.ends_with("/sync") { MAX_BODY } else { SMALL_BODY };
+    let longest = match &path {
+        p if p == "/api/sync" || p.starts_with("/api/spaces/") && p.ends_with("/sync") => MAX_BODY,
+        p if p.starts_with("/api/files/") && method == Method::PUT => (files::PART + files::SEAL) as u64,
+        _ => SMALL_BODY,
+    };
     let known = !length.is_empty() && length.bytes().all(|b| b.is_ascii_digit());
     let mut response = if origin.is_some() && method == Method::OPTIONS {
-        let allow = [("Access-Control-Allow-Methods", "GET, POST"), ("Access-Control-Allow-Headers", "authorization, content-type"), ("Access-Control-Max-Age", "86400")];
+        let allow = [("Access-Control-Allow-Methods", "GET, POST, PUT"), ("Access-Control-Allow-Headers", "authorization, content-type"), ("Access-Control-Max-Age", "86400")];
         (StatusCode::NO_CONTENT, allow).into_response()
     } else if [Method::POST, Method::PUT, Method::PATCH].contains(&method) && !(known && length.parse::<u64>().is_ok_and(|n| n <= longest)) {
         refuse(if known { StatusCode::PAYLOAD_TOO_LARGE } else { StatusCode::LENGTH_REQUIRED }, "Request too large").into_response()
@@ -669,6 +681,7 @@ async fn delete_account(State(app): Shared, headers: HeaderMap) -> Answer {
             move |t| {
                 let access = sso::access_to_revoke(t, user)?;
                 spaces::forget(t, user)?;
+                files::forget(t, user)?;
                 t.execute("DELETE FROM users WHERE id = ?", [user])?;
                 Ok::<_, Refusal>(access)
             },
@@ -678,6 +691,7 @@ async fn delete_account(State(app): Shared, headers: HeaderMap) -> Answer {
             },
         )
         .await?;
+    app.sweep();
     if !access.is_empty() {
         let config = app.config.clone();
         spawn_blocking(move || sso::revoke(&config, &access));
@@ -746,6 +760,7 @@ fn flaw(x: &sync::Item) -> Option<&'static str> {
         x if !is_hex(&x.id) => Some("id"),
         x if !(0..1 << 53).contains(&x.rev) => Some("rev"),
         x if !x.data.bytes().all(is_data) => Some("data"),
+        x if x.files.len() > files::MANY || !x.files.iter().all(|f| is_hex(f)) => Some("files"),
         _ => None,
     }
 }
@@ -776,13 +791,13 @@ struct Synced {
 
 /// None if the request has to be repeated in a transaction that may write
 fn answer(app: &App, t: &rusqlite::Transaction, who: &Who, space: Option<&str>, r: &sync::Request, writing: bool) -> Answer<Option<Synced>> {
-    let (device, store) = match who {
+    let (device, store, user) = match who {
         Who::Device(token) => {
             let device = accounts::device(t, token)?.ok_or_else(signed_out)?;
             if !app.requests.allow(device.user) {
                 return Err(wait("20"));
             }
-            (Some(device), space.map_or(Ok(device.store), |name| spaces::store(t, device.user, name))?)
+            (Some(device), space.map_or(Ok(device.store), |name| spaces::store(t, device.user, name))?, device.user)
         }
         Who::Visitor { word, address } => {
             if !app.visits.allow(address.clone()) {
@@ -791,10 +806,10 @@ fn answer(app: &App, t: &rusqlite::Transaction, who: &Who, space: Option<&str>, 
             if !r.items.is_empty() {
                 return Err(signed_out());
             }
-            (None, spaces::visit(t, space.ok_or_else(signed_out)?, word)?)
+            (None, spaces::visit(t, space.ok_or_else(signed_out)?, word)?, 0)
         }
     };
-    match sync::sync(t, store, r, &app.config.limits.sync, now_ms(), writing)? {
+    match sync::sync(t, store, user, r, &app.config.limits.sync, now_ms(), writing)? {
         Outcome::Done(reply) => {
             let users = if space.is_some() && reply.news.is_some() { spaces::users(t, store)? } else { Vec::new() };
             Ok(Some(Synced { device, store, users, reply }))
@@ -818,7 +833,7 @@ async fn space_sync(State(app): Shared, Path(name): Path<String>, Extension(Visi
 
 async fn synced(app: Arc<App>, who: Who, space: Option<String>, headers: HeaderMap, body: Body) -> Answer {
     // Only a signed-in device may send much: its token is checked before the request is read.
-    let large = if body.size_hint().lower() > SMALL_BODY { Some(Large::begin(&app, app.device(&headers).await?.0)?) } else { None };
+    let large = if body.size_hint().lower() > SMALL_BODY { Some(Large::begin(&app, app.device(&headers).await?.0, false)?) } else { None };
     let text = read(body).await?;
     let parsed = if large.is_some() { spawn_blocking(move || parse(&text)).await.unwrap_or_else(|_| Err(wrong(""))) } else { parse(&text) };
     let request = match parsed {
@@ -839,6 +854,9 @@ async fn synced(app: Arc<App>, who: Who, space: Option<String>, headers: HeaderM
             let (a, b, w, name) = (app.clone(), app.clone(), who.clone(), space.clone());
             let body = move |t: &rusqlite::Transaction| answer(&a, t, &w, name.as_deref(), &request, true)?.ok_or_else(|| refuse(StatusCode::INTERNAL_SERVER_ERROR, "Internal error"));
             let after = move |x: Synced| {
+                if let Some(device) = x.device.filter(|_| !x.reply.unknown.is_empty()) {
+                    b.find_files(x.store, device.user, x.reply.unknown.clone());
+                }
                 match (x.reply.news, &space, x.device) {
                     (Some(rev), Some(name), _) => b.told(x.store, name, &x.users, rev),
                     (Some(rev), None, Some(device)) => b.hub.changed(device.user, rev),
@@ -853,6 +871,114 @@ async fn synced(app: Arc<App>, who: Who, space: Option<String>, headers: HeaderM
         app.note(device, token);
     }
     Ok(([(header::CONTENT_TYPE, "application/json")], Bytes::from(text)).into_response())
+}
+
+// ---------- Files ----------
+
+impl From<files::No> for Refusal {
+    fn from(no: files::No) -> Self {
+        match no {
+            files::No::TooLarge => refuse(StatusCode::PAYLOAD_TOO_LARGE, "The file is too large"),
+            files::No::Full => refuse(StatusCode::INSUFFICIENT_STORAGE, "There is no room for more files"),
+            files::No::Taken => refuse(StatusCode::CONFLICT, "Another file has this name"),
+            files::No::Busy => wait("5"),
+            files::No::Database(e) => e.into(),
+        }
+    }
+}
+
+impl App {
+    /// Erases what is not in the database any more.
+    fn sweep(self: &Arc<Self>) {
+        let app = self.clone();
+        tokio::spawn(async move { upkeep::sweep(&app.db, &app.config).await });
+    }
+
+    /// The database was put back from a copy that does not know these files, but they may still be on the disk.
+    fn find_files(&self, store: i64, user: i64, unknown: Vec<(String, String)>) {
+        let (db, config) = (self.db.clone(), self.config.clone());
+        tokio::spawn(async move {
+            let root = config.files.clone();
+            let found: Vec<_> = spawn_blocking(move || unknown.into_iter().filter_map(|(item, id)| files::found(&root, &id).map(|size| (item, id, size))).collect()).await.unwrap_or_default();
+            if !found.is_empty() {
+                let _ = db.write(move |t| found.iter().try_for_each(|(item, id, size)| files::take_back(t, store, user, item, id, *size))).await;
+            }
+        });
+    }
+
+    async fn mover(self: &Arc<Self>, headers: &HeaderMap, id: &str) -> Answer<i64> {
+        let (user, _) = self.device(headers).await?;
+        if !is_hex(id) {
+            return Err(wrong("id"));
+        }
+        if self.parts.allow(user) { Ok(user) } else { Err(wait("5")) }
+    }
+}
+
+fn no_file() -> Refusal {
+    refuse(StatusCode::NOT_FOUND, "There is no such file")
+}
+
+fn disk(e: &std::io::Error) -> Refusal {
+    log!("Files: {e}");
+    refuse(StatusCode::INTERNAL_SERVER_ERROR, "Internal error")
+}
+
+/// How much room the user has, and how much of it is taken
+async fn file_room(State(app): Shared, headers: HeaderMap) -> Answer {
+    let ((user, _), limits) = (app.device(&headers).await?, app.config.limits.files.clone());
+    if !app.requests.allow(user) {
+        return Err(wait("20"));
+    }
+    let (file, (used, limit)) = (limits.file, app.db.read(move |t| Ok::<_, Refusal>(files::usage(t, user, &limits)?)).await?);
+    Ok(Json(json!({"used": used, "limit": limit, "file": file, "task": file})).into_response())
+}
+
+async fn file_create(State(app): Shared, Path(id): Path<String>, headers: HeaderMap, body: Body) -> Answer {
+    let (user, fields) = (app.mover(&headers, &id).await?, Fields::read(body).await?);
+    let size = fields.0.get("size").and_then(Value::as_i64).filter(|n| (1..1 << 53).contains(n)).ok_or_else(|| wrong("size"))?;
+    let limits = app.config.limits.files.clone();
+    let have = app.db.write(move |t| Ok::<_, Refusal>(files::create(t, user, &id, size, &limits)?)).await?;
+    app.sweep();
+    Ok(Json(json!({"have": have})).into_response())
+}
+
+async fn file_put(State(app): Shared, Path((id, n)): Path<(String, i64)>, headers: HeaderMap, body: Body) -> Answer {
+    let user = app.mover(&headers, &id).await?;
+    let _place = Large::begin(&app, user, true)?;
+    let file = id.clone();
+    let expected = app.db.read(move |t| Ok::<_, Refusal>(files::expected(t, user, &file, n)?)).await?.ok_or_else(no_file)?;
+    if body.size_hint().lower() != expected as u64 {
+        return Err(wrong("length"));
+    }
+    let data = read(body).await?;
+    let (root, file) = (app.config.files.clone(), id.clone());
+    spawn_blocking(move || files::write(&root, &file, n, &data)).await.map_err(|_| no_file())?.map_err(|e| disk(&e))?;
+    let file = id.clone();
+    if !app.db.write(move |t| Ok::<_, Refusal>(files::arrived(t, &file, n)?)).await? {
+        let root = app.config.files.clone();
+        spawn_blocking(move || files::erase(&root, vec![id]));
+        return Err(no_file());
+    }
+    Ok(done())
+}
+
+async fn file_get(State(app): Shared, Path((id, n)): Path<(String, i64)>, headers: HeaderMap) -> Answer {
+    let user = app.mover(&headers, &id).await?;
+    let file = id.clone();
+    if !app.db.read(move |t| Ok::<_, Refusal>(files::readable(t, user, &file)?)).await? {
+        return Err(no_file());
+    }
+    let root = app.config.files.clone();
+    let data = spawn_blocking(move || files::read(&root, &id, n)).await.map_err(|_| no_file())?.map_err(|e| if e.kind() == std::io::ErrorKind::NotFound { no_file() } else { disk(&e) })?;
+    Ok(([(header::CONTENT_TYPE, "application/octet-stream"), (header::CACHE_CONTROL, "no-store")], data).into_response())
+}
+
+async fn file_give_up(State(app): Shared, Path(id): Path<String>, headers: HeaderMap) -> Answer {
+    let user = app.mover(&headers, &id).await?;
+    app.db.write(move |t| Ok::<_, Refusal>(files::give_up(t, user, &id)?)).await?;
+    app.sweep();
+    Ok(done())
 }
 
 // ---------- Shared lists ----------

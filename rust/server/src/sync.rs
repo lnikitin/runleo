@@ -6,7 +6,8 @@
 //!
 //! A device keeps a cursor, "how far it has read", and sends it with the rows that it has changed:
 //!     {"protocol": 3, "key": check, "cursor": "", "items": [{"id", "rev", "data"}, …], "check": false}
-//! `rev` is the revision of the row that the change is based on, 0 for a new row.
+//! `rev` is the revision of the row that the change is based on, 0 for a new row. An entry that needs files names them in `files`,
+//! see `files`.
 //! The answer:
 //!     cursor    where to read from next time
 //!     more      there is more to read, ask again at once
@@ -24,7 +25,7 @@
 //! is left to do.
 
 use crate::db::{self, Result};
-use crate::sha256;
+use crate::{files, sha256};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -52,6 +53,9 @@ pub struct Item {
     pub id: String,
     pub rev: i64,
     pub data: String,
+    /// The files that the entry needs. Only the device that sends it says so; nobody else is told.
+    #[serde(default, skip_serializing)]
+    pub files: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -81,6 +85,9 @@ pub struct Reply {
     /// The new revision if the other devices have something to fetch
     #[serde(skip)]
     pub news: Option<i64>,
+    /// Entries with files that this database does not know
+    #[serde(skip)]
+    pub unknown: Vec<(String, String)>,
 }
 
 pub enum Outcome {
@@ -101,6 +108,7 @@ pub fn key(t: &Connection, store: i64, check: Option<&str>, replaces: Option<&st
     match check {
         Some(check) if now.is_none() || now.as_deref() == replaces && replaces != Some(check) => {
             t.execute("DELETE FROM items WHERE store = ?", [store])?;
+            files::need_nothing(t, store)?;
             t.execute("UPDATE stores SET key_check = ?, row_count = 0, byte_count = 0 WHERE id = ?", params![check, store])?;
             let rev = db::next_rev(t, store)?;
             db::mark(t, store)?;
@@ -143,8 +151,9 @@ fn digest(t: &Connection, store: i64) -> Result<String> {
 
 // ---------- Sync ----------
 
-/// Call with `writing` = false in a transaction that only reads: it is enough for most requests without rows.
-pub fn sync(t: &Connection, store: i64, r: &Request, limits: &Limits, now: i64, writing: bool) -> Result<Outcome> {
+/// Call with `writing` = false in a transaction that only reads: it is enough for most requests without rows. `user` is who sends
+/// the rows.
+pub fn sync(t: &Connection, store: i64, user: i64, r: &Request, limits: &Limits, now: i64, writing: bool) -> Result<Outcome> {
     let (key, before, mut count, mut size): (Option<String>, i64, i64, i64) = t
         .prepare_cached("SELECT key_check, rev, row_count, byte_count FROM stores WHERE id = ?")?
         .query_row([store], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?;
@@ -162,10 +171,11 @@ pub fn sync(t: &Connection, store: i64, r: &Request, limits: &Limits, now: i64, 
     }
 
     let (mut accepted, mut rejected, mut outdated, mut head) = (BTreeMap::new(), BTreeMap::new(), BTreeMap::<String, Item>::new(), before);
+    let mut unknown = Vec::new();
     for x in if reset { &[][..] } else { &r.items } {
         let old = t
             .prepare_cached("SELECT rev, data FROM items WHERE store = ? AND id = ?")?
-            .query_row(params![store, x.id], |r| Ok(Item { id: x.id.clone(), rev: r.get(0)?, data: r.get(1)? }))
+            .query_row(params![store, x.id], |r| Ok(Item { id: x.id.clone(), rev: r.get(0)?, data: r.get(1)?, files: Vec::new() }))
             .optional()?;
         let length = match old {
             Some(old) if old.data == x.data => {
@@ -188,6 +198,7 @@ pub fn sync(t: &Connection, store: i64, r: &Request, limits: &Limits, now: i64, 
             head += 1;
             t.prepare_cached("INSERT INTO items (store, id, rev, data) VALUES (?, ?, ?, ?) ON CONFLICT(store, id) DO UPDATE SET rev = excluded.rev, data = excluded.data")?
                 .execute(params![store, x.id, head, x.data])?;
+            unknown.extend(files::need(t, store, user, &x.id, &x.files, now)?.into_iter().map(|f| (x.id.clone(), f)));
             accepted.insert(x.id.clone(), head);
             count += i64::from(length.is_none());
             size += growth;
@@ -211,7 +222,7 @@ pub fn sync(t: &Connection, store: i64, r: &Request, limits: &Limits, now: i64, 
                 more = true;
                 break;
             }
-            let row = Item { id: r.get(0)?, rev: r.get(1)?, data: r.get(2)? };
+            let row = Item { id: r.get(0)?, rev: r.get(1)?, data: r.get(2)?, files: Vec::new() };
             size += row.data.len();
             found.push(row);
         }
@@ -235,5 +246,6 @@ pub fn sync(t: &Connection, store: i64, r: &Request, limits: &Limits, now: i64, 
         items: found,
         digest: r.check.then(|| digest(t, store)).transpose()?,
         news,
+        unknown,
     })))
 }

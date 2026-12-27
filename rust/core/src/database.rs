@@ -34,6 +34,10 @@ pub struct Database {
     pub shared: BTreeMap<String, Shared>,
     /// Edits of rows that have moved into a shared list on another device in the meantime. They follow the row.
     pub(crate) moving: BTreeMap<RowId, Row>,
+    /// Files that are not on the server yet
+    pub uploads: Vec<crate::Upload>,
+    /// Room for files on the server, as far as it is known
+    pub room: Option<crate::Room>,
     /// How far the clock of the server is ahead of this device, in milliseconds.
     pub clock: i64,
     pub server: String,
@@ -53,6 +57,8 @@ impl Default for Database {
             main: Store::new(&Table::ACCOUNT),
             shared: BTreeMap::new(),
             moving: BTreeMap::new(),
+            uploads: Vec::new(),
+            room: None,
             clock: 0,
             server: String::new(),
             username: String::new(),
@@ -105,6 +111,7 @@ impl Database {
                 db.moving.insert((t, row.id().into()), row.clone());
             }
         }
+        db.parse_files(&o);
         db.clock = o.int("clock").unwrap_or(0);
         db.server = o.text("server").into();
         db.username = o.text("username").into();
@@ -123,7 +130,9 @@ impl Database {
             out.extend(format!("{}{}:", if n == 0 { "" } else { "," }, json!(id)).bytes());
             s.save(&mut out);
         }
+        let (uploads, room) = self.save_files();
         let rest = json!({
+            "uploads": uploads, "room": room,
             "format": FORMAT, "clock": self.clock, "server": self.server, "username": self.username, "session": self.session, "settings": self.settings,
             "moving": self.moving.iter().map(|((t, _), row)| json!([t.name(), row])).collect::<Vec<_>>(),
         });

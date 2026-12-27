@@ -603,6 +603,56 @@ impl TokenStore for Pocket {
     fn set_secret(&self, _: Option<&[u8; 16]>, _: &str) {}
 }
 
+/// How files are sealed and named, and which fields of a row are files
+#[test]
+fn files_of_tasks() {
+    use crate::files::{files, needed};
+    let rules = &shared("rules.json")["files"];
+    let whole: Vec<u8> = (0..(1u64 << 20) + 5).map(|i| (i * i % 251) as u8).collect();
+    for x in cases!(rules, "parts") {
+        let n = |f: &str| x[f].as_u64().unwrap();
+        let f = Attachment { id: text(&rules["id"]).into(), name: String::new(), size: n("size"), key: crate::keys::unhex(text(&rules["key"])).unwrap(), at: 0 };
+        let (from, to) = ((n("part") << 20).min(f.size) as usize, ((n("part") + 1) << 20).min(f.size) as usize);
+        let sealed = f.seal(n("part"), whole[from..to].to_vec(), crate::keys::unhex(text(&rules["nonce"])).unwrap());
+        assert_eq!((f.length(), sealed.len() as u64, crate::keys::hex(&sha256(&sealed)).as_str()), (n("length"), n("sealed"), text(&x["sha256"])));
+        assert_eq!(f.open(n("part"), &sealed).as_deref(), Some(&whole[from..to]));
+        assert!(f.open(n("part") + 1, &sealed).is_none() && f.open(n("part"), &sealed[1..]).is_none() && f.open(0, &[]).is_none());
+        assert!(Attachment { size: f.size + (1 << 15), ..f.clone() }.open(n("part"), &sealed).is_none());
+    }
+    let mut r = row(&rules["row"]);
+    let found: Vec<Value> = files(&r).iter().map(|f| json!({"id": f.id, "name": f.name, "size": f.size, "key": url_safe(f.key), "at": f.at})).collect();
+    assert_eq!((json!(found), json!(needed(&r))), (rules["files"].clone(), rules["needed"].clone()));
+    assert!(same_rows(&r.wire(), &row(&rules["wire"][1])));
+    r.insert("deleted".into(), true.into());
+    assert!(same_rows(&r.wire(), &row(&rules["wire"][0])) && needed(&r).is_empty());
+    for x in cases!(rules, "names") {
+        assert_eq!(file_name(text(&x[0])), text(&x[1]));
+    }
+    for x in cases!(rules, "sizes") {
+        assert_eq!(size_text(x[0].as_u64().unwrap()), (text(&x[1]).into(), x[2] == "MB"), "{}", x[0]);
+    }
+}
+
+#[test]
+fn room_for_files() {
+    let mut db = seeded();
+    let id = db.add_task(task("Налоги")).unwrap();
+    assert!(!db.allows_files());
+    db.room = Some(Room { used: 100, limit: 250 << 20, file: 50 << 20, task: 50 << 20 });
+    assert_eq!((db.allows_files(), db.check_file(&id, 50 << 20), db.check_file(&id, (50 << 20) + 1)), (true, Ok(()), Err(NoRoom::TooLarge)));
+    let one = db.add_upload(&id, "a/b.pdf", 30 << 20);
+    assert_eq!((one.name.as_str(), db.check_file(&id, 20 << 20), db.check_file(&id, 21 << 20)), ("a_b.pdf", Ok(()), Err(NoRoom::TaskFull)));
+    db.room = Some(Room { used: 215 << 20, ..db.room.unwrap() });
+    assert_eq!((db.check_file("another", 5 << 20), db.check_file("another", 6 << 20)), (Ok(()), Err(NoRoom::Full)));
+    // The data file keeps what is waiting, and another account does not get it.
+    let mut again = Database::parse(&db.data()).unwrap();
+    assert_eq!((&again.uploads, again.room), (&db.uploads, db.room));
+    again.remove_file(&id, &one.id);
+    assert_eq!((again.uploads_of(&id).count(), again.uploads.len()), (0, 1)); // the server has to hear of it
+    again.sign_out();
+    assert!(again.uploads.is_empty() && again.room.is_none());
+}
+
 /// What the server hears and answers in one step
 #[derive(Default)]
 struct Script {
@@ -616,12 +666,12 @@ impl Script {
     /// The rows of a request, in the order of the script
     fn opened(&self, body: &Value) -> Vec<Value> {
         let keys = &self.keys[body.get("key").or(body.get("word")).and_then(Value::as_str).unwrap()];
-        let mut rows: Vec<(Table, Row, Value)> = cases!(body, "items").iter().map(|x| {
+        let mut rows: Vec<(Table, Row, Value, Option<Value>)> = cases!(body, "items").iter().map(|x| {
             let (t, row) = keys.open(text(&x["id"]), text(&x["data"])).unwrap();
-            (t, row, x["rev"].clone())
+            (t, row, x["rev"].clone(), x.get("files").cloned())
         }).collect();
         rows.sort_by(|a, b| (a.0.name(), a.1.id()).cmp(&(b.0.name(), b.1.id())));
-        rows.into_iter().map(|(t, row, rev)| json!([t.name(), rev, row])).collect()
+        rows.into_iter().map(|(t, row, rev, files)| files.map_or(json!([t.name(), rev, row]), |files| json!([t.name(), rev, row, files]))).collect()
     }
 
     fn answer(&mut self, path: &str, body: Option<&Value>, word: Option<&str>) -> Option<(u16, Value)> {

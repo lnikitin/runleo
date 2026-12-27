@@ -1,10 +1,12 @@
 import type { Account } from "./account";
+import { type Attachment, PART, SEAL } from "./attachment";
 import type { Name } from "./name";
 import type { Space } from "./space";
 import * as sso from "./sso";
 import { Refusal, type Settings, checkSize, json, random, readToken, sha256, text, tokenOf, webUrl, wordOf } from "./tools";
 
 export { Account } from "./account";
+export { Attachment } from "./attachment";
 export { Name } from "./name";
 export { Space } from "./space";
 
@@ -12,6 +14,9 @@ export interface Env extends Settings {
   ACCOUNT: DurableObjectNamespace<Account>;
   NAME: DurableObjectNamespace<Name>;
   SPACE: DurableObjectNamespace<Space>;
+  ATTACHMENT: DurableObjectNamespace<Attachment>;
+  /** The parts of the files of tasks. Without it there are no files. */
+  FILES?: R2Bucket;
   ASSETS?: Fetcher;
   SIGN_IN?: RateLimit;
   VISIT?: RateLimit;
@@ -33,7 +38,7 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const web = webUrl(env), allowed = web !== "" && request.headers.get("Origin") === new URL(web).origin;
     if (allowed && request.method === "OPTIONS") {
-      return forWeb(new Response(null, { status: 204, headers: { "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": "authorization, content-type", "Access-Control-Max-Age": "86400" } }), web);
+      return forWeb(new Response(null, { status: 204, headers: { "Access-Control-Allow-Methods": "GET, POST, PUT", "Access-Control-Allow-Headers": "authorization, content-type", "Access-Control-Max-Age": "86400" } }), web);
     }
     const response = await answer(request, env, ctx);
     if (response.status === 101) return response;
@@ -118,6 +123,13 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     }
     case "POST /api/admin": return Response.json(await administer(request, env, ctx));
   }
+  const part = /^(GET|PUT) \/api\/files\/([^/]+)\/(\d{1,9})$/.exec(path);
+  if (part) return movePart(request, env, part[2], Number(part[3]));
+  if (url.pathname === "/api/files" || url.pathname.startsWith("/api/files/")) {
+    const token = readToken(tokenOf(request));
+    if (!token) throw new Refusal(401, "Sign-in required");
+    return account(env, token.account).fetch(request);
+  }
   const shared = /^\/api\/spaces(?:\/([^/]+)(?:\/(?:join|key|open|leave|sync|live))?)?$/.exec(url.pathname);
   if (shared) return toSpace(request, env, shared[1]);
   const oauth = /^(GET|POST) \/api\/oauth\/(start|callback)\/(google|microsoft|apple)$/.exec(path);
@@ -127,6 +139,33 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   }
   if (url.pathname.startsWith("/api/") || !env.ASSETS) throw new Refusal(404, "Not Found");
   return env.ASSETS.fetch(request);
+}
+
+// ---------- Files ----------
+
+/** Sends a part of a file to the bucket, or gets it from there. */
+async function movePart(request: Request, env: Env, id: string, n: number): Promise<Response> {
+  const token = readToken(tokenOf(request)), gets = request.method === "GET";
+  if (!token) throw new Refusal(401, "Sign-in required");
+  if (!/^[0-9a-f]{32}$/.test(id)) throw new Refusal(422, "id is wrong");
+  const file = env.ATTACHMENT.get(env.ATTACHMENT.idFromName(id)), key = `${id}/${n}`;
+  const [who, may] = await Promise.all([account(env, token.account).mover(tokenOf(request)), gets ? file.readable(token.account) : file.expects(token.account, n)]);
+  if (who === "stranger") throw new Refusal(401, "Sign-in required");
+  if (who === "busy") throw new Refusal(429, "Too many requests", { "Retry-After": "5" });
+  const nothing = new Refusal(404, "There is no such file");
+  if (!may || !env.FILES) throw nothing;
+  if (gets) {
+    const found = await env.FILES.get(key);
+    if (!found) throw nothing;
+    return new Response(found.body, { headers: { "Content-Type": "application/octet-stream", "Content-Length": String(found.size), "Cache-Control": "no-store" } });
+  }
+  if (checkSize(request, PART + SEAL) !== may) throw new Refusal(422, "length is wrong");
+  const data = await request.arrayBuffer();
+  if (data.byteLength !== may) throw new Refusal(400, "The connection has broken off");
+  await env.FILES.put(key, data);
+  if (await file.arrived(n)) return Response.json({ ok: true });
+  await env.FILES.delete(key);
+  throw nothing;
 }
 
 // ---------- Shared lists ----------
@@ -276,6 +315,7 @@ async function administer(request: Request, env: Env, ctx: ExecutionContext): Pr
     case "show": return { account: id, ...(await account(env, id).stats()) };
     case "disable": case "enable": return { ok: await account(env, id).setDisabled(action === "disable") };
     case "delete": await erase(env, ctx, id); return { ok: true };
+    case "storage": return { ok: await account(env, id).setStorage(typeof body.mb === "number" && body.mb >= 0 ? body.mb * PART : null) };
     case "rewind": await account(env, id).rewind(moment(body)).catch(() => null); return { ok: true }; // the object stops in the middle of the call
   }
   throw new Refusal(422, "There is no such action");

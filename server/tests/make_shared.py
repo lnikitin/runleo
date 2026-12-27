@@ -21,7 +21,7 @@ from asterleo import Refused, new_pair, new_secret, wire
 
 FILE = Path(__file__).parents[2] / "tests/shared.json"
 SCENES = ("a_list_for_several_people", "somebody_is_removed", "leaving_and_stopping", "moving_tasks", "edits_from_before_the_sharing_follow", "repeating_tasks_keep_the_reminders_of_everybody",
-          "open_devices_hear_of_shared_lists", "a_damaged_card", "the_server_is_restored", "assigning_tasks", "leaving_is_final")
+          "open_devices_hear_of_shared_lists", "a_damaged_card", "the_server_is_restored", "assigning_tasks", "leaving_is_final", "files_go_along")
 DEEDS = ("add", "new_task", "new_step", "change", "note", "finish", "share", "join", "remove", "leave", "sync")
 rnd = random.Random(7)
 sealed: dict[str, list] = {}
@@ -44,7 +44,7 @@ class Recorder(asterleo.App):
         self.http.append(x)
         if body is not None:
             x["body"] = {k: v for k, v in body.items() if k not in ("items", "envelopes")}
-            x["body"] |= {"items": sorted(([sealed[i["data"]][0], i["rev"], sealed[i["data"]][1]] for i in body["items"]), key=lambda i: (i[0], i[2]["id"]))} if "items" in body else {}
+            x["body"] |= {"items": sorted(([sealed[i["data"]][0], i["rev"], sealed[i["data"]][1]] + ([i["files"]] if "files" in i else []) for i in body["items"]), key=lambda i: (i[0], i[2]["id"]))} if "items" in body else {}
             x["body"] |= {"envelopes": sorted(body["envelopes"])} if "envelopes" in body else {}
         if word:
             x["word"] = word
@@ -71,7 +71,7 @@ class Recorder(asterleo.App):
         if name in ("share", "join"):
             args |= {"member": args.get("member") or rnd.randbytes(16).hex(), "pair": args.get("pair") or new_pair()}
         self.busy, self.http = True, []
-        step = {"at": self.now(), "do": name, "with": {k: v.hex() if isinstance(v, bytes) else copy.deepcopy(v) for k, v in args.items() if v is not None}}
+        step = {"at": self.now(), "do": name, "with": {k: v.hex() if isinstance(v, bytes) else copy.deepcopy(v) for k, v in args.items() if v is not None or k.startswith(asterleo.FILE)}}
         try:
             return real(self, **args)
         except Exception:
@@ -130,6 +130,8 @@ def features(steps) -> set[str]:
             found.add(f"{x['path'].split('/')[-1] if x['path'].count('/') != 1 else 'info'} {x.get('status', 200)}")
             if x.get("reply") and x["reply"].get("envelope"):
                 found.add("envelope")
+        if any(len(i) > 3 for x in s.get("http", ()) for i in x.get("body", {}).get("items", ())):
+            found.add("files")
         if any("moved" in r for r in s.get("rows", {}).get("", {}).get("tasks", {}).values()):
             found.add("moved")
         if any(r.get("deleted") for r in s.get("rows", {}).get("", {}).get("own", {}).values()):

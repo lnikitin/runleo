@@ -109,6 +109,38 @@ CREATE TABLE IF NOT EXISTS members (
     PRIMARY KEY (store, user_id)
 );
 CREATE INDEX IF NOT EXISTS ix_members_user ON members(user_id);
+
+-- Files of tasks, see `files`. The parts are on the disk; have says for each whether it is there. at is when the upload last went on.
+CREATE TABLE IF NOT EXISTS files (
+    id      TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    size    INTEGER NOT NULL,
+    have    TEXT NOT NULL,
+    at      INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_files_user ON files(user_id);
+
+-- Which entries need a file, and whose room it takes up. gone is the time since when the entry does not need it any more.
+CREATE TABLE IF NOT EXISTS needs (
+    store INTEGER NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+    item  TEXT NOT NULL,
+    file  TEXT NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+    payer INTEGER NOT NULL,
+    gone  INTEGER,
+    PRIMARY KEY (store, item, file)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS ix_needs_file ON needs(file);
+CREATE INDEX IF NOT EXISTS ix_needs_payer ON needs(payer);
+
+-- Files that still have to be erased from the disk
+CREATE TABLE IF NOT EXISTS trash (file TEXT PRIMARY KEY) WITHOUT ROWID;
+CREATE TRIGGER IF NOT EXISTS file_gone AFTER DELETE ON files BEGIN INSERT OR IGNORE INTO trash VALUES (old.id); END;
+
+-- Users who have something else than the usual: storage is the room for files in bytes.
+CREATE TABLE IF NOT EXISTS plans (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    storage INTEGER NOT NULL
+);
 ";
 
 /// Creates what is missing. A database that was put back from a copy finds out about it here.

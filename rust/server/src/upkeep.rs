@@ -1,8 +1,8 @@
-//! Background upkeep: a daily copy of the database and removal of forgotten devices.
+//! Background upkeep: a daily copy of the database and removal of forgotten devices and of files that nobody needs.
 
-use crate::config::Config;
+use crate::config::{Config, Limits};
 use crate::db::{self, Db, Result};
-use crate::{date, log, now_ms, spaces};
+use crate::{date, files, log, now_ms, spaces};
 use rusqlite::{Connection, params};
 use std::path::Path;
 use std::sync::Arc;
@@ -12,7 +12,8 @@ const DAY: i64 = 24 * 3600 * 1000;
 const DEVICE_LIFE: i64 = 180 * DAY;
 const RESTORED: i64 = 30 * DAY; // the devices have this long to bring back what a restored server lacks
 
-pub fn clean(t: &Connection, heads: i64) -> Result<()> {
+pub fn clean(t: &Connection, limits: &Limits) -> Result<()> {
+    let heads = limits.heads;
     let old = now_ms() - DEVICE_LIFE;
     t.execute("DELETE FROM tokens WHERE last_used_at < ?", [old])?;
     // A device that comes back later than this reads everything from the beginning.
@@ -25,6 +26,7 @@ pub fn clean(t: &Connection, heads: i64) -> Result<()> {
         t.execute("DELETE FROM heads WHERE store = ?1 AND rev IN (SELECT rev FROM heads WHERE store = ?1 ORDER BY rev LIMIT ?2)", params![store, count - heads])?;
     }
     spaces::clean(t, old)?;
+    files::clean(t, &limits.files)?;
     if t.execute("DELETE FROM marks WHERE name = 'restored' AND at < ?", [now_ms() - RESTORED])? > 0 {
         t.execute("UPDATE stores SET copy = NULL", [])?;
     }
@@ -54,12 +56,29 @@ pub fn back_up(path: &Path, day: &str, keep: usize) -> std::result::Result<(), B
     Ok(())
 }
 
+/// Erases the files that have been deleted from the database.
+pub async fn sweep(db: &Arc<Db>, config: &Arc<Config>) {
+    loop {
+        let found = db.read(|t| files::trash(t)).await.unwrap_or_default();
+        if found.is_empty() {
+            return;
+        }
+        let root = config.files.clone();
+        let erased = tokio::task::spawn_blocking(move || files::erase(&root, found)).await.unwrap_or_default();
+        if erased.is_empty() || db.write(move |t| files::erased(t, &erased)).await.is_err() {
+            log!("Files that nobody needs could not be erased");
+            return;
+        }
+    }
+}
+
 pub async fn run(db: Arc<Db>, config: Arc<Config>) {
     loop {
-        let heads = config.limits.heads;
-        if let Err(e) = db.write(move |t| clean(t, heads)).await {
+        let limits = config.limits.clone();
+        if let Err(e) = db.write(move |t| clean(t, &limits)).await {
             log!("Cleaning up failed: {e}");
         }
+        sweep(&db, &config).await;
         let (path, keep) = (db.path().to_owned(), config.backups);
         if let Ok(Err(e)) = tokio::task::spawn_blocking(move || back_up(&path, &date(now_ms()), keep)).await {
             log!("The daily copy of the database failed: {e}");

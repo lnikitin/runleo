@@ -59,6 +59,7 @@ impl Syncer {
             self.tokens.set_secret(None, &self.storage.read().account());
         }
         self.storage.edit(Database::sign_out);
+        self.forget_files();
     }
 
     /// Sends local changes and takes in those from other devices. Returns when both sides have the same data. It may be

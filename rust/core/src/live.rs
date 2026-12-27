@@ -40,10 +40,15 @@ impl Bell {
 }
 
 type Report = Box<dyn Fn(Option<ApiError>) + Send + Sync>;
+/// The id of a file and how much of it has been sent, or None if it is over
+type Moved = Box<dyn Fn(&str, Option<f32>) + Send + Sync>;
 
 struct Shared {
     syncer: Arc<Syncer>,
     report: Report,
+    moved: Moved,
+    /// Files are being sent.
+    sending: Mutex<bool>,
     /// There is something to send or to fetch.
     work: Bell,
     /// A sync has succeeded.
@@ -58,9 +63,9 @@ struct Shared {
 pub struct Live(Arc<Shared>);
 
 impl Live {
-    pub fn start(syncer: Arc<Syncer>, report: impl Fn(Option<ApiError>) + Send + Sync + 'static) -> Live {
-        let shared = Arc::new(Shared { syncer, report: Box::new(report), work: Bell::default(), connected: Bell::default(), line: Mutex::default(), over: Mutex::default() });
-        for (name, body) in [("exchange", Shared::exchange as fn(&Shared)), ("listen", Shared::listen)] {
+    pub fn start(syncer: Arc<Syncer>, report: impl Fn(Option<ApiError>) + Send + Sync + 'static, moved: impl Fn(&str, Option<f32>) + Send + Sync + 'static) -> Live {
+        let shared = Arc::new(Shared { syncer, report: Box::new(report), moved: Box::new(moved), sending: Mutex::default(), work: Bell::default(), connected: Bell::default(), line: Mutex::default(), over: Mutex::default() });
+        for (name, body) in [("exchange", Shared::exchange as fn(&Arc<Shared>)), ("listen", Shared::listen)] {
             let shared = shared.clone();
             // They hardly need any stack, but encryption libraries do.
             thread::Builder::new().name(name.into()).stack_size(512 << 10).spawn(move || body(&shared)).expect("no more threads");
@@ -99,7 +104,37 @@ impl Shared {
         }
     }
 
-    fn exchange(&self) {
+    /// Files have a thread of their own while there are any: a large one does not hold up the changes.
+    fn send_files(self: &Arc<Self>) {
+        let mut sending = self.sending.lock().unwrap();
+        if *sending || self.syncer.storage.read().next_upload().is_none() {
+            return;
+        }
+        let shared = self.clone();
+        *sending = thread::Builder::new().name("files".into()).stack_size(512 << 10).spawn(move || shared.keep_sending()).is_ok();
+    }
+
+    fn keep_sending(&self) {
+        let mut pause = 0.3f64;
+        loop {
+            let error = self.syncer.send_files(&self.moved, &|| self.work.ring()).err();
+            let mut sending = self.sending.lock().unwrap();
+            if self.is_over() || matches!(error, Some(ApiError::Unauthorized | ApiError::OldApp)) || self.syncer.storage.read().next_upload().is_none() {
+                *sending = false;
+                return;
+            }
+            drop(sending);
+            if error.is_some() {
+                pause = (pause * 2.0).min(30.0);
+                let end = Instant::now() + Duration::from_secs_f64(pause);
+                while Instant::now() < end && !self.is_over() {
+                    thread::sleep(Duration::from_millis(200));
+                }
+            }
+        }
+    }
+
+    fn exchange(self: &Arc<Self>) {
         let (mut pause, mut last_check) = (0.0f64, None::<Instant>);
         while !self.is_over() {
             let check = last_check.is_none_or(|t| t.elapsed() > Duration::from_secs(6 * 3600));
@@ -107,6 +142,8 @@ impl Shared {
             let error = self.syncer.sync(check).err();
             if check && error.is_none() {
                 last_check = Some(start);
+                let _ = self.syncer.ask_room();
+                self.syncer.tidy_files();
             }
             if self.is_over() {
                 return;
@@ -116,6 +153,7 @@ impl Shared {
                 None => {
                     pause = 0.0;
                     self.connected.ring();
+                    self.send_files();
                     self.work.wait(None);
                     continue;
                 }
@@ -129,7 +167,7 @@ impl Shared {
     }
 
     /// Keeps a connection open over which the server tells about changes of other devices.
-    fn listen(&self) {
+    fn listen(self: &Arc<Self>) {
         let mut failures = 0u32;
         loop {
             self.connected.wait(None);

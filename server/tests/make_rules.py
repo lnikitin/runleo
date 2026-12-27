@@ -4,6 +4,7 @@ Run it after a change of the rules, read the difference, and only then change th
 """
 
 import base64
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -49,6 +50,13 @@ MERGE = [
      row(40, 1, {"deleted": 5, "done": 5}, secret="cd", sort_by="due", deleted=False, done=False), row(30, 2, {"secret": 5}, secret="ab", deleted=True, done=False)),
     ("only by joining it again", {"linear": True},
      row(40, 1, secret="cd", deleted=False, done=False), row(30, 2, {"secret": 5}, secret="ab", deleted=True, done=True)),
+    ("both added a file, and one was removed", {"linear": True},
+     row(40, 1, {"title": 5, "deleted": 5, "file/a": 5, "file/c": 5}, title="x", deleted=False, **{"file/a": {"name": "a"}, "file/b": {"name": "b"}, "file/c": {"name": "c"}}),
+     row(41, 2, {"title": 5, "deleted": 5, "file/a": 5, "file/c": 30}, title="x", deleted=False, **{"file/a": {"name": "a"}, "file/d": {"name": "d"}, "file/c": None})),
+    ("a file that is added after the deletion brings the task back", {"linear": True},
+     row(40, 1, {"title": 5, "deleted": 5}, title="x", deleted=False, **{"file/a": {"name": "a"}}), row(30, 2, {"title": 5}, deleted=True)),
+    ("a file that was added before the deletion does not", {"linear": True},
+     row(20, 1, {"title": 5, "deleted": 5}, title="x", deleted=False, **{"file/a": {"name": "a"}}), row(30, 2, {"title": 5}, deleted=True)),
     ("both added a line to the note", {"linear": True},
      row(40, 1, {"title": 5, "deleted": 5}, **ALIVE | {"note": "a\nb"}, was=[note("a", 5)], base={"note": "a", "at": 5}),
      row(41, 2, {"title": 5, "deleted": 5}, **ALIVE | {"note": "a\nc"}, was=[note("a", 5)])),
@@ -81,6 +89,25 @@ NOTES = [
 ]
 JOINED = [("a\nb\nc", "a\nx\nc\nd"), ("", "a"), ("a\nb", "a\nb"), ("x\nx\ny", "y\nx\nx"), ("one\ntwo", "three")]
 SECRETS = [bytes(range(16)), bytes(16), bytes([255] * 16), bytes.fromhex("5b0f9c3a77e1420d8c6612ab90fe34d1")]
+
+
+def files() -> dict:
+    """How files are sealed, which names they get, and what of a row is a file"""
+    key, id, nonce = bytes(range(100, 132)), "0123456789abcdef" * 2, bytes(range(12))
+    content = lambda size: bytes(i * i % 251 for i in range(size))
+    parts = []
+    for size, n in ((0, 0), (5, 0), (1 << 14, 0), (asterleo.PART + 5, 0), (asterleo.PART + 5, 1)):
+        sealed = asterleo.seal_part(key, id, content(size), n, nonce)
+        parts.append({"size": size, "part": n, "length": asterleo.file_length(size), "sealed": len(sealed), "sha256": hashlib.sha256(sealed).hexdigest()})
+    good = {"name": "a/b.pdf", "size": 1, "key": "A" * 43, "at": 5}
+    field = lambda c: asterleo.FILE + c * 32
+    row = {"id": "t", field("a"): good, field("b"): None, asterleo.FILE + "x": good, field("c"): good | {"size": -1}, field("d"): good | {"key": "?"}, field("e"): "a", field("f"): good | {"at": None}, field("0"): good | {"size": "1"},
+           field("A"): good, "title": "t", "files": good}
+    names = ["Счёт № 5.pdf", "../../etc/passwd", "a/b\\c:d.txt", " .bashrc ", "CON", "nul.txt", "Com1", "console.log", "invoice\u202efdp.exe", "", "...", "a\nb\0.txt", "x" * 300 + ".jpeg", "ж" * 101, "trailing. . ", "😀.png", "a.b.c",
+             "no extension but.a very long ending here", ".", "x.", "a\u0085b", "tab\there"]
+    sizes = (0, 1, 1024, 1025, 999 * 1024, 999 * 1024 + 1, 1 << 20, 1258291, (10 << 20) - 1, 10 << 20, 50 << 20, (105 << 20) // 2)
+    return {"key": key.hex(), "id": id, "nonce": nonce.hex(), "parts": parts, "row": row, "files": asterleo.files(row), "needed": asterleo.needed(row), "wire": [asterleo.wire(row | {"deleted": True}), asterleo.wire(row)],
+            "names": [[n, asterleo.file_name(n)] for n in names], "sizes": [[n, *asterleo.size_text(n)] for n in sizes]}
 
 
 def todo() -> dict:
@@ -152,6 +179,7 @@ def main() -> None:
         "versions": [{"note": n, "at": at, "mark": note(n, at)} for n, at in (("", 0), ("a\nб", 1798131600000))],
         "mentions": [{"text": t, "result": asterleo.mention(t, PEOPLE)} for t in MENTIONS],
         "tones": [{"members": m, "result": asterleo.tones(m)} for m in MEMBERS],
+        "files": files(),
         "digest": {"items": items, "sum": _digest(items)},
         "todo": todo(),
         "protected": [[a, asterleo.protected(a)] for a in ADDRESSES],

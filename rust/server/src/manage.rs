@@ -1,7 +1,7 @@
 //! User management from the command line, beside the running server.
 
 use crate::config::Config;
-use crate::{accounts, date, db, now_ms, spaces, sso};
+use crate::{accounts, date, db, files, now_ms, spaces, sso, upkeep};
 use rusqlite::{Connection, params};
 use std::io::{BufRead, IsTerminal, Write};
 use std::path::Path;
@@ -19,7 +19,9 @@ The Asterleo server.
   asterleo email NAME ADDRESS    let this user sign in with Google, Microsoft or Apple and keep their tasks
   asterleo disable NAME          sign the user out everywhere and block sign-in; tasks are kept
   asterleo enable NAME           undo disable
+  asterleo storage NAME MB       room for files of tasks for this user, instead of ASTERLEO_MAX_FILES_MB; - is the usual
   asterleo delete NAME           delete the user with all tasks
+  asterleo clean                 erase now what is deleted every hour: files that nobody has needed for 30 days
   asterleo copy FILE             make a copy of the database now
 ";
 
@@ -84,8 +86,24 @@ fn show_stats(conn: &Connection, path: &Path) -> Result<(), Failure> {
     println!("Devices: {}", db::count(conn, "SELECT count(*) FROM tokens", [])?);
     println!("Shared lists: {}  their members: {}", db::count(conn, "SELECT count(*) FROM spaces WHERE closed IS NULL", [])?, db::count(conn, "SELECT count(*) FROM members WHERE gone IS NULL", [])?);
     println!("Encrypted rows: {}", db::count(conn, "SELECT count(*) FROM items", [])?);
+    println!(
+        "Files: {}  {:.1} MB  of them deleted, but kept for 30 days: {}",
+        db::count(conn, "SELECT count(*) FROM files", [])?,
+        db::count(conn, "SELECT coalesce(sum(size), 0) FROM files", [])? as f64 / 1e6,
+        db::count(conn, "SELECT count(*) FROM files f WHERE EXISTS (SELECT 1 FROM needs WHERE file = f.id) AND NOT EXISTS (SELECT 1 FROM needs WHERE file = f.id AND gone IS NULL)", [])?
+    );
     println!("Database: {:.1} MB", std::fs::metadata(path)?.len() as f64 / 1e6);
     Ok(())
+}
+
+fn erase(conn: &Connection, config: &Config) -> Result<(), Failure> {
+    loop {
+        let erased = files::erase(&config.files, files::trash(conn)?);
+        if erased.is_empty() {
+            return Ok(());
+        }
+        files::erased(conn, &erased)?;
+    }
 }
 
 pub fn run(args: &[&str], config: &Config) -> Result<(), Failure> {
@@ -94,6 +112,12 @@ pub fn run(args: &[&str], config: &Config) -> Result<(), Failure> {
     let (command, name, address) = match *args {
         ["list"] => return Ok(show_users(&conn)?),
         ["stats"] => return show_stats(&conn, &config.db),
+        ["clean"] => {
+            let t = conn.transaction()?;
+            upkeep::clean(&t, &config.limits)?;
+            t.commit()?;
+            return erase(&conn, config);
+        }
         ["copy", file] => {
             if Path::new(file).exists() {
                 return Err("This file already exists".into());
@@ -102,6 +126,7 @@ pub fn run(args: &[&str], config: &Config) -> Result<(), Failure> {
         }
         [command @ ("adduser" | "passwd" | "disable" | "enable" | "delete"), name] => (command, name, ""),
         ["email", name, address] if address.contains('@') => ("email", name, address),
+        ["storage", name, room] if room == "-" || room.parse::<u32>().is_ok() => ("storage", name, room),
         _ => return Err(HELP.into()),
     };
     let user = accounts::find_user(&conn, name)?;
@@ -132,9 +157,17 @@ pub fn run(args: &[&str], config: &Config) -> Result<(), Failure> {
             let access = sso::access_to_revoke(&conn, user.id)?;
             let t = conn.transaction()?;
             spaces::forget(&t, user.id)?;
+            files::forget(&t, user.id)?;
             t.execute("DELETE FROM users WHERE id = ?", [user.id])?;
             t.commit()?;
+            erase(&conn, config)?;
             sso::revoke(config, &access);
+        }
+        "storage" => {
+            conn.execute("DELETE FROM plans WHERE user_id = ?", [user.id])?;
+            if let Ok(mb) = address.parse::<u32>() {
+                conn.execute("INSERT INTO plans (user_id, storage) VALUES (?, ?)", params![user.id, i64::from(mb) << 20])?;
+            }
         }
         _ => {
             conn.execute("UPDATE users SET disabled = ? WHERE id = ?", params![command == "disable", user.id])?;

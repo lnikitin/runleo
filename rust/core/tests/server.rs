@@ -119,9 +119,68 @@ fn against_a_server() {
     two_devices(&server);
     lost_code(&server);
     one_key(&server);
+    files_arrive(&server);
     changes_arrive_at_once(&server);
     nothing_is_lost(&server);
     nothing_is_lost_between_people(&server);
+}
+
+/// Files are sent and opened over a bad connection, and the program is closed in the middle.
+fn files_arrive(server: &str) {
+    let (mut a, b) = (Device::new(server, 0), Device::new(server, 0));
+    wipe(&a);
+    a.syncer.ask_room().unwrap();
+    let before = a.db().room.unwrap().used;
+    assert!(a.db().allows_files() && a.db().check_file("", (50 << 20) + 1) == Err(NoRoom::TooLarge));
+    let tasks: Vec<String> = (0..3).map(|n| a.add(&format!("File {n}"))).collect();
+    let content = |n: usize| -> Vec<u8> { (0..[0, 5, 2_500_000][n]).map(|i: usize| (i * i % 251 + n) as u8).collect() };
+    let files: Vec<Attachment> = (0..3).map(|n| a.syncer.add_content(&tasks[n], &format!("{n}.bin"), 0, &mut &content(n)[..]).unwrap()).collect();
+    let source = a.folder.join("Copy.txt");
+    std::fs::write(&source, "copy").unwrap();
+    let copy = a.syncer.add_file(&tasks[1], &source).unwrap();
+    std::fs::remove_file(&source).unwrap();
+    assert_eq!(a.syncer.add_file(&tasks[1], &source), Err(NoRoom::Unreadable));
+    a.syncer.sync(false).unwrap();
+    b.syncer.sync(false).unwrap();
+    assert!(b.db().task(&tasks[2]).unwrap().files().is_empty()); // not before it has arrived
+    let keep = |what: &mut dyn FnMut() -> bool| (0..500).any(|_| what() || { thread::sleep(Duration::from_millis(20)); false });
+    chaos(server, "rate=0.3");
+    let shown = Mutex::new(Vec::new());
+    let _ = a.syncer.send_files(&|id, part| shown.lock().unwrap().push((id.to_string(), part)), &|| ());
+    a.restart();
+    assert!(keep(&mut || a.syncer.send_files(&|id, part| shown.lock().unwrap().push((id.to_string(), part)), &|| ()).is_ok() && a.syncer.sync(false).is_ok() && a.db().uploads.is_empty()));
+    assert!(shown.lock().unwrap().iter().any(|(id, part)| *id == files[2].id && part.is_some_and(|p| p > 0.3 && p < 1.0)));
+    assert!(keep(&mut || b.syncer.sync(false).is_ok() && b.db().task(&tasks[1]).is_some_and(|t| t.files().len() == 2)));
+    for (n, f) in files.iter().enumerate() {
+        assert_eq!(b.db().task(&tasks[n]).unwrap().files()[0], *f);
+        let mut path = None;
+        assert!(keep(&mut || { path = b.syncer.fetch_file(f, &|_| ()).ok(); path.is_some() }), "{n}");
+        assert!(std::fs::read(path.unwrap()).unwrap() == content(n), "{n}");
+    }
+    chaos(server, "rate=0");
+    a.syncer.ask_room().unwrap();
+    assert_eq!(a.db().room.unwrap().used - before, 4 * (16 << 10) - (16 << 10) + 153 * (16 << 10));
+    // One is removed, one goes with its task, and one is cancelled before it is sent.
+    a.edit(|db| {
+        db.remove_file(&tasks[1], &copy.id);
+        db.delete(Table::Tasks, &tasks[2]);
+    });
+    let cancelled = a.syncer.add_content(&tasks[0], "no", 2, &mut &b"no"[..]).unwrap();
+    a.edit(|db| db.remove_file(&tasks[0], &cancelled.id));
+    a.syncer.sync(false).unwrap();
+    a.syncer.send_files(&|_, _| (), &|| ()).unwrap();
+    b.syncer.sync(false).unwrap();
+    assert_eq!((a.db().room.unwrap().used - before, a.db().uploads.len(), b.db().task(&tasks[1]).unwrap().files().len()), (2 * (16 << 10), 0, 1));
+    let mut unknown = copy.clone();
+    unknown.id = "0".repeat(32);
+    assert_eq!(b.syncer.fetch_file(&unknown, &|_| ()), Err(ApiError::Server(404)));
+    let copies = |d: &Device| std::fs::read_dir(d.folder.join("files")).unwrap().count();
+    assert_eq!(copies(&b), 3); // those that were opened
+    b.syncer.tidy_files();
+    assert_eq!(copies(&b), 2);
+    b.syncer.sign_out(false);
+    assert_eq!(copies(&b), 0);
+    println!("files have arrived over a bad connection");
 }
 
 fn errors(server: &str) {
@@ -227,7 +286,7 @@ fn arrival(title: &str, from: &Device, live: &Live, to: &Device) -> u128 {
 
 fn changes_arrive_at_once(server: &str) {
     let (a, b, mut dice) = (Device::new(server, 0), Device::new(server, 0), Dice(1));
-    let start = |d: &Device| Live::start(d.syncer.clone(), |_| {});
+    let start = |d: &Device| Live::start(d.syncer.clone(), |_| {}, |_, _| {});
     let (la, lb) = (start(&a), start(&b));
     thread::sleep(Duration::from_millis(1500));
     let mut times: Vec<u128> = (0..20).map(|n| {

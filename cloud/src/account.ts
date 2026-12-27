@@ -1,11 +1,12 @@
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { limits } from "./attachment";
 import { DAY, Rows } from "./rows";
 import { Refusal, json, random, readToken, sha256, tokenOf } from "./tools";
 
 const MAX_DEVICES = 100;
 const MAX_SPACES = 200; // shared lists of one user
 
-type State = { username: string; email: string | null; password: string | null; disabled: number };
+type State = { username: string; email: string | null; password: string | null; disabled: number; storage: number | null };
 
 /** One user: the encrypted rows, the devices, their open connections, and what is new in the shared lists. */
 export class Account extends Rows {
@@ -22,11 +23,12 @@ export class Account extends Rows {
       if (created) {
         this.begin();
         this.sql.exec(`
-          CREATE TABLE account (username TEXT NOT NULL, email TEXT, password TEXT, disabled INTEGER NOT NULL DEFAULT 0);
+          CREATE TABLE account (username TEXT NOT NULL, email TEXT, password TEXT, disabled INTEGER NOT NULL DEFAULT 0, storage INTEGER);
           CREATE TABLE names (name TEXT PRIMARY KEY) WITHOUT ROWID;
           CREATE TABLE apple (token TEXT PRIMARY KEY, client TEXT NOT NULL) WITHOUT ROWID;
           CREATE TABLE tokens (hash TEXT PRIMARY KEY, device TEXT NOT NULL, created_at INTEGER NOT NULL, used_at INTEGER NOT NULL) WITHOUT ROWID;
-          CREATE TABLE spaces (name TEXT PRIMARY KEY, rev INTEGER NOT NULL) WITHOUT ROWID;
+          CREATE TABLE spaces (name TEXT PRIMARY KEY, rev INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0) WITHOUT ROWID;
+          CREATE TABLE uploads (file TEXT PRIMARY KEY, size INTEGER NOT NULL, at INTEGER NOT NULL) WITHOUT ROWID;
         `);
         this.sql.exec("INSERT INTO account (username, email) VALUES (?, ?)", username, email);
         this.exists = true;
@@ -80,6 +82,8 @@ export class Account extends Rows {
     const apple = this.sql.exec<{ client: string; token: string }>("SELECT client, token FROM apple").toArray().map((r) => ({ ...r }));
     this.signOutEverywhere();
     const spaces = this.sql.exec<{ name: string }>("SELECT name FROM spaces").toArray().map((r) => r.name);
+    await this.release();
+    for (const { file } of this.sql.exec<{ file: string }>("SELECT file FROM uploads").toArray()) await this.attachment(file).giveUp(this.ctx.id.name!);
     await this.end();
     return { names, apple, spaces };
   }
@@ -92,7 +96,7 @@ export class Account extends Rows {
       const device = this.device(tokenOf(request));
       switch (`${request.method} ${pathname}`) {
         case "POST /api/sync": {
-          const { response, written } = await this.answerSync(request, () => ({ who: this.device(tokenOf(request)), writes: true }));
+          const { response, written } = await this.answerSync(request, () => ({ who: this.device(tokenOf(request)), account: this.ctx.id.name!, writes: true }));
           if (written) this.tell({ rev: written });
           return response;
         }
@@ -109,6 +113,17 @@ export class Account extends Rows {
         case "POST /api/logout/all":
           this.signOutEverywhere();
           return Response.json({ ok: true });
+        case "GET /api/files": this.allow(device); return Response.json(this.room());
+      }
+      const file = /^\/api\/files\/([^/]*)(\/delete)?$/.exec(pathname);
+      if (file && request.method === "POST") {
+        this.allow("files", 1200);
+        if (!/^[0-9a-f]{32}$/.test(file[1])) throw new Refusal(422, "id is wrong");
+        const body = await json(request);
+        if (!file[2]) return Response.json({ have: await this.addFile(file[1], body.size) });
+        await this.attachment(file[1]).giveUp(this.ctx.id.name!);
+        this.arrived(file[1]);
+        return Response.json({ ok: true });
       }
       throw new Refusal(404, "Not Found");
     } catch (e) {
@@ -132,6 +147,67 @@ export class Account extends Rows {
     return hash;
   }
 
+  // ---------- Files ----------
+
+  protected get store(): string {
+    return `a:${this.ctx.id.name}`;
+  }
+
+  private attachment(id: string) {
+    return this.env.ATTACHMENT.get(this.env.ATTACHMENT.idFromName(id));
+  }
+
+  /** What the user may store, and what is taken: by files that the entries need, here and in the shared lists, and by those that are on
+   *  their way. */
+  private room(): { used: number; limit: number; file: number; task: number } {
+    const { user, file } = limits(this.env), sum = (query: string) => Number(this.one(query)!.n);
+    const used = this.used(this.ctx.id.name!) + sum("SELECT coalesce(sum(used), 0) AS n FROM spaces") + sum("SELECT coalesce(sum(size), 0) AS n FROM uploads");
+    return { used, limit: user && (this.account().storage ?? user), file, task: file };
+  }
+
+  private async addFile(id: string, size: unknown): Promise<string> {
+    if (typeof size !== "number" || !Number.isSafeInteger(size) || size < 1) throw new Refusal(422, "size is wrong");
+    const known = this.one<{ size: number }>("SELECT size FROM uploads WHERE file = ?", id);
+    if (!known) {
+      const { used, limit, file } = this.room();
+      if (size > file) throw new Refusal(413, "The file is too large");
+      if (used + size > limit) throw new Refusal(507, "There is no room for more files");
+    }
+    if (!known) this.sql.exec("INSERT INTO uploads VALUES (?, ?, ?)", id, size, Date.now());
+    const have = await this.attachment(id).create(this.ctx.id.name!, size);
+    if (have !== "taken" && have !== "busy") return have;
+    if (!known) this.arrived(id);
+    throw have === "busy" ? new Refusal(429, "Too many requests", { "Retry-After": "5" }) : new Refusal(409, "Another file has this name");
+  }
+
+  /** An entry needs the file, so it is counted there, or it is not on its way any more. */
+  arrived(id: string): void {
+    if (this.exists) this.sql.exec("DELETE FROM uploads WHERE file = ?", id);
+  }
+
+  /** Whether the device may send or get a part of a file now */
+  mover(token: string): "in" | "stranger" | "busy" {
+    if (!this.check(token)) return "stranger";
+    try { this.allow("files", 1200); } catch { return "busy"; }
+    return "in";
+  }
+
+  setStorage(bytes: number | null): boolean {
+    if (this.exists) this.sql.exec("UPDATE account SET storage = ?", bytes);
+    return this.exists;
+  }
+
+  protected later(): void {
+    void this.ctx.storage.setAlarm(Date.now() + 30_000);
+    this.ctx.waitUntil(this.settle());
+  }
+
+  protected roomChanged(): void {}
+
+  async alarm(): Promise<void> {
+    if (!(await this.settle())) await this.ctx.storage.setAlarm(Date.now() + 5 * 60_000);
+  }
+
   // ---------- Shared lists ----------
 
   /** Before the token is used for the shared list [space], see space.ts. "full": there is no room for one more. */
@@ -141,12 +217,14 @@ export class Account extends Rows {
     return more ? "full" : "in";
   }
 
-  /** What the shared list says after a change: the devices fetch it there. 0: it is not there for this user any more. False if
-   *  there is no such account. */
-  told(space: string, rev: number): boolean {
+  /** What the shared list says after a change: the devices fetch it there. 0: it is not there for this user any more. [used]: bytes of
+   *  the files there that count against this user. False if there is no such account. */
+  told(space: string, rev: number, used: number): boolean {
     if (!this.exists) return false;
-    if ((this.one<{ rev: number }>("SELECT rev FROM spaces WHERE name = ?", space)?.rev ?? 0) === rev) return true;
-    if (rev) this.sql.exec("INSERT OR REPLACE INTO spaces VALUES (?, ?)", space, rev);
+    const known = this.one<{ rev: number; used: number }>("SELECT rev, used FROM spaces WHERE name = ?", space);
+    if (rev && known && known.used !== used) this.sql.exec("UPDATE spaces SET used = ? WHERE name = ?", used, space);
+    if ((known?.rev ?? 0) === rev) return true;
+    if (rev) this.sql.exec("INSERT OR REPLACE INTO spaces VALUES (?, ?, ?)", space, rev, used);
     else this.sql.exec("DELETE FROM spaces WHERE name = ?", space);
     this.tell({ rev: this.state().rev, spaces: { [space]: rev } });
     return true;
@@ -168,11 +246,12 @@ export class Account extends Rows {
 
   protected forget(before: number): void {
     this.sql.exec("DELETE FROM tokens WHERE used_at < ?", before);
+    this.sql.exec("DELETE FROM uploads WHERE at < ?", Date.now() - 30 * DAY); // erased by now, see attachment.ts
   }
 
-  stats(): { devices: number; items: number; bytes: number; rev: number } | null {
+  stats(): { devices: number; items: number; bytes: number; rev: number; files: { used: number; limit: number } } | null {
     if (!this.exists) return null;
-    const s = this.state();
-    return { devices: Number(this.one("SELECT count(*) AS n FROM tokens")!.n), items: s.count, bytes: s.size, rev: s.rev };
+    const s = this.state(), { used, limit } = this.room();
+    return { devices: Number(this.one("SELECT count(*) AS n FROM tokens")!.n), items: s.count, bytes: s.size, rev: s.rev, files: { used, limit } };
   }
 }

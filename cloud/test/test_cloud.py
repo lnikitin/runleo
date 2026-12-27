@@ -33,6 +33,7 @@ import websockets
 ROOT = Path(__file__).parents[2]
 sys.path[:0] = [str(ROOT / "server/tools"), str(ROOT / "server/tests")]
 import asterleo  # noqa: E402
+import test_files  # noqa: E402
 import test_spaces  # noqa: E402
 from asterleo import Keys, new_secret  # noqa: E402
 
@@ -77,7 +78,8 @@ def base():
     threading.Thread(target=google.serve_forever, daemon=True).start()
     port = free_port()
     settings = {"ADMIN_TOKEN": ADMIN, "GOOGLE_CLIENT_ID": "g", "GOOGLE_CLIENT_SECRET": "gs", "TEST_GOOGLE": f"http://127.0.0.1:{google.server_port}", "ASTERLEO_ALLOWED": "*",
-                "ASTERLEO_MAX_ITEMS": "2500", "MICROSOFT_IMPORT_CLIENT_ID": "m", "ASTERLEO_WEB_URL": "https://app.example.com"}
+                "ASTERLEO_MAX_ITEMS": "2500", "MICROSOFT_IMPORT_CLIENT_ID": "m", "ASTERLEO_WEB_URL": "https://app.example.com",
+                "TEST_KEEP": "15000"}
     command = ["npx", "wrangler", "dev", "--ip", "127.0.0.1", "--port", str(port), "--inspector-port", str(free_port()), "--persist-to", tempfile.mkdtemp(), "--log-level", "warn",
                "--show-interactive-dev-session", "false", *(x for k, v in settings.items() for x in ("--var", f"{k}:{v}"))]
     (ROOT / "cloud/public").mkdir(exist_ok=True)
@@ -260,7 +262,7 @@ def test_many_rows_and_the_limit(base, user):
         if not r["more"]:
             break
     assert len(got) == 2500
-    assert admin(base, action="show", name=user)[1] | {"account": ""} == {"account": "", "devices": 1, "items": 2500, "bytes": 2500 // 1000 * 2890 + 1390, "rev": 2501}
+    assert admin(base, action="show", name=user)[1] | {"account": ""} == {"account": "", "devices": 1, "items": 2500, "bytes": 2500 // 1000 * 2890 + 1390, "rev": 2501, "files": {"used": 0, "limit": 250 << 20}}
 
 
 def test_starting_over(base, user):
@@ -372,7 +374,10 @@ class Cloud:
     def __init__(self, base):
         self.base, self.port = base, urlsplit(base).port
 
-    def manage(self, action, name, keys):
+    def manage(self, action, name, value="", keys=""):
+        if action == "storage":
+            assert admin(self.base, action=action, name=name, **({"mb": int(value)} if value != "-" else {})) == (200, {"ok": True})
+            return
         for body in {"action": "delete"}, {"action": "add", "password": keys.strip()}:
             r = call(f"{self.base}/api/admin", body | {"name": name}, ADMIN, **self.somewhere())
         assert r[0] == 200, r
@@ -383,9 +388,22 @@ class Cloud:
     def get(self, path, headers=None):
         return Answer(*call(self.base + path, **self.somewhere(), **(headers or {})))
 
+    def request(self, method, path, body=None, headers=None):
+        """With bytes"""
+        try:
+            with opener.open(urllib.request.Request(self.base + path, body, self.somewhere() | (headers or {}), method=method), timeout=30) as r:
+                return Bytes(r.status, r.headers, r.read())
+        except urllib.error.HTTPError as e:
+            return Bytes(e.code, e.headers, e.read())
+
     def somewhere(self):
         """The sign-ins of one network are limited."""
-        return {"CF_Connecting_IP": f"2001:db8:{secrets.token_hex(2)}:{secrets.token_hex(2)}::1"}
+        return {"CF-Connecting-IP": f"2001:db8:{secrets.token_hex(2)}:{secrets.token_hex(2)}::1"}
+
+
+class Bytes:
+    def __init__(self, status, headers, content):
+        self.status, self.headers, self.content, self.json = status, headers, content, lambda: json.loads(content)
 
 
 class Answer:
@@ -399,6 +417,45 @@ def test_shared_lists(base, name, monkeypatch):
     for x in "XY":
         monkeypatch.setattr(test_spaces, x, str(uuid.uuid4()))
     getattr(test_spaces, f"test_{name}")(Cloud(base))
+
+
+@pytest.mark.parametrize("name", ["a_file_reaches_the_other_devices", "an_upload_goes_on_where_it_was_broken_off", "a_repeating_task_keeps_its_files", "files_of_a_shared_list", "files_move_with_their_task",
+                                  "a_file_is_added_while_the_task_moves_or_goes", "the_key_is_replaced_and_the_files_stay", "an_account_is_deleted", "strangers", "many_random_moves"])
+def test_files_of_tasks(base, name, monkeypatch):
+    for x in "XY":
+        id = str(uuid.uuid4())
+        monkeypatch.setattr(test_files, x, id), monkeypatch.setattr(test_spaces, x, id)
+    test = getattr(test_files, f"test_{name}")
+    test(Cloud(base), 1) if name == "many_random_moves" else test(Cloud(base))
+
+
+def test_room_and_erasing(base):
+    c = Cloud(base)
+    lev, = test_files.people(c, "lev")
+    a, room = lev.device(), test_files.room
+    test_files.make_list(a, test_files.X, "Taxes")
+    a.sync()
+    assert a.post("files", None) == {"used": 0, "limit": 250 << 20, "file": 50 << 20, "task": 50 << 20}
+    c.manage("storage", "lev", "3")
+    a.attach("t0", "large", bytes((3 << 20) + 1))
+    assert test_files.refusal(a.send_files) == 507
+    a.uploads.clear()
+    assert test_files.refusal(lambda: a.post(f"files/{'ab' * 16}", {"size": (50 << 20) + 1})) == 413
+    kept, gone = a.attach("t0", "kept", bytes(1 << 20)), a.attach("t0", "gone", bytes(1 << 20))
+    test_files.send(a)
+    given_up = a.attach("t0", "given up", bytes(5))
+    a.post(f"files/{given_up}", {"size": 1 << 14})
+    assert room(a) == ((2 << 20) + (1 << 14), 3 << 20)
+    a.detach("t0", given_up)
+    a.detach("t0", gone)
+    a.sync()
+    assert room(a) == (1 << 20, 3 << 20)
+    c.manage("storage", "lev", "-")
+    assert room(a) == (1 << 20, 250 << 20)
+    parts = lambda id: a.post(f"files/{id}/0", None)
+    assert len(parts(gone)) == len(parts(kept)) == (1 << 20) + 29
+    time.sleep(16)  # TEST_KEEP
+    assert test_files.refusal(lambda: parts(gone)) == 404 == test_files.refusal(lambda: parts(given_up)) and len(parts(kept)) == (1 << 20) + 29
 
 
 def test_strangers(base):

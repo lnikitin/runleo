@@ -12,6 +12,9 @@ export interface Settings {
   ASTERLEO_MAX_MB?: string;
   /** Rows that an account may write in a day. Cloudflare charges for them. */
   ASTERLEO_MAX_DAILY?: string;
+  /** Room for the files of one user, and for one file */
+  ASTERLEO_MAX_FILES_MB?: string;
+  ASTERLEO_MAX_FILE_MB?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   MICROSOFT_CLIENT_ID?: string;
@@ -26,6 +29,8 @@ export interface Settings {
   ADMIN_TOKEN?: string;
   /** Address of a stand-in for Google, only for the tests. */
   TEST_GOOGLE?: string;
+  /** How long files stay that nobody needs, in milliseconds, only for the tests. */
+  TEST_KEEP?: string;
 }
 
 /** An answer that is not the expected one. */

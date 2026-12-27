@@ -24,6 +24,12 @@ the members. It is synced like the rows of the account, by the same rules. The a
     spaces      one row for each shared list, with its secret, so that every device of the user has it, and with what each member
                 decides alone: the place of the list, its theme, its sorting
     own         what each member decides alone about a task: My Day, the star, the reminder
+Files. A task has one field for each of its files, `file/ID`, with the name, the size and the key of the file; null if it has been
+removed. So files that are added on two devices at once both stay, and a task that moves takes its files along. The file
+itself is sealed with that key, in parts of 1 MB, and is on the server before the field is written: a device that sees the name
+can also get the file. Next to an encrypted row the server is told the IDs of its files, and a deleted row has none: then
+nobody needs them any more. See rust/server/src/files.rs.
+
 `assigned_to` and `completed_by` of a task are ids of members. Each list has its own, so in another one they mean nobody.
 A member joins with a link that has the secret in its last part, which browsers do not send. When somebody is removed, the
 owner makes a new secret and seals it for each of the others with a key that only the two of them can compute (ECDH on P-256
@@ -215,6 +221,78 @@ def open_key(private: str, public: str, space: str, check: str, envelope: str) -
         return None
 
 
+# ---------- Files ----------
+
+FILE = "file/"  # the fields of a task with its files
+PART = 1 << 20  # bytes in one part
+GRAIN = 1 << 14  # the server sees the length of a file rounded up to this
+FORBIDDEN = '/\\:*?"<>|'
+RESERVED = {"con", "prn", "aux", "nul"} | {f"{x}{n}" for x in ("com", "lpt") for n in range(1, 10)}
+
+
+def file_length(size: int) -> int:
+    """How much room a file of [size] bytes takes on the server."""
+    return max(-(-size // GRAIN), 1) * GRAIN
+
+
+def seal_part(key: bytes, id: str, data: bytes, n: int, nonce: bytes | None = None) -> bytes:
+    """Part [n] of the file [data]. Nobody can put it in another place or into another file, or cut the file off."""
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    length = file_length(len(data))
+    text, nonce = data[n * PART:(n + 1) * PART], nonce or secrets.token_bytes(12)
+    text += bytes(min(length - n * PART, PART) - len(text))
+    return b"\1" + nonce + AESGCM(key).encrypt(nonce, text, f"asterleo/file/1/{id}/{n}/{length}".encode())
+
+
+def open_part(key: bytes, id: str, size: int, n: int, sealed: bytes) -> bytes | None:
+    """None if this is not part [n] of the file."""
+    from cryptography.exceptions import InvalidTag
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    try:
+        text = AESGCM(key).decrypt(sealed[1:13], sealed[13:], f"asterleo/file/1/{id}/{n}/{file_length(size)}".encode())
+        return text[:max(size - n * PART, 0)] if sealed[:1] == b"\1" else None
+    except (InvalidTag, ValueError):
+        return None
+
+
+def file_name(name: str) -> str:
+    """A name that every system can store and that does not pretend to be of another kind."""
+    name = "".join("_" if c in FORBIDDEN else c for c in name if not (c < " " or "\x7f" <= c <= "\x9f" or c in "\u200b\u200c\u200d\u200e\u200f\u2028\u2029\u202a\u202b\u202c\u202d\u202e\u2060\u2066\u2067\u2068\u2069\ufeff"))
+    name = name.lstrip(" .").rstrip(" .")
+    base, dot, kind = name.rpartition(".")
+    if not dot or len(kind) > 16:
+        base, dot, kind = name, "", ""
+    while len(base.encode()) > 180:  # systems count bytes
+        base = base[:-1]
+    name = base.rstrip(" .") + dot + kind
+    return ("_" if name.split(".")[0].lower() in RESERVED else "") + name or "file"
+
+
+def size_text(size: int) -> tuple[str, str]:
+    """What people read: ("1.2", "MB")"""
+    if size <= 999 * 1024:
+        return str(max(-(-size // 1024), 1)), "KB"
+    tenths = (size * 10 + (1 << 19)) >> 20
+    return (f"{tenths // 10}.{tenths % 10}" if tenths < 100 else str((size + (1 << 19)) >> 20)), "MB"
+
+
+def files(row: Row) -> list[Row]:
+    """The files of a task: id, name, size, key, at. Members of a shared list may write what they like, so only what can be a file
+    counts."""
+    found = []
+    for f, v in row.items():
+        if f.startswith(FILE) and re.fullmatch("[0-9a-f]{32}", f[len(FILE):]) and isinstance(v, dict):
+            name, size, key, at = (v.get(x) for x in ("name", "size", "key", "at"))
+            if isinstance(name, str) and isinstance(size, int) and 0 <= size < 1 << 40 and isinstance(key, str) and re.fullmatch("[A-Za-z0-9_-]{43}", key):
+                found.append({"id": f[len(FILE):], "name": file_name(name), "size": size, "key": key, "at": at if isinstance(at, int) else 0})
+    return sorted(found, key=lambda x: (x["at"], x["id"]))[:MANY]
+
+
+def needed(row: Row) -> list[str]:
+    """What the server is told: the files that this row needs."""
+    return [] if row.get("deleted") else [f["id"] for f in files(row)]
+
+
 # ---------- Rows ----------
 
 LOCAL = {"rev", "base"}
@@ -224,6 +302,7 @@ SILENT = {"deleted", "position", "created_at"}
 # Deleted means deleted: nothing of this is kept.
 TEXTS = {"title", "name", "note", "was", "secret", "private"}
 MAX_NOTE = 100_000
+MANY = 100  # files of one task
 LATEST = 4_102_444_800_000  # the year 2100: whatever the clock of a server says, the stamps stay numbers that every app can count with
 MAX_WAS = 100
 
@@ -243,7 +322,7 @@ def _version(note: str, at: int) -> str:
 
 def wire(row: Row) -> Row:
     """The row as the others get it."""
-    return {k: v for k, v in row.items() if k not in LOCAL and not (row.get("deleted") and k in TEXTS)}
+    return {k: v for k, v in row.items() if k not in LOCAL and not (row.get("deleted") and (k in TEXTS or k.startswith(FILE)))}
 
 
 def _pack(id: str, values: Row, stamps: dict[str, int], was: list[str]) -> Row:
@@ -624,7 +703,8 @@ class Refused(Exception):
 
 class Store(Device):
     """A device that syncs the rows of one secret. [post] sends a JSON body to a path of the API and returns the answer, or
-    raises Refused. Without a body it only asks, and with a word it speaks as somebody who has the link to a shared list."""
+    raises Refused. Without a body it only asks, and with a word it speaks as somebody who has the link to a shared list. If the
+    body is not JSON but bytes, it is put there."""
 
     LIMIT, SIZE = 300, 1_500_000  # of one request
 
@@ -644,7 +724,8 @@ class Store(Device):
         for (t, id), r in waiting[:self.LIMIT]:
             if size > self.SIZE:
                 break
-            items.append({"id": self.keys.name(t, id), "rev": max(r.get("rev", 0), 0), "data": self.keys.seal(t, r)})
+            item = {"id": self.keys.name(t, id), "rev": max(r.get("rev", 0), 0), "data": self.keys.seal(t, r)}
+            items.append(item | ({"files": needed(r)} if t == "tasks" and needed(r) else {}))
             sent[t, id] = r
             size += len(items[-1]["data"])
         return request | {"sent": sent, "items": items, "more": len(sent) < len(waiting)}
@@ -745,6 +826,9 @@ class App(Store):
         # Edits of rows that have moved into a shared list on another device in the meantime. They follow the row.
         self.moving: dict[tuple[str, str], Row] = {}
         self.held = self._still_here
+        # Files that are not on the server yet: id -> task, name, size, key, at and the content
+        self.uploads: dict[str, Row] = {}
+        self.sent: set[str] = set()  # they have arrived, and the next sync tells that they are needed
 
     # What the screens show
 
@@ -833,6 +917,50 @@ class App(Store):
         (s or self).write("tasks", id, {"is_completed": True, "completed_at": self.now()} | ({"recurrence": None} if next_id else {}) | by)
         if s:
             self._follow(s)
+
+    # Files
+
+    def attach(self, task: str, name: str, content: bytes, id: str | None = None, key: bytes | None = None) -> str:
+        """Adds a file to a task. The others see it when it has arrived on the server, see send_files()."""
+        id = id or secrets.token_hex(16)
+        before = [f["at"] for f in self.files_of(task) + [f for f in self.uploads.values() if f["task"] == task]]
+        at = max(self.now(), *(x + 1 for x in before)) if before else self.now()
+        self.uploads[id] = {"task": task, "name": file_name(name), "size": len(content), "key": _url(key or secrets.token_bytes(32)), "at": at, "content": content}
+        return id
+
+    def files_of(self, task: str) -> list[Row]:
+        return next((files(t) for t in self.tasks() if t["id"] == task), [])
+
+    def detach(self, task: str, id: str) -> None:
+        if id in self.uploads:
+            del self.uploads[id]
+            self.post(f"files/{id}/delete", {})
+        else:
+            self.change("tasks", task, **{FILE + id: None})
+
+    def send_files(self) -> None:
+        for id, f in list(self.uploads.items()):
+            there = lambda: any(t["id"] == f["task"] for t in self.tasks())
+            if not there():
+                self.detach(f["task"], id)  # the task is not here any more
+                continue
+            have = self.post(f"files/{id}", {"size": file_length(f["size"])})["have"]
+            for n in (n for n, x in enumerate(have) if x == "0"):
+                self.post(f"files/{id}/{n}", seal_part(_unurl(f["key"]), id, f["content"], n))
+            if id in self.uploads and there():
+                self.change("tasks", f["task"], **{FILE + id: {k: f[k] for k in ("name", "size", "key", "at")}})
+                del self.uploads[id]
+                self.sent.add(id)
+
+    def fetch_file(self, task: str, id: str) -> bytes:
+        f = next(x for x in self.files_of(task) if x["id"] == id)
+        out = b""
+        for n in range(-(-file_length(f["size"]) // PART)):
+            part = open_part(_unurl(f["key"]), id, f["size"], n, self.post(f"files/{id}/{n}", None))
+            if part is None:
+                raise ValueError("the file is damaged")
+            out += part
+        return out
 
     # Moving between the account and shared lists
 
@@ -1105,7 +1233,11 @@ class App(Store):
             self._join_late()
             check = False
             if not self._waiting() and not any(s._waiting() for s in synced):
-                return
+                break
+        # Somebody has deleted the task while the file was on its way.
+        for id in self.sent - {f["id"] for t in self.tasks() for f in files(t)}:
+            self.post(f"files/{id}/delete", {})
+        self.sent.clear()
 
     def _open_spaces(self) -> None:
         """Other devices of the user may have joined, left or got a new secret."""

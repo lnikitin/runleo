@@ -2,12 +2,14 @@
 
 use crate::pages::Pages;
 use crate::sso::{self, Provider};
-use crate::sync;
+use crate::{files, sync};
 use std::net::IpAddr;
 use std::path::PathBuf;
 
 pub struct Config {
     pub db: PathBuf,
+    /// The folder for the files of tasks
+    pub files: PathBuf,
     pub listen: String,
     /// The user that is created on the first start
     pub user: String,
@@ -35,6 +37,7 @@ pub struct Config {
 #[derive(Clone, Debug)]
 pub struct Limits {
     pub sync: sync::Limits,
+    pub files: files::Limits,
     /// Of one user; the one that has been silent for longest is signed out
     pub devices: i64,
     /// Open live connections of one user
@@ -47,7 +50,7 @@ pub struct Limits {
 
 impl Default for Limits {
     fn default() -> Self {
-        Limits { sync: sync::Limits::default(), devices: 100, connections: 100, heads: 50_000, requests: 600 }
+        Limits { sync: sync::Limits::default(), files: files::Limits::default(), devices: 100, connections: 100, heads: 50_000, requests: 600 }
     }
 }
 
@@ -62,6 +65,8 @@ impl Config {
         let mut limits = Limits::default();
         limits.sync.items = number("ASTERLEO_MAX_ITEMS", limits.sync.items)?;
         limits.sync.bytes = number("ASTERLEO_MAX_MB", limits.sync.bytes / 1_000_000)?.saturating_mul(1_000_000);
+        limits.files.user = number("ASTERLEO_MAX_FILES_MB", limits.files.user >> 20)?.saturating_mul(1 << 20);
+        limits.files.file = number("ASTERLEO_MAX_FILE_MB", limits.files.file >> 20)?.saturating_mul(1 << 20);
         let test = env("ASTERLEO_TEST");
         for (name, value) in test.split_whitespace().filter_map(|x| x.split_once('=')).filter(|(n, _)| *n != "sign_in") {
             let n: i64 = value.parse().map_err(|_| format!("ASTERLEO_TEST: {name}"))?;
@@ -73,6 +78,8 @@ impl Config {
                 "connections" => limits.connections = n as usize,
                 "heads" => limits.heads = n,
                 "requests" => limits.requests = n as u32,
+                "files" => limits.files.user = n,
+                "keep" => limits.files.keep = n,
                 _ => return Err(format!("ASTERLEO_TEST: {name}")),
             }
         }
@@ -154,8 +161,13 @@ impl Config {
             (_, app) if !app.is_empty() => Some((app, tenant)),
             _ => None,
         };
+        let db = PathBuf::from(Some(env("ASTERLEO_DB")).filter(|x| !x.is_empty()).unwrap_or("data/asterleo.db".into()));
         Ok(Config {
-            db: Some(env("ASTERLEO_DB")).filter(|x| !x.is_empty()).unwrap_or("data/asterleo.db".into()).into(),
+            files: match env("ASTERLEO_FILES").as_str() {
+                "" => db.with_file_name("files"),
+                x => x.into(),
+            },
+            db,
             listen: Some(env("ASTERLEO_LISTEN")).filter(|x| !x.is_empty()).unwrap_or("0.0.0.0:8080".into()),
             user: env("ASTERLEO_USER"),
             password: get("ASTERLEO_PASSWORD").unwrap_or_default(),

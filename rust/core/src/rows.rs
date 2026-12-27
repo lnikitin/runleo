@@ -132,7 +132,7 @@ impl RowExt for Row {
     /// The row as the others get it.
     fn wire(&self) -> Row {
         let gone = self.is_deleted();
-        self.iter().filter(|(f, _)| !LOCAL.contains(&f.as_str()) && !(gone && TEXTS.contains(&f.as_str()))).map(|(f, v)| (f.clone(), v.clone())).collect()
+        self.iter().filter(|(f, _)| !LOCAL.contains(&f.as_str()) && !(gone && (TEXTS.contains(&f.as_str()) || f.starts_with(crate::files::FILE)))).map(|(f, v)| (f.clone(), v.clone())).collect()
     }
     /// What an edit of this note starts from.
     fn note_base(&self) -> Value {

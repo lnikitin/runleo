@@ -13,7 +13,7 @@
 
 use crate::db::{self, Result};
 use crate::sync::{self, Item, Limits, Outcome, Request};
-use crate::{hex, now_ms, same, sha256};
+use crate::{files, hex, now_ms, same, sha256};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
@@ -156,10 +156,10 @@ pub struct First {
 }
 
 impl First {
-    fn put(self, t: &Connection, store: i64) -> Answer<()> {
+    fn put(self, t: &Connection, store: i64, user: i64) -> Answer<()> {
         let key = t.query_row("SELECT key_check FROM stores WHERE id = ?", [store], |r| r.get(0))?;
         let request = Request { key, cursor: String::new(), items: self.rows, check: false };
-        match sync::sync(t, store, &request, &Limits { page: 0, ..self.limits }, now_ms(), true)? {
+        match sync::sync(t, store, user, &request, &Limits { page: 0, ..self.limits }, now_ms(), true)? {
             Outcome::Done(reply) if reply.rejected.is_empty() => Ok(()),
             _ => Err(No::Full),
         }
@@ -198,7 +198,7 @@ pub fn create(t: &Connection, user: i64, name: &str, key: &Key, me: &str, first:
     t.execute("INSERT OR REPLACE INTO members (store, user_id, member, owner, joined_at) VALUES (?, ?, ?, 1, ?)", params![store, user, me, now_ms()])?;
     db::next_rev(t, store)?;
     db::mark(t, store)?;
-    first.put(t, store)?;
+    first.put(t, store, user)?;
     t.execute("UPDATE spaces SET first = (SELECT rev FROM stores WHERE id = store) WHERE store = ?", [store])?;
     Ok((store, users(t, store)?))
 }
@@ -223,7 +223,7 @@ pub fn join(t: &Connection, user: i64, name: &str, word: &str, me: &str, first: 
          ON CONFLICT (store, user_id) DO UPDATE SET member = ?3, envelope = NULL, sealer = NULL, joined_at = iif(gone IS NULL, joined_at, ?5), gone = NULL",
         params![store, user, me, owner, now_ms()],
     )?;
-    first.put(t, store)?;
+    first.put(t, store, user)?;
     Ok((store, users(t, store)?))
 }
 
@@ -249,18 +249,23 @@ pub fn rekey(t: &Connection, user: i64, name: &str, key: &Key, change: &Change, 
     for m in &change.remove {
         t.execute("UPDATE members SET gone = ?, envelope = NULL, sealer = NULL WHERE store = ? AND member = ? AND NOT owner", params![now_ms(), space.store, m])?;
     }
+    let gone: Vec<i64> = t.prepare("SELECT user_id FROM members WHERE store = ? AND gone IS NOT NULL")?.query_map([space.store], |r| r.get(0))?.collect::<Result<_>>()?;
+    for m in gone {
+        files::hand_over(t, space.store, m)?;
+    }
     t.execute("UPDATE members SET envelope = NULL, sealer = (SELECT member FROM members WHERE store = ?1 AND owner) WHERE store = ?1 AND gone IS NULL", [space.store])?;
     for (m, envelope) in &change.envelopes {
         t.execute("UPDATE members SET envelope = ? WHERE store = ? AND member = ? AND gone IS NULL", params![envelope, space.store, m])?;
     }
     t.execute("UPDATE spaces SET epoch = ?, invite = ? WHERE store = ?", params![key.epoch, hex(&sha256(key.word)), space.store])?;
     empty(t, space.store, Some(key.check))?;
-    first.put(t, space.store)?;
+    first.put(t, space.store, user)?;
     Ok((space.store, told))
 }
 
 fn empty(t: &Connection, store: i64, check: Option<&str>) -> Result<()> {
     t.execute("DELETE FROM items WHERE store = ?", [store])?;
+    files::need_nothing(t, store)?;
     t.execute("UPDATE stores SET key_check = ?, row_count = 0, byte_count = 0 WHERE id = ?", params![check, store])?;
     db::next_rev(t, store)?;
     db::mark(t, store)
@@ -278,6 +283,7 @@ pub fn leave(t: &Connection, user: i64, name: &str) -> Answer<(i64, Vec<i64>)> {
     let Some(me) = member(t, space.store, user)? else { return Ok((space.store, Vec::new())) };
     let told = users(t, space.store)?;
     if !me.owner {
+        files::hand_over(t, space.store, user)?;
         t.execute("DELETE FROM members WHERE store = ? AND user_id = ?", [space.store, user])?;
         return Ok((space.store, told));
     }
@@ -307,6 +313,7 @@ pub fn forget(t: &Connection, user: i64) -> Result<Vec<i64>> {
             }
             _ => {}
         }
+        files::hand_over(t, store, user)?;
         told.extend(users(t, store)?);
     }
     Ok(told)

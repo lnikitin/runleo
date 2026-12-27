@@ -21,6 +21,9 @@ pub enum ApiError {
     LimitReached,
     TooManyAttempts,
     TooManyRequests,
+    /// A file is not what it was when it was added.
+    Damaged,
+    DiskFull,
     /// The server let the user sign in with the provider but not into Asterleo: not_allowed, no_email, disabled, failed.
     Refused(String),
     Server(u16),
@@ -98,8 +101,12 @@ mod patience {
 
 /// The same as `fetch` for a sync.
 fn exchange(agent: &ureq::Agent, address: &str, headers: &[(&str, &str)], text: &str) -> Option<(u16, Vec<u8>)> {
-    let time = Some(patience::time(text.len()));
     let request = headers.iter().fold(agent.post(address), |r, (k, v)| r.header(*k, *v)).header("Content-Type", "application/json");
+    send(request, text.as_bytes())
+}
+
+fn send(request: ureq::RequestBuilder<ureq::typestate::WithBody>, text: &[u8]) -> Option<(u16, Vec<u8>)> {
+    let time = Some(patience::time(text.len()));
     // An answer that has begun to come has more time: a page has up to 4 MB.
     let request = request.config().timeout_global(None).timeout_send_body(time).timeout_recv_response(time).timeout_recv_body(Some(Duration::from_secs(300))).build();
     let mut response = match request.send(text) {
@@ -181,6 +188,24 @@ impl Api {
         Self::judge(path, status, serde_json::from_slice(&data).unwrap_or(Value::Null))
     }
 
+    /// Sends a sealed part of a file, or gets it.
+    pub(crate) fn part(&self, id: &str, n: u64, token: &str, data: Option<&[u8]>) -> Result<Vec<u8>> {
+        if !Self::is_protected(&self.server) {
+            return Err(ApiError::NotProtected);
+        }
+        let (path, token) = (format!("files/{id}/{n}"), format!("Bearer {token}"));
+        let address = format!("{}/api/{path}", self.server);
+        let answer = match data {
+            Some(data) => send(self.agent.put(address).header("Authorization", token).header("Content-Type", "application/octet-stream"), data),
+            None => fetch(&self.agent, &address, &[("Authorization", &token)], None).map(|(status, _, data)| (status, data)),
+        };
+        let (status, data) = answer.ok_or(ApiError::Offline)?;
+        if status == 200 {
+            return Ok(data);
+        }
+        Self::judge(&path, status, serde_json::from_slice(&data).unwrap_or(Value::Null)).map(|_| Vec::new())
+    }
+
     fn judge(path: &str, status: u16, reply: Value) -> Result<Row> {
         let Value::Object(reply) = reply else {
             // A proxy answers instead of a server that is being restarted.
@@ -191,7 +216,7 @@ impl Api {
             401 if path == "login" => ApiError::WrongPassword,
             401 if path == "oauth/token" => ApiError::SignInFailed,
             401 => ApiError::Unauthorized,
-            409 => ApiError::NeedsKey,
+            409 if !path.starts_with("files") => ApiError::NeedsKey,
             426 => ApiError::OldApp,
             413 => ApiError::LimitReached,
             429 if path == "login" => ApiError::TooManyAttempts,
@@ -255,7 +280,12 @@ impl Api {
         let (mut names, mut items) = (HashMap::new(), Vec::new());
         for (t, row) in changes {
             let name = keys.name(*t, row.id());
-            items.push(json!({"id": name, "rev": row.rev().max(0), "data": keys.seal(*t, row)}));
+            let mut item = json!({"id": name, "rev": row.rev().max(0), "data": keys.seal(*t, row)});
+            let files = if *t == Table::Tasks { crate::files::needed(row) } else { Vec::new() };
+            if !files.is_empty() {
+                item["files"] = json!(files);
+            }
+            items.push(item);
             names.insert(name, (*t, row.id().to_string()));
         }
         let path = list.map_or("sync".into(), |id| format!("spaces/{id}/sync"));

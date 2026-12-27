@@ -1,4 +1,4 @@
-import { DAY, LONG_AGO, Rows, type Item, items } from "./rows";
+import { DAY, LONG_AGO, Rows, type Sent, items } from "./rows";
 import type { Account } from "./account";
 import { Refusal, json, sha256, text } from "./tools";
 
@@ -15,7 +15,7 @@ type Member = { account: string; member: string; owner: number; joined_at: numbe
  */
 export class Space extends Rows {
   private readonly accounts = new Map<string, DurableObjectStub<Account>>();
-  private readonly heard = new Map<string, number>(); // what each account has been told
+  private readonly heard = new Map<string, string>(); // what each account has been told
   private alarmed = false;
 
   async fetch(request: Request): Promise<Response> {
@@ -31,7 +31,7 @@ export class Space extends Rows {
         case "POST leave": this.leave(who); return Response.json({ ok: true });
       }
       if (request.method === "POST" && action === "sync") {
-        const { response, written } = await this.answerSync(request, () => (who ? (this.member(who), { who, writes: true }) : (this.visit(word), { who: "", writes: false })));
+        const { response, written } = await this.answerSync(request, () => (who ? (this.member(who), { who, account: who, writes: true }) : (this.visit(word), { who: "", account: "", writes: false })));
         if (written) this.spread();
         return response;
       }
@@ -111,7 +111,7 @@ export class Space extends Rows {
     }
     this.empty(check);
     this.sql.exec("INSERT OR REPLACE INTO members (account, member, owner, joined_at) VALUES (?, ?, 1, ?)", account, me, Date.now());
-    this.put(rows);
+    this.put(account, rows);
     this.sql.exec("UPDATE space SET first = ?", this.state().rev);
   }
 
@@ -121,7 +121,7 @@ export class Space extends Rows {
     const known = this.one<Member>("SELECT * FROM members WHERE account = ?", account), now = Date.now();
     if ((!known || known.gone) && this.all().length >= MEMBERS) throw new Refusal(507, "There is no room for more");
     this.sql.exec("INSERT OR REPLACE INTO members (account, member, owner, joined_at) VALUES (?, ?, ?, ?)", account, me, known?.owner ?? 0, known && !known.gone ? known.joined_at : now);
-    this.put(rows);
+    this.put(account, rows);
   }
 
   private rekey(account: string, body: Record<string, unknown>): void {
@@ -133,11 +133,12 @@ export class Space extends Rows {
     if (now === check) return; // the same request again
     if (now !== replaces) throw new Refusal(409, "The list has another key");
     for (const m of remove as string[]) this.sql.exec("UPDATE members SET gone = ?, envelope = NULL, sealer = NULL WHERE member = ? AND NOT owner AND gone IS NULL", Date.now(), m);
+    this.handOver();
     this.sql.exec("UPDATE members SET envelope = NULL, sealer = (SELECT member FROM members WHERE owner) WHERE gone IS NULL");
     for (const [m, envelope] of Object.entries(envelopes as Record<string, string>)) this.sql.exec("UPDATE members SET envelope = ? WHERE member = ? AND gone IS NULL", envelope, m);
     this.sql.exec("UPDATE space SET epoch = ?, invite = ?", epoch, invite);
     this.empty(check);
-    this.put(rows);
+    this.put(account, rows);
     this.hangUp(); // the old link does not lead here any more
   }
 
@@ -154,7 +155,9 @@ export class Space extends Rows {
     if (!me) return;
     if (!me.owner) {
       this.sql.exec("DELETE FROM members WHERE account = ?", account);
+      this.handOver();
       this.ctx.waitUntil(this.say(account, 0));
+      this.spread();
     } else if (!this.about().closed) {
       this.ctx.storage.transactionSync(() => {
         this.sql.exec("UPDATE space SET closed = ?, open = 0", Date.now());
@@ -173,14 +176,42 @@ export class Space extends Rows {
     const left = this.all();
     if (!left.length) {
       this.hangUp();
+      await this.release();
       return await this.end();
     }
     if (!left[0].owner) this.sql.exec("UPDATE members SET owner = 1 WHERE account = ?", left[0].account);
+    this.handOver();
+    this.ctx.waitUntil(this.sayAll());
   }
 
-  private put(rows: Item[]): void {
-    const { reply } = this.sync(this.state().key_check!, "", rows, false, 0);
+  /** The files of those who are not here any more stay and count against the owner. */
+  private handOver(): void {
+    this.sql.exec("UPDATE needs SET payer = coalesce((SELECT account FROM members WHERE owner), payer) WHERE payer NOT IN (SELECT account FROM members WHERE gone IS NULL)");
+  }
+
+  private put(account: string, rows: Sent[]): void {
+    const { reply } = this.sync(account, this.state().key_check!, "", rows, false, 0);
     if (Object.keys(reply.rejected).length) throw new Refusal(507, "There is no room for more");
+  }
+
+  // ---------- Files ----------
+
+  protected get store(): string {
+    return `s:${this.ctx.id.name}`;
+  }
+
+  /** Whether the account may see what is in the list */
+  has(account: string): boolean {
+    return this.exists && !this.about().closed && this.one("SELECT 1 FROM members WHERE account = ? AND gone IS NULL", account) !== null;
+  }
+
+  protected later(): void {
+    this.wakeLater();
+    this.ctx.waitUntil(this.settle());
+  }
+
+  protected roomChanged(): void {
+    if (this.exists) this.ctx.waitUntil(this.sayAll());
   }
 
   // ---------- Telling the others ----------
@@ -193,9 +224,13 @@ export class Space extends Rows {
   private spread(): void {
     const { rev } = this.state();
     this.tell({ rev });
-    if (!this.alarmed) this.ctx.storage.setAlarm(Date.now() + 30_000);
-    this.alarmed = true;
+    this.wakeLater();
     this.ctx.waitUntil(this.sayAll());
+  }
+
+  private wakeLater(): void {
+    if (!this.alarmed) void this.ctx.storage.setAlarm(Date.now() + 30_000);
+    this.alarmed = true;
   }
 
   private async sayAll(): Promise<boolean> {
@@ -205,12 +240,13 @@ export class Space extends Rows {
   }
 
   private async say(account: string, rev: number): Promise<boolean> {
-    if (this.heard.get(account) === rev) return true;
-    this.heard.set(account, rev);
+    const used = rev ? this.used(account) : 0, news = `${rev}/${used}`;
+    if (this.heard.get(account) === news) return true;
+    this.heard.set(account, news);
     let there: DurableObjectStub<Account> | undefined = this.accounts.get(account); // the messages of one stub arrive in their order
     if (!there) this.accounts.set(account, (there = this.env.ACCOUNT.get(this.env.ACCOUNT.idFromName(account))));
     try {
-      if (!(await there.told(this.ctx.id.name!, rev))) await this.forgetAccount(account);
+      if (!(await there.told(this.ctx.id.name!, rev, used))) await this.forgetAccount(account);
       return true;
     } catch {
       this.accounts.delete(account);
@@ -223,8 +259,11 @@ export class Space extends Rows {
     this.alarmed = false;
     if (!this.exists) return;
     const { closed } = this.about();
-    if (closed && closed < Date.now() - LONG_AGO) return await this.end(); // whoever has not heard of it by now will not
-    const done = await this.sayAll();
+    if (closed && closed < Date.now() - LONG_AGO) { // whoever has not heard of it by now will not
+      await this.release();
+      return await this.end();
+    }
+    const done = (await this.settle()) && (await this.sayAll());
     if (!this.exists || this.alarmed) return;
     if (!done) await this.ctx.storage.setAlarm(Date.now() + 5 * 60_000);
     else if (closed) await this.ctx.storage.setAlarm(closed + LONG_AGO + DAY);
@@ -247,7 +286,7 @@ function mark(body: Record<string, unknown>, field: string): string {
   return v;
 }
 
-function first(body: Record<string, unknown>): Item[] {
+function first(body: Record<string, unknown>): Sent[] {
   const rows = items(body, 100);
   if (!rows.length) throw new Refusal(422, "items are wrong");
   return rows;

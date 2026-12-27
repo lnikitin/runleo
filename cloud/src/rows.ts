@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { randomBytes } from "node:crypto";
+import { MANY, keep, limits } from "./attachment";
 import type { Env } from "./index";
 import { Refusal, checkSize, json, sha256, text } from "./tools";
 
@@ -12,6 +13,8 @@ export const DAY = 24 * 3600_000;
 const MAX_OPEN = 100;
 
 export type Item = { id: string; rev: number; data: string };
+/** A row as a device sends it: with the files that it needs, see attachment.ts */
+export type Sent = Item & { files?: string[] };
 type State = {
   key_check: string | null; rev: number; copy: number | null; count: number; size: number; digest: string; cleaned_at: number;
   /** Rows written on this day, counted from 1970 */
@@ -19,9 +22,10 @@ type State = {
 };
 
 /** The rows that come with a request. */
-export function items(body: Record<string, unknown>, most: number): Item[] {
-  const all = (body.items ?? []) as Item[];
-  if (!Array.isArray(all) || all.length > most || !all.every((x) => typeof x?.id === "string" && /^[0-9a-f]{32}$/.test(x.id) && Number.isSafeInteger(x.rev) && x.rev >= 0 && typeof x.data === "string" && /^[A-Za-z0-9+/=]*$/.test(x.data)))
+export function items(body: Record<string, unknown>, most: number): Sent[] {
+  const all = (body.items ?? []) as Sent[];
+  if (!Array.isArray(all) || all.length > most || !all.every((x) => typeof x?.id === "string" && /^[0-9a-f]{32}$/.test(x.id) && Number.isSafeInteger(x.rev) && x.rev >= 0 && typeof x.data === "string" && /^[A-Za-z0-9+/=]*$/.test(x.data)
+    && (x.files === undefined || (Array.isArray(x.files) && x.files.length <= MANY && x.files.every((f) => typeof f === "string" && /^[0-9a-f]{32}$/.test(f))))))
     throw new Refusal(422, "items are wrong");
   return all;
 }
@@ -63,6 +67,9 @@ export abstract class Rows extends DurableObject<Env> {
       CREATE TABLE items (id TEXT PRIMARY KEY, rev INTEGER NOT NULL, data TEXT NOT NULL) WITHOUT ROWID;
       CREATE INDEX items_rev ON items(rev);
       CREATE TABLE heads (rev INTEGER PRIMARY KEY, tag TEXT NOT NULL, at INTEGER NOT NULL);
+      -- Which entries need a file, and whose room it takes up. gone: since when the entry does not need it any more; told: the file knows it
+      CREATE TABLE needs (item TEXT NOT NULL, file TEXT NOT NULL, payer TEXT NOT NULL, size INTEGER, gone INTEGER, told INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (item, file)) WITHOUT ROWID;
+      CREATE INDEX needs_file ON needs(file);
     `);
     this.sql.exec("INSERT INTO store (cleaned_at) VALUES (?)", Date.now());
   }
@@ -73,12 +80,12 @@ export abstract class Rows extends DurableObject<Env> {
     this.exists = false;
   }
 
-  protected allow(who: string): void {
+  protected allow(who: string, most = 600): void {
     const minute = Math.floor(Date.now() / 60_000);
     if (this.window.minute !== minute) this.window = { minute, requests: new Map() };
     const n = (this.window.requests.get(who) ?? 0) + 1;
     this.window.requests.set(who, n);
-    if (n > 600) throw new Refusal(429, "Too many requests", { "Retry-After": "20" });
+    if (n > most) throw new Refusal(429, "Too many requests", { "Retry-After": "20" });
   }
 
   protected checkKey(check: string): void {
@@ -120,6 +127,7 @@ export abstract class Rows extends DurableObject<Env> {
   protected empty(check: string | null): number {
     const rev = this.state().rev + 1;
     this.sql.exec("DELETE FROM items");
+    if (this.sql.exec("UPDATE needs SET gone = ?, told = 0 WHERE gone IS NULL", Date.now()).rowsWritten) this.later();
     this.sql.exec("UPDATE store SET key_check = ?, rev = ?, count = 0, size = 0, digest = '0'", check, rev);
     this.mark(rev);
     return rev;
@@ -140,9 +148,9 @@ export abstract class Rows extends DurableObject<Env> {
     return { since: null, away: Number(m[2]) < Number(this.one("SELECT min(rev) AS n FROM heads")!.n) };
   }
 
-  /** [enter] says who asks and whether they may write; it is asked again when the whole request is here. Returns the answer and,
+  /** [enter] says who asks, for the limit of requests, for which account, and whether they may write; it is asked again when the whole request is here. Returns the answer and,
    *  if there is something new for the others, the revision. */
-  protected async answerSync(request: Request, enter: () => { who: string; writes: boolean }): Promise<{ response: Response; written: number }> {
+  protected async answerSync(request: Request, enter: () => { who: string; account: string; writes: boolean }): Promise<{ response: Response; written: number }> {
     this.allow(enter().who);
     const large = checkSize(request, enter().writes ? MAX_BODY : LARGE) > LARGE;
     if (large && this.large >= MAX_LARGE) throw new Refusal(429, "Too many requests", { "Retry-After": "5" });
@@ -151,12 +159,13 @@ export abstract class Rows extends DurableObject<Env> {
     if (body.protocol !== 3) throw new Refusal(426, "Update the app");
     const rows = items(body, 1000);
     // Nothing is awaited from here on, so no other request comes in between.
-    if (rows.length && !enter().writes) throw new Refusal(401, "Sign-in required");
-    const { reply, written } = this.sync(text(body, "key", 100, ""), text(body, "cursor", 100, ""), rows, body.check === true);
+    const { account, writes } = enter();
+    if (rows.length && !writes) throw new Refusal(401, "Sign-in required");
+    const { reply, written } = this.sync(account, text(body, "key", 100, ""), text(body, "cursor", 100, ""), rows, body.check === true);
     return { response: Response.json(reply), written };
   }
 
-  protected sync(key: string, cursor: string, items: Item[], check = false, page = PAGE): { reply: { rejected: Record<string, string> } & Record<string, unknown>; written: number } {
+  protected sync(account: string, key: string, cursor: string, items: Sent[], check = false, page = PAGE): { reply: { rejected: Record<string, string> } & Record<string, unknown>; written: number } {
     this.checkKey(key);
     const { since, away } = this.position(cursor), reset = since === null;
     const accepted: Record<string, number> = {}, rejected: Record<string, string> = {}, outdated = new Map<string, Item>();
@@ -164,6 +173,7 @@ export abstract class Rows extends DurableObject<Env> {
     const today = before.day === day ? before.written : 0;
     // Everybody may send all that they have once a day. Whoever writes more only runs up costs.
     if (items.length && today >= Number(this.env.ASTERLEO_MAX_DAILY || Math.max(maxItems, 10_000))) throw new Refusal(429, "Too many changes today", { "Retry-After": "3600" });
+    let changed = false; // which files are needed
     let { rev, count, size, copy } = before, digest = BigInt("0x" + before.digest);
     this.ctx.storage.transactionSync(() => {
       // Restored by other means than our own: nobody knows which rows are old.
@@ -180,6 +190,7 @@ export abstract class Rows extends DurableObject<Env> {
         else {
           accepted[x.id] = ++rev;
           this.sql.exec("INSERT INTO items VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET rev = excluded.rev, data = excluded.data", x.id, rev, x.data);
+          changed = this.need(x.id, x.files ?? [], account) || changed;
           count += old ? 0 : 1;
           size += growth;
           digest += part(x.id, rev) - (old ? part(old.id, old.rev) : 0n);
@@ -190,6 +201,7 @@ export abstract class Rows extends DurableObject<Env> {
         this.mark(rev);
         this.clean(before.cleaned_at);
       }
+      if (changed) this.later();
     });
     const found: Item[] = [];
     let more = false, bytes = 0;
@@ -213,6 +225,86 @@ export abstract class Rows extends DurableObject<Env> {
     };
   }
 
+  // ---------- Files ----------
+
+  /** "a:" and the name of the account, or "s:" and that of the shared list */
+  protected abstract readonly store: string;
+  private settling: Promise<unknown> = Promise.resolve();
+
+  /** Sees to it that settle() is called, whatever happens to this object. */
+  protected abstract later(): void;
+  /** Somebody has more or less room now. */
+  protected abstract roomChanged(): void;
+
+  /** An entry that is stored now needs these files and no others. True if that is something new. */
+  private need(item: string, files: string[], account: string): boolean {
+    const old = new Map(this.sql.exec<{ file: string; gone: number | null }>("SELECT file, gone FROM needs WHERE item = ?", item).toArray().map((r) => [r.file, r.gone]));
+    let changed = false;
+    for (const [file, gone] of old) if (gone === null && !files.includes(file)) {
+      this.sql.exec("UPDATE needs SET gone = ?, told = 0 WHERE item = ? AND file = ?", Date.now(), item, file);
+      changed = true;
+    }
+    for (const file of files) if (old.get(file) !== null) {
+      // Whoever added the file pays for it, even if the entry gets another name with the next key.
+      const known = this.one<{ payer: string; size: number | null }>("SELECT payer, size FROM needs WHERE file = ? ORDER BY size IS NULL LIMIT 1", file);
+      this.sql.exec("INSERT INTO needs (item, file, payer, size) VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE SET gone = NULL, told = 0", item, file, known?.payer ?? account, known?.size ?? null);
+      changed = true;
+    }
+    return changed;
+  }
+
+  /** Bytes of the files that [payer] pays for here */
+  protected used(payer: string): number {
+    return Number(this.one("SELECT coalesce(sum(size), 0) AS n FROM (SELECT DISTINCT file, size FROM needs WHERE payer = ? AND gone IS NULL)", payer)!.n);
+  }
+
+  /** What is deleted may take up as much room once more. Beyond that, the oldest goes earlier. */
+  private trim(): void {
+    for (const { payer } of this.sql.exec<{ payer: string }>("SELECT DISTINCT payer FROM needs WHERE gone > 1").toArray()) {
+      let room = limits(this.env).user;
+      for (const f of this.sql.exec<{ file: string; size: number }>("SELECT file, coalesce(max(size), 0) AS size FROM needs WHERE payer = ? AND file NOT IN (SELECT file FROM needs WHERE gone IS NULL) GROUP BY file HAVING max(gone) > 1 ORDER BY max(gone) DESC", payer).toArray())
+        if ((room -= f.size) < 0) this.sql.exec("UPDATE needs SET gone = 1, told = 0 WHERE file = ?", f.file);
+    }
+  }
+
+  /** Tells the files whether they are needed here. False if some could not be reached: then it has to be done again. */
+  protected settle(): Promise<boolean> {
+    const next = this.settling.then(() => this.tellFiles()).catch((e) => { console.error(String(e)); return false; });
+    this.settling = next;
+    return next;
+  }
+
+  private async tellFiles(): Promise<boolean> {
+    if (!this.exists) return true;
+    this.trim();
+    const failed = new Set<string>();
+    for (;;) {
+      if (!this.exists) return true;
+      const all = this.sql.exec<{ file: string }>("SELECT DISTINCT file FROM needs WHERE told = 0").toArray().map((r) => r.file).filter((f) => !failed.has(f)).slice(0, 20);
+      if (!all.length) break;
+      await Promise.all(all.map(async (file) => {
+        const look = () => this.one<{ gone: number | null; payer: string }>("SELECT payer, iif(count(*) = count(gone), max(gone), NULL) AS gone FROM needs WHERE file = ?", file)!;
+        const { gone, payer } = look();
+        try {
+          const found = await this.env.ATTACHMENT.get(this.env.ATTACHMENT.idFromName(file)).needed(this.store, payer, gone);
+          if (!this.exists) return;
+          if (!found) this.sql.exec("DELETE FROM needs WHERE file = ?", file);
+          else if (look().gone === gone) this.sql.exec("UPDATE needs SET told = 1, size = ? WHERE file = ?", found.size, file);
+        } catch {
+          failed.add(file);
+        }
+      }));
+    }
+    this.roomChanged();
+    return !failed.size;
+  }
+
+  /** Before everything here is deleted */
+  protected async release(): Promise<void> {
+    const all = this.sql.exec<{ file: string }>("SELECT DISTINCT file FROM needs").toArray().map((r) => r.file);
+    while (all.length) await Promise.all(all.splice(0, 50).map((file) => this.env.ATTACHMENT.get(this.env.ATTACHMENT.idFromName(file)).needed(this.store, "", 1)));
+  }
+
   /** Once a day forgets what only devices would need that have not been seen for half a year. */
   /** What else goes when it is older than this. */
   protected abstract forget(before: number): void;
@@ -221,6 +313,7 @@ export abstract class Rows extends DurableObject<Env> {
     const now = Date.now();
     if (last > now - DAY) return;
     this.forget(now - LONG_AGO);
+    this.sql.exec("DELETE FROM needs WHERE gone < ? AND told = 1", now - keep(this.env) - DAY);
     this.sql.exec("DELETE FROM heads WHERE at < ? AND rev < (SELECT rev FROM store)", now - LONG_AGO);
     this.sql.exec("DELETE FROM heads WHERE rev <= (SELECT rev FROM heads ORDER BY rev DESC LIMIT 1 OFFSET ?)", MAX_HEADS);
     this.sql.exec("UPDATE store SET cleaned_at = ?", now);

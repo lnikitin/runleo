@@ -410,8 +410,8 @@
     "deleted": true
    },
    "result": {
-    "is_important": true,
     "title": "x",
+    "is_important": true,
     "deleted": false,
     "position": 1.5,
     "note": "text",
@@ -456,9 +456,9 @@
     "deleted": true
    },
    "result": {
-    "position": 2.5,
     "title": "x",
     "deleted": true,
+    "position": 2.5,
     "id": "t",
     "updated_at": 40,
     "stamps": {
@@ -496,14 +496,14 @@
     "deleted": false
    },
    "result": {
+    "name": "Tasks 2",
     "is_default": true,
     "deleted": false,
-    "name": "Tasks 2",
     "id": "t",
     "updated_at": 40,
     "stamps": {
-     "is_default": 5,
-     "name": 30
+     "name": 30,
+     "is_default": 5
     },
     "rev": 2
    }
@@ -536,13 +536,13 @@
    },
    "result": {
     "done": true,
-    "deleted": true,
     "secret": "ab",
+    "deleted": true,
     "id": "t",
     "updated_at": 40,
     "stamps": {
-     "deleted": 30,
-     "secret": 5
+     "secret": 5,
+     "deleted": 30
     },
     "rev": 2
    }
@@ -576,9 +576,9 @@
    },
    "result": {
     "done": false,
-    "deleted": true,
     "secret": "cd",
     "sort_by": "due",
+    "deleted": true,
     "id": "t",
     "updated_at": 40,
     "stamps": {
@@ -612,10 +612,161 @@
    },
    "result": {
     "done": false,
-    "deleted": false,
     "secret": "cd",
+    "deleted": false,
     "id": "t",
     "updated_at": 40,
+    "rev": 2
+   }
+  },
+  {
+   "name": "both added a file, and one was removed",
+   "linear": true,
+   "local": {
+    "id": "t",
+    "updated_at": 40,
+    "stamps": {
+     "title": 5,
+     "deleted": 5,
+     "file/a": 5,
+     "file/c": 5
+    },
+    "rev": 1,
+    "title": "x",
+    "deleted": false,
+    "file/a": {
+     "name": "a"
+    },
+    "file/b": {
+     "name": "b"
+    },
+    "file/c": {
+     "name": "c"
+    }
+   },
+   "remote": {
+    "id": "t",
+    "updated_at": 41,
+    "stamps": {
+     "title": 5,
+     "deleted": 5,
+     "file/a": 5,
+     "file/c": 30
+    },
+    "rev": 2,
+    "title": "x",
+    "deleted": false,
+    "file/a": {
+     "name": "a"
+    },
+    "file/d": {
+     "name": "d"
+    },
+    "file/c": null
+   },
+   "result": {
+    "file/c": null,
+    "file/d": {
+     "name": "d"
+    },
+    "title": "x",
+    "deleted": false,
+    "file/b": {
+     "name": "b"
+    },
+    "file/a": {
+     "name": "a"
+    },
+    "id": "t",
+    "updated_at": 41,
+    "stamps": {
+     "file/c": 30,
+     "title": 5,
+     "deleted": 5,
+     "file/b": 40,
+     "file/a": 5
+    },
+    "rev": 2
+   }
+  },
+  {
+   "name": "a file that is added after the deletion brings the task back",
+   "linear": true,
+   "local": {
+    "id": "t",
+    "updated_at": 40,
+    "stamps": {
+     "title": 5,
+     "deleted": 5
+    },
+    "rev": 1,
+    "title": "x",
+    "deleted": false,
+    "file/a": {
+     "name": "a"
+    }
+   },
+   "remote": {
+    "id": "t",
+    "updated_at": 30,
+    "stamps": {
+     "title": 5
+    },
+    "rev": 2,
+    "deleted": true
+   },
+   "result": {
+    "deleted": false,
+    "title": "x",
+    "file/a": {
+     "name": "a"
+    },
+    "id": "t",
+    "updated_at": 40,
+    "stamps": {
+     "title": 5
+    },
+    "rev": 2
+   }
+  },
+  {
+   "name": "a file that was added before the deletion does not",
+   "linear": true,
+   "local": {
+    "id": "t",
+    "updated_at": 20,
+    "stamps": {
+     "title": 5,
+     "deleted": 5
+    },
+    "rev": 1,
+    "title": "x",
+    "deleted": false,
+    "file/a": {
+     "name": "a"
+    }
+   },
+   "remote": {
+    "id": "t",
+    "updated_at": 30,
+    "stamps": {
+     "title": 5
+    },
+    "rev": 2,
+    "deleted": true
+   },
+   "result": {
+    "deleted": true,
+    "title": "x",
+    "file/a": {
+     "name": "a"
+    },
+    "id": "t",
+    "updated_at": 30,
+    "stamps": {
+     "title": 5,
+     "file/a": 20
+    },
     "rev": 2
    }
   },
@@ -1474,6 +1625,340 @@
    "result": []
   }
  ],
+ "files": {
+  "key": "6465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f80818283",
+  "id": "0123456789abcdef0123456789abcdef",
+  "nonce": "000102030405060708090a0b",
+  "parts": [
+   {
+    "size": 0,
+    "part": 0,
+    "length": 16384,
+    "sealed": 16413,
+    "sha256": "f558600761c5eed4cd11e5f904baf707f00ff1ca7969510e353fc086c9e3eeac"
+   },
+   {
+    "size": 5,
+    "part": 0,
+    "length": 16384,
+    "sealed": 16413,
+    "sha256": "130f7bf1d2b78519b81f8661d063b7194dc8f74b0a387b4dba7a9ef709035dc1"
+   },
+   {
+    "size": 16384,
+    "part": 0,
+    "length": 16384,
+    "sealed": 16413,
+    "sha256": "e1a8f68cf8dc84aec602c44a182e6cfbba4037947c2f405bb5c85ab21363a950"
+   },
+   {
+    "size": 1048581,
+    "part": 0,
+    "length": 1064960,
+    "sealed": 1048605,
+    "sha256": "f686ba274fd962cb8eae5cb0a86fe8518f077c14efe2e7710ac76d5857d1e149"
+   },
+   {
+    "size": 1048581,
+    "part": 1,
+    "length": 1064960,
+    "sealed": 16413,
+    "sha256": "87cd0fd4549e560ea83b35647aa5f6165aa6f9af9aad339b119f3227c96a0742"
+   }
+  ],
+  "row": {
+   "id": "t",
+   "file/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+    "name": "a/b.pdf",
+    "size": 1,
+    "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "at": 5
+   },
+   "file/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": null,
+   "file/x": {
+    "name": "a/b.pdf",
+    "size": 1,
+    "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "at": 5
+   },
+   "file/cccccccccccccccccccccccccccccccc": {
+    "name": "a/b.pdf",
+    "size": -1,
+    "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "at": 5
+   },
+   "file/dddddddddddddddddddddddddddddddd": {
+    "name": "a/b.pdf",
+    "size": 1,
+    "key": "?",
+    "at": 5
+   },
+   "file/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee": "a",
+   "file/ffffffffffffffffffffffffffffffff": {
+    "name": "a/b.pdf",
+    "size": 1,
+    "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "at": null
+   },
+   "file/00000000000000000000000000000000": {
+    "name": "a/b.pdf",
+    "size": "1",
+    "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "at": 5
+   },
+   "file/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA": {
+    "name": "a/b.pdf",
+    "size": 1,
+    "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "at": 5
+   },
+   "title": "t",
+   "files": {
+    "name": "a/b.pdf",
+    "size": 1,
+    "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "at": 5
+   }
+  },
+  "files": [
+   {
+    "id": "ffffffffffffffffffffffffffffffff",
+    "name": "a_b.pdf",
+    "size": 1,
+    "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "at": 0
+   },
+   {
+    "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "name": "a_b.pdf",
+    "size": 1,
+    "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "at": 5
+   }
+  ],
+  "needed": [
+   "ffffffffffffffffffffffffffffffff",
+   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  ],
+  "wire": [
+   {
+    "id": "t",
+    "files": {
+     "name": "a/b.pdf",
+     "size": 1,
+     "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "at": 5
+    },
+    "deleted": true
+   },
+   {
+    "id": "t",
+    "file/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+     "name": "a/b.pdf",
+     "size": 1,
+     "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "at": 5
+    },
+    "file/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": null,
+    "file/x": {
+     "name": "a/b.pdf",
+     "size": 1,
+     "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "at": 5
+    },
+    "file/cccccccccccccccccccccccccccccccc": {
+     "name": "a/b.pdf",
+     "size": -1,
+     "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "at": 5
+    },
+    "file/dddddddddddddddddddddddddddddddd": {
+     "name": "a/b.pdf",
+     "size": 1,
+     "key": "?",
+     "at": 5
+    },
+    "file/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee": "a",
+    "file/ffffffffffffffffffffffffffffffff": {
+     "name": "a/b.pdf",
+     "size": 1,
+     "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "at": null
+    },
+    "file/00000000000000000000000000000000": {
+     "name": "a/b.pdf",
+     "size": "1",
+     "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "at": 5
+    },
+    "file/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA": {
+     "name": "a/b.pdf",
+     "size": 1,
+     "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "at": 5
+    },
+    "title": "t",
+    "files": {
+     "name": "a/b.pdf",
+     "size": 1,
+     "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "at": 5
+    }
+   }
+  ],
+  "names": [
+   [
+    "Счёт № 5.pdf",
+    "Счёт № 5.pdf"
+   ],
+   [
+    "../../etc/passwd",
+    "_._etc_passwd"
+   ],
+   [
+    "a/b\\c:d.txt",
+    "a_b_c_d.txt"
+   ],
+   [
+    " .bashrc ",
+    "bashrc"
+   ],
+   [
+    "CON",
+    "_CON"
+   ],
+   [
+    "nul.txt",
+    "_nul.txt"
+   ],
+   [
+    "Com1",
+    "_Com1"
+   ],
+   [
+    "console.log",
+    "console.log"
+   ],
+   [
+    "invoice‮fdp.exe",
+    "invoicefdp.exe"
+   ],
+   [
+    "",
+    "file"
+   ],
+   [
+    "...",
+    "file"
+   ],
+   [
+    "a\nb\u0000.txt",
+    "ab.txt"
+   ],
+   [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.jpeg",
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.jpeg"
+   ],
+   [
+    "жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж",
+    "жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж"
+   ],
+   [
+    "trailing. . ",
+    "trailing"
+   ],
+   [
+    "😀.png",
+    "😀.png"
+   ],
+   [
+    "a.b.c",
+    "a.b.c"
+   ],
+   [
+    "no extension but.a very long ending here",
+    "no extension but.a very long ending here"
+   ],
+   [
+    ".",
+    "file"
+   ],
+   [
+    "x.",
+    "x"
+   ],
+   [
+    "ab",
+    "ab"
+   ],
+   [
+    "tab\there",
+    "tabhere"
+   ]
+  ],
+  "sizes": [
+   [
+    0,
+    "1",
+    "KB"
+   ],
+   [
+    1,
+    "1",
+    "KB"
+   ],
+   [
+    1024,
+    "1",
+    "KB"
+   ],
+   [
+    1025,
+    "2",
+    "KB"
+   ],
+   [
+    1022976,
+    "999",
+    "KB"
+   ],
+   [
+    1022977,
+    "1.0",
+    "MB"
+   ],
+   [
+    1048576,
+    "1.0",
+    "MB"
+   ],
+   [
+    1258291,
+    "1.2",
+    "MB"
+   ],
+   [
+    10485759,
+    "10",
+    "MB"
+   ],
+   [
+    10485760,
+    "10",
+    "MB"
+   ],
+   [
+    52428800,
+    "50",
+    "MB"
+   ],
+   [
+    55050240,
+    "53",
+    "MB"
+   ]
+  ]
+ },
  "digest": {
   "items": [
    {
