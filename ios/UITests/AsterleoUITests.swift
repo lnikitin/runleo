@@ -369,6 +369,64 @@ final class AsterleoUITests: XCTestCase {
         XCTAssertEqual(tablet.storage.read().done(in: .myDay).count, before + 1)
     }
 
+    /// Files of a task: they come from the other device and are shown here, and a photo is added on this phone.
+    func test8Files() throws {
+        let tablet = SecondDevice(), title = "Подготовить презентацию"
+        let photo = UIGraphicsImageRenderer(size: CGSize(width: 1200, height: 800)).jpegData(withCompressionQuality: 0.9) { c in
+            UIColor(red: 0.18, green: 0.44, blue: 0.66, alpha: 1).setFill()
+            c.fill(CGRect(x: 0, y: 0, width: 1200, height: 800))
+        }
+        run { [server] in
+            try await tablet.signIn(server: server, username: "test", password: "test-password")
+            try await tablet.fill()
+            let task = tablet.storage.read().tasks.first { $0.title == title }!.id
+            try await tablet.addFile("Презентация Q4.pptx", Data((0..<2_400_000).map { UInt8($0 % 251) }), to: task)
+            try await tablet.addFile("Фото зала.jpg", photo, to: task)
+        }
+        launch("ru")
+        press(find(title, in: .button), until: app.buttons["task-close"])
+        let add = app.descendants(matching: .any)["add-file"].firstMatch
+        for _ in 0..<4 where !add.isHittable { app.swipeUp() }
+        find("Презентация Q4.pptx")
+        sleep(1)
+        shot("54-files")
+        find("Фото зала.jpg", in: .button).tap()
+        XCTAssert(add.waitForNonExistence(timeout: 15) || !add.isHittable, "The photo is not shown")
+        sleep(2)
+        shot("55-file-shown")
+
+        launch("ru")
+        press(find(title, in: .button), until: app.buttons["task-close"])
+        for _ in 0..<4 where !add.isHittable { app.swipeUp() }
+        press(add, until: app.buttons["Выбрать фото"])
+        sleep(1)
+        shot("56-add-file")
+        app.buttons["Выбрать фото"].tap()
+        // The photos are shown by another program: it needs a moment, and the first tap may be lost.
+        let picture = app.images.matching(NSPredicate(format: "identifier == 'PXGGridLayout-Info' OR label BEGINSWITH 'Фото' OR label BEGINSWITH 'Photo'")).firstMatch
+        XCTAssert(picture.waitForExistence(timeout: 30), "No photos")
+        sleep(3)
+        shot("57-photos")
+        picture.tap()
+        sleep(1)
+        let done = app.buttons.matching(NSPredicate(format: "label IN %@", ["Добавить", "Add", "Готово", "Done"])).firstMatch
+        XCTAssert(done.waitForExistence(timeout: 10), "No button to add the photo")
+        done.tap()
+        run { try await tablet.wait { $0.tasks.first { $0.title == title }?.files.count == 3 } }
+        let added = try XCTUnwrap(tablet.files(of: title).last)
+        run {
+            let content = try await tablet.read(added)
+            XCTAssertEqual(Int64(content.count), added.size)
+        }
+        sleep(2)
+        shot("58-added")
+        app.buttons["Удалить файл: Презентация Q4.pptx"].firstMatch.tap()
+        sleep(1)
+        shot("59-delete-file")
+        app.alerts.buttons["Удалить"].tap()
+        run { try await tablet.wait { $0.tasks.first { $0.title == title }?.files.count == 2 } }
+    }
+
     /// Runs separately, after the simulator has been switched to the dark mode.
     func test6Dark() throws {
         launch("ru")

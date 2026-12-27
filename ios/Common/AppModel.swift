@@ -19,6 +19,14 @@ final class AppModel {
     private(set) var keys: Keys?
     /// The last deleted task, while it can be brought back.
     var deleted: TaskItem?
+    /// Something about a file that the user should know
+    var said: String?
+    /// How much of the files has been sent or fetched, by their ids
+    private(set) var progress: [String: Double] = [:]
+    #if os(iOS)
+    /// The file that is on the screen
+    var shown: URL?
+    #endif
 
     @ObservationIgnored private var delayed: Task<Void, Never>?
     @ObservationIgnored private var failing: Task<Void, Never>?
@@ -45,6 +53,7 @@ final class AppModel {
         steps = db.stepsByTask
         keys = Shared.syncer.keys
         live = Live(syncer: Shared.syncer) { [weak self] error in await self?.synced(error) }
+        Shared.syncer.progress.listen { [weak self] in Task { @MainActor in self?.progress = Shared.syncer.progress.all } }
         NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.reload() }
         }
@@ -92,6 +101,56 @@ final class AppModel {
             deleted = task
         }
     }
+
+    // MARK: Files of tasks
+
+    /// Copies them first, which may take a moment. With [deletes] they were only made for this.
+    func addFiles(_ files: [URL], to task: String, deletes: Bool = false) {
+        Task {
+            var problems: [String] = []
+            for url in files {
+                let isForeign = url.startAccessingSecurityScopedResource()
+                do { try await Shared.syncer.files.add(url, to: task) } catch {
+                    let text = error.text(url.lastPathComponent, Shared.storage.read().room ?? Room())
+                    if !problems.contains(text) { problems.append(text) }
+                }
+                if isForeign { url.stopAccessingSecurityScopedResource() }
+                if deletes { try? FileManager.default.removeItem(at: url) }
+                withAnimation { reload() }
+                live.nudge()
+            }
+            if !problems.isEmpty { said = problems.joined(separator: " ") }
+        }
+    }
+
+    /// Fetches the file if it is not here, and shows it.
+    func open(_ file: Attachment) {
+        guard progress[file.id] == nil else { return }
+        Task {
+            do {
+                let url = try await Shared.syncer.files.fetch(file)
+                #if os(macOS)
+                if !NSWorkspace.shared.open(url) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                #else
+                shown = url
+                #endif
+            } catch { said = (error as? APIError ?? .offline).fileText }
+        }
+    }
+
+    func askRoom() async {
+        try? await Shared.syncer.files.askRoom()
+        reload()
+    }
+
+    #if os(iOS)
+    /// Sends what it can before iOS stops the app. The rest goes on where it was.
+    private func sendFiles() async {
+        guard !Shared.storage.read().uploads.isEmpty else { return }
+        try? await Shared.syncer.files.send()
+        await sync()  // now the tasks have the files
+    }
+    #endif
 
     /// Brings reminders and widgets up to date.
     private func outside() async {
@@ -176,6 +235,7 @@ final class AppModel {
         Task {
             await outside()
             await sync()
+            await sendFiles()
             finish()
         }
     }
@@ -195,6 +255,7 @@ final class AppModel {
         Self.planRefresh()
         await sync()
         await outside()
+        await sendFiles()
     }
     #endif
 
@@ -342,6 +403,8 @@ extension APIError {
         case .limitReached: tr("Your account has reached its limit. Delete tasks you no longer need.")
         case .tooManyAttempts: tr("Too many attempts, try again in 15 minutes")
         case .tooManyRequests: tr("Too many requests. Try again later.")
+        case .damaged: tr("The file is damaged")
+        case .diskFull: tr("There is not enough space on this device")
         case .server(let code): tr("Error {0}", code)
         case .refused("cancelled"): tr("Sign-in was cancelled")
         case .refused("not_allowed"): tr("This account has no access. Ask the server administrator to add it.")

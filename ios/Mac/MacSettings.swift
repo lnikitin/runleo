@@ -43,6 +43,16 @@ private struct AccountSettings: View {
                 }
                 .sheet(isPresented: $showingCode) { CodeScreen(keys: keys) }
             }
+            if model.db.allowsFiles, let room = model.db.room {
+                Section {
+                    LabeledContent {
+                        ProgressView(value: min(1, Double(room.used) / Double(room.limit))).frame(width: 160).accessibilityHidden(true)
+                    } label: {
+                        Text(tr("Space for files"))
+                        Text(room.label)
+                    }
+                }
+            }
             Section {
                 HStack {
                     Button(tr("Sign out")) { leaving = .signOut }
@@ -55,6 +65,7 @@ private struct AccountSettings: View {
             }
         }
         .modifier(LeaveDialogs(leaving: $leaving) {})
+        .task { await model.askRoom() }
     }
 }
 

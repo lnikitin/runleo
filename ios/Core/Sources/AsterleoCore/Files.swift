@@ -234,7 +234,11 @@ public struct Files: Sendable {
     private var storage: Storage { syncer.storage }
     private var folder: URL { storage.directory.appendingPathComponent("files", isDirectory: true) }
 
-    private func size(_ url: URL) -> Int64? { ((try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber)?.int64Value }
+    /// Nil for a folder: some programs save their documents as one.
+    private func size(_ url: URL) -> Int64? {
+        guard let about = try? FileManager.default.attributesOfItem(atPath: url.path), about[.type] as? FileAttributeType == .typeRegular else { return nil }
+        return (about[.size] as? NSNumber)?.int64Value
+    }
 
     /// Where a file is on this device, if it is
     public func local(_ f: Attachment) -> URL? {

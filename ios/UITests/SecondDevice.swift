@@ -63,6 +63,15 @@ final class SecondDevice: @unchecked Sendable {
 
     func sync() async throws { try await syncer.sync() }
 
+    func addFile(_ name: String, _ content: Data, to task: String) async throws {
+        try await syncer.files.add(content, as: name, to: task)
+        try await syncer.files.send()
+        try await syncer.sync()
+    }
+
+    func read(_ file: Attachment) async throws -> Data { try Data(contentsOf: await syncer.files.fetch(file)) }
+    func files(of title: String) -> [Attachment] { storage.read().tasks.first { $0.title == title }?.files ?? [] }
+
     /// The account from the design drafts.
     func fill() async throws {
         try await edit { db in

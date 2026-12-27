@@ -171,9 +171,9 @@ PLURALS = {
 
 INFO = {
     "NSCameraUsageDescription": (
-        "Asterleo uses the camera to scan the QR code of your other device.",
-        "Asterleo использует камеру, чтобы отсканировать QR-код с другого вашего устройства.",
-        "Asterleo boshqa qurilmangizdagi QR kodni skanerlash uchun kameradan foydalanadi."),
+        "Asterleo uses the camera to scan the QR code of your other device and to add photos to tasks.",
+        "Asterleo использует камеру, чтобы сканировать QR-код с другого вашего устройства и добавлять фото к задачам.",
+        "Asterleo boshqa qurilmangizdagi QR kodni skanerlash va vazifalarga surat qo‘shish uchun kameradan foydalanadi."),
     "NSFaceIDUsageDescription": (
         "Asterleo checks that it is you before it shows the recovery code.",
         "Asterleo проверяет, что это вы, перед показом кода восстановления.",

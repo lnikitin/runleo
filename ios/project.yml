@@ -40,7 +40,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSAppTransportSecurity: {NSAllowsLocalNetworking: true}
         NSLocalNetworkUsageDescription: Asterleo connects to your own server if it is on your local network.
-        NSCameraUsageDescription: Asterleo uses the camera to scan the QR code of your other device.
+        NSCameraUsageDescription: Asterleo uses the camera to scan the QR code of your other device and to add photos to tasks.
         NSFaceIDUsageDescription: Asterleo checks that it is you before it shows the recovery code.
         LSApplicationCategoryType: public.app-category.productivity
         UILaunchScreen: {}

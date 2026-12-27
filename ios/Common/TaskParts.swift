@@ -129,11 +129,13 @@ struct TaskText: View {
         let steps = model.steps[task.id] ?? []
         if !steps.isEmpty { parts.append(Text(tr("{0} of {1}", steps.filter(\.isDone).count, steps.count))) }
         if view.listID == nil, view != .all, let list = model.db.list(task.listID) { parts.append(Text(list.title)) }
-        let note = task.note.isEmpty ? nil : Text("\(Image(systemName: "text.alignleft"))").accessibilityLabel(tr("Note"))
-        guard let first = parts.first ?? note else { return nil }
-        // Hard spaces: a new line starts neither with a dot nor with the lonely sign of a note.
+        var signs: [Text] = []
+        if task.hasFiles { signs.append(Text("\(Image(systemName: "paperclip"))").accessibilityLabel(tr("Files"))) }
+        if !task.note.isEmpty { signs.append(Text("\(Image(systemName: "text.alignleft"))").accessibilityLabel(tr("Note"))) }
+        guard let first = parts.first ?? signs.first else { return nil }
+        // Hard spaces: a new line starts neither with a dot nor with a lonely sign.
         let line = parts.dropFirst().reduce(first) { Text("\($0)\u{A0}· \($1)") }
-        return note.map { parts.isEmpty ? $0 : Text("\(line)\u{A0}·\u{A0}\($0)") } ?? line
+        return signs.dropFirst(parts.isEmpty ? 1 : 0).reduce(line) { Text("\($0)\u{A0}·\u{A0}\($1)") }
     }
 
     private func highlighted(_ text: String) -> AttributedString {

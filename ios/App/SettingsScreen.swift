@@ -27,6 +27,17 @@ struct SettingsScreen: View {
                             .sheet(isPresented: $showingCode) { CodeScreen(keys: keys) }
                     } footer: { Text(tr("Needed to connect a new device")) }
                 }
+                if model.db.allowsFiles, let room = model.db.room {
+                    Section {
+                        Label {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(tr("Space for files"))
+                                Text(room.label).font(.footnote).foregroundStyle(.secondary)
+                                ProgressView(value: min(1, Double(room.used) / Double(room.limit))).accessibilityHidden(true)
+                            }
+                        } icon: { Image(systemName: "paperclip").foregroundStyle(.tint) }
+                    }
+                }
                 if model.keys != nil {
                     Section {
                         row(tr("Import from Microsoft To Do"), "square.and.arrow.down") { importing = true }
@@ -69,6 +80,7 @@ struct SettingsScreen: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } } }
             .modifier(LeaveDialogs(leaving: $leaving) { dismiss() })
             .task { remindersOff = await Reminders.areOff() }
+            .task { await model.askRoom() }
         }
     }
 

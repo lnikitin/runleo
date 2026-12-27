@@ -52,6 +52,7 @@ struct TaskDetails: View {
                     ListChoice(selected: t.listID) { list in model.edit { $0.edit(.tasks, id, ["list_id": .string(list)]) } }
                 }
             }
+            FilesSection(task: t)
             Section {
                 SyncedField(tr("Add note"), value: t.note, limit: 100_000) { text, from in model.edit { $0.setNote(id, text, from: from) } }
                     .lineLimit(5...)
@@ -76,6 +77,12 @@ struct TaskDetails: View {
         .toolbar {
             ToolbarItem { Button(tr("Close"), systemImage: "sidebar.trailing") { router.task = nil }.help(tr("Close")) }
         }
+        .dropDestination(for: URL.self) { files, _ in
+            guard model.db.allowsFiles, files.contains(where: \.isFileURL) else { return false }
+            model.addFiles(files.filter(\.isFileURL), to: id)
+            return true
+        }
+        .modifier(SaidAlert())
         .sheet(item: $picking) { what in
             PickerSheet(what, due: t.due, reminder: t.reminder, rule: t.recurrence) { date, rule in
                 model.edit { db in

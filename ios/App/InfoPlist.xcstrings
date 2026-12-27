@@ -7,19 +7,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Asterleo uses the camera to scan the QR code of your other device."
+            "value": "Asterleo uses the camera to scan the QR code of your other device and to add photos to tasks."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Asterleo использует камеру, чтобы отсканировать QR-код с другого вашего устройства."
+            "value": "Asterleo использует камеру, чтобы сканировать QR-код с другого вашего устройства и добавлять фото к задачам."
           }
         },
         "uz": {
           "stringUnit": {
             "state": "translated",
-            "value": "Asterleo boshqa qurilmangizdagi QR kodni skanerlash uchun kameradan foydalanadi."
+            "value": "Asterleo boshqa qurilmangizdagi QR kodni skanerlash va vazifalarga surat qo‘shish uchun kameradan foydalanadi."
           }
         }
       }

@@ -1,10 +1,11 @@
 import Foundation
 import AsterleoCore
 
-/// Translates an English text and fills in {0}, {1}. Translations are made by ios/tools/strings.py.
+/// Translates an English text and fills in {1} and {0}, which may be any text of the user and comes last. Translations are made by
+/// ios/tools/strings.py.
 func tr(_ key: String, _ args: any CustomStringConvertible...) -> String {
     var s = Bundle.main.localizedString(forKey: key, value: key, table: nil)
-    for (i, a) in args.enumerated() { s = s.replacingOccurrences(of: "{\(i)}", with: a.description) }
+    for (i, a) in args.enumerated().reversed() { s = s.replacingOccurrences(of: "{\(i)}", with: a.description) }
     return s
 }
 

@@ -165,6 +165,29 @@
         }
       }
     },
+    "Add file": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add file"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить файл"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fayl qo‘shish"
+          }
+        }
+      }
+    },
     "Add note": {
       "extractionState": "manual",
       "localizations": {
@@ -786,6 +809,52 @@
         }
       }
     },
+    "Choose files": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose files"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать файлы"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fayl tanlash"
+          }
+        }
+      }
+    },
+    "Choose photos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose photos"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать фото"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surat tanlash"
+          }
+        }
+      }
+    },
     "Clear sorting": {
       "extractionState": "manual",
       "localizations": {
@@ -1338,6 +1407,52 @@
         }
       }
     },
+    "Delete file": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete file"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить файл"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faylni o‘chirish"
+          }
+        }
+      }
+    },
+    "Delete file?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete file?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить файл?"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fayl o‘chirilsinmi?"
+          }
+        }
+      }
+    },
     "Delete list": {
       "extractionState": "manual",
       "localizations": {
@@ -1771,6 +1886,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Havola orqali ro‘yxatni har kim, hatto ro‘yxatdan o‘tmasdan ham ko‘radi. Uni kirib qo‘shilganlar o‘zgartira oladi."
+          }
+        }
+      }
+    },
+    "Files": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файлы"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fayllar"
           }
         }
       }
@@ -2626,6 +2764,29 @@
         }
       }
     },
+    "Loading: {0}%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading: {0}%"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загрузка: {0}%"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yuklanmoqda: {0}%"
+          }
+        }
+      }
+    },
     "Make a new link?": {
       "extractionState": "manual",
       "localizations": {
@@ -3197,6 +3358,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rasmsiz"
+          }
+        }
+      }
+    },
+    "No room for this file": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No room for this file"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет места для этого файла"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu fayl uchun joy yo‘q"
           }
         }
       }
@@ -4420,6 +4604,29 @@
         }
       }
     },
+    "Sending: {0}%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending: {0}%"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправка: {0}%"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yuborilmoqda: {0}%"
+          }
+        }
+      }
+    },
     "Server address": {
       "extractionState": "manual",
       "localizations": {
@@ -4880,6 +5087,29 @@
         }
       }
     },
+    "Space for files": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space for files"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Место для файлов"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fayllar uchun joy"
+          }
+        }
+      }
+    },
     "Star a task and it will appear here.": {
       "extractionState": "manual",
       "localizations": {
@@ -5014,6 +5244,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hamma qo‘shilgach, uni o‘chirib qo‘ying. A’zolar qoladi."
+          }
+        }
+      }
+    },
+    "Take a photo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take a photo"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сделать фото"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suratga olish"
           }
         }
       }
@@ -5294,6 +5547,98 @@
         }
       }
     },
+    "The file cannot be read": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file cannot be read"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл не читается"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faylni o‘qib bo‘lmadi"
+          }
+        }
+      }
+    },
+    "The file is damaged": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is damaged"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл повреждён"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fayl buzilgan"
+          }
+        }
+      }
+    },
+    "The file is not on the server any more": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is not on the server any more"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файла больше нет на сервере"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fayl endi serverda yo‘q"
+          }
+        }
+      }
+    },
+    "The file is too large": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is too large"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл слишком большой"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fayl juda katta"
+          }
+        }
+      }
+    },
     "The files attached to these tasks stay in Microsoft To Do.": {
       "extractionState": "manual",
       "localizations": {
@@ -5313,6 +5658,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu vazifalarga biriktirilgan fayllar Microsoft To Do’da qoldi."
+          }
+        }
+      }
+    },
+    "The files of one task can take up to {0} together.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The files of one task can take up to {0} together."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файлы одной задачи могут занимать вместе не больше {0}."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitta vazifaning fayllari birgalikda {0} dan oshmasligi kerak."
           }
         }
       }
@@ -5662,6 +6030,29 @@
         }
       }
     },
+    "There is no more room for files: {0} of {1} are taken. Delete files you no longer need.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no more room for files: {0} of {1} are taken. Delete files you no longer need."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Место для файлов закончилось: занято {0} из {1}. Удалите ненужные файлы."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fayllar uchun joy tugadi: {1} dan {0} band. Keraksiz fayllarni o‘chiring."
+          }
+        }
+      }
+    },
     "There is no more room: a list can have 50 members, and an account 200 shared lists.": {
       "extractionState": "manual",
       "localizations": {
@@ -5681,6 +6072,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Joy qolmadi: ro‘yxatda 50 tagacha a’zo, akkauntda 200 tagacha umumiy ro‘yxat bo‘lishi mumkin."
+          }
+        }
+      }
+    },
+    "There is not enough space on this device": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is not enough space on this device"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На этом устройстве не хватает места"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu qurilmada joy yetarli emas"
           }
         }
       }
@@ -6095,6 +6509,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "O‘zbekiston"
+          }
+        }
+      }
+    },
+    "Waiting to be sent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting to be sent"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ждёт отправки"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yuborilishini kutmoqda"
           }
         }
       }
@@ -6720,6 +7157,52 @@
         }
       }
     },
+    "{0} KB": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{0} KB"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{0} КБ"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{0} KB"
+          }
+        }
+      }
+    },
+    "{0} MB": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{0} MB"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{0} МБ"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{0} MB"
+          }
+        }
+      }
+    },
     "{0} of {1}": {
       "extractionState": "manual",
       "localizations": {
@@ -6739,6 +7222,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "{0}/{1}"
+          }
+        }
+      }
+    },
+    "{0} of {1} are taken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{0} of {1} are taken"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Занято {0} из {1}"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{1} dan {0} band"
           }
         }
       }
@@ -6785,6 +7291,75 @@
           "stringUnit": {
             "state": "translated",
             "value": "«{0}» va undagi barcha vazifalar butunlay o‘chiriladi."
+          }
+        }
+      }
+    },
+    "“{0}” cannot be read.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“{0}” cannot be read."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось прочитать файл «{0}»."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«{0}» faylini o‘qib bo‘lmadi."
+          }
+        }
+      }
+    },
+    "“{0}” is too large. A file can take up to {1}.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“{0}” is too large. A file can take up to {1}."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл «{0}» слишком большой. Можно добавить файл до {1}."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«{0}» fayli juda katta. Fayl hajmi {1} gacha bo‘lishi mumkin."
+          }
+        }
+      }
+    },
+    "“{0}” will be deleted permanently.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“{0}” will be deleted permanently."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл «{0}» будет удалён навсегда."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«{0}» fayli butunlay o‘chiriladi."
           }
         }
       }

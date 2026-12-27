@@ -1,4 +1,5 @@
 import AsterleoCore
+import QuickLook
 import SwiftUI
 
 /// Everything about one task. Edits are saved as they are made.
@@ -63,6 +64,7 @@ struct TaskScreen: View {
                     .accessibilityIdentifier("assign")
                 }
             }
+            FilesSection(task: t)
             Section {
                 SyncedField(tr("Add note"), value: t.note, limit: 100_000) { text, from in model.edit { $0.setNote(id, text, from: from) } }
                     .lineLimit(3...)
@@ -95,6 +97,8 @@ struct TaskScreen: View {
                 Button(role: .confirm) { dismiss() }.accessibilityIdentifier("task-close")
             }
         }
+        .quickLookPreview(Binding { model.shown } set: { model.shown = $0 })
+        .modifier(SaidAlert())
         .sheet(item: $picking) { what in
             PickerSheet(what, due: t.due, reminder: t.reminder, rule: t.recurrence) { date, rule in
                 model.edit { db in

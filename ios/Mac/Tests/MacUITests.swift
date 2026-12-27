@@ -115,6 +115,52 @@ final class MacUITests: XCTestCase {
         shot("7-connector")
     }
 
+    /// Files of a task: one comes from the other device, another one is chosen here.
+    func test4Files() throws {
+        let tablet = SecondDevice(), server = server, title = "Подготовить презентацию"
+        run {
+            try await tablet.signIn(server: server, username: "test", password: "test-password")
+            try await tablet.fill()
+            let task = tablet.storage.read().tasks.first { $0.title == title }!.id
+            try await tablet.addFile("Презентация Q4.pptx", Data((0..<2_400_000).map { UInt8($0 % 251) }), to: task)
+        }
+        let source = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("Договор.txt")
+        try Data("Договор".utf8).write(to: source)
+        launch()
+        find(title, timeout: 40)
+        click(title)
+        find("Презентация Q4.pptx")
+        let add = app.descendants(matching: .any)["add-file"].firstMatch
+        XCTAssert(add.waitForExistence(timeout: 10))
+        for _ in 0..<4 where !add.isHittable { app.descendants(matching: .any)["task-note"].firstMatch.scroll(byDeltaX: 0, deltaY: -200) }
+        sleep(1)
+        shot("14-files")
+        add.click()
+        sleep(2)
+        app.typeKey("g", modifierFlags: [.command, .shift])
+        sleep(1)
+        app.typeText(source.path)
+        sleep(1)
+        shot("15-choose")
+        app.typeKey(.return, modifierFlags: [])
+        sleep(2)
+        app.typeKey(.return, modifierFlags: [])
+        run { try await tablet.wait { $0.tasks.first { $0.title == title }?.files.map(\.name) == ["Презентация Q4.pptx", "Договор.txt"] } }
+        let added = try XCTUnwrap(tablet.files(of: title).last)
+        run {
+            let content = try await tablet.read(added)
+            XCTAssertEqual(content, Data("Договор".utf8))
+        }
+        find("Договор.txt")
+        sleep(1)
+        shot("16-added")
+        app.buttons["Удалить файл: Договор.txt"].firstMatch.click()
+        sleep(1)
+        shot("17-delete-file")
+        app.buttons["Удалить"].firstMatch.click()
+        run { try await tablet.wait { $0.tasks.first { $0.title == title }?.files.count == 1 } }
+    }
+
     func test2Dark() throws {
         launch("en", dark: true)
         find("Подготовить презентацию", timeout: 40)
