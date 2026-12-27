@@ -510,7 +510,9 @@ async function likeToDo(w: Walk): Promise<void> {
   await page.keyboard.press("Tab");
   await page.keyboard.type("внутри");
   await w.shot("22-note");
-  await reaches("The note with formatting does not reach the phone", () => noteOf("Первая") === "План на **неделю**, см. https://example.com/a_b\n- хлеб\n- 2 \u2060* 3 \u2060*шт\u2060*\n  - внутри");
+  await reaches("The note with formatting does not reach the phone", () => noteOf("Первая") === "План на **неделю**, см. https://example.com/a_b\n- хлеб\n- 2 \u2060* 3 \u2060*шт\u2060*\n  - внутри").catch(async (e) => {
+    throw new Error(`${e.message}: ${JSON.stringify([noteOf("Первая"), await note.innerHTML()])}`);
+  });
   // A heading and a link
   await note.press("Control+Home");
   await page.locator(".tools").getByRole("button", { name: tr("Text style") }).click();
