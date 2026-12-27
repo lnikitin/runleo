@@ -185,6 +185,7 @@ val ApiException.text
         is ApiException.NotProtected -> tr("Without https:// your password could be read on its way. Only a server in your own network may do without it.")
         is ApiException.OldServer -> tr("The server needs an update to sync with this version of the app")
         is ApiException.OldApp -> tr("Update the app to keep syncing")
+        is ApiException.Moved -> if (said.startsWith("http")) tr("The server is now at another address: {0}", said) else tr("Update the app to keep syncing")
         is ApiException.NeedsKey -> tr("The data is encrypted with a new key. Enter the recovery code.")
         is ApiException.WrongPassword -> tr("Wrong username or password")
         is ApiException.Unauthorized -> tr("Sign-in required")

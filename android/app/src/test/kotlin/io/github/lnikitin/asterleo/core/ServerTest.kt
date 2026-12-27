@@ -177,6 +177,64 @@ class ServerTest {
         println("files have arrived over a bad connection")
     }
 
+    /** Another device has a newer app, which seals its rows in a way that this one does not know. */
+    @Test
+    fun aNewerApp() {
+        val (a, b) = Device() to Device()
+        val task = a.edit { addTask("Old", defaultList!!.id)!! }
+        a.syncer.sync()
+        b.syncer.sync()
+        val keys = a.storage.keys!!
+        val name = keys.name(Table.TASKS, task)
+        fun send(vararg items: Row) = Api(server).call("sync", row("protocol" to 3, "key" to keys.check, "cursor" to "", "items" to items.toList()), Who.Token(a.db.token))["items"].array!!.map { it.obj!! }
+        fun stored(id: String = name) = send().first { it["id"].string == id }
+        val later = "Ag" + "A".repeat(82)
+        val new = "%032x".format(System.nanoTime())
+        send(row("id" to name, "rev" to stored()["rev"], "data" to later), row("id" to new, "rev" to 0, "data" to later))
+        b.edit { edit(Table.TASKS, task, "title" to "Mine") }
+        b.syncer.sync(true)
+        val other = b.edit { addTask("Other", defaultList!!.id)!! }
+        b.syncer.sync(true)
+        assertEquals(later, stored()["data"].string)
+        assertEquals(listOf<Any?>(true, 1, "Mine"), listOf(b.db.isBehind, b.db.pending, b.db.task(task)?.title))
+        a.syncer.sync(true)
+        assertEquals("Other" to "Old", a.db.task(other)?.title to a.db.task(task)?.title)
+        // Even an app that starts again and compares everything leaves it alone.
+        b.start()
+        b.syncer.sync(true)
+        assertEquals(later to true, stored()["data"].string to b.db.isBehind)
+        // The newer app has written the row the old way again: now both changes come together.
+        send(row("id" to name, "rev" to stored()["rev"], "data" to keys.seal(Table.TASKS, a.db.main.row(Table.TASKS, task)!! + row("note" to "from the new app"))))
+        b.syncer.sync(true)
+        a.syncer.sync(true)
+        assertEquals("Mine" to 0, a.db.task(task)?.title to b.db.pending)
+        send(row("id" to new, "rev" to stored(new)["rev"], "data" to "AQ==")) // the server forgets it for the next tests
+        b.syncer.sync(true)
+        assertFalse(b.db.isBehind)
+    }
+
+    /** The user's own server has moved: the app says so, and goes over when the user agrees. */
+    @Test
+    fun anotherAddress() {
+        val a = Device()
+        val old = java.net.ServerSocket(0, 50, java.net.InetAddress.getLoopbackAddress())
+        thread(isDaemon = true) {
+            val body = row("detail" to "The server has moved", "moved" to server).let { json(it).toString() }
+            while (true) old.accept().use { s ->
+                s.getInputStream().read(ByteArray(65536))
+                s.getOutputStream().write("HTTP/1.1 410 Gone\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n$body".toByteArray())
+            }
+        }
+        a.syncer.moveTo("http://127.0.0.1:${old.localPort}")
+        val task = a.edit { addTask("On the way", defaultList!!.id)!! }
+        val error = runCatching { a.syncer.sync() }.exceptionOrNull() as? ApiException.Moved
+        assertEquals(Notice.Moved(server), a.db.notice(error, LocalDate.parse("2027-01-01")))
+        a.syncer.moveTo(server)
+        a.syncer.sync(true)
+        val b = Device()
+        assertEquals("On the way" to 0, b.db.task(task)?.title to a.db.pending)
+    }
+
     @Test
     fun lostCode() {
         val a = Device()

@@ -26,7 +26,7 @@ class SyncJob : JobService() {
             model.bringOutsideUpToDate()
             Handler(mainLooper).post { model.refresh() }
             // Android tries again later, with a growing pause.
-            jobFinished(params, params.jobId == NOW && error is ApiException && error !is ApiException.Unauthorized)
+            jobFinished(params, params.jobId == NOW && error is ApiException && error !is ApiException.Unauthorized && error !is ApiException.OldApp && error !is ApiException.Moved)
         }
         return true
     }

@@ -22,6 +22,9 @@ android {
         versionName = "2.0.0"
         // Address of the public service. Empty in builds for self-hosting: the app then asks for the address.
         buildConfigField("String", "SERVER", "\"${findProperty("server") ?: ""}\"")
+        // How the app finds a server that has moved, and the page with new versions
+        val service = providers.fileContents(rootProject.layout.projectDirectory.file("../design/service.json")).asText.get()
+        buildConfigField("String", "SERVICE", "\"" + service.replace("\\", "\\\\").replace("\"", "\\\"").replace(Regex("\\s*\\n\\s*"), "") + "\"")
     }
 
     androidResources {

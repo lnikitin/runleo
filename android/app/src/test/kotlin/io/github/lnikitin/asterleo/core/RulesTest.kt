@@ -9,6 +9,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 internal fun shared(name: String) = generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, "tests/$name") }.first { it.exists() }.readText()
@@ -92,6 +93,22 @@ class RulesTest {
         assertEquals(Table.TASKS to row - "rev" - "base", keys.open(name, keys.seal(Table.TASKS, row)))
         assertNotEquals(keys.seal(Table.TASKS, row), keys.seal(Table.TASKS, row))
         assertNull(Keys.new().open(name, keys.seal(Table.TASKS, row)))
+    }
+
+    /** What the operator has signed, and rows that a newer app has sealed */
+    @Test
+    fun signedMessages() {
+        val signed = rules["signed"].obj!!
+        val keys = signed["keys"].array!!.map { it.string!! }
+        for (x in signed["moved"].array!!.map { it.obj!! }) {
+            val expected = x["result"].array?.let { it[0].string!! to it[1].long!! }
+            assertEquals("$x", expected, moved(x["line"].string!!, keys, x["here"].string!!, x["number"].long!!))
+        }
+        assertEquals(null, moved(signed["moved"].array!![0].obj!!["line"].string!!, emptyList(), "https://api.old.example", 0))
+        for (x in rules["newer"].array!!.map { it.array!! }) assertEquals("$x", x[1].bool, Keys.isNewer(x[0].string!!))
+        val built = Service.read(File(generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "design/service.json").exists() }, "design/service.json").readText())
+        built.keys.forEach { assertTrue(Pocket.point(it) != null) }
+        assertTrue(built.store.startsWith("https://play.google.com/") && built.files.startsWith("https://github.com/"))
     }
 
     @Test

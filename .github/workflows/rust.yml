@@ -2,7 +2,7 @@ name: rust
 on:
   push:
     branches: [main, "claude/**"]
-    paths: ["rust/core/**", "rust/server/**", "rust/Cargo.*", "server/**", "tests/**", ".github/workflows/rust.yml"]
+    paths: ["rust/core/**", "rust/server/**", "rust/Cargo.*", "server/**", "tests/**", "design/service.json", ".github/workflows/rust.yml"]
   workflow_dispatch:
 permissions:
   contents: read

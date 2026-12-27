@@ -6,6 +6,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -324,6 +325,57 @@ class DatabaseTest {
         db.time = { 1_010_000 }
         db.setClock(1_000_700, 1_000_000)
         assertEquals(500, db.clock)
+    }
+
+    /** The server of the public service has gone, and a page elsewhere says where it is now. */
+    @Test
+    fun aNewAddress() {
+        val signed = parseObject(shared("rules.json"))!!["signed"].obj!!
+        val (line, forged) = signed["moved"].array!!.let { it[0].obj!!["line"].string!! to it[4].obj!!["line"].string!! }
+        val page = java.net.ServerSocket(0, 50, java.net.InetAddress.getLoopbackAddress())
+        thread(isDaemon = true) {
+            while (true) page.accept().use { s ->
+                s.getInputStream().read(ByteArray(4096))
+                val answer = "$forged\n$line\n"
+                s.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Length: ${answer.length}\r\nConnection: close\r\n\r\n$answer".toByteArray())
+            }
+        }
+        val storage = Storage(Files.createTempDirectory("moved").toFile(), MemoryVault())
+        val old = "https://api.old.example"
+        fun syncer(vararg places: String) = Syncer(storage, old, Service(signed["keys"].array!!.map { it.string!! }, places = places.toList()))
+        val s = syncer("http://127.0.0.1:1/x", "http://127.0.0.1:${page.localPort}/moved.txt")
+        storage.signIn(SignIn("https://todo.example.com", "anna", "token"))
+        assertEquals(false, s.lookForServer()) // the user has a server of their own
+        assertFalse(s.follow(line))
+        storage.signIn(SignIn(old, "anna", "token"))
+        storage.keep(Keys(ByteArray(16) { 7 }))
+        storage.edit { addTask("Налоги", addList("Дом")) }
+        assertFalse(s.follow(forged) || s.follow("https://evil.example"))
+        assertEquals(true, s.lookForServer())
+        val new = "https://api.new.example"
+        assertEquals(listOf<Any>(new, "anna", "token", 1, 7), storage.db.run { listOf<Any>(server, username, token, tasks.size, storage.keys!!.secret[0].toInt()) })
+        assertEquals(new, s.publicServer)
+        assertFalse(s.follow(line)) // it counts once
+        // Without an account the next sign-in goes to the new address at once.
+        storage.signOut()
+        assertEquals(new to new, storage.db.server to s.publicServer)
+        assertEquals(null, syncer().lookForServer())
+        storage.signIn(SignIn(new, "anna", "token"))
+        assertEquals(null, syncer("http://127.0.0.1:1/x").lookForServer())
+    }
+
+    @Test
+    fun notices() {
+        val db = seeded()
+        val day = LocalDate.parse("2027-03-01")
+        assertEquals(null, db.notice(null, day))
+        db.set("ends", "2027-05-01")
+        assertEquals(null, db.notice(null, day))
+        db.set("ends", "2027-04-30")
+        assertEquals(Notice.Ends(LocalDate.parse("2027-04-30")), db.notice(ApiException.Offline(), day))
+        assertEquals(Notice.Outdated, db.notice(ApiException.OldApp(), day))
+        assertEquals(Notice.Moved("https://new.example"), db.notice(ApiException.Moved("https://new.example"), day))
+        for (x in listOf("eyJ.abc", "http://evil.example", "https://a@b.example", "https://b.example/#x", "javascript:x")) assertEquals(x, Notice.Outdated, db.notice(ApiException.Moved(x), day))
     }
 
     @Test

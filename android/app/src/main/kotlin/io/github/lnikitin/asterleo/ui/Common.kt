@@ -82,10 +82,13 @@ import io.github.lnikitin.asterleo.Model
 import io.github.lnikitin.asterleo.Router
 import io.github.lnikitin.asterleo.Screen
 import io.github.lnikitin.asterleo.core.ApiException
+import io.github.lnikitin.asterleo.core.Notice
+import io.github.lnikitin.asterleo.core.notice
 import io.github.lnikitin.asterleo.core.Person
 import io.github.lnikitin.asterleo.core.Syncer
 import io.github.lnikitin.asterleo.core.bool
 import io.github.lnikitin.asterleo.inPhrase
+import io.github.lnikitin.asterleo.dateText
 import io.github.lnikitin.asterleo.text
 import io.github.lnikitin.asterleo.title
 import io.github.lnikitin.asterleo.tr
@@ -317,9 +320,16 @@ fun SyncNotice(modifier: Modifier = Modifier) {
         if (error != null) { delay(4000); late = true }
     }
     val showCode = rememberOwner { router.open(Screen.Code) }
+    val context = LocalContext.current
+    var moving by remember { mutableStateOf<String?>(null) }
+    val news = db.notice(error, model.today)
     val text = when {
         !db.signedIn -> tr("Sign in again to sync")
         error is ApiException.NeedsKey -> error.text
+        news == Notice.Outdated -> tr("Update the app to keep syncing")
+        news is Notice.Moved -> tr("Your server is now at another address: {0}", news.server)
+        news == Notice.Behind -> tr("Some tasks were changed in a newer version of Asterleo. Update the app to see the changes.")
+        news is Notice.Ends -> tr("This version of the app will stop syncing after {0}. Update it in time.", news.day.dateText)
         error != null && late -> error.text
         db.settings[Syncer.CODE_SAVED].bool == false -> tr("Save the recovery code: without it you may lose your tasks")
         db.refusedCount > 0 -> tr("Your account has reached its limit. Delete tasks you no longer need.")
@@ -331,6 +341,8 @@ fun SyncNotice(modifier: Modifier = Modifier) {
                 when {
                     !db.signedIn -> router.open(Screen.SignIn)
                     error is ApiException.NeedsKey -> router.open(Screen.EnterCode)
+                    news is Notice.Moved -> moving = news.server
+                    news != null -> model.update(context)
                     error == null && db.refusedCount == 0 -> showCode()
                     else -> scope.launch { model.sync() }
                 }
@@ -338,11 +350,19 @@ fun SyncNotice(modifier: Modifier = Modifier) {
         Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
     ) {
         val color = MaterialTheme.colorScheme.onTertiaryContainer
-        Icon(if (error == null && db.signedIn && db.refusedCount == 0) Icons.Key else Icons.Cloud, null, tint = color)
+        val news = news.takeIf { db.signedIn && error !is ApiException.NeedsKey }
+        Icon(if (news is Notice.Moved) Icons.Globe else if (news != null) Icons.Import else if (error == null && db.signedIn && db.refusedCount == 0) Icons.Key else Icons.Cloud, null, tint = color)
         Column {
             Text(text, style = Type.Strong, color = color)
             if (db.pending > 0) Text(tr("Waiting to be sent: {0}", db.pending), style = Type.Small, color = color)
+            if (news != null) Text(if (news is Notice.Moved) tr("Use the new address") else tr("Update"), Modifier.padding(top = 6.dp), MaterialTheme.colorScheme.primary, style = Type.Label)
         }
+    }
+    moving?.let { to ->
+        Question(
+            tr("Use the new address?"), tr("The server {0} says that it is now at {1}. Agree only if you or its administrator have moved it. Your tasks stay where they are.", db.server, to),
+            tr("Use the new address"), { moving = null },
+        ) { scope.launch { model.moveTo(to) } }
     }
 }
 

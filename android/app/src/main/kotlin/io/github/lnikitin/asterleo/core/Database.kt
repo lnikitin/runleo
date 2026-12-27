@@ -42,6 +42,8 @@ class Database internal constructor(main: RowStore, shared: Map<String, SharedLi
     val signedIn get() = token.isNotEmpty()
     /** Edits that the server does not have yet */
     val pending get() = stores.sumOf { it.pending } + uploads.count { it.state == Upload.State.WAITING && it.problem == null }
+    /** Another device has a newer app. */
+    val isBehind get() = stores.any { it.isBehind }
     val refusedCount get() = stores.sumOf { it.refusedCount }
 
     fun copy(): Database {
@@ -83,6 +85,12 @@ class Database internal constructor(main: RowStore, shared: Map<String, SharedLi
         touched = true
     }
 
+    /** The account is at another address from now on. */
+    internal fun moved(server: String) {
+        this.server = server
+        touched = true
+    }
+
     /** Forgets the user but keeps the server address and the settings of the device. */
     fun signOut() {
         main = RowStore(Table.ACCOUNT)
@@ -114,6 +122,7 @@ class Database internal constructor(main: RowStore, shared: Map<String, SharedLi
     fun merge(place: String?, reply: Reply, sent: Changes, keys: Keys) {
         val late = if (place == null) late(reply) else emptyList()
         store(place)?.merge(reply, sent, keys)
+        if (place == null) set("ends", reply.ends.ifEmpty { null })
         touched = true
         followMoves(late)
     }

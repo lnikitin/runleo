@@ -373,7 +373,8 @@ class Attachments internal constructor(private val syncer: Syncer, private val s
             RandomAccessFile(partial, "rw").use { out ->
                 out.setLength(f.size)
                 eachPart(f, List(f.parts) { it }) { n ->
-                    val text = f.open(n, api.part(f.id, n, db.token)) ?: throw ApiException.Damaged()
+                    val part = api.part(f.id, n, db.token)
+                    val text = f.open(n, part) ?: throw if (part.firstOrNull().let { it != null && it != 1.toByte() }) ApiException.OldApp() else ApiException.Damaged()
                     synchronized(out) {
                         out.seek(n.toLong() * PART)
                         out.write(text)

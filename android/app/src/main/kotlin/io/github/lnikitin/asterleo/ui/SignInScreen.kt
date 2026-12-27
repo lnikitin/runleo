@@ -64,7 +64,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
-import io.github.lnikitin.asterleo.BuildConfig
 import io.github.lnikitin.asterleo.core.Api
 import io.github.lnikitin.asterleo.core.ApiException
 import io.github.lnikitin.asterleo.core.AuthOptions
@@ -90,7 +89,7 @@ fun SignInScreen(close: (() -> Unit)? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val scheme = MaterialTheme.colorScheme
-    val public = BuildConfig.SERVER
+    val public = model.syncer.publicServer
     var server by rememberSaveable { mutableStateOf(model.db.server.ifEmpty { public }) }
     var username by rememberSaveable { mutableStateOf(model.db.username) }
     var password by remember { mutableStateOf("") }
@@ -111,7 +110,8 @@ fun SignInScreen(close: (() -> Unit)? = null) {
     }
 
     suspend fun ask() {
-        val found = withContext(Dispatchers.IO) { Api(server).authOptions() }
+        val (address, found) = withContext(Dispatchers.IO) { model.syncer.authOptions(server) }
+        server = address
         model.edit { set("terms", found.terms) }
         withPassword = withPassword || found.providers.isEmpty()
         options = found

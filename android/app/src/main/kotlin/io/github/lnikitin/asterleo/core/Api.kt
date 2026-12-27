@@ -18,6 +18,8 @@ sealed class ApiException : Exception() {
     class OldServer : ApiException()
     /** The server is newer: it does not know the way of syncing of this app any more. */
     class OldApp : ApiException()
+    /** The server is at another address now: what it says about that, see [Syncer.follow]. */
+    class Moved(val said: String) : ApiException()
     /** The data of this account is encrypted with a key that is not on this device: it needs the recovery code. */
     class NeedsKey : ApiException()
     class WrongPassword : ApiException()
@@ -132,6 +134,7 @@ class Api internal constructor(address: String, private val standIn: StandIn?) {
     private fun judge(path: String, status: Int, reply: Row?): Row {
         // A proxy answers instead of a server that is being restarted.
         if (reply == null) throw if (status in 502..504) ApiException.Offline() else ApiException.NotAsterleo()
+        if (status == 410) reply["moved"].string?.let { throw ApiException.Moved(it) }
         throw when (status) {
             200 -> return reply
             401 -> if (path == "login") ApiException.WrongPassword() else if (path == "oauth/token") ApiException.SignInFailed() else ApiException.Unauthorized()
@@ -191,6 +194,7 @@ class Api internal constructor(address: String, private val standIn: StandIn?) {
             (if (t == Table.TASKS) r.needed else emptyList()).let { if (it.isEmpty()) emptyMap() else row("files" to it) } } }
         val r = call(if (list == null) "sync" else "spaces/$list/sync", row("protocol" to 3, "key" to keys.check, "cursor" to cursor, "items" to items, "check" to check), who, sync = true)
         val damaged = HashMap<String, Long>()
+        val newer = HashMap<String, Long>()
         return Reply(
             r["cursor"].string ?: throw ApiException.NotAsterleo(),
             r["more"].bool == true, r["reset"].bool == true, r["now"].long ?: 0, r["copy"].long ?: 0,
@@ -198,11 +202,12 @@ class Api internal constructor(address: String, private val standIn: StandIn?) {
             r["items"].array.orEmpty().mapNotNull { x ->
                 val item = x.obj.orEmpty()
                 val name = item["id"].string.orEmpty()
-                val open = keys.open(name, item["data"].string.orEmpty())?.takeIf { it.first in mine } // rows of other tables have no business there
-                if (open == null) damaged[name] = item["rev"].long ?: 0
+                val data = item["data"].string.orEmpty()
+                val open = keys.open(name, data)?.takeIf { it.first in mine } // rows of other tables have no business there
+                if (open == null) (if (Keys.isNewer(data)) newer else damaged)[name] = item["rev"].long ?: 0
                 open?.let { (t, row) -> t to row + row("rev" to item["rev"]) }
             },
-            r["rejected"].obj.orEmpty().keys.mapNotNullTo(HashSet(), names::get), damaged, r["digest"].string,
+            r["rejected"].obj.orEmpty().keys.mapNotNullTo(HashSet(), names::get), damaged, newer, r["digest"].string, r["ends"].string.orEmpty(),
         )
     }
 

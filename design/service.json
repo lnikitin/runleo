@@ -6,6 +6,7 @@
   "stores": {
     "windows": "https://github.com/lnikitin/runleo/releases/latest",
     "android": "https://play.google.com/store/apps/details?id=io.github.lnikitin.asterleo",
+    "android-file": "https://github.com/lnikitin/runleo/releases/latest",
     "ios": "",
     "mac": ""
   }

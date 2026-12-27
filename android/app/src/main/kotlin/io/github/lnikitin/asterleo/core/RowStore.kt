@@ -20,7 +20,11 @@ class Reply(
     val rejected: Set<RowId> = emptySet(),
     /** Names and revisions of rows that cannot be read. */
     val damaged: Map<String, Long> = emptyMap(),
+    /** The same for rows that only a newer app can read. */
+    val newer: Map<String, Long> = emptyMap(),
     val digest: String? = null,
+    /** The last day on which the server speaks this protocol, or nothing */
+    val ends: String = "",
 )
 
 /** The rows that are encrypted with one key, and what a device has to know about them for the sync: those of the account or those of a shared list. */
@@ -43,12 +47,19 @@ internal class RowStore private constructor(
     private var refused: Map<RowId, Long> = emptyMap()
     /** Rows on the server that are not kept here, by their names there: forgotten deletions and what cannot be read. */
     private var others: Map<String, Long> = emptyMap()
+    /**
+     * Names of rows that a newer app has written, and which of the rows here they are. Nothing is sent over them: what is here is
+     * older, and nobody knows what would be lost.
+     */
+    private var newer: Map<String, RowId?> = emptyMap()
 
     /** Hears which table has changed. */
     var changed: (Table) -> Unit = {}
 
     val pending get() = marks.values.sumOf { it.size }
     val refusedCount get() = refused.size
+    /** Another device has a newer app. */
+    val isBehind get() = newer.isNotEmpty()
     /** Everything has been read at least once. */
     val isReady get() = cursor.isNotEmpty() && !reading
 
@@ -58,6 +69,7 @@ internal class RowStore private constructor(
         s.reading = reading
         s.refused = refused
         s.others = others
+        s.newer = newer
         return s
     }
 
@@ -94,14 +106,17 @@ internal class RowStore private constructor(
     fun encode(): Row = row(
         "rows" to tables.entries.associate { (t, rows) -> t.key to rows.values.map { it.row } }, "dirty" to marks.entries.associate { (t, ids) -> t.key to ids },
         "cursor" to cursor, "reading" to reading, "others" to others,
+        "newer" to newer.mapValues { (_, row) -> row?.let { listOf(it.table.key, it.id) } },
     )
 
     // Sync. [held] are rows that have to wait.
 
-    private fun waiting(held: (Table, String) -> Boolean) = marks.flatMap { (t, ids) -> ids.mapNotNull { id -> tables[t]!![id]?.takeIf { refused[RowId(t, id)] != it.updated && !held(t, id) }?.let { t to it } } }
+    private fun mayGo(t: Table, e: Entity) = RowId(t, e.id).let { refused[it] != e.updated && (newer.isEmpty() || it !in newer.values) }
+
+    private fun waiting(held: (Table, String) -> Boolean) = marks.flatMap { (t, ids) -> ids.mapNotNull { id -> tables[t]!![id]?.takeIf { mayGo(t, it) && !held(t, id) }?.let { t to it } } }
 
     /** Whether there is something to send or to read. */
-    fun isWaiting(held: (Table, String) -> Boolean) = cursor.isEmpty() || marks.any { (t, ids) -> ids.any { id -> tables[t]!![id]?.let { refused[RowId(t, id)] != it.updated && !held(t, id) } == true } }
+    fun isWaiting(held: (Table, String) -> Boolean) = cursor.isEmpty() || marks.any { (t, ids) -> ids.any { id -> tables[t]!![id]?.let { mayGo(t, it) && !held(t, id) } == true } }
 
     /** Rows to send, at most [limit]. A list goes after its tasks: otherwise the other devices would think that they are to be kept. */
     fun outgoing(limit: Int = 300, size: Int = 1_000_000, held: (Table, String) -> Boolean): Changes {
@@ -159,21 +174,26 @@ internal class RowStore private constructor(
     /** Takes notice of the names in the answer that say nothing about the row. If a damaged row is here, it is sent again. */
     fun merge(reply: Reply, sent: Changes, keys: Keys) {
         merge(reply, sent)
-        if (others.isNotEmpty()) others = others - reply.items.map { (t, r) -> keys.name(t, r["id"].string!!) }.toSet()
-        if (reply.damaged.isEmpty()) return
+        if (others.isNotEmpty()) {
+            val readable = reply.items.map { (t, r) -> keys.name(t, r["id"].string!!) }.toSet() + reply.damaged.keys
+            others = others - readable
+            newer = newer - readable
+        }
+        if (reply.damaged.isEmpty() && reply.newer.isEmpty()) return
         val here = tables.flatMap { (t, rows) -> rows.keys.map { keys.name(t, it) to RowId(t, it) } }.toMap()
         for ((name, rev) in reply.damaged) {
             val (t, id) = here[name] ?: continue
             keep(t, id, t.make(tables[t]!![id]!!.row + row("rev" to rev)))
             marks[t]!!.add(id)
         }
-        others = others + reply.damaged.filterKeys { it !in here }
+        others = others + reply.damaged.filterKeys { it !in here } + reply.newer
+        newer = newer + reply.newer.mapValues { here[it.key] }
     }
 
     /** Checksum of the names and revisions, the same as on the server when both have the same data. */
     fun digest(keys: Keys): String {
         val all = others.entries.map { "${it.key}/${it.value}" } +
-            tables.flatMap { (t, rows) -> rows.values.filter { it.row.rev > 0 }.map { "${keys.name(t, it.id)}/${it.row.rev}" } }
+            tables.flatMap { (t, rows) -> rows.values.filter { it.row.rev > 0 }.map { keys.name(t, it.id) to it.row.rev } }.filter { it.first !in newer }.map { "${it.first}/${it.second}" }
         return all.sumOf { line -> sha256(line.toByteArray()).take(8).fold(0L) { n, b -> n shl 8 or (b.toLong() and 255) } }.toULong().toString(16).padStart(16, '0')
     }
 
@@ -184,6 +204,7 @@ internal class RowStore private constructor(
             for ((id, e) in rows.toList()) keep(t, id, t.make(e.row + row("rev" to if (e.row.rev == 0L) 0 else -1)))
         }
         others = emptyMap()
+        newer = emptyMap()
         cursor = ""
         reading = true
     }
@@ -191,7 +212,7 @@ internal class RowStore private constructor(
     /** Old deletions do not have to take up space on every device. */
     fun forgetDeletions(keys: Keys, now: Long) {
         val oldest = now - KEEP_DELETED
-        for ((t, rows) in tables) for (e in rows.values.filter { it.deleted && it.updated < oldest && it.id !in marks[t]!! }) {
+        for ((t, rows) in tables) for (e in rows.values.filter { it.deleted && it.updated < oldest && it.id !in marks[t]!! && RowId(t, it.id) !in newer.values }) {
             others = others + (keys.name(t, e.id) to e.row.rev)
             rows.remove(e.id)
             changed(t)
@@ -212,6 +233,7 @@ internal class RowStore private constructor(
             s.cursor = o["cursor"].string.orEmpty()
             s.reading = o["reading"].bool ?: s.cursor.isEmpty()
             s.others = o["others"].obj.orEmpty().mapValues { it.value.long ?: 0 }
+            s.newer = o["newer"].obj.orEmpty().mapValues { (_, row) -> row.array?.let { (t, id) -> Table.entries.find { it.key == t.string }?.let { RowId(it, id.string.orEmpty()) } } }
             // The versions before the encryption counted the changes in another way.
             if (!current) s.startOver()
             return s

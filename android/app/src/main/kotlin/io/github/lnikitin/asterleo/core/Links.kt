@@ -5,6 +5,7 @@ import java.security.AlgorithmParameters
 import java.security.GeneralSecurityException
 import java.security.KeyFactory
 import java.security.KeyPairGenerator
+import java.security.PublicKey
 import java.security.interfaces.ECPrivateKey
 import java.security.interfaces.ECPublicKey
 import java.security.spec.ECFieldFp
@@ -65,18 +66,23 @@ internal class Pocket(val private: String, val public: String) {
             Pocket(url((pair.private as ECPrivateKey).s.bytes()), url(point.affineX.bytes() + point.affineY.bytes()))
         }
 
-        /** The same for both sides, and nobody else can compute it. */
-        private fun between(private: String, public: String, list: String, check: String): ByteArray? {
-            val number = BigInteger(1, unUrl(private) ?: return null)
+        /** Null if this is not a public key. */
+        fun point(public: String): PublicKey? {
             val point = unUrl(public)?.takeIf { it.size == 64 } ?: return null
             val (x, y) = BigInteger(1, point.copyOf(32)) to BigInteger(1, point.copyOfRange(32, 64))
             val p = (curve.curve.field as ECFieldFp).p
             // Not every system refuses a point that is not on the curve, and with such points somebody could find out the number.
             if (x >= p || y >= p || (y * y - (x * x * x + curve.curve.a * x + curve.curve.b)).mod(p).signum() != 0) return null
-            val factory = KeyFactory.getInstance("EC")
+            return KeyFactory.getInstance("EC").generatePublic(ECPublicKeySpec(ECPoint(x, y), curve))
+        }
+
+        /** The same for both sides, and nobody else can compute it. */
+        private fun between(private: String, public: String, list: String, check: String): ByteArray? {
+            val number = BigInteger(1, unUrl(private) ?: return null)
+            val point = point(public) ?: return null
             val common = KeyAgreement.getInstance("ECDH").run {
-                init(factory.generatePrivate(ECPrivateKeySpec(number, curve)))
-                doPhase(factory.generatePublic(ECPublicKeySpec(ECPoint(x, y), curve)), true)
+                init(KeyFactory.getInstance("EC").generatePrivate(ECPrivateKeySpec(number, curve)))
+                doPhase(point, true)
                 generateSecret()
             }
             return Keys.derive(common, "share/$list/$check")

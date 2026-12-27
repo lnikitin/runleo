@@ -234,7 +234,7 @@ class Sharing internal constructor(private val syncer: Syncer, private val stora
         if (list !in db.shared) return
         if (!db.owns(list)) {
             edit(db) { write(list, Table.PEOPLE, member(list), row("deleted" to true)) }
-            try { syncer.exchange(list, false) } catch (e: ApiException) { if (e is ApiException.Offline || e is ApiException.Unauthorized) throw e }
+            try { syncer.exchange(list, false) } catch (e: ApiException) { if (e is ApiException.Offline || e is ApiException.Unauthorized || e is ApiException.Moved) throw e }
         }
         edit(db) {
             val shared = store(list)?.row(Table.LISTS, list)

@@ -10,6 +10,7 @@ done its work, answered with an error of the proxy, delayed on the way there or 
     /chaos?copy         makes a copy of the database
     /chaos?restore      stops the server, puts the copy back and starts the server again
     /chaos?user=NAME    adds a user with the same password, who has no key yet
+    /chaos?set=ASTERLEO_MOVED:https://new.example    starts the server again with this setting, or without it if the value is empty
     /chaos?polite       always answers something: Swift on Linux stops the whole program if there is no answer at all
 """
 
@@ -40,6 +41,7 @@ DB, COPY = FOLDER / "asterleo.db", FOLDER / "copy.db"
 rate = 0.0
 swallow = 0
 polite = False
+settings: dict[str, str] = {}
 process: subprocess.Popen | None = None
 # Paths that are answered here: they get the query and the body, and return the whole answer.
 own: dict[str, Callable[[str, bytes], bytes]] = {}
@@ -55,7 +57,7 @@ INNER = free_port()
 
 
 def environment() -> dict[str, str]:
-    return {**os.environ, "ASTERLEO_DB": str(DB), "ASTERLEO_LISTEN": f"127.0.0.1:{INNER}", "ASTERLEO_USER": "test", "ASTERLEO_PASSWORD": "test-password"}
+    return {**os.environ, "ASTERLEO_DB": str(DB), "ASTERLEO_LISTEN": f"127.0.0.1:{INNER}", "ASTERLEO_USER": "test", "ASTERLEO_PASSWORD": "test-password", **settings}
 
 
 def add_user(name: str) -> None:
@@ -81,7 +83,7 @@ async def start() -> None:
         (CLOUD / "public").mkdir(exist_ok=True)
         env |= {"WRANGLER_SEND_METRICS": "false", "CI": "1"}
         command = ["npx", "wrangler", "dev", "--ip", "127.0.0.1", "--port", str(INNER), "--inspector-port", str(free_port()), "--persist-to", str(DB), "--var", f"ADMIN_TOKEN:{ADMIN}",
-                   "--log-level", "warn", "--show-interactive-dev-session", "false"]
+                   "--log-level", "warn", "--show-interactive-dev-session", "false", *(x for name, value in settings.items() for x in ("--var", f"{name}:{value}"))]
     process = subprocess.Popen(command, cwd=CLOUD, env=env, start_new_session=True)
     for _ in range(300):
         await asyncio.sleep(0.1)
@@ -105,6 +107,11 @@ async def control(query: str) -> None:
     polite = polite or "polite" in q
     if "user" in q:
         await asyncio.to_thread(add_user, q["user"][0])
+    for name, _, value in (x.partition(":") for x in q.get("set", [])):
+        settings[name] = value
+    if "set" in q:
+        stop()
+        await start()
     if "copy" in q and CLOUD:
         stop()
         shutil.rmtree(COPY, ignore_errors=True)

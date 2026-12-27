@@ -78,6 +78,9 @@ class Keys(val secret: ByteArray) {
         fun new() = Keys(bytes(16))
         internal fun bytes(count: Int) = ByteArray(count).also(random::nextBytes)
 
+        /** Sealed by an app that is newer than this one: it cannot be read here, but it is not damaged either. */
+        fun isNewer(data: String): Boolean = data.length % 4 == 0 && runCatching { Base64.getDecoder().decode(data) }.getOrNull()?.firstOrNull()?.let { it != 1.toByte() } == true
+
         /** HKDF with SHA-256. */
         internal fun derive(secret: ByteArray, purpose: String) = hmac(hmac("asterleo".toByteArray(), secret), purpose.toByteArray() + 1)
 

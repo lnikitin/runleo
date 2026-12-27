@@ -405,6 +405,30 @@ class AppTest {
         android.util.Log.i("uitest", "SYNC sent ${SystemClock.uptimeMillis() - start} ms after the network was switched on")
     }
 
+    /** The server says how long it understands this version, and that it has another address. */
+    @Test
+    fun test3News() {
+        signIn()
+        fun server(vararg settings: String) = java.net.URL("$server/chaos?" + settings.joinToString("&") { "set=" + Uri.encode(it) }).readText()
+        try {
+            server("ASTERLEO_PROTOCOL_ENDS:3=${today.plusDays(20)}")
+            id("notice", 30)
+            pause()
+            shot("52-ends")
+            server("ASTERLEO_PROTOCOL_ENDS:", "ASTERLEO_MOVED:https://todo.example.com")
+            text("https://todo.example.com", 45)
+            pause()
+            shot("53-moved")
+            id("notice").click()
+            id("yes")
+            pause()
+            shot("54-move")
+            device.pressBack()
+        } finally { server("ASTERLEO_PROTOCOL_ENDS:", "ASTERLEO_MOVED:") }
+        launch("myday")
+        gone(By.res("notice"), 60)
+    }
+
     @Test
     fun test4Reminder() {
         signIn()

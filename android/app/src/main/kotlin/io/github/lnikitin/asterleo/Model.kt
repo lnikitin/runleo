@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.Uri
+import android.os.Build
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import androidx.compose.runtime.getValue
@@ -22,6 +23,7 @@ import io.github.lnikitin.asterleo.core.Keys
 import io.github.lnikitin.asterleo.core.Live
 import io.github.lnikitin.asterleo.core.MicrosoftToDo
 import io.github.lnikitin.asterleo.core.Row
+import io.github.lnikitin.asterleo.core.Service
 import io.github.lnikitin.asterleo.core.Sharing
 import io.github.lnikitin.asterleo.core.SignIn
 import io.github.lnikitin.asterleo.core.Storage
@@ -58,7 +60,8 @@ class Reading(val done: Int = 0, val all: Int = 0, val tasks: Int = 0, val files
 class Model(private val app: App) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val storage = Storage(app.filesDir, PhoneVault(app.filesDir))
-    val syncer = Syncer(storage)
+    val service = Service.read(BuildConfig.SERVICE)
+    val syncer = Syncer(storage, BuildConfig.SERVER, service)
     private val live = Live(storage, syncer) {
         error = it
         refresh()
@@ -78,6 +81,7 @@ class Model(private val app: App) {
     var progress by mutableStateOf<Map<String, Float>>(emptyMap()); private set
 
     init {
+        if (service.moved.isNotEmpty() && syncer.follow(service.moved)) db = storage.db // this version may know of a move that the previous one did not
         syncer.files.moved = { scope.launch { progress = syncer.files.progress } }
     }
 
@@ -264,6 +268,24 @@ class Model(private val app: App) {
         edit { set("reminded", System.currentTimeMillis()) }
         sync()
         live.nudge() // from now on it listens to the server
+    }
+
+    /** Opens the page with the new version. Android only takes it from where this one has come from. */
+    fun update(context: Context) {
+        val installer = runCatching {
+            if (Build.VERSION.SDK_INT >= 30) app.packageManager.getInstallSourceInfo(app.packageName).installingPackageName
+            else @Suppress("DEPRECATION") app.packageManager.getInstallerPackageName(app.packageName)
+        }.getOrNull()
+        val page = if (installer == "com.android.vending") service.store else service.files
+        if (runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(page))) }.isFailure) say(tr("Could not open the browser"))
+    }
+
+    /** The user's own server has another address now, and the user knows about it. */
+    suspend fun moveTo(server: String) {
+        withContext(Dispatchers.IO) { syncer.moveTo(server) }
+        error = null
+        sync()
+        live.restart()
     }
 
     /** Returns false if it is the code of another account. */

@@ -14,7 +14,12 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Sends local changes and takes in those from other devices. */
-class Syncer(private val storage: Storage) {
+class Syncer(
+    private val storage: Storage,
+    /** The address of the public service that this app is made for; empty for one that asks for the address */
+    private val public: String = "",
+    private val service: Service = Service(),
+) {
     val sharing = Sharing(this, storage)
     val files = Attachments(this, storage)
 
@@ -40,6 +45,13 @@ class Syncer(private val storage: Storage) {
      */
     @Synchronized
     fun sync(check: Boolean = false) {
+        try { syncAll(check) } catch (e: ApiException.Moved) {
+            if (!follow(e.said)) throw e
+            syncAll(true)
+        }
+    }
+
+    private fun syncAll(check: Boolean) {
         var first = true
         while (true) {
             if (!exchange(null, check && first)) return
@@ -48,7 +60,7 @@ class Syncer(private val storage: Storage) {
             var trouble: ApiException? = null
             val synced = storage.db.shared.keys.filter { list ->
                 try { sharing.sync(list, check && first) } catch (e: ApiException) {
-                    if (e is ApiException.Offline || e is ApiException.Unauthorized) throw e
+                    if (e is ApiException.Offline || e is ApiException.Unauthorized || e is ApiException.Moved) throw e
                     trouble = e
                     false
                 }
@@ -95,7 +107,7 @@ class Syncer(private val storage: Storage) {
             var here = true
             val done = storage.edit {
                 // Signed out in the meantime: the answer belongs to nobody.
-                here = token == start.token && if (place == null) storage.keys === keys else shared[place]?.keys === keys
+                here = token == start.token && server == start.server && if (place == null) storage.keys === keys else shared[place]?.keys === keys
                 if (!here) return@edit true
                 merge(place, reply, sent, keys)
                 setClock(reply.now, asked)
@@ -158,6 +170,59 @@ class Syncer(private val storage: Storage) {
         if (api(db.server).key(db.token, keys.check, old) != keys.check) throw ApiException.NeedsKey()
     }
 
+    // The address of the server
+
+    /** The address of the public service today. Empty if this app is not made for one. */
+    val publicServer: String get() = storage.db.settings["moved"].obj?.get("server").string?.takeIf { public.isNotEmpty() } ?: public
+
+    /** Goes over to another server if the operator says so. False if this message is not for this app. */
+    fun follow(line: String): Boolean {
+        val here = storage.db.server.ifEmpty { publicServer }
+        return follow(line, here).let { it != null && it != here }
+    }
+
+    /** The new address of the server at [here], if the operator has signed this message */
+    @Synchronized
+    private fun follow(line: String, here: String): String? {
+        val (server, number) = moved(line, service.keys, here, storage.db.settings["moved"].obj?.get("number").long ?: 0) ?: return null
+        if (storage.db.server == here) moveTo(server)
+        storage.edit { set("moved", row("number" to number, "server" to server)) }
+        storage.save()
+        return server
+    }
+
+    /**
+     * The account is at another address from now on. Its key stays the same, and so does everything that is here: if the new server
+     * lacks something, the next sync brings it there.
+     */
+    @Synchronized
+    fun moveTo(server: String) {
+        storage.edit { moved(server) }
+        storage.save()
+    }
+
+    /** Asks a server how one can sign in there. It may be at another address by now: then the new one answers. */
+    fun authOptions(server: String): Pair<String, AuthOptions> {
+        val here = Api.normalize(server)
+        return try { here to api(here).authOptions() } catch (e: ApiException.Moved) {
+            val new = follow(e.said, here) ?: throw e
+            new to api(new).authOptions()
+        }
+    }
+
+    /** The server of the public service does not answer. Perhaps it has another address now. Null if there is no connection at all. */
+    internal fun lookForServer(): Boolean? {
+        val server = storage.db.server
+        if (service.keys.isEmpty() || server.isEmpty() || server != publicServer) return false
+        var answered = false
+        for (place in service.places) {
+            val text = page(place) ?: continue
+            answered = true
+            if (text.lines().any(::follow)) return true
+        }
+        return if (answered) false else null
+    }
+
     companion object {
         /** False until the user has written down the recovery code that this device has made. */
         const val CODE_SAVED = "code_saved"
@@ -195,6 +260,8 @@ class Live(private val storage: Storage, private val syncer: Syncer, private val
     private suspend fun exchange() {
         var pause = 0L
         var lastCheck: Long? = null
+        var failures = 0
+        var looked: Long? = null
         while (true) {
             val time = System.nanoTime() / 1_000_000_000
             val check = lastCheck == null || time - lastCheck > CHECK
@@ -204,12 +271,23 @@ class Live(private val storage: Storage, private val syncer: Syncer, private val
             } catch (e: ApiException) { e }
             if (error == null && check) lastCheck = time
             report(error)
+            // If only the server of the service does not answer, while others do, it may have another address.
+            failures = if (error is ApiException.Offline || error is ApiException.NotAsterleo) failures + 1 else 0
+            if (failures >= 3 && (looked == null || time - looked > 3600)) {
+                val found = inBackground { syncer.lookForServer() }
+                if (found != null) looked = time
+                if (found == true) {
+                    pause = 0
+                    lastCheck = null
+                    continue
+                }
+            }
             connected.value = error == null
             if (error == null) synced.trySend(Unit)
             pause = when (error) {
                 null -> 0
                 is ApiException.TooManyRequests -> 20_000
-                is ApiException.NeedsKey, is ApiException.OldApp -> 30_000 // only the user can help
+                is ApiException.NeedsKey, is ApiException.OldApp, is ApiException.Moved -> 30_000 // only the user can help
                 else -> min(30_000, maxOf(300, pause * 2))
             }
             // Without a connection it is tried again and again. An edit does not have to wait for the next attempt.
@@ -236,9 +314,8 @@ class Live(private val storage: Storage, private val syncer: Syncer, private val
                 inBackground { syncer.files.send(::nudge) }
                 pause = 500
                 break
-            } catch (_: ApiException.Unauthorized) {
-                break
-            } catch (_: ApiException) {
+            } catch (e: ApiException) {
+                if (e is ApiException.Unauthorized || e is ApiException.OldApp || e is ApiException.Moved) break // the sync says so, too
                 delay(pause)
                 pause = min(30_000, pause * 2)
             }
