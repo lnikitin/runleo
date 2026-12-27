@@ -80,6 +80,16 @@ jobs:
           if (-not $p.HasExited) { "::error::The old program still runs"; exit 1 }
           $p = Start-Process $exe -PassThru
           Start-Sleep 3
+          # The way the program updates itself: the new one opens afterwards, and starting with Windows stays as the user has it.
+          $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          Remove-ItemProperty $run Asterleo
+          $s = Start-Process dist/Asterleo-Setup.exe -ArgumentList "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/MERGETASKS=!autostart", "/OPEN=yes" -PassThru
+          if (-not $s.WaitForExit(120000)) { "::error::The update does not end"; exit 1 } # -Wait would also wait for the program that it opens
+          Start-Sleep 5
+          $new = Get-Process Asterleo -ErrorAction SilentlyContinue
+          if (-not $p.HasExited -or -not $new -or (Get-ItemProperty $run).Asterleo) { "::error::The update does not open the new version"; exit 1 }
+          "::notice title=update::the new version is open: $($new.MainWindowTitle)"
+          $p = $new | Select-Object -First 1
           Start-Process "$env:LOCALAPPDATA\Programs\Asterleo\unins000.exe" -ArgumentList "/VERYSILENT" -Wait
           Start-Sleep 3
           if ((Test-Path $exe) -or (Test-Path 'HKCU:\Software\Classes\asterleo') -or -not $p.HasExited) { "::error::Something is left"; exit 1 }

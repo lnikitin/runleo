@@ -60,6 +60,15 @@ pub fn open_file(path: &Path) {
     ask(format!("open {}", path.display()));
 }
 
+pub fn is_installed() -> bool {
+    true
+}
+
+pub fn install(setup: &Path) -> bool {
+    ask(format!("install {}", setup.display()));
+    true
+}
+
 pub fn choose_photo(_title: &str, _chosen: impl FnOnce(PathBuf) + Send + 'static) {}
 
 pub fn add_to_claude(_folder: &Path) -> bool {

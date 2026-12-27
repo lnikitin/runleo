@@ -3,6 +3,7 @@
 use i_slint_backend_testing::ElementHandle;
 use asterleo_app::{App, MainWindow, program::Program, system};
 use asterleo_core::*;
+use serde_json::{Value, json};
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{EventLoopProxy, Key, Platform, PointerEventButton, WindowAdapter, WindowEvent};
 use slint::{ComponentHandle, Global, LogicalPosition, Model, PhysicalSize, Rgb8Pixel, SharedPixelBuffer, SharedString};
@@ -192,7 +193,9 @@ fn walk() {
         db.set("lang", "ru");
         db.set("mode", 1);
     });
-    let syncer = Arc::new(Syncer::new(storage, system::tokens("".as_ref()), true));
+    let mut syncer = Syncer::new(storage, system::tokens("".as_ref()), true);
+    syncer.service = service();
+    let syncer = Arc::new(syncer);
     let ui = MainWindow::new().unwrap();
     let program = Program::start(&ui, syncer.clone());
     ui.show().unwrap();
@@ -515,6 +518,49 @@ fn walk() {
         w.key(Key::Escape);
     }
 
+    // A newer app on another device, the end of this version, a new version, and a server that has moved
+    let (token, row, later) = (syncer.tokens.token().unwrap(), format!("{:032x}", now()), "Ag".to_string() + &"A".repeat(82));
+    let send = |items: Value| -> Value {
+        let body = json!({"protocol": 3, "key": keys.check, "cursor": "", "items": items}).to_string();
+        let mut r = ureq::post(format!("{server}/api/sync")).header("Authorization", format!("Bearer {token}")).send(&body).unwrap();
+        serde_json::from_str(&r.body_mut().read_to_string().unwrap()).unwrap()
+    };
+    program.show("myday");
+    program.open_task("");
+    send(json!([{"id": row, "rev": 0, "data": later}]));
+    w.until("Nobody says that another device has a newer app", || w.app().get_notice().starts_with("Часть задач изменена"));
+    w.shot("33-behind");
+    let rev = send(json!([]))["items"].as_array().unwrap().iter().find(|x| x["id"] == row).unwrap()["rev"].clone();
+    send(json!([{"id": row, "rev": rev, "data": "AQ=="}]));
+    w.until("The notice does not go away", || w.app().get_notice() == "");
+    let last = Day(Day::today().0 + 20);
+    syncer.storage.edit(|db| db.set("ends", last.iso()));
+    program.refresh();
+    w.until("Nobody says that this version will end", || w.app().get_notice().starts_with("Эта версия приложения перестанет"));
+    w.shot("34-ends");
+    syncer.storage.edit(|db| db.set("ends", Value::Null));
+    program.look_now();
+    w.until("The new version is not found", || w.app().get_notice() == "Готова новая версия");
+    assert_eq!(w.app().get_notice_action(), "Обновить");
+    w.shot("35-update");
+    w.app().invoke_notice_clicked();
+    w.until("Nobody says that the new version cannot be loaded", || w.app().get_said().starts_with("Не удалось загрузить"));
+    w.app().set_said("".into());
+    let asked = system::ASKED.lock().unwrap().iter().filter(|x| x.starts_with("install")).count();
+    assert_eq!((asked, w.app().get_notice().as_str()), (0, "Готова новая версия"));
+    let old = answers(410, json!({"detail": "The server has moved", "moved": server}).to_string());
+    syncer.move_to(&old);
+    program.reconnect();
+    w.until("Nobody says that the server has moved", || w.app().get_notice() == format!("Ваш сервер теперь по другому адресу: {server}"));
+    w.app().invoke_notice_clicked();
+    w.until("There is no question", || w.app().get_panel() == "ask");
+    w.shot("36-moved");
+    w.click("Отмена");
+    assert_eq!(db().server, old);
+    w.app().invoke_notice_clicked();
+    w.click("Перейти");
+    w.until("The program does not go over", || db().server == server && db().pending() == 0 && w.app().get_notice() == "Готова новая версия");
+
     // Dark, English, narrow
     w.app().invoke_set_mode(2);
     w.app().invoke_set_language(2);
@@ -538,6 +584,31 @@ fn walk() {
     assert!(!db().has_account() && db().tasks().is_empty());
     Program::stop();
     let _ = std::fs::remove_dir_all(folder);
+}
+
+/// A server that gives everybody the same answer
+fn answers(status: u16, body: String) -> String {
+    use std::io::{Read, Write};
+    let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = format!("http://{}", server.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for mut s in server.incoming().flatten() {
+            let _ = s.read(&mut [0; 65536]);
+            let _ = write!(s, "HTTP/1.1 {status} X\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+        }
+    });
+    address
+}
+
+/// An operator who has signed a new version that nobody can load
+fn service() -> Service {
+    use p256::ecdsa::{Signature, SigningKey, signature::Signer};
+    let key = SigningKey::from_slice(&[7; 32]).unwrap();
+    let text = json!({"version": "99.0.0", "address": "https://127.0.0.1:1/Asterleo-Setup.exe", "size": 5, "sha256": "0".repeat(64)}).to_string();
+    let signature: Signature = key.sign(format!("asterleo/update/1\n{text}").as_bytes());
+    let point = key.verifying_key().to_encoded_point(false);
+    let line = format!("{}.{}", url_safe(text.as_bytes()), url_safe(&signature.to_bytes()));
+    Service { keys: vec![url_safe(&point.as_bytes()[1..])], update: answers(200, line), ..Service::default() }
 }
 
 fn ureq_get(address: &str) {

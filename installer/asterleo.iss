@@ -48,7 +48,15 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Run]
 Filename: "{app}\Asterleo.exe"; Description: "{cm:OpenApp}"; Flags: postinstall nowait skipifsilent
+; An update that the program has started itself
+Filename: "{app}\Asterleo.exe"; Flags: nowait; Check: OpensAfterwards
 
 [UninstallRun]
 ; Quits, takes the planned reminders back and forgets the links asterleo://. The tasks stay in %LOCALAPPDATA%\Asterleo.
 Filename: "{app}\Asterleo.exe"; Parameters: "--uninstall"; RunOnceId: "forget"
+
+[Code]
+function OpensAfterwards: Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:open|no}') = 'yes');
+end;

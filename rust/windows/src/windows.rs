@@ -98,6 +98,17 @@ fn read(key: &str, name: &str) -> Option<String> {
     known.is_ok().then(|| String::from_utf16_lossy(&text[..(size as usize / 2).saturating_sub(1)]))
 }
 
+/// False for a copy that somebody has only put somewhere: the installer would then make a second one.
+pub fn is_installed() -> bool {
+    Path::new(&program_path()).with_file_name("unins000.exe").exists()
+}
+
+/// Starts the installer of a new version. It waits until this program has ended, and opens the new one.
+/// Whether the program starts with Windows stays as the user has it now, and not as it was at the first installation.
+pub fn install(setup: &Path) -> bool {
+    std::process::Command::new(setup).args(["/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/MERGETASKS=!autostart", "/OPEN=yes"]).spawn().is_ok()
+}
+
 pub fn autostart() -> bool {
     read(RUN, "Asterleo").is_some()
 }

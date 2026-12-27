@@ -44,6 +44,7 @@ pub(crate) enum Ask {
     SignOutEverywhere,
     DeleteAccount,
     StartOver,
+    MoveTo(String),
 }
 
 /// Choices for a task that is being typed
@@ -113,6 +114,7 @@ pub struct Program {
     pub(crate) leaving: Timer,
     /// How much of the files has been sent or fetched, by their ids
     progress: RefCell<HashMap<String, f32>>,
+    pub(crate) update: RefCell<news::State>,
 }
 
 pub(crate) fn update<T: PartialEq + Clone + 'static>(model: &VecModel<T>, new: Vec<T>) {
@@ -182,6 +184,7 @@ impl Program {
             scheduling: Arc::default(),
             leaving: Timer::default(),
             progress: RefCell::default(),
+            update: RefCell::default(),
         });
         PROGRAM.with(|p| *p.borrow_mut() = Some(program.clone()));
         program.apply_settings();
@@ -190,6 +193,7 @@ impl Program {
         program.connect_account(ui);
         program.connect_sharing(ui);
         program.refresh();
+        program.look_for_update();
         // My Day starts fresh at midnight. A timer of a sleeping computer stands still, so it looks often.
         program.clock.start(TimerMode::Repeated, Duration::from_secs(20), || {
             on_screen(|p| {
@@ -772,7 +776,7 @@ impl Program {
     }
 
     /// Shows for some seconds what the user should know.
-    fn say(self: &Rc<Self>, text: String) {
+    pub(crate) fn say(self: &Rc<Self>, text: String) {
         self.app(|app| {
             app.set_undo("".into());
             app.set_said(text.into());

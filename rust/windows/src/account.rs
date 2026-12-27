@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 
 /// Address of the public service, set when the program is built. Empty in builds for self-hosting.
-const PUBLIC_SERVER: &str = match option_env!("ASTERLEO_SERVER") {
+pub(crate) const PUBLIC_SERVER: &str = match option_env!("ASTERLEO_SERVER") {
     Some(server) => server,
     None => "",
 };
@@ -85,13 +85,29 @@ impl Program {
             self.show_keys(app, &keys);
         }
 
+        let news = db.notice(error.as_ref(), Day::today()).filter(|_| has_token);
+        let update = self.update_notice();
         let notice = match &error {
             _ if !has_token => tr("Sign in again to sync").into(),
+            _ if news.is_some() => match news.as_ref().unwrap() {
+                Notice::Outdated => words::problem(&ApiError::OldApp),
+                Notice::Behind => tr("Some tasks were changed in a newer version of Asterleo. Update the app to see the changes.").into(),
+                Notice::Ends(day) => trf("This version of the app will stop syncing after {0}. Update it in time.", &[&words::date(*day)]),
+                Notice::Moved(to) => trf("Your server is now at another address: {0}", &[to]),
+            },
             Some(e) => words::problem(e),
+            None if update.is_some() => update.clone().unwrap(),
             None if flag(CODE_SAVED) == Some(false) => tr("Save the recovery code: without it you may lose your tasks").into(),
             None => String::new(),
         };
-        app.set_notice_is_key(has_token && error.is_none());
+        app.set_notice_is_key(has_token && error.is_none() && news.is_none() && update.is_none());
+        let is_update = has_token && (update.is_some() && error.is_none() || news.is_some());
+        app.set_notice_is_update(is_update);
+        app.set_notice_action(match &news {
+            _ if !is_update || self.is_loading() => "",
+            Some(Notice::Moved(_)) => tr("Use the new address"),
+            _ => tr("Update"),
+        }.into());
         app.set_notice_details(if notice.is_empty() || db.pending() == 0 { "".into() } else { trf("Waiting to be sent: {0}", &[&db.pending()]).into() });
         app.set_notice(notice.into());
         app.set_account(if db.username.ends_with("@privaterelay.appleid.com") { tr("Apple account").into() } else { db.username.as_str().into() });
@@ -136,11 +152,12 @@ impl Program {
         if self.account.prepared.replace(true) {
             return self.show_sign_in(app);
         }
-        let server = if db.server.is_empty() { PUBLIC_SERVER } else { &db.server };
+        let public = self.syncer.public_server();
+        let server = if db.server.is_empty() { &public } else { &db.server };
         app.set_server(server.into());
         app.set_username(db.username.as_str().into());
-        app.set_has_public_server(!PUBLIC_SERVER.is_empty());
-        self.account.own_server.set(PUBLIC_SERVER.is_empty() || server != PUBLIC_SERVER);
+        app.set_has_public_server(!public.is_empty());
+        self.account.own_server.set(public.is_empty() || *server != public);
         self.show_sign_in(app);
         if !server.is_empty() {
             self.connect();
@@ -162,8 +179,9 @@ impl Program {
 
     fn connect(self: &Rc<Self>) {
         let Some(server) = self.app(|a| a.get_server().to_string()).filter(|s| !s.trim().is_empty()) else { return };
-        self.work(move |syncer| syncer.api(&server).auth_options(), |p, result| match result {
+        self.work(move |syncer| syncer.auth_options(&server), |p, (server, result)| match result {
             Ok(options) => {
+                p.app(|a| a.set_server(server.into()));
                 p.edit(|db| db.set("terms", options.terms));
                 *p.account.options.borrow_mut() = Some(options);
                 p.app(|a| p.show_sign_in(&a));
@@ -276,6 +294,12 @@ impl Program {
             Ask::DeleteList(id) => self.edit(|db| db.delete_list(&id)),
             Ask::DeleteFile(task, id) => self.edit(|db| db.remove_file(&task, &id)),
             Ask::Shared(list, act) => self.sharing_confirmed(&list, act),
+            Ask::MoveTo(server) => {
+                self.syncer.move_to(&server);
+                *self.error.borrow_mut() = None;
+                self.reconnect();
+                self.refresh();
+            }
             Ask::StartOver => self.work(|s| s.replace_key(), |p, result| {
                 match result {
                     Ok(()) => *p.error.borrow_mut() = None,
@@ -467,16 +491,17 @@ impl Program {
             })
         });
         on!(on_other_server, |p| {
-            let own = !p.account.own_server.get() || p.account.options.borrow().is_some() && PUBLIC_SERVER.is_empty();
+            let public = p.syncer.public_server();
+            let own = !p.account.own_server.get() || p.account.options.borrow().is_some() && public.is_empty();
             p.account.own_server.set(own);
             p.account.options.take();
             p.account.with_password.set(false);
             p.app(|a| {
                 a.set_error("".into());
-                if own && a.get_server() == PUBLIC_SERVER {
+                if own && a.get_server() == public {
                     a.set_server("".into());
                 } else if !own {
-                    a.set_server(PUBLIC_SERVER.into());
+                    a.set_server(public.into());
                 }
                 p.show_sign_in(&a);
             });
@@ -490,6 +515,7 @@ impl Program {
                     p.app(|a| p.prepare_sign_in(&a, &p.db()));
                     p.open_panel("sign-in")
                 }
+                _ if p.act_on_news() => {}
                 Some(ApiError::NeedsKey) => {
                     p.app(|a| a.set_error("".into()));
                     p.open_panel("enter-code")

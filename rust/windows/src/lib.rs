@@ -5,6 +5,7 @@ slint::include_modules!();
 mod account;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod bundle;
+mod news;
 pub mod program;
 mod run;
 mod sharing;

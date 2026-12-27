@@ -41,6 +41,8 @@ OWN = {
     "Move to group": ("Переместить в группу", "Guruhga ko‘chirish"),
     "Appearance": ("Оформление", "Ko‘rinish"),
     "Done": ("Готово", "Tayyor"),
+    "Loading the new version: {0}%": ("Загружается новая версия: {0}%", "Yangi versiya yuklanmoqda: {0}%"),
+    "The new version could not be loaded. Please try again later.": ("Не удалось загрузить новую версию. Попробуйте позже.", "Yangi versiyani yuklab bo‘lmadi. Keyinroq yana urinib ko‘ring."),
 }
 
 

@@ -275,6 +275,8 @@ pub fn problem(e: &ApiError) -> String {
         ApiError::NotProtected => tr("Without https:// your password could be read on its way. Only a server in your own network may do without it."),
         ApiError::OldServer => tr("The server needs an update to sync with this version of the app"),
         ApiError::OldApp => tr("Update the app to keep syncing"),
+        ApiError::Moved(to) if to.starts_with("http") => return trf("The server is now at another address: {0}", &[to]),
+        ApiError::Moved(_) => tr("Update the app to keep syncing"),
         ApiError::NeedsKey => tr("The data is encrypted with a new key. Enter the recovery code."),
         ApiError::WrongPassword => tr("Wrong username or password"),
         ApiError::Unauthorized => tr("Sign-in required"),

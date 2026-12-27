@@ -44,8 +44,6 @@ OWN = {
     "The tasks and the key will be erased from this browser. To come back you will need the recovery code.": (
         "Задачи и ключ будут стёрты из этого браузера. Чтобы вернуться, понадобится код восстановления.",
         "Vazifalar va kalit shu brauzerdan o‘chiriladi. Qaytish uchun tiklash kodi kerak bo‘ladi."),
-    "A new version is ready": ("Готова новая версия", "Yangi versiya tayyor"),
-    "Update": ("Обновить", "Yangilash"),
     "The browser has no room left for your tasks. Free some space.": ("В браузере не осталось места для задач. Освободите его.", "Brauzerda vazifalar uchun joy qolmadi. Joy bo‘shating."),
     "A browser encrypts only on pages with HTTPS. Open this page with https:// or use an app.": ("Браузер шифрует только на страницах с HTTPS. Откройте эту страницу через https:// или воспользуйтесь приложением.", "Brauzer faqat HTTPS sahifalarda shifrlaydi. Bu sahifani https:// orqali oching yoki ilovadan foydalaning."),
     "This browser is too old for Asterleo. Please update it.": ("Этот браузер слишком старый для Asterleo. Обновите его.", "Bu brauzer Asterleo uchun juda eski. Uni yangilang."),

@@ -293,6 +293,7 @@ dependencies = [
  "chrono",
  "i-slint-backend-testing",
  "image",
+ "p256 0.13.2",
  "qrcodegen",
  "raw-window-handle",
  "serde_json",

@@ -215,6 +215,8 @@ export global App {
     in property <string> notice;
     in property <string> notice-details;
     in property <bool> notice-is-key;
+    in property <bool> notice-is-update;
+    in property <string> notice-action;
     callback notice-clicked;
     callback leave(string);                      // "out", "everywhere", "delete"
 

@@ -190,12 +190,13 @@ export component Sidebar inherits Rectangle {
                 spacing: 12px;
                 VerticalLayout {
                     alignment: center;
-                    Icon { source: App.notice-is-key ? @image-url("icons/key.svg") : @image-url("icons/offline.svg"); colorize: Look.weak; }
+                    Icon { source: App.notice-is-update ? @image-url("icons/sync.svg") : App.notice-is-key ? @image-url("icons/key.svg") : @image-url("icons/offline.svg"); colorize: Look.weak; }
                 }
                 VerticalLayout {
                     alignment: center;
                     Text { text: App.notice; color: Look.text; font-size: 12px; wrap: word-wrap; accessible-role: none; }
                     if App.notice-details != "": Text { text: App.notice-details; color: Look.weak; font-size: 12px; wrap: word-wrap; accessible-role: none; }
+                    if App.notice-action != "": Text { text: App.notice-action; color: Look.brand; font-size: 12px; font-weight: 600; accessible-role: none; }
                 }
             }
         }

@@ -682,6 +682,42 @@ fn a_new_address() {
     let _ = std::fs::remove_dir_all(folder);
 }
 
+/// Only the very file that the operator has signed becomes an installer.
+#[test]
+fn a_new_version() {
+    use std::io::{Read, Write};
+    let file: std::sync::Arc<Vec<u8>> = std::sync::Arc::new((0..300_000u32).map(|i| (i * 7 % 251) as u8).collect());
+    let page = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = format!("http://{}/", page.local_addr().unwrap());
+    let content = file.clone();
+    std::thread::spawn(move || {
+        for mut s in page.incoming().flatten() {
+            let mut asked = [0; 4096];
+            let n = s.read(&mut asked).unwrap_or(0);
+            let asked = String::from_utf8_lossy(&asked[..n]).into_owned();
+            let mut body = content.to_vec();
+            if asked.contains("/longer") { body.push(1) }
+            if asked.contains("/shorter") { body.truncate(299_999) }
+            if asked.contains("/other") { body[77] ^= 1 }
+            // One that breaks off promises more than it gives.
+            let length = if asked.contains("/broken") { std::mem::take(&mut body).len() } else { body.len() };
+            let status = if asked.contains("/missing") { 404 } else { 200 };
+            let _ = write!(s, "HTTP/1.1 {status} X\r\nContent-Length: {length}\r\nConnection: close\r\n\r\n").and_then(|()| s.write_all(&body));
+        }
+    });
+    let folder = std::env::temp_dir().join(format!("asterleo-{}", crate::random_id()));
+    let s = Syncer::new(Storage::new(&folder), std::sync::Arc::new(Safe::default()), true);
+    let sum = { use sha2::Digest; crate::keys::hex(&sha2::Sha256::digest(&*file)) };
+    let load = |name: &str| s.load_update(&Update { version: "2.0.0".into(), address: format!("{address}{name}"), size: 300_000, sha256: sum.clone() }, &folder.join("update"), |part| assert!(part > 0.0 && part <= 1.0));
+    for bad in ["longer", "shorter", "other", "broken", "missing"] {
+        assert_eq!(load(bad), None, "{bad}");
+        assert!(!folder.join("update").read_dir().unwrap().flatten().any(|f| f.path().extension().is_some_and(|e| e == "exe")));
+    }
+    let ready = load("right").unwrap();
+    assert_eq!((ready.file_name().unwrap().to_str(), std::fs::read(&ready).unwrap() == *file), (Some("Asterleo-Setup-2.0.0.exe"), true));
+    let _ = std::fs::remove_dir_all(folder);
+}
+
 #[test]
 fn notices() {
     let mut db = seeded();

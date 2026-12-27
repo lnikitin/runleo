@@ -1,5 +1,6 @@
 //! From the start of the process to its end.
 
+use crate::account::PUBLIC_SERVER;
 use crate::program::{Program, on_screen};
 use crate::system::{self, Heard};
 use crate::MainWindow;
@@ -23,7 +24,8 @@ pub fn run(args: &[String]) {
     let has = |name: &str| link.is_none() && args.iter().any(|a| a == name);
     if has("--mcp") {
         // Only the program itself makes a new key: the user has to write the recovery code down.
-        let syncer = Syncer::new(Storage::new(&folder), system::tokens(&folder), false);
+        let mut syncer = Syncer::new(Storage::new(&folder), system::tokens(&folder), false);
+        syncer.public = PUBLIC_SERVER.into();
         return asterleo_core::serve(&syncer, stdin().lock(), stdout().lock(), || {
             system::tell(&folder, "changed");
         });
@@ -49,7 +51,10 @@ pub fn run(args: &[String]) {
         return;
     }
     system::register(&folder);
-    let syncer = Arc::new(Syncer::new(Storage::new(&folder), system::tokens(&folder), true));
+    let mut syncer = Syncer::new(Storage::new(&folder), system::tokens(&folder), true);
+    syncer.public = PUBLIC_SERVER.into();
+    syncer.follow(&syncer.service.moved); // this version may know of a move that the previous one did not
+    let syncer = Arc::new(syncer);
     let Ok(ui) = MainWindow::new() else { return };
     let program = Program::start(&ui, syncer);
     program.connect_window(&ui);
@@ -83,11 +88,13 @@ impl Program {
             }
             Heard::Changed => self.changed_outside(),
             Heard::Awake => self.reconnect(),
-            Heard::Quit => {
-                self.ui.upgrade().inspect(|ui| self.keep_place(ui));
-                let _ = slint::quit_event_loop();
-            }
+            Heard::Quit => self.quit(),
         }
+    }
+
+    pub(crate) fn quit(&self) {
+        self.ui.upgrade().inspect(|ui| self.keep_place(ui));
+        let _ = slint::quit_event_loop();
     }
 
     fn connect_window(self: &Rc<Self>, ui: &MainWindow) {

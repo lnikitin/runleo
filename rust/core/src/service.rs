@@ -9,7 +9,11 @@ use base64::prelude::*;
 use p256::EncodedPoint;
 use p256::ecdsa::{Signature, VerifyingKey, signature::Verifier};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::collections::HashMap;
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 /// design/service.json: the same for all apps
 #[derive(Clone, Default, Debug)]
@@ -140,13 +144,33 @@ impl Syncer {
 
     /// Goes over to another server if the operator says so. False if this message is not for this app.
     pub fn follow(&self, line: &str) -> bool {
+        let server = self.storage.read().server.clone();
+        let here = if server.is_empty() { self.public_server() } else { server };
+        self.follow_from(&here, line).is_some_and(|server| server != here)
+    }
+
+    /// The new address of the server at `here`, if the operator has signed this message
+    fn follow_from(&self, here: &str, line: &str) -> Option<String> {
         let db = self.storage.read();
-        let here = if db.server.is_empty() { self.public_server() } else { db.server.clone() };
         let number = db.settings.get("moved").and_then(|m| m["number"].as_i64()).unwrap_or(0);
-        let Some((server, number)) = moved(line, &self.service.keys, &here, number) else { return false };
-        self.move_to(&server);
+        let (server, number) = moved(line, &self.service.keys, here, number)?;
+        if db.server == here {
+            self.move_to(&server);
+        }
         self.storage.edit(|db| db.set("moved", json!({"number": number, "server": server})));
-        server != here
+        Some(server)
+    }
+
+    /// Asks a server how one can sign in there. It may be at another address by now: then the new one answers.
+    pub fn auth_options(&self, server: &str) -> (String, Result<crate::AuthOptions, ApiError>) {
+        let here = Api::normalize(server);
+        match self.api(&here).auth_options() {
+            Err(ApiError::Moved(line)) => match self.follow_from(&here, &line) {
+                Some(server) => (server.clone(), self.api(&server).auth_options()),
+                None => (here, Err(ApiError::Moved(line))),
+            },
+            r => (here, r),
+        }
     }
 
     /// The account is at another address from now on. Its key stays the same, and so does everything that is here: if the new server
@@ -194,5 +218,37 @@ impl Syncer {
         }
         let (status, _, text) = fetch(&self.agent, &self.service.update, &[], None)?;
         (status == 200).then(|| String::from_utf8_lossy(&text).lines().find_map(|line| update(line, &self.service.keys, current))).flatten()
+    }
+
+    /// Loads the new version into `folder`. What is there in the end is what the operator has signed, down to the last byte.
+    pub fn load_update(&self, update: &Update, folder: &Path, progress: impl Fn(f32)) -> Option<PathBuf> {
+        let _ = std::fs::remove_dir_all(folder); // an earlier version, or one that has not come in full
+        std::fs::create_dir_all(folder).ok()?;
+        let (partial, ready) = (folder.join("Asterleo-Setup.tmp"), folder.join(format!("Asterleo-Setup-{}.exe", update.version)));
+        let config = self.agent.get(&update.address).config().timeout_global(Some(Duration::from_secs(3600))).build();
+        let mut response = config.call().ok().filter(|r| r.status() == 200)?;
+        let mut from = response.body_mut().with_config().limit(update.size + 1).reader();
+        let (mut to, mut sum, mut size, mut buffer) = (std::fs::File::create(&partial).ok()?, Sha256::new(), 0u64, vec![0; 1 << 16]);
+        loop {
+            let n = from.read(&mut buffer).ok()?;
+            if n == 0 {
+                break;
+            }
+            size += n as u64;
+            if size > update.size {
+                break;
+            }
+            sum.update(&buffer[..n]);
+            to.write_all(&buffer[..n]).ok()?;
+            progress(size as f32 / update.size as f32);
+        }
+        to.sync_all().ok()?;
+        drop(to);
+        if size != update.size || crate::keys::hex(&sum.finalize()) != update.sha256 {
+            let _ = std::fs::remove_file(&partial);
+            return None;
+        }
+        std::fs::rename(&partial, &ready).ok()?;
+        Some(ready)
     }
 }
