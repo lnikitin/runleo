@@ -1,6 +1,7 @@
 package io.github.lnikitin.asterleo.ui
 
 import android.app.Activity
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.animateColorAsState
@@ -32,6 +33,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
@@ -66,6 +68,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -77,7 +80,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -94,6 +96,7 @@ import io.github.lnikitin.asterleo.core.Syncer
 import io.github.lnikitin.asterleo.core.Table
 import io.github.lnikitin.asterleo.core.ViewRef
 import io.github.lnikitin.asterleo.core.bool
+import io.github.lnikitin.asterleo.core.hides
 import io.github.lnikitin.asterleo.text
 import io.github.lnikitin.asterleo.tr
 import kotlinx.coroutines.delay
@@ -126,7 +129,8 @@ private fun themeOf(screen: Screen): ListTheme {
         Screen.Home.PLANS -> db.listTheme(ViewRef.Planned, files)
         is Screen.List -> db.listTheme(screen.view, files)
         // A task is shown on plain surfaces in the colors of its list.
-        is Screen.Task -> db.task(screen.id)?.let { db.listTheme(ViewRef.Of(it.listId), files) }?.let { it.copy(picture = false, photo = null, light = null, plain = true) } ?: ListTheme.app
+        is Screen.Task, is Screen.Note -> db.task((screen as? Screen.Task)?.id ?: (screen as Screen.Note).id)?.let { db.listTheme(ViewRef.Of(it.listId), files) }
+            ?.let { it.copy(picture = false, photo = null, light = null, plain = true) } ?: ListTheme.app
         else -> ListTheme.app
     }
 }
@@ -137,16 +141,17 @@ private fun Main() {
     val model = LocalModel.current
     // A list that was deleted here or on another device.
     LaunchedEffect(model.db) {
-        router.stack.filter { it is Screen.List && it.view.listId != null && model.db.list(it.view.listId!!) == null || it is Screen.Task && model.db.task(it.id) == null }
+        router.stack.filter { it is Screen.List && it.view.listId != null && model.db.list(it.view.listId!!) == null || it is Screen.Task && model.db.task(it.id) == null || it is Screen.Note && model.db.task(it.id) == null }
             .forEach(router::close)
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val rail = maxWidth >= 600.dp
         val two = maxWidth >= 840.dp
         val task = router.stack.lastOrNull { it is Screen.Task } as Screen.Task?
-        val stack = if (two) router.stack.filter { it !is Screen.Task } else router.stack.toList()
+        fun right(s: Screen) = s is Screen.Task || s is Screen.Note
+        val stack = if (two) router.stack.filter { !right(it) } else router.stack.toList()
         val top = stack.last()
-        SystemBars(themeOf(if (two) router.stack.last { it !is Screen.Task } else top), rail)
+        SystemBars(themeOf(top), rail)
         Row {
             if (rail) Themed(themeOf(top).copy(plain = true, picture = false, photo = null)) { Rail(top) }
             Box(
@@ -155,12 +160,16 @@ private fun Main() {
                         .padding(vertical = 8.dp).padding(end = 8.dp).clip(RoundedCornerShape(28.dp)) else Modifier),
             ) { Pane(stack, rail) }
             if (two) Box(Modifier.weight(1f).fillMaxHeight()) {
-                if (task != null) Themed(themeOf(task)) { TaskScreen(task.id, pane = true) }
+                val note = router.stack.lastOrNull { it is Screen.Note } as Screen.Note?
+                if (note != null) Themed(themeOf(note)) { NoteScreen(note.id) }
+                else if (task != null) Themed(themeOf(task)) { TaskScreen(task.id, pane = true) }
                 else Box(Modifier.fillMaxSize().padding(24.dp), Alignment.Center) { Text(tr("Choose a task"), style = Type.Body, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
         router.invitation?.let { Themed(ListTheme.app) { JoinSheet(it) { router.invitation = null } } }
         router.draft?.let { d -> Themed(themeOf(top)) { NewTaskSheet(d) { router.draft = null } } }
+        Themed(ListTheme.app) { DeleteQuestion() }
+        BackHandler(router.selection != null) { router.selection = null }
     }
 }
 
@@ -171,11 +180,15 @@ private fun BoxScope.Pane(stack: List<Screen>, rail: Boolean) {
     val top = stack.last()
     val shown = top is Screen.Home || top is Screen.List
     Screens(stack, rail)
+    val choosing = router.selection != null
     Themed(themeOf(stack.last { it is Screen.Home || it is Screen.List })) {
-        if (!rail) AnimatedVisibility(shown, Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it }, exit = slideOutVertically { it }) { Bar(router) }
-        if (top == Screen.Home.LISTS) AddMenu(rail)
+        AnimatedVisibility(choosing, Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it }, exit = slideOutVertically { it }) {
+            SelectionBar(Modifier.windowInsetsPadding(WindowInsets.ime.only(WindowInsetsSides.Bottom)).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = barBottom))
+        }
+        if (!rail) AnimatedVisibility(shown && !choosing, Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it }, exit = slideOutVertically { it }) { Bar(router) }
+        if (top == Screen.Home.LISTS && !choosing) AddMenu(rail)
     }
-    val above = Modifier.align(Alignment.BottomCenter).padding(bottom = if (shown && !rail) barBottom + 64.dp + 12.dp else 24.dp)
+    val above = Modifier.align(Alignment.BottomCenter).padding(bottom = if (shown && !rail || choosing) barBottom + 64.dp + 12.dp else 24.dp)
     Undo(above)
     Said(above.imePadding())
 }
@@ -203,6 +216,7 @@ private fun Screens(stack: List<Screen>, rail: Boolean) {
                     Screen.Home.LISTS -> ListsScreen(rail)
                     is Screen.List -> TaskListScreen(screen.view, rail)
                     is Screen.Task -> TaskScreen(screen.id)
+                    is Screen.Note -> NoteScreen(screen.id)
                     Screen.Search -> SearchScreen()
                     Screen.Settings -> SettingsScreen()
                     Screen.SignIn -> SignInScreen { router.close(Screen.SignIn) }
@@ -234,11 +248,16 @@ fun SystemBars(theme: ListTheme, rail: Boolean = false) {
 
 private class Section(val home: Screen.Home, val name: String, val icon: ImageVector, val chosen: ImageVector)
 
-private fun sections() = listOf(
-    Section(Screen.Home.MY_DAY, tr("My Day"), Icons.Sun, Icons.SunFilled),
-    Section(Screen.Home.PLANS, tr("Plans"), Icons.Calendar, Icons.CalendarFilled),
-    Section(Screen.Home.LISTS, tr("Lists"), Icons.List, Icons.List),
-)
+@Composable
+private fun sections(): List<Section> {
+    // The user can hide the plans in the settings, like the other smart lists.
+    val plans = !LocalModel.current.db.hides(ViewRef.Planned) || LocalRouter.current.home == Screen.Home.PLANS
+    return listOfNotNull(
+        Section(Screen.Home.MY_DAY, tr("My Day"), Icons.Sun, Icons.SunFilled),
+        if (plans) Section(Screen.Home.PLANS, tr("Plans"), Icons.Calendar, Icons.CalendarFilled) else null,
+        Section(Screen.Home.LISTS, tr("Lists"), Icons.List, Icons.List),
+    )
+}
 
 /** Distance between the bar and the lower edge of the screen. */
 val barBottom: Dp @Composable get() = maxOf(WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 4.dp, 20.dp)
@@ -306,7 +325,7 @@ private fun BoxScope.AddMenu(rail: Boolean) {
     val scheme = MaterialTheme.colorScheme
     var open by remember { mutableStateOf(false) }
     var naming by remember { mutableStateOf<Naming?>(null) }
-    androidx.activity.compose.BackHandler(open) { open = false }
+    BackHandler(open) { open = false }
     AnimatedVisibility(open, Modifier.matchParentSize(), enter = fadeIn(), exit = fadeOut()) {
         Box(Modifier.fillMaxSize().background(scheme.scrim.copy(alpha = .32f)).clickable(remember { MutableInteractionSource() }, null) { open = false })
     }
@@ -357,26 +376,26 @@ private fun Rail(top: Screen) {
     }
 }
 
-/** Shown for a few seconds after a task is deleted. */
+/** Shown for a few seconds after tasks are deleted. */
 @Composable
 private fun Undo(modifier: Modifier) {
     val model = LocalModel.current
-    val task = model.deleted
-    var last by remember { mutableStateOf(task) }
-    if (task != null) last = task
-    LaunchedEffect(task) {
-        if (task != null) {
+    val tasks = model.deleted
+    var last by remember { mutableStateOf(tasks) }
+    if (tasks.isNotEmpty()) last = tasks
+    LaunchedEffect(tasks) {
+        if (tasks.isNotEmpty()) {
             delay(5000)
-            model.deleted = null
+            model.deleted = emptyList()
         }
     }
-    AnimatedVisibility(task != null, modifier.padding(horizontal = 16.dp), enter = slideInVertically { it } + fadeIn(), exit = fadeOut()) {
+    AnimatedVisibility(tasks.isNotEmpty(), modifier.padding(horizontal = 16.dp), enter = slideInVertically { it } + fadeIn(), exit = fadeOut()) {
         Surface(Modifier.widthIn(max = 480.dp).fillMaxWidth(), RoundedCornerShape(16.dp), MaterialTheme.colorScheme.inverseSurface, shadowElevation = 6.dp) {
             Row(Modifier.padding(start = 20.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(tr("Task deleted"), Modifier.weight(1f), style = Type.Small, color = MaterialTheme.colorScheme.inverseOnSurface)
+                Text(if (last.size > 1) tr("Tasks deleted: {0}", last.size) else tr("Task deleted"), Modifier.weight(1f), style = Type.Small, color = MaterialTheme.colorScheme.inverseOnSurface)
                 TextAction(tr("Undo"), {
-                    last?.let { model.edit { restore(it) } }
-                    model.deleted = null
+                    model.edit { for (t in last) restore(t) }
+                    model.deleted = emptyList()
                 }, color = MaterialTheme.colorScheme.inversePrimary)
             }
         }

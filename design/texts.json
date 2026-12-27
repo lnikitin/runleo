@@ -224,6 +224,7 @@
   "Task reminders": ["Напоминания о задачах", "Vazifalar haqida eslatmalar"],
   "Tasks": ["Задачи", "Vazifalar"],
   "Tasks from shared lists that are assigned to you appear here.": ["Здесь появятся задачи из общих списков, назначенные вам.", "Umumiy ro‘yxatlardan sizga tayinlangan vazifalar shu yerda paydo bo‘ladi."],
+  "Tasks deleted: {0}": ["Удалено задач: {0}", "O‘chirilgan vazifalar: {0}"],
   "Tasks to be deleted permanently: {0}": ["Будет удалено навсегда: {0}", "Butunlay o‘chiriladigan vazifalar: {0}"],
   "Tasks with a due date appear here.": ["Здесь появятся задачи со сроком.", "Muddati bor vazifalar shu yerda ko‘rinadi."],
   "Tasks, steps, notes and due dates are shared. My Day, stars, reminders and the theme stay your own.": ["Общими станут задачи, шаги, заметки и сроки. «Мой день», звёздочки, напоминания и тема у каждого свои.", "Vazifalar, bosqichlar, izohlar va muddatlar umumiy bo‘ladi. «Mening kunim», yulduzchalar, eslatmalar va mavzu har kimda o‘ziniki."],

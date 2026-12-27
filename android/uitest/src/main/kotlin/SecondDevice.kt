@@ -2,6 +2,7 @@ package io.github.lnikitin.asterleo.uitest
 
 import io.github.lnikitin.asterleo.core.Api
 import io.github.lnikitin.asterleo.core.Attachment
+import io.github.lnikitin.asterleo.core.Choice
 import io.github.lnikitin.asterleo.core.Database
 import io.github.lnikitin.asterleo.core.Frequency
 import io.github.lnikitin.asterleo.core.Keys
@@ -12,6 +13,8 @@ import io.github.lnikitin.asterleo.core.Table
 import io.github.lnikitin.asterleo.core.Vault
 import io.github.lnikitin.asterleo.core.ViewRef
 import io.github.lnikitin.asterleo.core.at
+import io.github.lnikitin.asterleo.core.choose
+import io.github.lnikitin.asterleo.core.hide
 import java.io.File
 import java.time.LocalDate
 import java.util.UUID
@@ -52,6 +55,8 @@ class SecondDevice(folder: File, server: String, user: String? = null) {
     /** The account from the design drafts. */
     fun fill(english: Boolean = false) = edit {
         fun say(russian: String, other: String) = if (english) other else russian
+        for (c in Choice.entries) choose(c, c == Choice.IMPORTANT_FIRST)
+        for (v in listOf(ViewRef.Important, ViewRef.Planned, ViewRef.All, ViewRef.Completed, ViewRef.Assigned)) hide(v, false)
         for (t in tasks) delete(Table.TASKS, t.id)
         for (l in lists) if (!l.isDefault) deleteList(l.id)
         for (g in groups) deleteGroup(g.id)

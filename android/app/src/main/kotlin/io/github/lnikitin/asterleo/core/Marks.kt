@@ -188,6 +188,29 @@ fun NoteLine.withLinks(): NoteLine {
     return copy(spans = out)
 }
 
+/** Where addresses stand in a text */
+fun addresses(text: String): List<IntRange> = buildList {
+    var i = 0
+    while (i < text.length) {
+        val n = if ((text[i] == 'h' || text[i] == 'w') && !word(text.getOrNull(i - 1))) bare(text, i) else 0
+        if (n > 0) add(i until i + n)
+        i += maxOf(n, 1)
+    }
+}
+
+/** The link is nothing but the address in its text. */
+internal val Span.isBare get() = link.isNotEmpty() && (link == text || link == "https://$text" && text.startsWith("www."))
+
+/** A new task from what another app shares: its title, and the rest for the note */
+fun received(title: String, text: String, address: String = ""): Pair<String, String> {
+    val (name, body, link) = listOf(title, text, address).map { it.replace("\r\n", "\n").trim() }
+    val lines = body.split("\n").toMutableList()
+    val first = name.replace("\n", " ").ifEmpty { lines.removeAt(0).trim() }.ifEmpty { link }
+    val rest = listOf(lines.joinToString("\n").trim(), if (link in body) "" else link).filter { it.isNotEmpty() && it != first }
+    // An address alone is the title. In the note it can be opened.
+    return first.take(1000) to if (rest.isEmpty() && safeAddress(first).isNotEmpty()) first else rest.joinToString("\n")
+}
+
 /** The note after it has been edited: these lines, and those that are still the same as they were written before */
 fun editedNote(note: String, lines: List<NoteLine>): String {
     val before = note.split("\n").associateBy { writeNote(listOf(readLine(it))) }

@@ -1,12 +1,14 @@
 package io.github.lnikitin.asterleo.ui
 
 import android.Manifest
+import android.app.Activity
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -81,6 +83,7 @@ import io.github.lnikitin.asterleo.core.Recurrence
 import io.github.lnikitin.asterleo.core.TaskItem
 import io.github.lnikitin.asterleo.core.ViewRef
 import io.github.lnikitin.asterleo.core.mention
+import io.github.lnikitin.asterleo.core.setMyDay
 import io.github.lnikitin.asterleo.core.string
 import io.github.lnikitin.asterleo.core.suggestions
 import io.github.lnikitin.asterleo.label
@@ -122,7 +125,11 @@ fun NewTaskSheet(start: Draft, close: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val today = model.today
     var draft by remember { mutableStateOf(start) }
-    var title by remember { mutableStateOf(TextFieldValue()) }
+    val given = start.shared
+    var title by remember { mutableStateOf(given?.title.orEmpty().let { TextFieldValue(it, TextRange(it.length)) }) }
+    var note by remember { mutableStateOf(given?.note.orEmpty()) }
+    var files by remember { mutableStateOf(given?.files.orEmpty()) }
+    val context = LocalContext.current
     var reminder by remember { mutableStateOf<Long?>(null) }
     var rule by remember { mutableStateOf<Recurrence?>(null) }
     var picking by remember { mutableStateOf<Picking?>(null) }
@@ -145,7 +152,15 @@ fun NewTaskSheet(start: Draft, close: () -> Unit) {
         val text = title.text.trim().take(1000)
         if (text.isEmpty()) return close()
         if (meant != null && !text.endsWith("@")) return choose(meant.second[0])
-        model.edit { addTask(text, draft.list, draft.important, draft.myDay, draft.due, reminder, rule, today, who?.id) }
+        val id = model.edit { addTask(text, draft.list, draft.important, draft.myDay, draft.due, reminder, rule, today, who?.id)?.also { if (note.isNotEmpty()) setNote(it, note, "") } }
+        if (given != null) {
+            if (id != null && files.isNotEmpty()) model.addFiles(id, files)
+            // The user goes back to where the task has come from.
+            Toast.makeText(context, tr("Tasks added: {0}", 1), Toast.LENGTH_SHORT).show()
+            close()
+            (context as? Activity)?.moveTaskToBack(true)
+            return
+        }
         title = TextFieldValue()
         picked = null
         reminder = null
@@ -189,6 +204,8 @@ fun NewTaskSheet(start: Draft, close: () -> Unit) {
                 Chip(list?.title.orEmpty(), draft.list != null, { lists = true }, icon = if (list?.isDefault == false) Icons.List else Icons.Home)
                 Menu(lists, { lists = false }) { ListChoice(list?.id) { lists = false; draft = draft.copy(list = it) } }
             }
+            if (note.isNotEmpty()) Chip(tr("Note"), true, { note = "" }, Modifier.testTag("shared-note"), icon = Icons.Note)
+            if (files.isNotEmpty()) Chip("${tr("Files")}: ${files.size}", true, { files = emptyList() }, Modifier.testTag("shared-files"), icon = Icons.Attach)
             if (shared != null) Box {
                 Chip(who?.title ?: tr("Assign to"), who != null, { assigning = true }, icon = Icons.PersonAdd, person = who)
                 Menu(assigning, { assigning = false }) { AssignChoice(shared, who?.id) { assigning = false; picked = it } }

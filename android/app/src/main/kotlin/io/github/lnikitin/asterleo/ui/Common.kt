@@ -221,16 +221,17 @@ fun TextAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
 
 /** A choice that is round when it is on. */
 @Composable
-fun Chip(text: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, person: Person? = null) {
+fun Chip(text: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, person: Person? = null, category: String? = null) {
     val scheme = MaterialTheme.colorScheme
     val corner by animateFloatAsState(if (on) 20f else 12f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "corner")
     val shape = RoundedCornerShape(corner.coerceAtLeast(0f).dp)
     Row(
         modifier.height(40.dp).clip(shape).then(if (on) Modifier.background(scheme.secondaryContainer) else Modifier.border(1.dp, scheme.outlineVariant, shape))
-            .clickable(role = Role.Button, onClick = onClick).semantics { selected = on }.padding(start = if (person != null) 8.dp else if (icon == null) 16.dp else 12.dp, end = 16.dp),
+            .clickable(role = Role.Button, onClick = onClick).semantics { selected = on }.padding(start = if (person != null) 8.dp else if (icon == null && category == null) 16.dp else 12.dp, end = 16.dp),
         Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
     ) {
         val color = if (on) scheme.onSecondaryContainer else scheme.onSurfaceVariant
+        if (category != null) CategoryDot(category)
         if (person != null) Face(person, 24.dp) else if (icon != null) Icon(icon, null, Modifier.size(18.dp), color)
         Text(text, style = Type.Label, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

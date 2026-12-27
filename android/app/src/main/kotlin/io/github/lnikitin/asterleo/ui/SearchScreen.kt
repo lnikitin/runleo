@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,6 +73,7 @@ fun SearchScreen() {
     val tasks = (if (text.isEmpty() && chosen.isNotEmpty()) model.db.tasks.filter { !it.isDone } else found.tasks).filter(::passes)
     val inside = found.inside.filter { passes(it.first) }
     val steps = stepCounts()
+    SideEffect { router.found = tasks.map { it.id } + inside.map { it.first.id } }
     LazyColumn(
         Modifier.fillMaxSize().background(scheme.surfaceContainer).imePadding(), contentPadding = PaddingValues(16.dp, topSpace(false), 16.dp, 32.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp), horizontalAlignment = Alignment.CenterHorizontally,

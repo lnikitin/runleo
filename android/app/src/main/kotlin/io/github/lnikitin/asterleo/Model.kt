@@ -17,6 +17,7 @@ import io.github.lnikitin.asterleo.core.Api
 import io.github.lnikitin.asterleo.core.ApiException
 import io.github.lnikitin.asterleo.core.Attachment
 import io.github.lnikitin.asterleo.core.Brought
+import io.github.lnikitin.asterleo.core.Choice
 import io.github.lnikitin.asterleo.core.Database
 import io.github.lnikitin.asterleo.core.ImportException
 import io.github.lnikitin.asterleo.core.Keys
@@ -33,6 +34,7 @@ import io.github.lnikitin.asterleo.core.TaskItem
 import io.github.lnikitin.asterleo.core.TodoAccess
 import io.github.lnikitin.asterleo.core.TodoData
 import io.github.lnikitin.asterleo.core.at
+import io.github.lnikitin.asterleo.core.chosen
 import io.github.lnikitin.asterleo.core.string
 import java.io.File
 import java.time.LocalDate
@@ -72,8 +74,10 @@ class Model(private val app: App) {
     var keys by mutableStateOf(storage.keys); private set
     /** Why the last sync has not worked. */
     var error by mutableStateOf<ApiException?>(null); private set
-    /** The last deleted task, while it can be brought back. */
-    var deleted by mutableStateOf<TaskItem?>(null)
+    /** The last deleted tasks, while they can be brought back */
+    var deleted by mutableStateOf<List<TaskItem>>(emptyList())
+    /** The tasks that will be deleted if the user says yes, and what happens then */
+    var leaving by mutableStateOf<Pair<List<TaskItem>, () -> Unit>?>(null)
 
     /** Something that the user should know */
     var said by mutableStateOf<String?>(null)
@@ -154,6 +158,8 @@ class Model(private val app: App) {
         }
     }
 
+    fun nameOf(file: Uri) = describe(file).first
+
     /** Its name and size; the size is -1 if nobody knows it. */
     private fun describe(uri: Uri): Pair<String, Long> {
         val known = runCatching {
@@ -192,14 +198,21 @@ class Model(private val app: App) {
     }
 
     private fun say(text: String) {
-        deleted = null
+        deleted = emptyList()
         said = text
     }
 
-    fun delete(task: TaskItem) {
-        edit { delete(Table.TASKS, task.id) }
+    /** Deletes the tasks, if the user wants so after a question. [after] is called when they go. */
+    fun delete(tasks: List<TaskItem>, after: () -> Unit = {}) {
+        if (tasks.isEmpty()) return
+        if (db.chosen(Choice.ASK_BEFORE_DELETING)) {
+            leaving = tasks to after
+            return
+        }
+        after()
+        edit { for (t in tasks) delete(Table.TASKS, t.id) }
         said = null
-        deleted = task
+        deleted = tasks
     }
 
     /** The app is on the screen. */

@@ -2,6 +2,7 @@ package io.github.lnikitin.asterleo.ui
 
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
@@ -23,6 +25,8 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -52,10 +56,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -64,6 +72,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import io.github.lnikitin.asterleo.Screen
 import io.github.lnikitin.asterleo.core.Database
@@ -72,8 +81,12 @@ import io.github.lnikitin.asterleo.core.TaskItem
 import io.github.lnikitin.asterleo.core.TaskList
 import io.github.lnikitin.asterleo.core.ViewRef
 import io.github.lnikitin.asterleo.core.assignee
+import io.github.lnikitin.asterleo.core.categoryTone
 import io.github.lnikitin.asterleo.core.completer
 import io.github.lnikitin.asterleo.core.day
+import io.github.lnikitin.asterleo.core.isInMyDay
+import io.github.lnikitin.asterleo.core.setImportant
+import io.github.lnikitin.asterleo.core.setMyDay
 import io.github.lnikitin.asterleo.label
 import io.github.lnikitin.asterleo.reminderText
 import io.github.lnikitin.asterleo.text
@@ -104,7 +117,7 @@ private fun details(t: TaskItem, view: ViewRef, db: Database, steps: Pair<Int, I
     if (!t.isDone && t.reminder != null) parts += (if (t.reminder.day() == due) timeText(t.reminder) else reminderText(t.reminder, day)) to false
     t.recurrence?.let { parts += it.label to false }
     if (steps != null) parts += tr("{0} of {1}", steps.first, steps.second) to false
-    if (view != ViewRef.MyDay && t.myDay == today) parts += tr("My Day") to false
+    if (view != ViewRef.MyDay && db.isInMyDay(t, today)) parts += tr("My Day") to false
     if (view.listId == null && view != ViewRef.All) db.list(t.listId)?.let { parts += it.title to false }
     if (t.files.isNotEmpty()) parts += tr("Files") to false
     if (t.note.isNotBlank()) parts += tr("Note") to false
@@ -113,7 +126,18 @@ private fun details(t: TaskItem, view: ViewRef, db: Database, steps: Pair<Int, I
             if (i > 0) append(" · ")
             if (late) withStyle(SpanStyle(red, fontWeight = FontWeight.Medium)) { append(text) } else append(text)
         }
+        t.categories.forEachIndexed { i, c ->
+            if (i > 0 || parts.isNotEmpty()) append(" · ")
+            appendInlineContent(DOT + categoryTone(c), " ")
+            append("\u00a0$c")
+        }
     }
+}
+
+private const val DOT = "dot"
+/** The colors of the categories in a line of text */
+private val dots = people.indices.associate { i ->
+    DOT + i to InlineTextContent(Placeholder(9.sp, 9.sp, PlaceholderVerticalAlign.TextCenter)) { Box(Modifier.fillMaxSize().background(people[i], CircleShape)) }
 }
 
 @Composable
@@ -139,10 +163,12 @@ fun LazyItemScope.TaskRow(
     val router = LocalRouter.current
     val scheme = MaterialTheme.colorScheme
     val today = model.today
-    var menu by remember { mutableStateOf(false) }
-    val inMyDay = t.myDay == today
+    val held = remember { Held() }
+    val choosing = router.selection != null
+    val chosen = router.selection?.contains(t.id) == true
+    val inMyDay = model.db.isInMyDay(t, today)
     val dayText = if (inMyDay) tr("Remove from My Day") else tr("Add to My Day")
-    val onDay = { model.edit { setMyDay(t.id, !inMyDay) } }
+    val onDay = { model.edit { setMyDay(t.id, !inMyDay, today) } }
     val onTomorrow = { model.edit { setDue(t.id, today.plusDays(1)) } }
     val dragged = reorder?.key == t.id
     SwipeRow(
@@ -150,20 +176,21 @@ fun LazyItemScope.TaskRow(
             Swipe(if (inMyDay) Icons.Sun else Icons.SunFilled, dayText, scheme.primaryContainer, scheme.onPrimaryContainer, onDay),
             Swipe(Icons.Calendar, tr("Due tomorrow"), scheme.tertiaryContainer, scheme.onTertiaryContainer, onTomorrow),
         ),
-        Swipe(Icons.Trash, tr("Delete task"), scheme.errorContainer, scheme.onErrorContainer) { model.delete(t) },
+        Swipe(Icons.Trash, tr("Delete task"), scheme.errorContainer, scheme.onErrorContainer) { model.delete(listOf(t)) },
+        !choosing, Swipe(Icons.Select, tr("Select tasks"), Color.Unspecified, Color.Unspecified) { router.toggle(t.id) },
         modifier.then(if (dragged) Modifier.zIndex(1f).graphicsLayer { translationY = reorder!!.offset }.shadow(8.dp, RoundedCornerShape(24.dp)) else Modifier.animateItem()),
     ) {
         Row(
             Modifier.fillMaxWidth().clip(if (dragged) RoundedCornerShape(24.dp) else shape)
-                .background(if (selected) scheme.primaryContainer else if (t.isDone && query.isEmpty()) card.copy(alpha = .94f) else card)
-                .longPress(reorder, t.id) { menu = true }.heightIn(min = 60.dp).padding(horizontal = 4.dp),
+                .background(if (chosen || selected && !choosing) scheme.primaryContainer else if (t.isDone && query.isEmpty()) card.copy(alpha = .94f) else card)
+                .longPress(reorder, t.id, held) { router.toggle(t.id) }.heightIn(min = 60.dp).padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            DoneButton(t.title, t.isDone) { model.edit { setDone(t.id, !t.isDone) } }
+            if (choosing) Mark(chosen) { router.toggle(t.id) } else DoneButton(t.title, t.isDone) { model.edit { setDone(t.id, !t.isDone) } }
             Column(
-                Modifier.weight(1f).clickable(null, null, onClickLabel = tr("Open")) {
+                Modifier.weight(1f).then(if (choosing) Modifier.semantics { this.selected = chosen } else Modifier).clickable(null, null, onClickLabel = if (choosing) null else tr("Open")) {
                     // A long press ends here as well.
-                    if (reorder?.takeClick() != true && !menu) router.open(Screen.Task(t.id))
+                    if (!held.now) { if (choosing) router.toggle(t.id) else router.open(Screen.Task(t.id)) }
                 }.heightIn(min = 60.dp).padding(vertical = 10.dp),
                 Arrangement.Center,
             ) {
@@ -172,45 +199,28 @@ fun LazyItemScope.TaskRow(
                     color = if (t.isDone) scheme.onSurfaceVariant else scheme.onSurface, textDecoration = if (t.isDone) TextDecoration.LineThrough else null,
                 )
                 val line = if (found != null) highlighted(found, query) else if (t.isDone && query.isEmpty()) AnnotatedString("") else details(t, view, model.db, steps, today)
-                if (line.isNotEmpty()) Text(line, style = Type.Small, color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (line.isNotEmpty()) Text(line, inlineContent = dots, style = Type.Small, color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             val by = model.db.completer(t)
             val who = by ?: model.db.assignee(t).takeIf { view != ViewRef.Assigned }
             if (who != null) Face(who, 28.dp, if (by != null) tr("Completed: {0}", who.title) else tr("Assigned to {0}", who.title))
             val star = if (t.isImportant) tr("Remove importance") else tr("Mark as important")
-            Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { model.edit { edit(Table.TASKS, t.id, "is_important" to !t.isImportant) } }
+            Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { if (choosing) router.toggle(t.id) else model.edit { setImportant(t.id, !t.isImportant) } }
                 .semantics { contentDescription = star }, Alignment.Center) {
                 Icon(if (t.isImportant) Icons.StarFilled else Icons.Star, null, tint = scheme.primary)
             }
-            Box { TaskMenu(t, menu) { menu = false } }
         }
     }
 }
 
+/** Whether a task is among the chosen ones */
 @Composable
-private fun TaskMenu(t: TaskItem, open: Boolean, close: () -> Unit) {
-    val model = LocalModel.current
-    val today = model.today
-    var moving by remember { mutableStateOf(false) }
-    var assigning by remember { mutableStateOf(false) }
-    val shared = model.db.sharedList(t.listId)
-    fun act(body: Database.() -> Unit) = { close(); model.edit(body) }
-    Menu(open && !moving && !assigning, close) {
-        val inMyDay = t.myDay == today
-        MenuItem(if (inMyDay) tr("Remove from My Day") else tr("Add to My Day"), Icons.Sun, onClick = act { setMyDay(t.id, !inMyDay) })
-        MenuItem(tr("Due today"), Icons.Calendar, onClick = act { setDue(t.id, today) })
-        MenuItem(tr("Due tomorrow"), Icons.Calendar, onClick = act { setDue(t.id, today.plusDays(1)) })
-        if (t.due != null) MenuItem(tr("Remove due date"), Icons.Close, onClick = act { setDue(t.id, null) })
-        HorizontalDivider(Modifier.padding(vertical = 4.dp))
-        if (shared != null) MenuItem(tr("Assign to"), Icons.PersonAdd) { assigning = true }
-        MenuItem(tr("Move to…"), Icons.Folder) { moving = true }
-        MenuItem(tr("Delete task"), Icons.Trash, danger = true) { close(); model.delete(t) }
-    }
-    if (shared != null) Menu(open && assigning, { assigning = false; close() }) {
-        AssignChoice(shared, model.db.assignee(t)?.id) { who -> assigning = false; close(); model.edit { assign(t.id, who) } }
-    }
-    Menu(open && moving, { moving = false; close() }) {
-        ListChoice(t.listId) { list -> moving = false; close(); model.edit { edit(Table.TASKS, t.id, "list_id" to list) } }
+private fun Mark(on: Boolean, act: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Box(Modifier.size(52.dp).clip(CircleShape).clickable(onClick = act).clearAndSetSemantics {}, Alignment.Center) {
+        Box(Modifier.size(24.dp).clip(RoundedCornerShape(8.dp)).then(if (on) Modifier.background(scheme.primary) else Modifier.border(2.dp, scheme.outline, RoundedCornerShape(8.dp))), Alignment.Center) {
+            if (on) Icon(Icons.Check, null, Modifier.size(18.dp), scheme.onPrimary)
+        }
     }
 }
 
@@ -218,9 +228,9 @@ private fun TaskMenu(t: TaskItem, open: Boolean, close: () -> Unit) {
 
 class Swipe(val icon: ImageVector, val label: String, val container: Color, val content: Color, val action: () -> Unit)
 
-/** Buttons appear next to the row: two on the left, one on the right. A long swipe presses the first of them. */
+/** Buttons appear next to the row: two on the left, one on the right. A long swipe presses the first of them. [other] is only for those who cannot see the screen. */
 @Composable
-private fun SwipeRow(start: List<Swipe>, end: Swipe, modifier: Modifier, content: @Composable () -> Unit) {
+private fun SwipeRow(start: List<Swipe>, end: Swipe, enabled: Boolean, other: Swipe, modifier: Modifier, content: @Composable () -> Unit) {
     val scope = rememberCoroutineScope()
     var x by remember { mutableFloatStateOf(0f) }
     var moving by remember { mutableStateOf<Job?>(null) }
@@ -235,10 +245,10 @@ private fun SwipeRow(start: List<Swipe>, end: Swipe, modifier: Modifier, content
         x = (old + d).coerceIn(-width, width)
         if ((abs(old) < width * FULL) != (abs(x) < width * FULL)) haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
     }
-    val actions = (start + end).map { s -> CustomAccessibilityAction(s.label) { s.action(); true } }
+    val actions = (if (enabled) start + end + other else emptyList()).map { s -> CustomAccessibilityAction(s.label) { s.action(); true } }
     Box(
         modifier.fillMaxWidth().onSizeChanged { width = it.width.toFloat() }.semantics { customActions = actions }
-            .draggable(drag, Orientation.Horizontal, onDragStarted = { moving?.cancel() }, onDragStopped = { speed ->
+            .draggable(drag, Orientation.Horizontal, enabled, onDragStarted = { moving?.cancel() }, onDragStopped = { speed ->
                 when {
                     x > width * FULL -> { settle(0f); start[0].action() }
                     x < -width * FULL -> { glide(-width); end.action(); x = 0f }
@@ -281,17 +291,12 @@ class Reorder(private val list: LazyListState, private val siblings: (String) ->
     var order by mutableStateOf<List<String>?>(null); private set
     private var start = 0
     private var moved = false
-    private var click = false
     var speed by mutableFloatStateOf(0f); private set
-
-    /** True once after a long press: the release of the finger is not a click then. */
-    fun takeClick() = click.also { click = false }
 
     fun start(id: String) {
         key = id
         offset = 0f
         moved = false
-        click = true
         order = siblings(id)
         start = order!!.indexOf(id)
     }
@@ -319,7 +324,6 @@ class Reorder(private val list: LazyListState, private val siblings: (String) ->
         key = null
         order = null
         speed = 0f
-        click = false
         return moved
     }
 }
@@ -340,22 +344,32 @@ fun rememberReorder(list: LazyListState, siblings: (String) -> List<String>, mov
     return r
 }
 
-/** A long press opens a menu, and if the finger moves on, it takes the item along. */
-fun Modifier.longPress(reorder: Reorder?, id: String, menu: () -> Unit): Modifier = composed {
+/** True from a long press until the finger goes up: that is not a click. */
+class Held { var now = false; internal set }
+
+/** A long press does [act], and if the finger moves on, it takes the item along. */
+fun Modifier.longPress(reorder: Reorder?, id: String, held: Held, act: () -> Unit): Modifier = composed {
     val haptic = LocalHapticFeedback.current
-    val show by rememberUpdatedState(menu)
+    val show by rememberUpdatedState(act)
     pointerInput(reorder, id) {
         detectDragGesturesAfterLongPress(
             onDragStart = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                held.now = true
                 if (reorder != null) reorder.start(id) else show()
             },
             onDrag = { change, by ->
                 change.consume()
                 reorder?.drag(by.y)
             },
-            onDragEnd = { if (reorder?.stop() == false) show() },
-            onDragCancel = { reorder?.stop() },
+            onDragEnd = {
+                held.now = false
+                if (reorder?.stop() == false) show()
+            },
+            onDragCancel = {
+                held.now = false
+                reorder?.stop()
+            },
         )
     }
 }

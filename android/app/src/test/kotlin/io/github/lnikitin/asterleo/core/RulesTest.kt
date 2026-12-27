@@ -138,6 +138,10 @@ class RulesTest {
         }
         for (c in cases("marks", "write")) assertEquals("$c", c["note"].string, writeNote(c["lines"].array!!.map { line(it.obj!!) }))
         for (c in cases("marks", "edited")) assertEquals("$c", c["result"].string, editedNote(c["note"].string!!, c["lines"].array!!.map { line(it.obj!!) }))
+        for (c in cases("marks", "received")) {
+            val (title, text, address) = c["given"].array!!.map { it.string!! }
+            assertEquals("$c", c["result"].array!!.map { it.string }, received(title, text, address).toList())
+        }
         for (c in cases("marks", "pages")) assertEquals("$c", c["note"].string, writeNote(noteOfPage(c["page"].string!!)))
         for (c in cases("mentions")) {
             val wanted = c["result"].array?.let { (rest, who) -> rest.string to who.array!!.map { it.string } }

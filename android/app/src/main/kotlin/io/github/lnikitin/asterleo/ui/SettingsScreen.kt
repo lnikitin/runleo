@@ -19,10 +19,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,10 +52,17 @@ import io.github.lnikitin.asterleo.Screen
 import io.github.lnikitin.asterleo.chooseLanguage
 import io.github.lnikitin.asterleo.chosenLanguage
 import io.github.lnikitin.asterleo.core.ApiException
+import io.github.lnikitin.asterleo.core.Choice
+import io.github.lnikitin.asterleo.core.ViewRef
 import io.github.lnikitin.asterleo.core.bool
+import io.github.lnikitin.asterleo.core.choose
+import io.github.lnikitin.asterleo.core.chosen
+import io.github.lnikitin.asterleo.core.hide
+import io.github.lnikitin.asterleo.core.hides
 import io.github.lnikitin.asterleo.languages
 import io.github.lnikitin.asterleo.sizeText
 import io.github.lnikitin.asterleo.text
+import io.github.lnikitin.asterleo.title
 import io.github.lnikitin.asterleo.tr
 import kotlinx.coroutines.launch
 
@@ -115,6 +124,22 @@ fun SettingsScreen() {
                 }
             },
         ))
+        Heading(tr("Tasks"), wide)
+        @Composable
+        fun choice(what: Choice, icon: ImageVector, name: String, m: Modifier, not: Boolean = false) =
+            Toggle(icon, name, db.chosen(what) != not, m.testTag("choice-${what.name.lowercase()}")) { on -> model.edit { choose(what, on != not) } }
+        Group(wide, listOf(
+            { m -> choice(Choice.NEW_BELOW, Icons.Up, tr("Add new tasks on top"), m, not = true) },
+            { m -> choice(Choice.IMPORTANT_FIRST, Icons.Star, tr("Move important tasks to the top"), m) },
+            { m -> choice(Choice.ASK_BEFORE_DELETING, Icons.Trash, tr("Confirm before deleting"), m) },
+            { m -> choice(Choice.DUE_IN_MY_DAY, Icons.Sun, tr("Show tasks due today in My Day"), m) },
+        ))
+        Heading(tr("Smart lists"), wide)
+        val views = listOfNotNull(ViewRef.Important to Icons.Star, ViewRef.Planned to Icons.Calendar, ViewRef.All to Icons.Infinity, ViewRef.Completed to Icons.Done, if (db.shared.isEmpty()) null else ViewRef.Assigned to Icons.Person)
+        Group(wide, views.map<_, @Composable (Modifier) -> Unit> { (view, icon) ->
+            { m -> Toggle(icon, view.title(db), !db.hides(view), m.testTag("view-${view.kind}")) { on -> model.edit { hide(view, !on) } } }
+        } + { m -> choice(Choice.HIDE_EMPTY, Icons.Eye, tr("Hide empty smart lists"), m) })
+        Text(tr("The same on all your devices"), wide.padding(horizontal = 8.dp), style = Type.Tiny, color = scheme.onSurfaceVariant)
         val hasPages = db.settings["terms"].bool == true
         Group(wide, listOfNotNull(
             if (hasPages) { m -> Line(Icons.Document, tr("Privacy policy"), null, m) { context.openPage("${db.server}/privacy") } } else null,
@@ -153,6 +178,24 @@ fun SettingsScreen() {
 @Composable
 private fun Group(modifier: Modifier, lines: List<@Composable (Modifier) -> Unit>) = Column(modifier, Arrangement.spacedBy(2.dp)) {
     lines.forEachIndexed { i, line -> line(Modifier.clip(segment(i, lines.size, 20.dp))) }
+}
+
+@Composable
+private fun Heading(text: String, modifier: Modifier) = Text(text, modifier.padding(start = 8.dp, top = 8.dp).semantics { heading() }, MaterialTheme.colorScheme.primary, style = Type.Section)
+
+@Composable
+private fun Toggle(icon: ImageVector, name: String, on: Boolean, modifier: Modifier, change: (Boolean) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier.fillMaxWidth().background(scheme.surfaceBright).toggleable(on, role = Role.Switch, onValueChange = change).heightIn(min = 68.dp).padding(horizontal = 16.dp),
+        Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(40.dp).background(if (on) scheme.primaryContainer else scheme.surfaceContainerHighest, CircleShape), Alignment.Center) {
+            Icon(icon, null, Modifier.size(22.dp), if (on) scheme.onPrimaryContainer else scheme.onSurfaceVariant)
+        }
+        Text(name, Modifier.weight(1f).padding(vertical = 8.dp), scheme.onSurface, style = Type.Strong)
+        Switch(on, null, thumbContent = if (on) { { Icon(Icons.Check, null, Modifier.size(16.dp)) } } else null)
+    }
 }
 
 @Composable

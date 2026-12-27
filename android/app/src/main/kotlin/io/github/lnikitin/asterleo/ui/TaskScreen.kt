@@ -65,6 +65,10 @@ import io.github.lnikitin.asterleo.core.Table
 import io.github.lnikitin.asterleo.core.assignee
 import io.github.lnikitin.asterleo.core.completer
 import io.github.lnikitin.asterleo.core.day
+import io.github.lnikitin.asterleo.core.isInMyDay
+import io.github.lnikitin.asterleo.core.readNote
+import io.github.lnikitin.asterleo.core.setImportant
+import io.github.lnikitin.asterleo.core.setMyDay
 import io.github.lnikitin.asterleo.dateYearText
 import io.github.lnikitin.asterleo.inPhrase
 import io.github.lnikitin.asterleo.label
@@ -94,6 +98,8 @@ private fun Task(id: String, pane: Boolean) {
     var lists by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf<Picking?>(null) }
     var assigning by remember { mutableStateOf(false) }
+    var sorting by remember { mutableStateOf(false) }
+    val note = remember(t.note) { readNote(t.note) }
     val close = { router.close(Screen.Task(id)) }
 
     Column(Modifier.fillMaxSize().background(scheme.surfaceContainer).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -112,8 +118,8 @@ private fun Task(id: String, pane: Boolean) {
                 Menu(lists, { lists = false }) { ListChoice(t.listId) { list -> lists = false; model.edit { edit(Table.TASKS, id, "list_id" to list) } } }
             }
             RoundButton(if (t.isImportant) Icons.StarFilled else Icons.Star, if (t.isImportant) tr("Remove importance") else tr("Mark as important"),
-                { model.edit { edit(Table.TASKS, id, "is_important" to !t.isImportant) } }, active = t.isImportant)
-            RoundButton(Icons.Trash, tr("Delete task"), { close(); model.delete(t) })
+                { model.edit { setImportant(id, !t.isImportant) } }, active = t.isImportant)
+            RoundButton(Icons.Trash, tr("Delete task"), { model.delete(listOf(t), close) })
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state, PaddingValues(16.dp, 8.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             val wide = Modifier.widthIn(max = 640.dp).fillMaxWidth()
@@ -133,9 +139,9 @@ private fun Task(id: String, pane: Boolean) {
             item("options") {
                 Column(wide.padding(top = 14.dp), Arrangement.spacedBy(2.dp)) {
                     val shared = db.sharedList(t.listId)
-                    val options = if (shared == null) 4 else 5
-                    val inMyDay = t.myDay == today
-                    val onDay = { model.edit { setMyDay(id, !inMyDay) } }
+                    val options = if (shared == null) 5 else 6
+                    val inMyDay = db.isInMyDay(t, today)
+                    val onDay = { model.edit { setMyDay(id, !inMyDay, today) } }
                     Option(Icons.SunFilled, tr("My Day"), null, inMyDay, segment(0, options, 20.dp), { onDay() }) { Switch(inMyDay, { onDay() }, thumbContent = if (inMyDay) { { Icon(Icons.Check, null, Modifier.size(16.dp)) } } else null) }
                     // Every menu opens next to its row.
                     @Composable
@@ -153,23 +159,19 @@ private fun Task(id: String, pane: Boolean) {
                         Option(Icons.Repeat, tr("Repeat"), t.recurrence?.label ?: tr("Does not repeat"), t.recurrence != null, segment(3, options, 20.dp), { picking = Picking.RECURRENCE }, Modifier.testTag("repeat"))
                         choice(Picking.RECURRENCE)
                     }
+                    Option(Icons.Tag, tr("Categories"), t.categories.joinToString().ifEmpty { tr("None") }, t.categories.isNotEmpty(), segment(4, options, 20.dp), { sorting = true }, Modifier.testTag("categories")) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { for (c in t.categories.take(5)) CategoryDot(c) }
+                    }
                     if (shared != null) Box {
                         val who = db.assignee(t)
-                        Option(Icons.PersonAdd, tr("Assign to"), who?.title ?: tr("None"), who != null, segment(4, options, 20.dp), { assigning = true }, Modifier.testTag("assign")) { if (who != null) Face(who, 32.dp) }
+                        Option(Icons.PersonAdd, tr("Assign to"), who?.title ?: tr("None"), who != null, segment(5, options, 20.dp), { assigning = true }, Modifier.testTag("assign")) { if (who != null) Face(who, 32.dp) }
                         Menu(assigning, { assigning = false }) { AssignChoice(shared, who?.id) { assigning = false; model.edit { assign(id, it) } } }
                     }
                 }
             }
             val waiting = db.uploads(id)
             if (t.files.isNotEmpty() || waiting.isNotEmpty() || db.allowsFiles) item("files") { Files(t, waiting, wide.padding(top = 14.dp)) }
-            item("note") {
-                Column(wide.padding(top = 14.dp).clip(RoundedCornerShape(20.dp)).background(scheme.surfaceBright).padding(horizontal = 20.dp, vertical = 14.dp)) {
-                    if (t.note.isNotEmpty()) Text(tr("Note"), style = Type.Tiny.copy(fontWeight = FontWeight.SemiBold), color = scheme.primary)
-                    SyncedField(t.note, tr("Add note"), 100_000, Type.Body.copy(color = scheme.onSurface), Modifier.fillMaxWidth().heightIn(min = 72.dp).testTag("task-note")) { text, from ->
-                        model.edit { setNote(id, text, from) }
-                    }
-                }
-            }
+            noteText(note, wide) { router.open(Screen.Note(id)) }
             item("dates") {
                 Text(if (t.isDone) tr("Completed: {0}", listOfNotNull(t.completed.day().text(today).inPhrase(), db.completer(t)?.title).joinToString()) else tr("Created: {0}", t.created.day().dateYearText),
                     wide.padding(top = 14.dp), style = Type.Tiny, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
@@ -181,6 +183,7 @@ private fun Task(id: String, pane: Boolean) {
             main = !t.isDone, icon = if (t.isDone) null else Icons.Check,
         )
     }
+    if (sorting) CategoriesSheet(listOf(id)) { sorting = false }
 }
 
 @Composable
@@ -188,7 +191,7 @@ private fun StepRow(s: Step, list: String, shape: Shape, reorder: Reorder, modif
     val model = LocalModel.current
     val scheme = MaterialTheme.colorScheme
     var menu by remember { mutableStateOf(false) }
-    Row(modifier.clip(shape).background(scheme.surfaceBright).longPress(reorder, s.id) { menu = true }.heightIn(min = 56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.clip(shape).background(scheme.surfaceBright).longPress(reorder, s.id, remember { Held() }) { menu = true }.heightIn(min = 56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         DoneButton(s.title, s.isDone) { model.edit { edit(Table.STEPS, s.id, "is_completed" to !s.isDone) } }
         SyncedField(
             s.title, "", 1000, Type.Body.copy(color = if (s.isDone) scheme.onSurfaceVariant else scheme.onSurface, textDecoration = if (s.isDone) TextDecoration.LineThrough else null),

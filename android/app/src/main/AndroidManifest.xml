@@ -43,6 +43,13 @@
                 <!-- A shared list, from the web version -->
                 <data android:scheme="asterleo" android:host="share"/>
             </intent-filter>
+            <!-- What other apps share becomes a task. -->
+            <intent-filter android:label="@string/share_task">
+                <action android:name="android.intent.action.SEND"/>
+                <action android:name="android.intent.action.SEND_MULTIPLE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="*/*"/>
+            </intent-filter>
         </activity>
 
         <!-- Other apps show the files of tasks. Each of them gets only the one that the user opens. -->

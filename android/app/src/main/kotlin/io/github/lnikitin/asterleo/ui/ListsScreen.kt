@@ -65,6 +65,7 @@ import io.github.lnikitin.asterleo.core.ViewRef
 import io.github.lnikitin.asterleo.core.bool
 import io.github.lnikitin.asterleo.core.done
 import io.github.lnikitin.asterleo.core.open
+import io.github.lnikitin.asterleo.core.shows
 import io.github.lnikitin.asterleo.title
 import io.github.lnikitin.asterleo.tr
 
@@ -140,16 +141,17 @@ private fun Tiles(modifier: Modifier) {
     val db = LocalModel.current.db
     val scheme = MaterialTheme.colorScheme
     val home = db.defaultList?.let { ViewRef.Of(it.id) }
+    val today = LocalModel.current.today
+    // The user can hide them in the settings, so there may be any number.
+    val tiles = listOfNotNull<@Composable (Modifier) -> Unit>(
+        if (db.shows(ViewRef.Important, today)) { m -> Tile(ViewRef.Important, Icons.Star, db.open(ViewRef.Important, today).size, scheme.tertiaryContainer, scheme.onTertiaryContainer, m) } else null,
+        if (home != null) { m -> Tile(home, Icons.Home, db.open(home, today).size, scheme.primaryContainer, scheme.onPrimaryContainer, m) } else null,
+        if (db.shows(ViewRef.All, today)) { m -> Tile(ViewRef.All, Icons.Infinity, db.open(ViewRef.All, today).size, scheme.secondaryContainer, scheme.onSecondaryContainer, m) } else null,
+        if (db.shows(ViewRef.Completed, today)) { m -> Tile(ViewRef.Completed, Icons.Done, db.done(ViewRef.Completed, today).size, scheme.surfaceContainerHighest, scheme.onSurfaceVariant, m) } else null,
+        if (db.shared.isNotEmpty() && db.shows(ViewRef.Assigned, today)) { m -> Tile(ViewRef.Assigned, Icons.Person, db.open(ViewRef.Assigned, today).size, scheme.surfaceBright, scheme.onSurface, m) } else null,
+    )
     Column(modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Tile(ViewRef.Important, Icons.Star, db.open(ViewRef.Important).size, scheme.tertiaryContainer, scheme.onTertiaryContainer, Modifier.weight(1f))
-            if (home != null) Tile(home, Icons.Home, db.open(home).size, scheme.primaryContainer, scheme.onPrimaryContainer, Modifier.weight(1f))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Tile(ViewRef.All, Icons.Infinity, db.open(ViewRef.All).size, scheme.secondaryContainer, scheme.onSecondaryContainer, Modifier.weight(1f))
-            Tile(ViewRef.Completed, Icons.Done, db.done(ViewRef.Completed).size, scheme.surfaceContainerHighest, scheme.onSurfaceVariant, Modifier.weight(1f))
-        }
-        if (db.shared.isNotEmpty()) Tile(ViewRef.Assigned, Icons.Person, db.open(ViewRef.Assigned).size, scheme.surfaceBright, scheme.onSurface, Modifier.fillMaxWidth())
+        for (row in tiles.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (tile in row) tile(Modifier.weight(1f)) }
     }
 }
 
@@ -176,6 +178,7 @@ private fun ListRow(l: TaskList, count: Int, groups: List<ListGroup>, reorder: R
     val router = LocalRouter.current
     val scheme = MaterialTheme.colorScheme
     val theme = model.db.listTheme(ViewRef.Of(l.id), androidx.compose.ui.platform.LocalContext.current.filesDir)
+    val held = remember { Held() }
     var menu by remember { mutableStateOf(false) }
     var naming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
@@ -183,8 +186,8 @@ private fun ListRow(l: TaskList, count: Int, groups: List<ListGroup>, reorder: R
     var sharing by remember { mutableStateOf(false) }
     Row(
         modifier.fillMaxWidth().heightIn(min = 72.dp).clip(if (reorder.key == l.id) RoundedCornerShape(24.dp) else shape).background(scheme.surfaceBright)
-            .longPress(reorder, l.id) { menu = true }
-            .clickable { if (!reorder.takeClick() && !menu) router.open(Screen.List(ViewRef.Of(l.id))) }
+            .longPress(reorder, l.id, held) { menu = true }
+            .clickable { if (!held.now && !menu) router.open(Screen.List(ViewRef.Of(l.id))) }
             .padding(start = 16.dp, end = 20.dp, top = 8.dp, bottom = 8.dp),
         Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
     ) {

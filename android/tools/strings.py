@@ -47,11 +47,12 @@ OWN = {
         "Rasm shu telefonda qoladi. Boshqa qurilmalarda undan oldin tanlangan mavzu ko‘rinadi."),
 }
 
-# Resources that Android itself shows, in the choice of widgets.
+# Resources that Android itself shows, in the choice of widgets and of apps that something can be shared with.
 RESOURCES = {
     "widget_day": "My Day", "widget_day_about": "Tasks for today with check marks.",
     "widget_list": "List", "widget_list_about": "One of your lists with its theme.",
     "widget_plans": "Plans", "widget_plans_about": "This week and the nearest tasks with a due date.",
+    "share_task": "Add a task",
     "widget_add": "Add a task", "widget_add_about": "Opens the entry of a new task.",
 }
 

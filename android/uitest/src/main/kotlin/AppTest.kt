@@ -16,11 +16,15 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import com.google.zxing.common.BitMatrix
 import com.google.zxing.qrcode.decoder.Decoder
+import io.github.lnikitin.asterleo.core.Choice
 import io.github.lnikitin.asterleo.core.Keys
 import io.github.lnikitin.asterleo.core.Link
 import io.github.lnikitin.asterleo.core.Table
 import io.github.lnikitin.asterleo.core.ViewRef
+import io.github.lnikitin.asterleo.core.choose
+import io.github.lnikitin.asterleo.core.chosen
 import io.github.lnikitin.asterleo.core.done
+import io.github.lnikitin.asterleo.core.hides
 import io.github.lnikitin.asterleo.core.open
 import java.time.LocalDate
 import org.junit.After
@@ -380,6 +384,134 @@ class AppTest {
         pause()
         shot("41-settings")
         device.pressBack()
+    }
+
+    /** A note with formatting, categories, several tasks at once, the settings, and what other apps share */
+    @Test
+    fun test2Work() {
+        fun say(russian: String, other: String) = if (Build.VERSION.SDK_INT >= 33) russian else other
+        val tablet = SecondDevice(context.cacheDir, server)
+        tablet.fill()
+        fun task(title: String) = tablet.db.tasks.find { it.title == title }
+        fun until(what: String, done: () -> Boolean) {
+            val start = SystemClock.uptimeMillis()
+            while (!done()) { assertTrue(what, SystemClock.uptimeMillis() - start < 20_000); pause(300) }
+        }
+        fun down(s: String) = find(By.scrollable(true)).scrollUntil(Direction.DOWN, Until.hasObject(By.res(s)))
+        fun list(name: String) = launch("list/${tablet.db.lists.first { it.name == name }.id}")
+        val enter = "input keyevent 66"
+        if (Build.VERSION.SDK_INT >= 33) language("ru")
+        signIn()
+
+        // A note
+        list("Работа")
+        text("Подготовить презентацию").click()
+        id("task-title")
+        down("task-note")
+        tap("task-note")
+        id("note")
+        pause(1500)
+        // The keys of a keyboard, as the program for the test cannot use the one on the screen
+        for (command in listOf(enter, "input text '- bread'", enter, "input text milk", enter, enter)) { shell(command); pause(400) }
+        find(By.desc(say("Полужирный", "Bold"))).click()
+        pause(400)
+        shell("input text total")
+        val start = "Начать с выводов, таблицы убрать в приложение.\n- bread\n- milk\n"
+        until("The note is not on the other device") { task("Подготовить презентацию")!!.note == "$start**total**" }
+        find(By.desc(say("Стиль текста", "Text style"))).click()
+        text(say("Заголовок", "Heading")).click()
+        until("The heading is not on the other device") { task("Подготовить презентацию")!!.note == "$start# **total**" }
+        pause()
+        shot("18-note")
+        // Another device goes on with it.
+        tablet.edit { task(tasks.first { it.title == "Подготовить презентацию" }.id)!!.let { setNote(it.id, it.note.replace("milk", "[milk](https://example.com)"), it.note) } }
+        pause(1500)
+        shot("18a-note-link")
+        tap("note-close")
+        id("task-title")
+        text("total")
+
+        // Categories
+        tap("categories")
+        type("new-category", "Срочно")
+        tap("category-add")
+        until("The category is not on the other device") { task("Подготовить презентацию")!!.categories == listOf("Срочно") }
+        pause()
+        shot("18b-categories")
+        device.pressBack()
+        pause()
+        if (device.hasObject(By.res("new-category"))) device.pressBack()
+        gone(By.res("new-category"))
+        pause()
+        shot("18c-task")
+        tap("task-close")
+
+        // Several tasks
+        list("Поездка в Ташкент")
+        text("Обменять деньги").longClick()
+        id("selection")
+        text("Собрать чемодан").click()
+        pause()
+        assertEquals("2", id("selected").text)
+        shot("19-selection")
+        tap("selection-more")
+        text(say("Отметить как важное", "Mark as important")).click()
+        gone(By.res("selection"))
+        until("The tasks are not important on the other device") { listOf("Обменять деньги", "Собрать чемодан").all { task(it)!!.isImportant } }
+        assertEquals(listOf("Обменять деньги", "Собрать чемодан"), tablet.db.run { open(ViewRef.Of(lists.first { it.name == "Поездка в Ташкент" }.id)) }.take(2).map { it.title })
+        tablet.edit { choose(Choice.ASK_BEFORE_DELETING, true) }
+        pause(1500)
+        text("Обменять деньги").longClick()
+        id("selection")
+        text("Собрать чемодан").click()
+        tap("selection-delete")
+        id("yes")
+        pause()
+        shot("19a-delete")
+        tap("yes")
+        until("The tasks are still on the other device") { task("Обменять деньги") == null && task("Собрать чемодан") == null }
+        gone(By.res("selection"))
+
+        // Settings
+        launch("myday")
+        tap("tab-lists")
+        id("tile-completed")
+        tap("settings")
+        pause()
+        down("view-completed")
+        find(By.res("choice-due_in_my_day")).click()
+        tap("view-completed")
+        pause()
+        shot("41a-settings")
+        until("The settings are not on the other device") { tablet.db.run { chosen(Choice.DUE_IN_MY_DAY) && hides(ViewRef.Completed) } }
+        device.pressBack()
+        id("tile-all")
+        gone(By.res("tile-completed"))
+        tap("tab-my_day")
+        text("Забрать посылку") // it is due today
+        pause()
+        shot("19b-my-day")
+
+        // Other apps
+        fun send(intent: Intent) = context.startActivity(intent.setClassName(APP, "$APP.MainActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        send(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "Статья о Самарканде").putExtra(Intent.EXTRA_TEXT, "https://example.com/samarkand"))
+        id("shared-note")
+        pause()
+        shot("19c-shared")
+        tap("new-task-add")
+        until("What was shared is not on the other device") { task("Статья о Самарканде")?.note == "https://example.com/samarkand" }
+        if (Build.VERSION.SDK_INT >= 29) {
+            val values = android.content.ContentValues().apply { put(android.provider.MediaStore.Downloads.DISPLAY_NAME, "Bilety.txt"); put(android.provider.MediaStore.Downloads.MIME_TYPE, "text/plain") }
+            val file = context.contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)!!
+            context.contentResolver.openOutputStream(file)!!.use { it.write("12A".toByteArray()) }
+            send(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, file))
+            id("shared-files")
+            tap("new-task-add")
+            until("The file is not on the other device") { task("Bilety")?.files?.size == 1 }
+            assertEquals("12A", String(tablet.read(task("Bilety")!!.files[0])))
+            context.contentResolver.delete(file, null, null)
+        }
+        launch("myday")
     }
 
     /** Both devices are open: a change must be on the other one almost at once. */

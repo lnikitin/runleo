@@ -280,6 +280,7 @@ fun OptionsButton(view: ViewRef, list: io.github.lnikitin.asterleo.core.TaskList
     Box {
         RoundButton(Icons.More, tr("List options"), { open = true }, narrow = true)
         Menu(open, { open = false }) {
+            MenuItem(tr("Select tasks"), Icons.Select) { open = false; router.selection = emptySet() }
             MenuItem(tr("Theme"), Icons.Palette) { open = false; chooseTheme() }
             if (list != null) {
                 MenuItem(if (list.showCompleted) tr("Hide completed") else tr("Show completed"), Icons.Eye) {
