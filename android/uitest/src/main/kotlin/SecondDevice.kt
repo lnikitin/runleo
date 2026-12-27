@@ -1,6 +1,7 @@
 package io.github.lnikitin.asterleo.uitest
 
 import io.github.lnikitin.asterleo.core.Api
+import io.github.lnikitin.asterleo.core.Attachment
 import io.github.lnikitin.asterleo.core.Database
 import io.github.lnikitin.asterleo.core.Frequency
 import io.github.lnikitin.asterleo.core.Keys
@@ -39,6 +40,14 @@ class SecondDevice(folder: File, server: String, user: String? = null) {
     val db: Database get() { syncer.sync(); return storage.db }
 
     fun <T> edit(change: Database.() -> T): T = storage.edit(change).also { syncer.sync() }
+
+    fun addFile(task: String, name: String, content: ByteArray) {
+        check(syncer.files.add(task, name, content.size.toLong()) { content.inputStream() } == null)
+        syncer.files.send()
+        syncer.sync()
+    }
+
+    fun read(file: Attachment): ByteArray = syncer.files.fetch(file).readBytes()
 
     /** The account from the design drafts. */
     fun fill(english: Boolean = false) = edit {

@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
@@ -67,8 +68,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -172,7 +175,9 @@ private fun BoxScope.Pane(stack: List<Screen>, rail: Boolean) {
         if (!rail) AnimatedVisibility(shown, Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it }, exit = slideOutVertically { it }) { Bar(router) }
         if (top == Screen.Home.LISTS) AddMenu(rail)
     }
-    Undo(Modifier.align(Alignment.BottomCenter).padding(bottom = if (shown && !rail) barBottom + 64.dp + 12.dp else 24.dp))
+    val above = Modifier.align(Alignment.BottomCenter).padding(bottom = if (shown && !rail) barBottom + 64.dp + 12.dp else 24.dp)
+    Undo(above)
+    Said(above.imePadding())
 }
 
 @Composable
@@ -374,6 +379,26 @@ private fun Undo(modifier: Modifier) {
                     model.deleted = null
                 }, color = MaterialTheme.colorScheme.inversePrimary)
             }
+        }
+    }
+}
+
+/** Something that has not worked. It stays for a while, or until it is touched. */
+@Composable
+private fun Said(modifier: Modifier) {
+    val model = LocalModel.current
+    val said = model.said
+    var last by remember { mutableStateOf("") }
+    if (said != null) last = said
+    LaunchedEffect(said) {
+        if (said != null) {
+            delay(12_000)
+            model.said = null
+        }
+    }
+    AnimatedVisibility(said != null, modifier.padding(horizontal = 16.dp), enter = slideInVertically { it } + fadeIn(), exit = fadeOut()) {
+        Surface({ model.said = null }, Modifier.widthIn(max = 480.dp).fillMaxWidth().testTag("said"), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.inverseSurface, shadowElevation = 6.dp) {
+            Text(last, Modifier.padding(horizontal = 20.dp, vertical = 14.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = Type.Small, color = MaterialTheme.colorScheme.inverseOnSurface)
         }
     }
 }

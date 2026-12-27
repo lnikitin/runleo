@@ -1,12 +1,20 @@
 package io.github.lnikitin.asterleo
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
+import android.net.Uri
+import android.provider.OpenableColumns
+import android.webkit.MimeTypeMap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.FileProvider
 import io.github.lnikitin.asterleo.core.Api
 import io.github.lnikitin.asterleo.core.ApiException
+import io.github.lnikitin.asterleo.core.Attachment
 import io.github.lnikitin.asterleo.core.Brought
 import io.github.lnikitin.asterleo.core.Database
 import io.github.lnikitin.asterleo.core.ImportException
@@ -24,6 +32,7 @@ import io.github.lnikitin.asterleo.core.TodoAccess
 import io.github.lnikitin.asterleo.core.TodoData
 import io.github.lnikitin.asterleo.core.at
 import io.github.lnikitin.asterleo.core.string
+import java.io.File
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -62,6 +71,15 @@ class Model(private val app: App) {
     var error by mutableStateOf<ApiException?>(null); private set
     /** The last deleted task, while it can be brought back. */
     var deleted by mutableStateOf<TaskItem?>(null)
+
+    /** Something that the user should know */
+    var said by mutableStateOf<String?>(null)
+    /** How much of the files has been sent or fetched, by their ids */
+    var progress by mutableStateOf<Map<String, Float>>(emptyMap()); private set
+
+    init {
+        syncer.files.moved = { scope.launch { progress = syncer.files.progress } }
+    }
 
     private var running: Job? = null
     private var outside: Job? = null
@@ -111,8 +129,72 @@ class Model(private val app: App) {
         live.nudge()
     }
 
+    // Files of tasks
+
+    /** Files that other apps have offered. They are copied first, which may take a moment. [name] is for one that has none of its own. */
+    fun addFiles(task: String, files: List<Uri>, name: String? = null) {
+        scope.launch {
+            val problems = LinkedHashSet<String>()
+            for (uri in files) {
+                val problem = withContext(Dispatchers.IO) {
+                    val (own, size) = describe(uri)
+                    val problem = syncer.files.add(task, name ?: own, size) { runCatching { app.contentResolver.openInputStream(uri) }.getOrNull() }
+                    if (uri.scheme == "file") uri.path?.let { File(it).delete() } // a new photo, and now the task has it
+                    problem?.text(name ?: own, storage.db.room)
+                }
+                if (problem != null) problems += problem
+                refresh()
+                live.nudge()
+            }
+            if (problems.isNotEmpty()) say(problems.joinToString(" "))
+        }
+    }
+
+    /** Its name and size; the size is -1 if nobody knows it. */
+    private fun describe(uri: Uri): Pair<String, Long> {
+        val known = runCatching {
+            app.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use {
+                if (it.moveToFirst()) it.getString(0) to (if (it.isNull(1)) -1 else it.getLong(1)) else null
+            }
+        }.getOrNull()
+        return (known?.first ?: uri.lastPathSegment?.substringAfterLast('/') ?: "file") to (known?.second ?: -1)
+    }
+
+    /** Fetches the file if it is not here and shows it in another app. */
+    fun openFile(context: Context, file: Attachment) {
+        if (file.id in progress) return
+        scope.launch {
+            try {
+                val here = withContext(Dispatchers.IO) { syncer.files.fetch(file) }
+                val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", here)
+                val kind = MimeTypeMap.getSingleton().getMimeTypeFromExtension(here.extension.lowercase()) ?: "application/octet-stream"
+                val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, kind).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                try {
+                    context.startActivity(view)
+                } catch (_: ActivityNotFoundException) {
+                    // No app shows such files, but there are some that can keep them or send them on.
+                    val send = Intent(Intent.ACTION_SEND).setType(kind).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    context.startActivity(Intent.createChooser(send, file.name))
+                }
+            } catch (e: ApiException) { say(e.fileText) }
+        }
+    }
+
+    fun askRoom() {
+        scope.launch {
+            withContext(Dispatchers.IO) { runCatching { syncer.files.askRoom() } }
+            refresh()
+        }
+    }
+
+    private fun say(text: String) {
+        deleted = null
+        said = text
+    }
+
     fun delete(task: TaskItem) {
         edit { delete(Table.TASKS, task.id) }
+        said = null
         deleted = task
     }
 

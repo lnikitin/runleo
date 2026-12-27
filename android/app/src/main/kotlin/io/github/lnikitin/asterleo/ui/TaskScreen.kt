@@ -160,6 +160,8 @@ private fun Task(id: String, pane: Boolean) {
                     }
                 }
             }
+            val waiting = db.uploads(id)
+            if (t.files.isNotEmpty() || waiting.isNotEmpty() || db.allowsFiles) item("files") { Files(t, waiting, wide.padding(top = 14.dp)) }
             item("note") {
                 Column(wide.padding(top = 14.dp).clip(RoundedCornerShape(20.dp)).background(scheme.surfaceBright).padding(horizontal = 20.dp, vertical = 14.dp)) {
                     if (t.note.isNotEmpty()) Text(tr("Note"), style = Type.Tiny.copy(fontWeight = FontWeight.SemiBold), color = scheme.primary)

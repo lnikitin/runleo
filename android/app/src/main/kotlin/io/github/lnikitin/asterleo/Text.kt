@@ -9,8 +9,10 @@ import io.github.lnikitin.asterleo.core.ApiException
 import io.github.lnikitin.asterleo.core.ImportException
 import io.github.lnikitin.asterleo.core.Database
 import io.github.lnikitin.asterleo.core.Frequency
+import io.github.lnikitin.asterleo.core.NoRoom
 import io.github.lnikitin.asterleo.core.Person
 import io.github.lnikitin.asterleo.core.Recurrence
+import io.github.lnikitin.asterleo.core.Room
 import io.github.lnikitin.asterleo.core.TaskList
 import io.github.lnikitin.asterleo.core.TaskSort
 import io.github.lnikitin.asterleo.core.ViewRef
@@ -55,7 +57,7 @@ fun Context.chooseLanguage(code: String?, model: Model) {
 fun tr(text: String, vararg args: Any): String {
     val row = texts[text]
     val start = when (language) { "ru" -> row?.first; "uz" -> row?.second; else -> null } ?: text
-    return args.foldIndexed(start) { i, s, a -> s.replace("{$i}", "$a") }
+    return args.indices.reversed().fold(start) { s, i -> s.replace("{$i}", "${args[i]}") } // {0} may be any text of the user
 }
 
 /** Inside a phrase, where Russian and Uzbek need a small letter. */
@@ -152,6 +154,30 @@ val TaskSort.label
         TaskSort.CREATED -> tr("By creation date")
     }
 
+fun sizeText(bytes: Long): String {
+    val (number, large) = io.github.lnikitin.asterleo.core.sizeText(bytes)
+    val own = if (language == "en") number else number.replace('.', ',')
+    return if (large) tr("{0} MB", own) else tr("{0} KB", own)
+}
+
+/** Why the file [name] cannot be added to a task */
+fun NoRoom.text(name: String, room: Room?) = when (this) {
+    NoRoom.LARGE -> tr("“{0}” is too large. A file can take up to {1}.", name, sizeText(room?.file ?: 0))
+    NoRoom.TASK -> tr("The files of one task can take up to {0} together.", sizeText(room?.task ?: 0))
+    NoRoom.FULL -> tr("There is no more room for files: {0} of {1} are taken. Delete files you no longer need.", sizeText(room?.used ?: 0), sizeText(room?.limit ?: 0))
+    NoRoom.UNREADABLE -> tr("“{0}” cannot be read.", name)
+}
+
+/** The same in short, for a file that is on its way */
+val NoRoom.short
+    get() = when (this) {
+        NoRoom.LARGE -> tr("The file is too large")
+        NoRoom.TASK, NoRoom.FULL -> tr("No room for this file")
+        NoRoom.UNREADABLE -> tr("The file cannot be read")
+    }
+
+val ApiException.fileText get() = if (this is ApiException.Server && status == 404) tr("The file is not on the server any more") else text
+
 val ApiException.text
     get() = when (this) {
         is ApiException.Offline -> tr("Cannot reach the server")
@@ -166,6 +192,8 @@ val ApiException.text
         is ApiException.LimitReached -> tr("Your account has reached its limit. Delete tasks you no longer need.")
         is ApiException.TooManyAttempts -> tr("Too many attempts, try again in 15 minutes")
         is ApiException.TooManyRequests -> tr("Too many requests. Try again later.")
+        is ApiException.Damaged -> tr("The file is damaged")
+        is ApiException.DiskFull -> tr("There is not enough space on this device")
         is ApiException.Server -> tr("Error {0}", status)
         is ApiException.Refused -> when (reason) {
             "cancelled" -> tr("Sign-in was cancelled")

@@ -508,6 +508,65 @@ class AppTest {
         pause(2000)
     }
 
+    /** Files of a task: they come from the other device and are opened here, and one is added on this phone. */
+    @Test
+    fun test8Files() {
+        fun say(russian: String, other: String) = if (Build.VERSION.SDK_INT >= 33) russian else other
+        val tablet = SecondDevice(context.cacheDir, server)
+        tablet.fill()
+        val talk = tablet.db.tasks.first { it.title == "Подготовить презентацию" }.id
+        val photo = java.io.ByteArrayOutputStream().also { out ->
+            android.graphics.Bitmap.createBitmap(1200, 800, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF2F6FA8.toInt()) }.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, out)
+        }.toByteArray()
+        tablet.addFile(talk, "Презентация Q4.pptx", ByteArray(2_400_000) { (it * it % 251).toByte() })
+        tablet.addFile(talk, "Фото зала.jpg", photo)
+        fun names() = tablet.db.task(talk)!!.files.map { it.name }
+        fun until(what: String, done: () -> Boolean) {
+            val start = SystemClock.uptimeMillis()
+            while (!done()) { assertTrue(what, SystemClock.uptimeMillis() - start < 30_000); pause(300) }
+        }
+        shell("mkdir -p /sdcard/Download")
+        shell("cp /system/etc/hosts /sdcard/Download/Dogovor.pdf")
+        if (Build.VERSION.SDK_INT >= 33) language("ru")
+        signIn()
+        text("Подготовить презентацию").click()
+        id("task-title")
+        fun down() = find(By.scrollable(true)).scrollUntil(Direction.DOWN, Until.hasObject(By.res("task-note")))
+        down()
+        text("Презентация Q4.pptx")
+        pause()
+        shot("74-files")
+        text("Фото зала.jpg").click()
+        assertTrue("no other app shows the photo", device.wait({ d -> d.currentPackageName != APP }, 20_000))
+        pause(2500)
+        shot("74a-opened")
+        launch()
+        id("add-file").click()
+        pause()
+        shot("74b-add")
+        text(say("Выбрать файлы", "Choose files")).click()
+        val file = By.textContains("Dogovor")
+        if (device.wait(Until.hasObject(file), 8000) != true) {
+            find(By.desc("Show roots")).click()
+            find(By.text("Downloads")).click()
+        }
+        pause()
+        shot("74c-choose")
+        find(file).click()
+        until("the file does not reach the other device") { "Dogovor.pdf" in names() }
+        assertTrue(String(tablet.read(tablet.db.task(talk)!!.files.last())).contains("127.0.0.1"))
+        id("add-file")
+        text("Dogovor.pdf")
+        pause()
+        shot("74d-added")
+        find(By.desc("${say("Удалить файл", "Delete file")}: Dogovor.pdf")).click()
+        pause()
+        shot("74e-delete")
+        id("yes").click()
+        until("the file is not deleted on the other device") { "Dogovor.pdf" !in names() }
+        gone(By.text("Dogovor.pdf"))
+    }
+
     /** The user joins the list of a friend and shares one of their own. */
     @Test
     fun test7Shared() {

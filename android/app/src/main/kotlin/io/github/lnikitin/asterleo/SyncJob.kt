@@ -15,7 +15,14 @@ import kotlin.concurrent.thread
 class SyncJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         thread(name = "sync") {
-            val error = runCatching { model.syncer.sync(check = params.jobId == REGULAR) }.exceptionOrNull()
+            val error = runCatching {
+                model.syncer.sync(check = params.jobId == REGULAR)
+                if (model.storage.db.uploads.isNotEmpty()) {
+                    model.syncer.files.send()
+                    model.syncer.sync() // now the tasks have the files
+                    model.syncer.files.send() // and nothing is waiting any more
+                }
+            }.exceptionOrNull()
             model.bringOutsideUpToDate()
             Handler(mainLooper).post { model.refresh() }
             // Android tries again later, with a growing pause.

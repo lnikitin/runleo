@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +52,7 @@ import io.github.lnikitin.asterleo.chosenLanguage
 import io.github.lnikitin.asterleo.core.ApiException
 import io.github.lnikitin.asterleo.core.bool
 import io.github.lnikitin.asterleo.languages
+import io.github.lnikitin.asterleo.sizeText
 import io.github.lnikitin.asterleo.text
 import io.github.lnikitin.asterleo.tr
 import kotlinx.coroutines.launch
@@ -73,6 +75,7 @@ fun SettingsScreen() {
     var error by remember { mutableStateOf<String?>(null) }
     var on by remember { mutableStateOf(Reminders.areOn(context)) }
     var exact by remember { mutableStateOf(Reminders.areExact(context)) }
+    LaunchedEffect(Unit) { model.askRoom() }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { // back from the settings of the system
         on = Reminders.areOn(context)
         exact = Reminders.areExact(context)
@@ -87,6 +90,7 @@ fun SettingsScreen() {
         SyncNotice(wide)
         Group(wide, listOfNotNull(
             if (model.keys == null) null else { m -> Line(Icons.Key, tr("Recovery code"), tr("Needed to connect a new device"), m.testTag("recovery-code")) { showCode() } },
+            if (!db.allowsFiles) null else { m -> Line(Icons.Attach, tr("Space for files"), db.room?.let { tr("{0} of {1} are taken", sizeText(it.used), sizeText(it.limit)) }, m.testTag("room")) },
             if (model.keys == null) null else { m -> Line(Icons.Import, tr("Import from Microsoft To Do"), null, m.testTag("import")) { router.open(Screen.Import) } },
             { m ->
                 Box {

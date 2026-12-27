@@ -106,6 +106,7 @@ private fun details(t: TaskItem, view: ViewRef, db: Database, steps: Pair<Int, I
     if (steps != null) parts += tr("{0} of {1}", steps.first, steps.second) to false
     if (view != ViewRef.MyDay && t.myDay == today) parts += tr("My Day") to false
     if (view.listId == null && view != ViewRef.All) db.list(t.listId)?.let { parts += it.title to false }
+    if (t.files.isNotEmpty()) parts += tr("Files") to false
     if (t.note.isNotBlank()) parts += tr("Note") to false
     return buildAnnotatedString {
         parts.forEachIndexed { i, (text, late) ->
