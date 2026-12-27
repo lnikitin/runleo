@@ -285,6 +285,43 @@ def test_repeating_tasks_keep_the_reminders_of_everybody(client):
     assert [(t["reminder_at"], t["is_important"], t["recurrence"], t["completed_by"]) for t in new] == [(12 * day, False, "{}", None), (14 * day, True, "{}", None)]
 
 
+def test_assigning_tasks(client):
+    lev, anna, oleg = people(client, "lev", "anna", "oleg")
+    a, b, c = lev.device(), anna.device(), oleg.device()
+    make_list(a, X, "Tickets", "Hotel")
+    make_list(b, Y, name="Work")
+    a.new_task("r", X, title="Water", due_date="2027-01-04", recurrence="{}")
+    a.share(X, "Lev")
+    b.share(Y, "Anna")
+    b.join(a.link(X, WEB), "Anna")
+    c.join(a.link(X, WEB), "Oleg")
+    a.sync()
+    me = {d: d.rows["spaces"][X]["member"] for d in (a, b, c)}
+    who = lambda d, id: next((d.people(t["list_id"]).get(t.get("assigned_to")) if t["list_id"] in d.shared else None) for t in d.tasks() if t["id"] == id)
+    a.change("tasks", "t0", assigned_to=me[b])
+    a.change("tasks", "r", assigned_to=me[c])
+    a.new_task("t5", X, title="Visa", assigned_to=me[a])
+    a.sync()
+    b.sync()
+    b.change("tasks", "t1", assigned_to=me[b])
+    c.sync()
+    c.change("tasks", "t5", assigned_to=me[c])
+    c.finish("r", "r+", due_date="2027-01-11", is_completed=False)
+    for d in (b, c, b, a):
+        d.sync()
+    assert all([who(d, id) for id in ("t0", "t1", "t5", "r+")] == ["Anna", "Anna", "Oleg", "Oleg"] for d in (a, b, c))
+    # Every list has its own members: in another one, and at home, the task is nobody's.
+    b.change("tasks", "t0", list_id=Y)
+    a.change("tasks", "t1", list_id=next(x["id"] for x in a.live("lists")))
+    assert who(b, "t0") is None and who(a, "t1") is None
+    # Somebody who has gone does nothing any more.
+    c.leave(X)
+    a.sync()
+    a.remove(X)
+    a.sync()
+    assert who(a, "t5") is None and sorted(a.people(X).values()) == ["Anna", "Lev"]
+
+
 def test_visitors(client):
     """Whoever has the link sees the list without an account and can change nothing."""
     lev, anna = people(client, "lev", "anna")

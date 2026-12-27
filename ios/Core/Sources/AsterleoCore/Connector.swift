@@ -158,8 +158,10 @@ public struct Connector: Sendable {
         switch name {
         case "list_lists":
             let lists = desk.lists.map { l -> JSONValue in
-                .object(["id": .string(l.id), "name": .string(l.shownName), "group": .init(l.groupID.flatMap(desk.db.group)?.name), "is_default": .bool(l.isDefault),
-                         "unfinished": .int(Int64(desk.db.open(in: .list(l.id)).count))])
+                var about: Row = ["id": .string(l.id), "name": .string(l.shownName), "group": .init(l.groupID.flatMap(desk.db.group)?.name), "is_default": .bool(l.isDefault),
+                                  "unfinished": .int(Int64(desk.db.open(in: .list(l.id)).count))]
+                if desk.db.sharedList(l.id) != nil { about["members"] = .array(desk.db.people(l.id).map { .string($0.name) }) }
+                return .object(about)
             }
             return .object(["today": .string(Day.today.iso), "lists": .array(lists)])
         case "find_tasks": return try desk.find(a)
@@ -169,8 +171,9 @@ public struct Connector: Sendable {
             guard !title.isEmpty else { throw Mistake("The title of the task is missing.") }
             let list = try given("list").map(desk.list)?.id
             let due = try given("due").map(day), reminder = try given("reminder").map(moment), rule = try given("repeat").map(recurrence)
+            let assignee = try given("assign_to").map { try desk.member(of: list ?? "", $0) }
             let id = storage.edit { db in
-                let id = db.addTask(title, list: list, important: a["important"]?.bool == true, myDay: a["my_day"]?.bool == true, due: due, reminder: reminder, recurrence: rule) ?? ""
+                let id = db.addTask(title, list: list, important: a["important"]?.bool == true, myDay: a["my_day"]?.bool == true, due: due, reminder: reminder, recurrence: rule, assignee: assignee) ?? ""
                 db.setNote(id, given("note") ?? "", from: "")
                 for step in steps("steps") { db.addStep(step, to: id) }
                 return id
@@ -186,6 +189,9 @@ public struct Connector: Sendable {
             let due = try text(a, "due").map { $0.isEmpty ? nil : try day($0) }
             let reminder = try text(a, "reminder").map { $0.isEmpty ? nil : try moment($0) }
             let rule = try text(a, "repeat").map { $0.isEmpty ? nil : try recurrence($0) }
+            if let who = text(a, "assign_to") {
+                fields["assigned_to"] = .init(who.isEmpty ? nil : try desk.member(of: fields["list_id"]?.string ?? task.listID, who))
+            }
             storage.edit { db in
                 db.edit(.tasks, id, fields)
                 if let due { db.setDue(id, due) }
@@ -224,6 +230,16 @@ public struct Connector: Sendable {
             return task
         }
 
+        /// A member of a shared list by their name
+        func member(of list: String, _ wanted: String) throws -> String {
+            guard let shared = db.sharedList(list) else { throw Mistake("Only tasks in shared lists can be assigned, and this list is not shared.") }
+            if wanted.lowercased() == "me" { return db.member(shared) }
+            let people = db.people(shared), name = wanted.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            let same = people.filter { $0.name.lowercased() == name }, found = same.isEmpty ? mention("@" + wanted, people)?.found ?? [] : same
+            guard found.count == 1 else { throw Mistake("It is not clear who “\(wanted)” is. The members are: \(people.map(\.name).joined(separator: ", ")).") }
+            return found[0].id
+        }
+
         func describe(_ t: TaskItem, whole: Bool) -> JSONValue {
             var o: Row = ["id": .string(t.id), "title": .string(t.title), "list": .init(db.list(t.listID)?.shownName)]
             if t.isDone { o["completed"] = .string(Day(t.completed).iso) }
@@ -235,6 +251,9 @@ public struct Connector: Sendable {
             if let rule = t.recurrence { o["repeat"] = try? JSONValue.parse(Data(rule.encoded.utf8)) }
             if t.isImportant { o["important"] = true }
             if t.myDay == .today { o["my_day"] = true }
+            let me = db.sharedList(t.listID).map(db.member)
+            if let who = db.assignee(t) { o["assigned_to"] = .string(who.id == me ? "me" : who.name) }
+            if let who = db.completer(t) { o["completed_by"] = .string(who.id == me ? "me" : who.name) }
             if whole {
                 o["note"] = .string(t.note)
                 o["steps"] = .array(db.steps(of: t.id).map { .object(["title": .string($0.title), "completed": .bool($0.isDone)]) })
@@ -245,7 +264,7 @@ public struct Connector: Sendable {
         }
 
         func find(_ a: Row) throws -> JSONValue {
-            let views: [String: ViewRef] = ["": .all, "all": .all, "my_day": .myDay, "important": .important, "planned": .planned, "completed": .completed]
+            let views: [String: ViewRef] = ["": .all, "all": .all, "my_day": .myDay, "important": .important, "planned": .planned, "assigned_to_me": .assigned, "completed": .completed]
             guard let view = views[text(a, "view") ?? ""] else { throw Mistake("There is no view “\(text(a, "view") ?? "")”.") }
             let done = view == .completed
             func given(_ name: String) -> String? { text(a, name).flatMap { $0.isEmpty ? nil : $0 } }
@@ -268,12 +287,12 @@ public struct Connector: Sendable {
     static let tools = (try? JSONValue.parse(Data(toolsText.utf8))) ?? .array([])
     private static let toolsText = #"""
     [
-      {"name": "list_lists", "title": "Show lists", "description": "All lists of the user with the number of unfinished tasks.", "annotations": {"openWorldHint": false, "readOnlyHint": true},
+      {"name": "list_lists", "title": "Show lists", "description": "All lists of the user with the number of unfinished tasks, and the members of shared ones.", "annotations": {"openWorldHint": false, "readOnlyHint": true},
        "inputSchema": {"type": "object", "properties": {}}},
       {"name": "find_tasks", "title": "Find tasks", "description": "Tasks of a view or a list, or tasks whose title, note or steps contain a text. Without arguments: all unfinished tasks.", "annotations": {"openWorldHint": false, "readOnlyHint": true},
        "inputSchema": {"type": "object", "properties": {
          "text": {"type": "string", "description": "Text to look for"},
-         "view": {"type": "string", "description": "my_day: chosen for today; planned: with a due date, the earliest first", "enum": ["my_day", "important", "planned", "all", "completed"]},
+         "view": {"type": "string", "description": "my_day: chosen for today; planned: with a due date, the earliest first; assigned_to_me: what the user should do in shared lists", "enum": ["my_day", "important", "planned", "assigned_to_me", "all", "completed"]},
          "list": {"type": "string", "description": "Name or id of a list"},
          "due_until": {"type": "string", "description": "Only tasks that are due on this day or earlier"},
          "limit": {"type": "integer", "minimum": 1, "maximum": 200, "default": 50}}}},
@@ -289,9 +308,10 @@ public struct Connector: Sendable {
          "reminder": {"type": "string", "description": "Time of the reminder, for example 2026-12-25T09:00"},
          "repeat": {"type": "string", "enum": ["daily", "weekdays", "weekly", "monthly", "yearly"]},
          "important": {"type": "boolean"},
+         "assign_to": {"type": "string", "description": "Only in a shared list: the name of the member who should do the task, or me"},
          "my_day": {"type": "boolean", "description": "Put it into the plan for today"},
          "steps": {"type": "array", "description": "Smaller steps of the task", "items": {"type": "string"}}}, "required": ["title"]}},
-      {"name": "update_task", "title": "Change a task", "description": "Changes only what is given. An empty text removes the due date, the reminder or the repetition.", "annotations": {"destructiveHint": false, "idempotentHint": true, "openWorldHint": false, "readOnlyHint": false},
+      {"name": "update_task", "title": "Change a task", "description": "Changes only what is given. An empty text removes the due date, the reminder, the repetition or the assignment.", "annotations": {"destructiveHint": false, "idempotentHint": true, "openWorldHint": false, "readOnlyHint": false},
        "inputSchema": {"type": "object", "properties": {
          "id": {"type": "string"},
          "title": {"type": "string"},
@@ -301,6 +321,7 @@ public struct Connector: Sendable {
          "reminder": {"type": "string", "description": "Time of the reminder, for example 2026-12-25T09:00"},
          "repeat": {"type": "string", "enum": ["daily", "weekdays", "weekly", "monthly", "yearly", ""]},
          "important": {"type": "boolean"},
+         "assign_to": {"type": "string", "description": "Only in a shared list: the name of the member who should do the task, or me"},
          "my_day": {"type": "boolean"},
          "add_to_note": {"type": "string", "description": "Text to add at the end of the note"},
          "add_steps": {"type": "array", "description": "Smaller steps of the task", "items": {"type": "string"}}}, "required": ["id"]}},

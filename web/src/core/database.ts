@@ -21,6 +21,8 @@ export interface NewTask {
   due?: Day | null;
   reminder?: Moment | null;
   rule?: Recurrence | null;
+  /** A member of the list, if it is shared */
+  assignee?: string | null;
 }
 
 /** Numbers of tasks. */
@@ -212,8 +214,12 @@ export class Database extends SharedLists {
     return this.putTask(this.newId(), list, {
       title: n.title, note: "", is_completed: false, is_important: !!n.important, my_day: n.myDay ? isoDay(now) : null, due_date: due === null ? null : isoDay(due),
       reminder_at: n.reminder ?? null, recurrence: n.rule ? encodeRule(anchored(n.rule, due!)) : null, position: this.tasks.reduce((m, t) => Math.min(m, t.position), 1) - 1,
+      ...(n.assignee ? { assigned_to: n.assignee } : {}),
     });
   }
+
+  /** Only for a task in a shared list */
+  assign(id: string, member: string | null): void { this.edit("tasks", id, { assigned_to: member }); }
 
   addStep(title: string, task: string): string {
     return this.putStep(this.newId(), task, { title, is_completed: false, position: bottom(this.stepsOf(task)) });

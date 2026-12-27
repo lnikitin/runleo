@@ -31,7 +31,7 @@ pub use import::{Brought, ImportError, MicrosoftToDo, TodoAccess, TodoData, conv
 pub use keys::{Keys, random_id, secret_text, sha256, url_safe};
 pub use live::Live;
 pub use notes::{join_text, merge_text};
-pub use queries::{Found, Reminder, Suggestions};
+pub use queries::{Found, Reminder, Suggestions, mention};
 pub use recurrence::{Frequency, Recurrence};
 pub use rows::{Row, merge, same, same_rows};
 pub use shared::{Link, Shared};

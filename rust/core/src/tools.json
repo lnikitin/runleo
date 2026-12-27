@@ -1,10 +1,10 @@
 [
-  {"name": "list_lists", "title": "Show lists", "description": "All lists of the user with the number of unfinished tasks.", "annotations": {"openWorldHint": false, "readOnlyHint": true},
+  {"name": "list_lists", "title": "Show lists", "description": "All lists of the user with the number of unfinished tasks, and the members of shared ones.", "annotations": {"openWorldHint": false, "readOnlyHint": true},
    "inputSchema": {"type": "object", "properties": {}}},
   {"name": "find_tasks", "title": "Find tasks", "description": "Tasks of a view or a list, or tasks whose title, note or steps contain a text. Without arguments: all unfinished tasks.", "annotations": {"openWorldHint": false, "readOnlyHint": true},
    "inputSchema": {"type": "object", "properties": {
      "text": {"type": "string", "description": "Text to look for"},
-     "view": {"type": "string", "description": "my_day: chosen for today; planned: with a due date, the earliest first", "enum": ["my_day", "important", "planned", "all", "completed"]},
+     "view": {"type": "string", "description": "my_day: chosen for today; planned: with a due date, the earliest first; assigned_to_me: what the user should do in shared lists", "enum": ["my_day", "important", "planned", "assigned_to_me", "all", "completed"]},
      "list": {"type": "string", "description": "Name or id of a list"},
      "due_until": {"type": "string", "description": "Only tasks that are due on this day or earlier"},
      "limit": {"type": "integer", "minimum": 1, "maximum": 200, "default": 50}}}},
@@ -20,9 +20,10 @@
      "reminder": {"type": "string", "description": "Time of the reminder, for example 2026-12-25T09:00"},
      "repeat": {"type": "string", "enum": ["daily", "weekdays", "weekly", "monthly", "yearly"]},
      "important": {"type": "boolean"},
+     "assign_to": {"type": "string", "description": "Only in a shared list: the name of the member who should do the task, or me"},
      "my_day": {"type": "boolean", "description": "Put it into the plan for today"},
      "steps": {"type": "array", "description": "Smaller steps of the task", "items": {"type": "string"}}}, "required": ["title"]}},
-  {"name": "update_task", "title": "Change a task", "description": "Changes only what is given. An empty text removes the due date, the reminder or the repetition.", "annotations": {"destructiveHint": false, "idempotentHint": true, "openWorldHint": false, "readOnlyHint": false},
+  {"name": "update_task", "title": "Change a task", "description": "Changes only what is given. An empty text removes the due date, the reminder, the repetition or the assignment.", "annotations": {"destructiveHint": false, "idempotentHint": true, "openWorldHint": false, "readOnlyHint": false},
    "inputSchema": {"type": "object", "properties": {
      "id": {"type": "string"},
      "title": {"type": "string"},
@@ -32,6 +33,7 @@
      "reminder": {"type": "string", "description": "Time of the reminder, for example 2026-12-25T09:00"},
      "repeat": {"type": "string", "enum": ["daily", "weekdays", "weekly", "monthly", "yearly", ""]},
      "important": {"type": "boolean"},
+     "assign_to": {"type": "string", "description": "Only in a shared list: the name of the member who should do the task, or me"},
      "my_day": {"type": "boolean"},
      "add_to_note": {"type": "string", "description": "Text to add at the end of the note"},
      "add_steps": {"type": "array", "description": "Smaller steps of the task", "items": {"type": "string"}}}, "required": ["id"]}},

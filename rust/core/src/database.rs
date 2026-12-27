@@ -18,6 +18,8 @@ pub struct NewTask<'a> {
     pub due: Option<Day>,
     pub reminder: Option<Moment>,
     pub recurrence: Option<Recurrence>,
+    /// A member of the list, if it is shared
+    pub assignee: Option<&'a str>,
 }
 
 type Clock = Arc<dyn Fn() -> Moment + Send + Sync>;
@@ -351,7 +353,7 @@ impl Database {
         let due = new.due.or(new.recurrence.is_some().then_some(today));
         let position = self.tasks().iter().map(Entity::position).fold(1.0, f64::min) - 1.0;
         let id = random_id();
-        self.put_task(&id, &list, fields([
+        let mut row = fields([
             ("title", new.title.into()),
             ("note", "".into()),
             ("is_completed", false.into()),
@@ -361,8 +363,15 @@ impl Database {
             ("reminder_at", optional(new.reminder)),
             ("recurrence", optional(new.recurrence.map(|r| r.anchored(due.unwrap()).encode()))),
             ("position", position.into()),
-        ]));
+        ]);
+        row.extend(new.assignee.map(|member| ("assigned_to".to_string(), member.into())));
+        self.put_task(&id, &list, row);
         Some(id)
+    }
+
+    /// Only for a task in a shared list
+    pub fn assign(&mut self, id: &str, member: Option<&str>) {
+        self.change(Table::Tasks, id, [("assigned_to", optional(member))]);
     }
 
     pub fn add_step(&mut self, title: &str, task: &str) -> String {

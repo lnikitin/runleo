@@ -261,8 +261,8 @@
     "deleted": false
    },
    "result": {
-    "due_date": "2026-12-25",
     "title": "new",
+    "due_date": "2026-12-25",
     "deleted": false,
     "note": "",
     "id": "t",
@@ -410,16 +410,16 @@
     "deleted": true
    },
    "result": {
-    "position": 1.5,
     "is_important": true,
     "title": "x",
     "deleted": false,
+    "position": 1.5,
     "note": "text",
     "id": "t",
     "updated_at": 40,
     "stamps": {
-     "position": 5,
      "title": 5,
+     "position": 5,
      "note": 5
     },
     "rev": 2,
@@ -457,13 +457,13 @@
    },
    "result": {
     "position": 2.5,
-    "title": "x",
     "deleted": true,
+    "title": "x",
     "id": "t",
     "updated_at": 40,
     "stamps": {
-     "title": 5,
-     "deleted": 30
+     "deleted": 30,
+     "title": 5
     },
     "rev": 2
    }
@@ -496,14 +496,14 @@
     "deleted": false
    },
    "result": {
-    "is_default": true,
-    "name": "Tasks 2",
     "deleted": false,
+    "name": "Tasks 2",
+    "is_default": true,
     "id": "t",
     "updated_at": 40,
     "stamps": {
-     "is_default": 5,
-     "name": 30
+     "name": 30,
+     "is_default": 5
     },
     "rev": 2
    }
@@ -1099,6 +1099,136 @@
    "note": "a\nб",
    "at": 1798131600000,
    "mark": "qsMv0kHl"
+  }
+ ],
+ "mentions": [
+  {
+   "text": "Купить краску @ан",
+   "result": [
+    "Купить краску",
+    [
+     "Анна Петрова"
+    ]
+   ]
+  },
+  {
+   "text": "Купить краску @",
+   "result": [
+    "Купить краску",
+    [
+     "Анна Петрова",
+     "Lev",
+     "Петя",
+     "anna"
+    ]
+   ]
+  },
+  {
+   "text": "@",
+   "result": [
+    "",
+    [
+     "Анна Петрова",
+     "Lev",
+     "Петя",
+     "anna"
+    ]
+   ]
+  },
+  {
+   "text": "@Петрова",
+   "result": [
+    "",
+    [
+     "Анна Петрова"
+    ]
+   ]
+  },
+  {
+   "text": "Краска  @Пет",
+   "result": [
+    "Краска",
+    [
+     "Анна Петрова",
+     "Петя"
+    ]
+   ]
+  },
+  {
+   "text": "Lunch @AN",
+   "result": [
+    "Lunch",
+    [
+     "anna"
+    ]
+   ]
+  },
+  {
+   "text": "Краска @Анна П",
+   "result": [
+    "Краска",
+    [
+     "Анна Петрова"
+    ]
+   ]
+  },
+  {
+   "text": "Краска @анна петрова ",
+   "result": null
+  },
+  {
+   "text": "Краска @ан сегодня",
+   "result": null
+  },
+  {
+   "text": "lev@l",
+   "result": null
+  },
+  {
+   "text": "Краска",
+   "result": null
+  },
+  {
+   "text": "",
+   "result": null
+  },
+  {
+   "text": "a@b @l",
+   "result": [
+    "a@b",
+    [
+     "Lev"
+    ]
+   ]
+  },
+  {
+   "text": "Краска\n@l",
+   "result": [
+    "Краска",
+    [
+     "Lev"
+    ]
+   ]
+  },
+  {
+   "text": "@ан @",
+   "result": [
+    "@ан",
+    [
+     "Анна Петрова",
+     "Lev",
+     "Петя",
+     "anna"
+    ]
+   ]
+  },
+  {
+   "text": "Краска @ ан",
+   "result": null
+  },
+  {
+   "text": "Обед @нна",
+   "result": null
   }
  ],
  "digest": {

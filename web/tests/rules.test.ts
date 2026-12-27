@@ -79,6 +79,11 @@ test("rules", () => {
     assert.ok(same(merged, c.result), `${c.name}: ${JSON.stringify(merged)}`);
   }
   for (const c of rules.notes) assert.equal(mergeText(c.base, c.ours, c.theirs), c.result);
+  const people = ["Анна Петрова", "Lev", "Петя", "anna"].map((name) => ({ id: name, name }));
+  for (const c of rules.mentions) {
+    const m = queries.mention(c.text, people);
+    assert.deepEqual(m && [m.rest, m.found.map((p) => p.name)], c.result, c.text);
+  }
   for (const c of rules.joined) assert.equal(joinText(c.a, c.b), c.result);
   for (const c of rules.versions) assert.equal(version({ note: c.note, updated_at: c.at }), c.mark);
   assert.equal(mergeText("a\r\nb", "a\r\nb\nc", "a\nb"), "a\nb\nc");
@@ -225,6 +230,27 @@ test("a due date and a repetition", () => {
   assert.equal(db.task(id)!.rule, null);
   db.setRule(id, every("daily"), day(2026, 12, 25));
   assert.equal(db.task(id)!.due, day(2026, 12, 25));
+});
+
+test("assigned tasks", () => {
+  const db = seeded(), list = "0000000a-0000-4000-8000-00000000000a", today = day(2026, 12, 27);
+  db.enter(list, "07".repeat(16), { epoch: 1, member: "m1", owner: true });
+  const { store } = db.shared.get(list)!;
+  store.put("lists", { id: list, updated_at: 1, name: "Поездка" });
+  for (const [id, name] of [["m1", "Лев"], ["m2", "Анна Петрова"], ["m3", "Анна"]]) store.put("people", { id: id!, updated_at: 1, name: name! });
+  const a = db.addTask({ title: "Билеты", list, assignee: "m2" })!, b = db.addTask({ title: "Отель", list })!;
+  const who = (id: string) => queries.assignee(db, db.task(id)!)?.name, mine = () => queries.open(db, "assigned", today).map((t) => t.id);
+  assert.deepEqual([who(a), who(b), mine()], ["Анна Петрова", undefined, []]);
+  db.assign(b, "m1");
+  assert.deepEqual(mine(), [b]);
+  db.setDone(b, true);
+  assert.deepEqual([queries.completer(db, db.task(b)!)?.name, queries.completer(db, db.task(a)!), mine()], ["Лев", null, []]);
+  // Somebody who has gone, and a list with other members
+  db.assign(a, "m9");
+  assert.equal(who(a), undefined);
+  db.assign(a, "m1");
+  db.edit("tasks", a, { list_id: db.defaultList!.id });
+  assert.deepEqual([who(a), mine()], [undefined, []]);
 });
 
 test("views", () => {

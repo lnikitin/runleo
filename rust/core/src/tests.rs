@@ -1,5 +1,6 @@
 //! Rules that the server and all apps share: tests/rules.json and tests/histories.json.
 
+use crate::database::fields;
 use crate::day::later;
 use crate::keys::{hex, named};
 use crate::rows::RowExt;
@@ -63,6 +64,11 @@ fn rules() {
     }
     for c in cases!(rules, "notes") {
         assert_eq!(merge_text(text(&c["base"]), text(&c["ours"]), text(&c["theirs"])), text(&c["result"]));
+    }
+    let people = ["Анна Петрова", "Lev", "Петя", "anna"].map(|n| (n.to_string(), n.to_string()));
+    for c in cases!(rules, "mentions") {
+        let found = mention(text(&c["text"]), &people).map(|(rest, who)| json!([rest, who.into_iter().map(|p| p.1).collect::<Vec<_>>()]));
+        assert_eq!(found.unwrap_or_default(), c["result"], "{c}");
     }
     for c in cases!(rules, "joined") {
         assert_eq!(join_text(text(&c["a"]), text(&c["b"])), text(&c["result"]));
@@ -439,6 +445,41 @@ fn file_of_the_first_version() {
 
 pub(crate) fn folder() -> std::path::PathBuf {
     std::env::temp_dir().join(format!("asterleo-{}", random_id()))
+}
+
+/// A list of the user, who is "m1" there, and of two others called Anna
+pub(crate) fn share_a_list(db: &mut Database) -> String {
+    let list = "0000000a-0000-4000-8000-00000000000a";
+    db.enter(list, [7; 16], fields([("epoch", 1.into()), ("member", "m1".into()), ("owner", true.into())]));
+    let store = &mut db.shared.get_mut(list).unwrap().store;
+    store.put(Table::Lists, fields([("id", list.into()), ("updated_at", 1.into()), ("name", "Поездка".into())]));
+    for (id, name) in [("m1", "Лев"), ("m2", "Анна Петрова"), ("m3", "Анна")] {
+        store.put(Table::People, fields([("id", id.into()), ("updated_at", 1.into()), ("name", name.into())]));
+    }
+    list.into()
+}
+
+#[test]
+fn assigned_tasks() {
+    let (mut db, today) = (seeded(), day(2026, 12, 27));
+    let list = share_a_list(&mut db);
+    let new = |title, assignee| NewTask { list: Some(&list), assignee, ..task(title) };
+    let (a, b) = (db.add_task(new("Билеты", Some("m2"))).unwrap(), db.add_task(new("Отель", None)).unwrap());
+    let who = |db: &Database, id: &str| db.assignee(&db.task(id).unwrap()).map(|(_, name)| name);
+    assert_eq!((who(&db, &a).as_deref(), who(&db, &b)), (Some("Анна Петрова"), None));
+    assert!(db.open(&View::Assigned, today).is_empty());
+    db.assign(&b, Some("m1"));
+    assert_eq!(db.open(&View::Assigned, today).iter().map(|t| t.id().to_string()).collect::<Vec<_>>(), [b.clone()]);
+    db.set_done(&b, true);
+    assert_eq!(db.completer(&db.task(&b).unwrap()), Some(("m1".into(), "Лев".into())));
+    assert!(db.open(&View::Assigned, today).is_empty() && db.completer(&db.task(&a).unwrap()).is_none());
+    // Somebody who has gone, and a list with other members
+    db.assign(&a, Some("m9"));
+    assert_eq!(who(&db, &a), None);
+    db.assign(&a, Some("m1"));
+    let home = db.default_list().unwrap().id().to_string();
+    db.change(Table::Tasks, &a, [("list_id", home.into())]);
+    assert!(who(&db, &a).is_none() && db.open(&View::Assigned, today).is_empty() && db.task(&a).is_some());
 }
 
 #[test]

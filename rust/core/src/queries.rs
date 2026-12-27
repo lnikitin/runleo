@@ -35,6 +35,22 @@ fn last<T: PartialOrd>(a: Option<T>, b: Option<T>) -> Ordering {
     }
 }
 
+/// What a new task says about the member who should do it: “Buy paint @an” is “Buy paint” for Anna. The members that fit, in
+/// their order, with the text without them; None if nobody is meant.
+pub fn mention(text: &str, people: &[(String, String)]) -> Option<(String, Vec<(String, String)>)> {
+    let at = text.rfind('@')?;
+    if text[..at].chars().next_back().is_some_and(|c| !c.is_whitespace()) {
+        return None; // an address of a mail
+    }
+    let wanted = text[at + 1..].to_lowercase();
+    let fits = |name: &str| {
+        let name = name.to_lowercase();
+        name.starts_with(&wanted) || !wanted.is_empty() && name.contains(&format!(" {wanted}"))
+    };
+    let found: Vec<_> = people.iter().filter(|(_, name)| fits(name)).cloned().collect();
+    (!found.is_empty()).then(|| (text[..at].trim_end().into(), found))
+}
+
 impl Database {
     /// Unfinished tasks of a view in the order in which it shows them. All sorting keeps the order of equals.
     pub fn open(&self, view: &View, today: Day) -> Vec<TaskItem> {
@@ -45,6 +61,7 @@ impl Database {
                     View::MyDay => t.my_day() == Some(today),
                     View::Important => t.is_important(),
                     View::Planned => t.due().is_some(),
+                    View::Assigned => self.is_mine(t),
                     View::All => true,
                     View::Completed => false,
                     View::List(id) => t.list() == id,
@@ -76,13 +93,31 @@ impl Database {
             t.is_done()
                 && match view {
                     View::MyDay => t.my_day() == Some(today),
-                    View::Important | View::Planned => false,
+                    View::Important | View::Planned | View::Assigned => false,
                     View::All | View::Completed => true,
                     View::List(id) => t.list() == id,
                 }
         });
         done.sort_by(|a, b| b.completed().cmp(&a.completed()).then_with(|| a.id().cmp(b.id())));
         done
+    }
+
+    /// Who should do a task of a shared list, with the name. None also if they have gone.
+    pub fn assignee(&self, t: &TaskItem) -> Option<(String, String)> {
+        self.known_member(t, t.assigned_to()?)
+    }
+
+    pub fn completer(&self, t: &TaskItem) -> Option<(String, String)> {
+        self.known_member(t, t.completed_by().filter(|_| t.is_done())?)
+    }
+
+    fn known_member(&self, t: &TaskItem, member: &str) -> Option<(String, String)> {
+        self.people(&self.shared_list(t.list())?).into_iter().find(|(id, _)| id == member)
+    }
+
+    /// Whether the user should do it
+    pub fn is_mine(&self, t: &TaskItem) -> bool {
+        t.assigned_to().is_some_and(|m| self.shared_list(t.list()).is_some_and(|list| self.member(&list) == m))
     }
 
     pub fn suggestions(&self, today: Day) -> Suggestions {

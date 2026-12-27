@@ -50,10 +50,23 @@ final class ConnectorTests: XCTestCase {
         _ = try ask("update_task", ["id": id, "completed": true])
         XCTAssertEqual(try found(["view": "completed"]), ["Отчёт"])
 
+        // Members of a shared list
+        let trip = storage.edit { shareAList(&$0) }
+        var boat = try ask("add_task", ["title": "Лодка", "list": "Поездка", "assign_to": "анна"])
+        XCTAssertEqual([boat["assigned_to"], boat["completed_by"]], ["Анна", nil])
+        boat = try ask("update_task", ["id": boat["id"]!, "assign_to": "me", "completed": false])
+        XCTAssertEqual(boat["assigned_to"], "me")
+        XCTAssertEqual(try found(["view": "assigned_to_me"]), ["Лодка"])
+        XCTAssertNil(try ask("update_task", ["id": boat["id"]!, "assign_to": ""])["assigned_to"])
+        XCTAssertEqual(try ask("update_task", ["id": boat["id"]!, "completed": true, "assign_to": "петрова"])["completed_by"], "me")
+        let shown = try ask("list_lists", [:])["lists"]?.array?.compactMap(\.object).first { $0["id"]?.string == trip }
+        XCTAssertEqual(shown?["members"], .array(["Анна", "Анна Петрова", "Лев"]))
+
         // Mistakes come back as sentences and change nothing.
         let pending = storage.read().pending
         for (tool, a, part) in [("add_task", ["title": ""], "title"), ("add_task", ["title": "x", "list": "Дача"], "Работа"), ("add_task", ["title": "x", "due": "завтра"], "2026-12-25"),
-                                ("update_task", ["id": "no"], "find_tasks"), ("delete_task", ["id": id], "no tool")] as [(String, Row, String)] {
+                                ("update_task", ["id": "no"], "find_tasks"), ("delete_task", ["id": id], "no tool"),
+                                ("add_task", ["title": "x", "assign_to": "me"], "not shared"), ("add_task", ["title": "x", "list": "Поездка", "assign_to": "ан"], "Анна Петрова, Лев")] as [(String, Row, String)] {
             XCTAssertThrowsError(try ask(tool, a)) { XCTAssert(($0 as? Told)?.text.contains(part) == true, "\(tool): \($0)") }
         }
         XCTAssertEqual(storage.read().pending, pending)
@@ -65,7 +78,7 @@ final class ConnectorTests: XCTestCase {
         XCTAssertEqual(try found(["text": "отчёт"]), [])
         XCTAssertThrowsError(try ask("get_task", ["id": id]))
         XCTAssertThrowsError(try ask("add_task", ["title": "x", "list": "Работа"]))
-        XCTAssertEqual(try ask("list_lists", [:])["lists"]?.array?.count, 1)
+        XCTAssertEqual(try ask("list_lists", [:])["lists"]?.array?.count, 2)
     }
 
     func testBothGenerationsOfTheProtocol() throws {

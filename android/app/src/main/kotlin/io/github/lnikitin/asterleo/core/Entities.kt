@@ -49,6 +49,9 @@ class TaskItem(row: Row) : Entity(row) {
     val due = parseDay(row["due_date"].string)
     val reminder = row["reminder_at"].long
     val recurrence = Recurrence.parse(row["recurrence"].string)
+    /** The member of the shared list who should do it. They may have gone, see [assignee]. */
+    val assignedTo = row["assigned_to"].string
+    val completedBy = row["completed_by"].string
 }
 
 class Step(row: Row) : Entity(row) {
@@ -91,6 +94,8 @@ sealed class ViewRef(
     data object MyDay : ViewRef("myday")
     data object Important : ViewRef("important")
     data object Planned : ViewRef("planned")
+    /** Tasks of shared lists that the user should do */
+    data object Assigned : ViewRef("assigned")
     data object All : ViewRef("all")
     data object Completed : ViewRef("completed")
     data class Of(val list: String) : ViewRef("list")
@@ -99,6 +104,6 @@ sealed class ViewRef(
 
     companion object {
         /** The reverse of [toString] for the saved state of the screen: a kind or the id of a list. */
-        fun parse(text: String): ViewRef = listOf(MyDay, Important, Planned, All, Completed).find { it.kind == text } ?: Of(text)
+        fun parse(text: String): ViewRef = listOf(MyDay, Important, Planned, Assigned, All, Completed).find { it.kind == text } ?: Of(text)
     }
 }

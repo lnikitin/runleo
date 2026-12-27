@@ -116,6 +116,10 @@ ROLLBACK = (
 )
 
 
+PEOPLE = ["Анна Петрова", "Lev", "Петя", "anna"]
+MENTIONS = ["Купить краску @ан", "Купить краску @", "@", "@Петрова", "Краска  @Пет", "Lunch @AN", "Краска @Анна П", "Краска @анна петрова ", "Краска @ан сегодня", "lev@l", "Краска", "", "a@b @l", "Краска\n@l", "@ан @", "Краска @ ан", "Обед @нна"]
+
+
 def main() -> None:
     rules = json.loads(FILE.read_text(encoding="utf-8"))
     keys = Keys(SECRETS[0])
@@ -139,6 +143,7 @@ def main() -> None:
         "notes": [{"base": b, "ours": o, "theirs": t, "result": asterleo.merge_text(b, o, t)} for b, o, t in NOTES],
         "joined": [{"a": a, "b": b, "result": asterleo.join_text(a, b)} for a, b in JOINED],
         "versions": [{"note": n, "at": at, "mark": note(n, at)} for n, at in (("", 0), ("a\nб", 1798131600000))],
+        "mentions": [{"text": t, "result": asterleo.mention(t, PEOPLE)} for t in MENTIONS],
         "digest": {"items": items, "sum": _digest(items)},
         "todo": todo(),
         "protected": [[a, asterleo.protected(a)] for a in ADDRESSES],

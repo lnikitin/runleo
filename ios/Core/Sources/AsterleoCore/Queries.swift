@@ -4,6 +4,20 @@ public struct Reminder: Equatable, Sendable {
     public let taskID: String, title: String, listID: String, date: Date
 }
 
+/// What a new task says about the member who should do it: “Buy paint @an” is “Buy paint” for Anna. The members that fit, in
+/// their order, with the text without them; nil if nobody is meant.
+public func mention(_ text: String, _ people: [Person]) -> (rest: String, found: [Person])? {
+    guard let at = text.lastIndex(of: "@"), at == text.startIndex || text[text.index(before: at)].isWhitespace else { return nil }  // an address of a mail
+    let wanted = text[text.index(after: at)...].lowercased()
+    let found = people.filter { p in
+        let name = p.name.lowercased()
+        return wanted.isEmpty || name.hasPrefix(wanted) || name.contains(" " + wanted)
+    }
+    var rest = text[..<at]
+    while rest.last?.isWhitespace == true { rest.removeLast() }
+    return found.isEmpty ? nil : (String(rest), found)
+}
+
 extension Database {
     /// Unfinished tasks of a view in the order in which it shows them.
     public func open(in view: ViewRef, today: Day = .today) -> [TaskItem] {
@@ -12,6 +26,7 @@ extension Database {
         case .myDay: return open.filter { $0.myDay == today }
         case .important: return open.filter(\.isImportant)
         case .planned: return Self.sorted(open.filter { $0.due != nil }) { $0.due!.number - $1.due!.number }
+        case .assigned: return open.filter(isMine)
         case .all:
             let order = Dictionary(uniqueKeysWithValues: lists.enumerated().map { ($1.id, $0) })
             return Self.sorted(open) { (order[$0.listID] ?? 0) - (order[$1.listID] ?? 0) }
@@ -26,13 +41,24 @@ extension Database {
             guard t.isDone else { return false }
             return switch view {
             case .myDay: t.myDay == today
-            case .important, .planned: false
+            case .important, .planned, .assigned: false
             case .all, .completed: true
             case .list(let id): t.listID == id
             }
         }
         return done.sorted { $0.completed != $1.completed ? $0.completed > $1.completed : $0.id < $1.id }
     }
+
+    /// Who should do a task of a shared list. Nil also if they have gone.
+    public func assignee(_ t: TaskItem) -> Person? { t.assignedTo.flatMap { knownMember(t, $0) } }
+    public func completer(_ t: TaskItem) -> Person? { t.isDone ? t.completedBy.flatMap { knownMember(t, $0) } : nil }
+
+    private func knownMember(_ t: TaskItem, _ member: String) -> Person? {
+        sharedList(t.listID).flatMap { people($0).first { $0.id == member } }
+    }
+
+    /// Whether the user should do it
+    public func isMine(_ t: TaskItem) -> Bool { t.assignedTo != nil && sharedList(t.listID).map(member) == t.assignedTo }
 
     /// [tasks] come in their own order, which decides between equals.
     private static func sorted(_ tasks: [TaskItem], _ compare: (TaskItem, TaskItem) -> Int) -> [TaskItem] {

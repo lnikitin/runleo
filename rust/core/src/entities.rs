@@ -103,6 +103,13 @@ impl TaskItem {
     pub fn reminder(&self) -> Option<Moment> {
         self.0.int("reminder_at")
     }
+    /// The member of the shared list who should do it. They may have gone, see [`crate::Database::assignee`].
+    pub fn assigned_to(&self) -> Option<&str> {
+        self.0.get("assigned_to")?.as_str()
+    }
+    pub fn completed_by(&self) -> Option<&str> {
+        self.0.get("completed_by")?.as_str()
+    }
     pub fn recurrence(&self) -> Option<Recurrence> {
         Recurrence::parse(self.0.text("recurrence"))
     }
@@ -126,6 +133,8 @@ pub enum View {
     MyDay,
     Important,
     Planned,
+    /// Tasks of shared lists that the user should do
+    Assigned,
     All,
     Completed,
     List(String),
@@ -138,6 +147,7 @@ impl View {
             View::MyDay => "myday",
             View::Important => "important",
             View::Planned => "planned",
+            View::Assigned => "assigned",
             View::All => "all",
             View::Completed => "completed",
             View::List(_) => "list",

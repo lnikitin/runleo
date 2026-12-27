@@ -80,6 +80,31 @@ class DatabaseTest {
     }
 
     @Test
+    fun assignedTasks() {
+        val db = seeded()
+        val list = "0000000a-0000-4000-8000-00000000000a"
+        db.enter(list, ByteArray(16) { 7 }, row("epoch" to 1, "member" to "m1", "owner" to true))
+        val store = db.shared.getValue(list).store
+        store.put(Table.LISTS, row("id" to list, "updated_at" to 1, "name" to "Поездка"))
+        for ((id, name) in listOf("m1" to "Лев", "m2" to "Анна Петрова", "m3" to "Анна")) store.put(Table.PEOPLE, row("id" to id, "updated_at" to 1, "name" to name))
+        val a = db.addTask("Билеты", list, assignee = "m2")!!
+        val b = db.addTask("Отель", list)!!
+        fun who(id: String) = db.assignee(db.task(id)!!)?.name
+        fun mine() = db.open(ViewRef.Assigned, today).map { it.id }
+        assertEquals(listOf("Анна Петрова", null, listOf<String>()), listOf(who(a), who(b), mine()))
+        db.assign(b, "m1")
+        assertEquals(listOf(b), mine())
+        db.setDone(b, true)
+        assertEquals(listOf("Лев", null, listOf<String>()), listOf(db.completer(db.task(b)!!)?.name, db.completer(db.task(a)!!), mine()))
+        // Somebody who has gone, and a list with other members
+        db.assign(a, "m9")
+        assertNull(who(a))
+        db.assign(a, "m1")
+        db.edit(Table.TASKS, a, "list_id" to db.defaultList!!.id)
+        assertEquals(listOf(null, listOf<String>()), listOf(who(a), mine()))
+    }
+
+    @Test
     fun views() {
         val db = seeded()
         val work = db.addList("Работа")

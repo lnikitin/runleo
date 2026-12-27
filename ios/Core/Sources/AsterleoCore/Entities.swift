@@ -47,6 +47,9 @@ public struct TaskItem: Entity {
     public var due: Day? { row["due_date"]?.string.flatMap(Day.init(iso:)) }
     public var reminder: Date? { row["reminder_at"]?.int.map(Date.init(milliseconds:)) }
     public var recurrence: Recurrence? { Recurrence(row["recurrence"]?.string) }
+    /// The member of the shared list who should do it. They may have gone, see `Database.assignee`.
+    public var assignedTo: String? { row["assigned_to"]?.string }
+    public var completedBy: String? { row["completed_by"]?.string }
 }
 
 public struct Step: Entity {
@@ -59,7 +62,8 @@ public struct Step: Entity {
 
 /// What a screen shows: a built-in view or a list.
 public enum ViewRef: Hashable, Sendable {
-    case myDay, important, planned, all, completed, list(String)
+    /// assigned: tasks of shared lists that the user should do
+    case myDay, important, planned, assigned, all, completed, list(String)
 
     /// Name of the view in the shared data.
     public var kind: String {
@@ -67,6 +71,7 @@ public enum ViewRef: Hashable, Sendable {
         case .myDay: "myday"
         case .important: "important"
         case .planned: "planned"
+        case .assigned: "assigned"
         case .all: "all"
         case .completed: "completed"
         case .list: "list"

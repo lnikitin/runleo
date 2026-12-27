@@ -40,6 +40,9 @@ export class Task extends Entity {
   get due(): Day | null { return parseDay(this.row.due_date); }
   get reminder(): Moment | null { return intOf(this.row, "reminder_at"); }
   get rule(): Recurrence | null { return parseRule(this.row.recurrence); }
+  /** The member of the shared list who should do it. They may have gone, see `assignee`. */
+  get assignedTo(): string | null { return this.text("assigned_to"); }
+  get completedBy(): string | null { return this.text("completed_by"); }
 }
 
 export class Step extends Entity {
@@ -48,6 +51,6 @@ export class Step extends Entity {
   get isDone(): boolean { return this.row.is_completed === true; }
 }
 
-/** What a screen shows: a built-in view or "list:ID". The names are the same in the shared data. */
-export type View = "myday" | "important" | "planned" | "all" | "completed" | `list:${string}`;
+/** What a screen shows: a built-in view or "list:ID". The names are the same in the shared data. "assigned": tasks of shared lists that the user should do */
+export type View = "myday" | "important" | "planned" | "assigned" | "all" | "completed" | `list:${string}`;
 export const listOf = (view: View): string | null => (view.startsWith("list:") ? view.slice(5) : null);

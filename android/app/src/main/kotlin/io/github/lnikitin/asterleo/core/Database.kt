@@ -206,6 +206,8 @@ class Database internal constructor(main: RowStore, shared: Map<String, SharedLi
     fun addTask(
         title: String, list: String? = null, important: Boolean = false, myDay: Boolean = false, due: LocalDate? = null,
         reminder: Long? = null, recurrence: Recurrence? = null, today: LocalDate = LocalDate.now(),
+        /** A member of the list, if it is shared */
+        assignee: String? = null,
     ): String? {
         val listId = list ?: defaultList?.id ?: return null
         val day = due ?: today.takeIf { recurrence != null }
@@ -213,8 +215,11 @@ class Database internal constructor(main: RowStore, shared: Map<String, SharedLi
             "title" to title, "note" to "", "is_completed" to false, "is_important" to important,
             "my_day" to if (myDay) "$today" else null, "due_date" to day?.toString(), "reminder_at" to reminder,
             "recurrence" to day?.let { recurrence?.anchored(it)?.encoded }, "position" to top(tasks),
-        ))
+        ) + if (assignee == null) emptyMap() else row("assigned_to" to assignee))
     }
+
+    /** Only for a task in a shared list */
+    fun assign(id: String, member: String?) = edit(Table.TASKS, id, "assigned_to" to member)
 
     fun addStep(title: String, task: String) =
         putStep(Identifiers.random(), task, row("title" to title, "is_completed" to false, "position" to bottom(steps(task))))

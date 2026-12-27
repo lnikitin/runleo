@@ -18,7 +18,7 @@ const ORDERS: Record<string, Order> = {
 export function open(db: Database, view: View, today: Day): Task[] {
   const list = listOf(view);
   const tasks = db.tasks.filter((t) => !t.isDone && (list !== null ? t.list === list
-    : view === "myday" ? t.myDay === today : view === "important" ? t.isImportant : view === "planned" ? t.due !== null : view === "all"));
+    : view === "myday" ? t.myDay === today : view === "important" ? t.isImportant : view === "planned" ? t.due !== null : view === "assigned" ? isMine(db, t) : view === "all"));
   if (view === "planned") return tasks.sort((a, b) => a.due! - b.due!);
   if (view === "all") {
     const order = new Map(db.lists.map((l, i) => [l.id, i]));
@@ -33,6 +33,33 @@ export function done(db: Database, view: View, today: Day): Task[] {
   const list = listOf(view);
   const tasks = db.tasks.filter((t) => t.isDone && (list !== null ? t.list === list : view === "myday" ? t.myDay === today : view === "all" || view === "completed"));
   return tasks.sort((a, b) => b.completed - a.completed || words(a.id, b.id));
+}
+
+/** Anybody who shares a list */
+export interface Person { id: string; name: string }
+
+/** Who should do a task of a shared list. Null also if they have gone. */
+export const assignee = (db: Database, t: Task): Person | null => member(db, t, t.assignedTo);
+export const completer = (db: Database, t: Task): Person | null => (t.isDone ? member(db, t, t.completedBy) : null);
+function member(db: Database, t: Task, id: string | null): Person | null {
+  const list = id === null ? null : db.sharedList(t.list);
+  return list === null ? null : db.people(list).find((p) => p.id === id) ?? null;
+}
+
+/** Whether the user should do it */
+export function isMine(db: Database, t: Task): boolean {
+  const list = t.assignedTo === null ? null : db.sharedList(t.list);
+  return list !== null && db.member(list) === t.assignedTo;
+}
+
+/** What a new task says about the member who should do it: “Buy paint @an” is “Buy paint” for Anna. The members that fit, in
+ * their order, with the text without them; null if nobody is meant. */
+export function mention(text: string, people: Person[]): { rest: string; found: Person[] } | null {
+  const at = text.lastIndexOf("@");
+  if (at < 0 || (at > 0 && !/\s/.test(text[at - 1]!))) return null; // an address of a mail
+  const wanted = text.slice(at + 1).toLowerCase();
+  const found = people.filter((p) => ((name) => name.startsWith(wanted) || (wanted !== "" && name.includes(` ${wanted}`)))(p.name.toLowerCase()));
+  return found.length ? { rest: text.slice(0, at).trimEnd(), found } : null;
 }
 
 /** Tasks that may be worth adding to My Day. */

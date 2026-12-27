@@ -21,7 +21,7 @@ from asterleo import Refused, new_pair, new_secret, wire
 
 FILE = Path(__file__).parents[2] / "tests/shared.json"
 SCENES = ("a_list_for_several_people", "somebody_is_removed", "leaving_and_stopping", "moving_tasks", "edits_from_before_the_sharing_follow", "repeating_tasks_keep_the_reminders_of_everybody",
-          "open_devices_hear_of_shared_lists", "a_damaged_card", "the_server_is_restored")
+          "open_devices_hear_of_shared_lists", "a_damaged_card", "the_server_is_restored", "assigning_tasks")
 DEEDS = ("add", "new_task", "new_step", "change", "note", "finish", "share", "join", "remove", "leave", "sync")
 rnd = random.Random(7)
 sealed: dict[str, list] = {}

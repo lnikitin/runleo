@@ -5,7 +5,7 @@
 //! It answers both the versions with a handshake (up to 2025-11-25) and the one where every request stands on its own
 //! (2026-07-28).
 
-use crate::{Database, Day, Entity, Frequency, Moment, NewTask, Recurrence, Row, Storage, Syncer, Table, TaskItem, TaskList, View};
+use crate::{Database, Day, Entity, Frequency, Moment, NewTask, Recurrence, Row, Storage, Syncer, Table, TaskItem, TaskList, View, mention};
 use serde_json::{Value, json};
 use std::io::{BufRead, Write};
 use std::path::Path;
@@ -122,6 +122,23 @@ impl Desk<'_> {
         self.db.task(id).filter(|t| self.access.sees(t.list())).ok_or(format!("There is no task with the id {id}. Look for it with find_tasks."))
     }
 
+    /// A member of a shared list by their name
+    fn member(&self, list: &str, wanted: &str) -> Result<String, String> {
+        let Some(shared) = self.db.shared_list(list) else {
+            return Err("Only tasks in shared lists can be assigned, and this list is not shared.".into());
+        };
+        if wanted.eq_ignore_ascii_case("me") {
+            return Ok(self.db.member(&shared));
+        }
+        let people = self.db.people(&shared);
+        let same: Vec<_> = people.iter().filter(|(_, name)| name.to_lowercase() == wanted.trim().to_lowercase()).cloned().collect();
+        let found = if same.is_empty() { mention(&format!("@{wanted}"), &people).map(|(_, found)| found).unwrap_or_default() } else { same };
+        match &found[..] {
+            [(id, _)] => Ok(id.clone()),
+            _ => Err(format!("It is not clear who “{wanted}” is. The members are: {}.", people.iter().map(|(_, name)| name.as_str()).collect::<Vec<_>>().join(", "))),
+        }
+    }
+
     fn describe(&self, t: &TaskItem, whole: bool) -> Value {
         let mut o = json!({"id": t.id(), "title": t.title(), "list": self.db.list(t.list()).as_ref().map(list_name)});
         let mut put = |name: &str, value: Value| drop(o.as_object_mut().unwrap().insert(name.into(), value));
@@ -144,6 +161,14 @@ impl Desk<'_> {
         if t.my_day() == Some(Day::today()) {
             put("my_day", true.into());
         }
+        let me = self.db.shared_list(t.list()).map(|list| self.db.member(&list));
+        let mut person = |field: &str, who: Option<(String, String)>| {
+            if let Some((id, name)) = who {
+                put(field, if me.as_ref() == Some(&id) { "me".into() } else { name.into() });
+            }
+        };
+        person("assigned_to", self.db.assignee(t));
+        person("completed_by", self.db.completer(t));
         if whole {
             put("note", t.note().into());
             put("steps", self.db.steps_of(t.id()).iter().map(|s| json!({"title": s.title(), "completed": s.is_done()})).collect());
@@ -160,6 +185,7 @@ impl Desk<'_> {
             Some("my_day") => View::MyDay,
             Some("important") => View::Important,
             Some("planned") => View::Planned,
+            Some("assigned_to_me") => View::Assigned,
             Some("completed") => View::Completed,
             Some(x) => return Err(format!("There is no view “{x}”.")),
         };
@@ -201,7 +227,11 @@ fn call(storage: &Storage, access: &Access, name: &str, a: &Value) -> Answer {
             let today = Day::today();
             let lists: Vec<Value> = desk.lists().iter().map(|l| {
                 let group = l.group().and_then(|g| db.groups().into_iter().find(|x| x.id() == g)).map(|g| g.name().to_string());
-                json!({"id": l.id(), "name": list_name(l), "group": group, "is_default": l.is_default(), "unfinished": db.open(&View::List(l.id().into()), today).len()})
+                let mut about = json!({"id": l.id(), "name": list_name(l), "group": group, "is_default": l.is_default(), "unfinished": db.open(&View::List(l.id().into()), today).len()});
+                if db.shared_list(l.id()).is_some() {
+                    about["members"] = db.people(l.id()).into_iter().map(|(_, name)| name).collect();
+                }
+                about
             }).collect();
             Ok(json!({"today": today.iso(), "lists": lists}))
         }
@@ -218,8 +248,9 @@ fn call(storage: &Storage, access: &Access, name: &str, a: &Value) -> Answer {
             };
             let given = |name: &str| text(a, name).filter(|x| !x.is_empty());
             let (due, reminder, repeat) = (given("due").map(day).transpose()?, given("reminder").map(moment).transpose()?, given("repeat").map(rule).transpose()?);
+            let assignee = given("assign_to").map(|who| desk.member(list.as_ref().map_or("", |l| l.id()), who)).transpose()?;
             let id = storage.edit(|db| {
-                let new = NewTask { title: &title, list: list.as_ref().map(|l| l.id()), important: a["important"] == true, my_day: a["my_day"] == true, due, reminder, recurrence: repeat };
+                let new = NewTask { title: &title, list: list.as_ref().map(|l| l.id()), important: a["important"] == true, my_day: a["my_day"] == true, due, reminder, recurrence: repeat, assignee: assignee.as_deref() };
                 let id = db.add_task(new).unwrap_or_default();
                 db.set_note(&id, given("note").unwrap_or(""), "");
                 steps("steps").iter().for_each(|s| drop(db.add_step(s, &id)));
@@ -245,6 +276,10 @@ fn call(storage: &Storage, access: &Access, name: &str, a: &Value) -> Answer {
             let due = wish("due").map(|x| x.map(day).transpose()).transpose()?;
             let reminder = wish("reminder").map(|x| x.map(moment).transpose()).transpose()?;
             let repeat = wish("repeat").map(|x| x.map(rule).transpose()).transpose()?;
+            if let Some(who) = wish("assign_to") {
+                let list = fields.get("list_id").and_then(Value::as_str).unwrap_or(task.list()).to_string();
+                fields.insert("assigned_to".into(), who.map(|who| desk.member(&list, who)).transpose()?.into());
+            }
             storage.edit(|db| {
                 db.edit(Table::Tasks, id, &fields);
                 if let Some(due) = due {
@@ -401,6 +436,16 @@ mod tests {
         ask(&storage, "update_task", json!({"id": task["id"], "completed": true})).unwrap();
         assert_eq!(found(json!({"view": "completed"})), ["Отчёт"]);
 
+        // Members of a shared list
+        let trip = storage.edit(crate::tests::share_a_list);
+        let boat = ask(&storage, "add_task", json!({"title": "Лодка", "list": "Поездка", "assign_to": "анна"})).unwrap();
+        assert_eq!((&boat["assigned_to"], boat.get("completed_by")), (&json!("Анна"), None));
+        let boat = ask(&storage, "update_task", json!({"id": boat["id"], "assign_to": "me", "completed": false})).unwrap();
+        assert_eq!((&boat["assigned_to"], found(json!({"view": "assigned_to_me"}))), (&json!("me"), vec!["Лодка".to_string()]));
+        assert!(ask(&storage, "update_task", json!({"id": boat["id"], "assign_to": ""})).unwrap().get("assigned_to").is_none());
+        assert_eq!(ask(&storage, "update_task", json!({"id": boat["id"], "completed": true, "assign_to": "петрова"})).unwrap()["completed_by"], "me");
+        assert_eq!(ask(&storage, "list_lists", json!({})).unwrap()["lists"].as_array().unwrap().iter().find(|l| l["id"] == json!(trip)).unwrap()["members"], json!(["Анна", "Анна Петрова", "Лев"]));
+
         // Mistakes come back as sentences and change nothing.
         let pending = storage.read().pending();
         for (tool, a, part) in [
@@ -409,6 +454,8 @@ mod tests {
             ("add_task", json!({"title": "x", "due": "завтра"}), "2026-12-25"),
             ("update_task", json!({"id": "no"}), "find_tasks"),
             ("delete_task", json!({"id": task["id"]}), "no tool"),
+            ("add_task", json!({"title": "x", "assign_to": "me"}), "not shared"),
+            ("add_task", json!({"title": "x", "list": "Поездка", "assign_to": "ан"}), "Анна Петрова, Лев"),
         ] {
             assert!(ask(&storage, tool, a).unwrap_err().contains(part));
         }
@@ -420,7 +467,7 @@ mod tests {
         access.save(&dir);
         assert_eq!(found(json!({"text": "отчёт"})).len(), 0);
         assert!(ask(&storage, "get_task", json!({"id": task["id"]})).is_err() && ask(&storage, "add_task", json!({"title": "x", "list": "Работа"})).is_err());
-        assert_eq!(ask(&storage, "list_lists", json!({})).unwrap()["lists"].as_array().unwrap().len(), 1);
+        assert_eq!(ask(&storage, "list_lists", json!({})).unwrap()["lists"].as_array().unwrap().len(), 2);
         std::fs::remove_dir_all(dir).unwrap();
     }
 

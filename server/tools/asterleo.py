@@ -320,6 +320,19 @@ def merge_rows(local: Row, remote: Row, linear: bool, copied: bool = False) -> R
     return merged
 
 
+# ---------- Assigning by typing ----------
+
+def mention(text: str, names: list[str]) -> tuple[str, list[str]] | None:
+    """What a new task says about the member who should do it: “Buy paint @an” is “Buy paint” for Anna. The names that fit, in
+    their order, with the text without them; None if nobody is meant."""
+    at = text.rfind("@")
+    if at < 0 or at > 0 and not text[at - 1].isspace():
+        return None  # an address of a mail
+    wanted = text[at + 1:].lower()
+    found = [n for n in names if (lower := n.lower()).startswith(wanted) or wanted and " " + wanted in lower]
+    return (text[:at].rstrip(), found) if found else None
+
+
 # ---------- Import from another app ----------
 
 # What belongs together, for each table. A repeated import looks at each of these parts on its own.

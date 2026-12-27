@@ -166,6 +166,11 @@ final class SharedRulesTests: XCTestCase {
 
     func testNotes() {
         for c in cases("notes") { XCTAssertEqual(mergeText(base: c["base"]!.string!, ours: c["ours"]!.string!, theirs: c["theirs"]!.string!), c["result"]!.string) }
+        let people = ["Анна Петрова", "Lev", "Петя", "anna"].map { Person(id: $0, name: $0) }
+        for c in cases("mentions") {
+            let found = mention(c["text"]!.string!, people).map { JSONValue.array([.string($0.rest), .array($0.found.map { .string($0.name) })]) }
+            XCTAssertEqual(found ?? .null, c["result"], "\(c)")
+        }
         for c in cases("joined") { XCTAssertEqual(joinText(c["a"]!.string!, c["b"]!.string!), c["result"]!.string) }
         for c in cases("versions") { XCTAssertEqual((["note": c["note"]!, "updated_at": c["at"]!] as Row).version, c["mark"]!.string) }
         XCTAssertEqual(mergeText(base: "a\r\nb", ours: "a\r\nb\nc", theirs: "a\nb"), "a\nb\nc")
@@ -291,6 +296,28 @@ final class DatabaseTests: XCTestCase {
         XCTAssertNil(db.task(id)?.recurrence)
         db.setRecurrence(id, .init(.daily), today: today)
         XCTAssertEqual(db.task(id)?.due, today)
+    }
+
+    func testAssignedTasks() {
+        var db = seeded()
+        let list = shareAList(&db)
+        let a = db.addTask("Билеты", list: list, assignee: "m2")!, b = db.addTask("Отель", list: list)!
+        func who(_ id: String) -> String? { db.assignee(db.task(id)!)?.name }
+        func mine() -> [String] { db.open(in: .assigned, today: today).map(\.id) }
+        XCTAssertEqual([who(a), who(b)], ["Анна Петрова", nil])
+        XCTAssertEqual(mine(), [])
+        db.assign(b, to: "m1")
+        XCTAssertEqual(mine(), [b])
+        db.setDone(b, true)
+        XCTAssertEqual([db.completer(db.task(b)!)?.name, db.completer(db.task(a)!)?.name], ["Лев", nil])
+        XCTAssertEqual(mine(), [])
+        // Somebody who has gone, and a list with other members
+        db.assign(a, to: "m9")
+        XCTAssertNil(who(a))
+        db.assign(a, to: "m1")
+        db.edit(.tasks, a, ["list_id": .string(db.defaultList!.id)])
+        XCTAssertNil(who(a))
+        XCTAssertEqual(mine(), [])
     }
 
     func testViews() {
@@ -514,4 +541,15 @@ final class DatabaseTests: XCTestCase {
         XCTAssertEqual(API.normalize(" todo.example.com// "), "https://todo.example.com")
         XCTAssertEqual(API.normalize("http://192.168.1.10:8080"), "http://192.168.1.10:8080")
     }
+}
+
+/// A list of the user, who is "m1" there, and of two others called Anna
+func shareAList(_ db: inout Database) -> String {
+    let list = "0000000a-0000-4000-8000-00000000000a"
+    db.enter(list, Data(repeating: 7, count: 16), ["epoch": 1, "member": "m1", "owner": true])
+    db.shared[list]!.store.put(.lists, ["id": .string(list), "updated_at": 1, "name": "Поездка"])
+    for (id, name) in [("m1", "Лев"), ("m2", "Анна Петрова"), ("m3", "Анна")] {
+        db.shared[list]!.store.put(.people, ["id": .string(id), "updated_at": 1, "name": .string(name)])
+    }
+    return list
 }

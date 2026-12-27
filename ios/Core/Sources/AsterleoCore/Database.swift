@@ -196,16 +196,21 @@ public struct Database: Sendable {
     /// Returns nil until the first sync has brought the default list.
     @discardableResult
     public mutating func addTask(_ title: String, list: String? = nil, important: Bool = false, myDay: Bool = false, due: Day? = nil,
-                                 reminder: Date? = nil, recurrence: Recurrence? = nil, today: Day = .today) -> String? {
+                                 reminder: Date? = nil, recurrence: Recurrence? = nil, assignee: String? = nil, today: Day = .today) -> String? {
         guard let list = list ?? defaultList?.id else { return nil }
         let due = due ?? (recurrence == nil ? nil : today)
-        return putTask(Identifiers.random(), in: list, [
+        var row: Row = [
             "title": .string(title), "note": "", "is_completed": false,
             "is_important": .bool(important), "my_day": .init(myDay ? today.iso : nil), "due_date": .init(due?.iso),
             "reminder_at": reminder.map { .int($0.milliseconds) } ?? .null,
             "recurrence": .init(recurrence?.anchored(to: due!).encoded), "position": top(tasks),
-        ])
+        ]
+        if let assignee { row["assigned_to"] = .string(assignee) }  // a member of the list, which is shared
+        return putTask(Identifiers.random(), in: list, row)
     }
+
+    /// Only for a task in a shared list
+    public mutating func assign(_ id: String, to member: String?) { edit(.tasks, id, ["assigned_to": .init(member)]) }
 
     @discardableResult
     public mutating func addStep(_ title: String, to task: String) -> String {

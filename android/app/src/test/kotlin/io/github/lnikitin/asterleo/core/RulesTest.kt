@@ -103,6 +103,11 @@ class RulesTest {
     @Test
     fun notes() {
         for (c in cases("notes")) assertEquals("$c", c["result"].string, mergeText(c["base"].string!!, c["ours"].string!!, c["theirs"].string!!))
+        val people = listOf("Анна Петрова", "Lev", "Петя", "anna").map { Person(it, it) }
+        for (c in cases("mentions")) {
+            val wanted = c["result"].array?.let { (rest, who) -> rest.string to who.array!!.map { it.string } }
+            assertEquals("$c", wanted, mention(c["text"].string!!, people)?.let { (rest, who) -> rest to who.map { it.name } })
+        }
         for (c in cases("joined")) assertEquals("$c", c["result"].string, joinText(c["a"].string!!, c["b"].string!!))
         for (c in cases("versions")) assertEquals(c["mark"].string, row("note" to c["note"], "updated_at" to c["at"]).version)
     }

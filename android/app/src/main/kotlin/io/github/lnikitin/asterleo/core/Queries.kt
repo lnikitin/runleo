@@ -10,6 +10,7 @@ fun Database.open(view: ViewRef, today: LocalDate = LocalDate.now()): List<TaskI
         ViewRef.MyDay -> open.filter { it.myDay == today }
         ViewRef.Important -> open.filter { it.isImportant }
         ViewRef.Planned -> open.filter { it.due != null }.sortedBy { it.due }
+        ViewRef.Assigned -> open.filter(::isMine)
         ViewRef.All -> {
             val order = lists.withIndex().associate { (i, l) -> l.id to i }
             open.sortedBy { order[it.listId] ?: 0 }
@@ -23,7 +24,7 @@ fun Database.open(view: ViewRef, today: LocalDate = LocalDate.now()): List<TaskI
 fun Database.done(view: ViewRef, today: LocalDate = LocalDate.now()): List<TaskItem> = tasks.filter {
     it.isDone && when (view) {
         ViewRef.MyDay -> it.myDay == today
-        ViewRef.Important, ViewRef.Planned -> false
+        ViewRef.Important, ViewRef.Planned, ViewRef.Assigned -> false
         ViewRef.All, ViewRef.Completed -> true
         is ViewRef.Of -> it.listId == view.list
     }
@@ -36,6 +37,26 @@ private fun sorted(tasks: List<TaskItem>, by: TaskSort?): List<TaskItem> = when 
     TaskSort.TITLE -> tasks.sortedBy { it.title.lowercase() }
     TaskSort.CREATED -> tasks.sortedByDescending { it.created }
     null -> tasks
+}
+
+/** Who should do a task of a shared list. Null also if they have gone. */
+fun Database.assignee(t: TaskItem): Person? = t.assignedTo?.let { knownMember(t, it) }
+fun Database.completer(t: TaskItem): Person? = t.completedBy?.takeIf { t.isDone }?.let { knownMember(t, it) }
+private fun Database.knownMember(t: TaskItem, member: String) = sharedList(t.listId)?.let { list -> people(list).find { it.id == member } }
+
+/** Whether the user should do it */
+fun Database.isMine(t: TaskItem): Boolean = t.assignedTo != null && sharedList(t.listId)?.let(::member) == t.assignedTo
+
+/**
+ * What a new task says about the member who should do it: “Buy paint @an” is “Buy paint” for Anna. The members that fit, in
+ * their order, with the text without them; null if nobody is meant.
+ */
+fun mention(text: String, people: List<Person>): Pair<String, List<Person>>? {
+    val at = text.lastIndexOf('@')
+    if (at < 0 || at > 0 && !text[at - 1].isWhitespace()) return null  // an address of a mail
+    val wanted = text.substring(at + 1).lowercase()
+    val found = people.filter { p -> p.name.lowercase().let { it.startsWith(wanted) || wanted.isNotEmpty() && " $wanted" in it } }
+    return if (found.isEmpty()) null else text.substring(0, at).trimEnd() to found
 }
 
 class Suggestions(val due: List<TaskItem>, val earlier: List<TaskItem>, val recent: List<TaskItem>) {
