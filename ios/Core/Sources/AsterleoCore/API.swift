@@ -324,7 +324,7 @@ public struct Syncer: Sendable {
     /// list that makes trouble does not keep the others from going on.
     public func sync(check: Bool = false) async throws {
         do { try await syncAll(check: check) } catch APIError.moved(let line) {
-            guard await follow(line) else { throw APIError.moved(line) }
+            guard await follow(line) else { throw unsigned(line, from: storage.read().server) }
             try await syncAll(check: true)
         }
     }

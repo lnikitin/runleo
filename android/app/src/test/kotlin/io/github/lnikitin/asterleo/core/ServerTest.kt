@@ -229,6 +229,10 @@ class ServerTest {
         val task = a.edit { addTask("On the way", defaultList!!.id)!! }
         val error = runCatching { a.syncer.sync() }.exceptionOrNull() as? ApiException.Moved
         assertEquals(Notice.Moved(server), a.db.notice(error, LocalDate.parse("2027-01-01")))
+        // Nobody can know that about the server of the public service without the signature of its operator.
+        val public = Syncer(a.storage, a.db.server)
+        for (what in listOf<() -> Unit>({ public.sync() }, { public.authOptions(a.db.server) })) assertTrue(runCatching(what).exceptionOrNull() is ApiException.OldApp)
+        assertTrue(runCatching { a.syncer.authOptions(a.db.server) }.exceptionOrNull() is ApiException.Moved)
         a.syncer.moveTo(server)
         a.syncer.sync(true)
         val b = Device()

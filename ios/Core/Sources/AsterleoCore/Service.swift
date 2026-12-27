@@ -117,11 +117,15 @@ extension Syncer {
         }
     }
 
+    /// The server at [here] names another address, and the operator has not signed it. The user knows whether a server of their own has
+    /// moved, but not whether that of the public service has: there only a new version of the app helps.
+    func unsigned(_ line: String, from here: String) -> APIError { !here.isEmpty && here == publicServer ? .oldApp : .moved(line) }
+
     /// Asks a server how one can sign in there. It may be at another address by now: then the new one answers.
     public func authOptions(_ server: String) async throws -> (String, AuthOptions) {
         let here = API.normalize(server)
         do { return (here, try await api(here).authOptions()) } catch APIError.moved(let line) {
-            guard let new = await follow(line, from: here) else { throw APIError.moved(line) }
+            guard let new = await follow(line, from: here) else { throw unsigned(line, from: here) }
             return (new, try await api(new).authOptions())
         }
     }

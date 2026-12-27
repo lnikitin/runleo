@@ -46,7 +46,7 @@ class Syncer(
     @Synchronized
     fun sync(check: Boolean = false) {
         try { syncAll(check) } catch (e: ApiException.Moved) {
-            if (!follow(e.said)) throw e
+            if (!follow(e.said)) throw unsigned(storage.db.server, e)
             syncAll(true)
         }
     }
@@ -201,11 +201,17 @@ class Syncer(
         storage.save()
     }
 
+    /**
+     * The server at [here] names another address, and the operator has not signed it. The user knows whether a server of their own
+     * has moved, but not whether that of the public service has: there only a new version of the app helps.
+     */
+    private fun unsigned(here: String, e: ApiException.Moved) = if (here.isNotEmpty() && here == publicServer) ApiException.OldApp() else e
+
     /** Asks a server how one can sign in there. It may be at another address by now: then the new one answers. */
     fun authOptions(server: String): Pair<String, AuthOptions> {
         val here = Api.normalize(server)
         return try { here to api(here).authOptions() } catch (e: ApiException.Moved) {
-            val new = follow(e.said, here) ?: throw e
+            val new = follow(e.said, here) ?: throw unsigned(here, e)
             new to api(new).authOptions()
         }
     }

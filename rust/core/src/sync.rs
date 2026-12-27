@@ -78,6 +78,7 @@ impl Syncer {
     pub fn sync(&self, check: bool) -> Result<()> {
         match self.sync_all(check) {
             Err(ApiError::Moved(line)) if self.follow(&line) => self.sync_all(true),
+            Err(ApiError::Moved(line)) => Err(self.unsigned(&self.storage.read().server, line)),
             r => r,
         }
     }

@@ -161,13 +161,22 @@ impl Syncer {
         Some(server)
     }
 
+    /// The server at `here` names another address, and the operator has not signed it. The user knows whether a server of their own has
+    /// moved, but not whether that of the public service has: there only a new version of the app helps.
+    pub(crate) fn unsigned(&self, here: &str, line: String) -> ApiError {
+        if !here.is_empty() && here == self.public_server() { ApiError::OldApp } else { ApiError::Moved(line) }
+    }
+
     /// Asks a server how one can sign in there. It may be at another address by now: then the new one answers.
     pub fn auth_options(&self, server: &str) -> (String, Result<crate::AuthOptions, ApiError>) {
         let here = Api::normalize(server);
         match self.api(&here).auth_options() {
             Err(ApiError::Moved(line)) => match self.follow_from(&here, &line) {
                 Some(server) => (server.clone(), self.api(&server).auth_options()),
-                None => (here, Err(ApiError::Moved(line))),
+                None => {
+                    let error = self.unsigned(&here, line);
+                    (here, Err(error))
+                }
             },
             r => (here, r),
         }

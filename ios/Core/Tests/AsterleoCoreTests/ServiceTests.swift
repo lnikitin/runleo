@@ -90,15 +90,18 @@ final class ServiceTests: XCTestCase {
         let signed = rules["signed"]!.object!, line = signed["moved"]!.array![0].object!["line"]!.string!
         let old = "https://api.old.example", new = "https://api.new.example"
         Pages.all = ["api.old.example": (410, #"{"detail":"The server has moved","moved":"\#(line)"}"#), "api.new.example": (200, #"{"providers":["google"]}"#)]
-        func syncer(_ keys: [String]) -> Syncer {
-            Syncer(storage: Storage(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)), tokens: MemoryTokens(), session: Pages.session, server: old, service: Service(keys: keys))
+        func syncer(_ keys: [String], for server: String = old) -> Syncer {
+            Syncer(storage: Storage(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)), tokens: MemoryTokens(), session: Pages.session, server: server, service: Service(keys: keys))
         }
         let (server, options) = try await syncer(signed["keys"]!.array!.map { $0.string! }).authOptions(old + "/")
         XCTAssertEqual([server] + options.providers, [new, "google"])
-        do {
-            _ = try await syncer([]).authOptions(old)
-            XCTFail("nobody has signed that")
-        } catch { XCTAssertEqual(error as? APIError, .moved(line)) }
+        // Without the signature the user decides about their own server. About that of the public service nobody can know.
+        for (server, expected) in [(old, APIError.oldApp), ("", .moved(line))] {
+            do {
+                _ = try await syncer([], for: server).authOptions(old)
+                XCTFail("nobody has signed that")
+            } catch { XCTAssertEqual(error as? APIError, expected) }
+        }
     }
 
     func testNotices() {

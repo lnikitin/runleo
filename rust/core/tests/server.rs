@@ -197,6 +197,12 @@ fn another_address(server: &str) {
     let error = a.syncer.sync(false).unwrap_err();
     assert_eq!(error, ApiError::Moved(server.into()));
     assert_eq!(a.db().notice(Some(&error), Day::parse("2027-01-01").unwrap()), Some(Notice::Moved(server.into())));
+    // Nobody can know that about the server of the public service without the signature of its operator.
+    let mut public = Syncer::new(Storage::new(a.syncer.storage.folder()), a.syncer.tokens.clone(), true);
+    public.public = address.clone();
+    assert_eq!(public.sync(false), Err(ApiError::OldApp));
+    assert_eq!(public.auth_options(&address), (address.clone(), Err(ApiError::OldApp)));
+    assert_eq!(a.syncer.auth_options(&address), (address.clone(), Err(ApiError::Moved(server.into()))));
     a.syncer.move_to(server);
     a.syncer.sync(true).unwrap();
     let b = Device::new(server, 0);
