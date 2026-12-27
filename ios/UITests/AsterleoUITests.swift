@@ -430,7 +430,7 @@ final class AsterleoUITests: XCTestCase {
         shot("75b-chosen")
         app.buttons["new-task-add"].tap()
         find("Исполнитель: Анна")
-        app.swipeDown(velocity: .fast)
+        app.textFields["new-task"].typeText("\n")  // an empty line closes the entry
         XCTAssert(app.textFields["new-task"].waitForNonExistence(timeout: 10))
         run { try await friend.wait { $0.open(in: .assigned).map(\.title) == ["Выбрать обои"] } }
         let assign = app.descendants(matching: .any)["assign"].firstMatch

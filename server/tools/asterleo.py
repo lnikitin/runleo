@@ -24,6 +24,7 @@ the members. It is synced like the rows of the account, by the same rules. The a
     spaces      one row for each shared list, with its secret, so that every device of the user has it, and with what each member
                 decides alone: the place of the list, its theme, its sorting
     own         what each member decides alone about a task: My Day, the star, the reminder
+`assigned_to` and `completed_by` of a task are ids of members. Each list has its own, so in another one they mean nobody.
 A member joins with a link that has the secret in its last part, which browsers do not send. When somebody is removed, the
 owner makes a new secret and seals it for each of the others with a key that only the two of them can compute (ECDH on P-256
 of the pairs that the devices make when they join). So neither the server nor the one who was removed learns it, and the

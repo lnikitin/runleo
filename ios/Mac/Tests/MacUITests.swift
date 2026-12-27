@@ -12,7 +12,7 @@ final class MacUITests: XCTestCase {
     override func record(_ issue: XCTIssue) {
         MainActor.assumeIsolated {
             shot("failure")
-            let text = XCTAttachment(string: app.debugDescription)
+            let text = XCTAttachment(string: "\(issue)\n\(app.debugDescription)")
             text.name = "failure"
             text.lifetime = .keepAlways
             add(text)
