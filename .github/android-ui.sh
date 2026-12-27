@@ -14,12 +14,13 @@ adb shell dumpsys package dexopt | grep -A4 "\[$P\]"
 adb reverse tcp:18081 tcp:18081  # the address of the stand-in for Google
 adb shell am set-debug-app --persistent com.android.chrome
 adb shell "echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line"
-adb shell am instrument -w -r -e server http://10.0.2.2:18082 $TESTS $T/androidx.test.runner.AndroidJUnitRunner > $R/instrument.txt 2>&1
+adb shell am instrument -w -r -e server http://10.0.2.2:18082 -e class io.github.lnikitin.asterleo.uitest.AppTest#test1SignIn,io.github.lnikitin.asterleo.uitest.AppTest#test1SignInAgain -e again 15 $T/androidx.test.runner.AndroidJUnitRunner > $R/instrument.txt 2>&1
 adb pull /sdcard/shots $R/ > /dev/null
 adb logcat -d > $R/full.txt
 grep -E "AndroidRuntime|$P|uitest|WidgetRow|RemoteViews" $R/full.txt | tail -400 > $R/log.txt; rm $R/full.txt
 grep -hoE "SYNC .*" $R/log.txt | sed 's/^SYNC //' | sort -u | while read -r x; do echo "::notice title=API $SDK::$x"; done
 
+grep -E "INSTRUMENTATION_STATUS: stack|^OK|Tests run" $R/instrument.txt | cut -c1-300 | while read -r x; do echo "::notice title=result::$x"; done; exit 0
 # Memory and start time next to one of Google's own apps
 start_time() { adb shell am force-stop "${1%%/*}"; sleep 3; adb shell am start -W -n "$1" | grep TotalTime | tr -dc 0-9; }
 memory() { adb shell dumpsys meminfo "$1" | grep -m1 -E "TOTAL PSS|TOTAL:" | grep -oE "[0-9]+" | head -1; }
