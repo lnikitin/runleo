@@ -106,14 +106,16 @@ class AppTest {
     }
 
     private fun qrCodeOnTheScreen(): String {
-        val picture = instrumentation.uiAutomation.takeScreenshot().copy(android.graphics.Bitmap.Config.ARGB_8888, false)
-        val pixels = IntArray(picture.width * picture.height).also { picture.getPixels(it, 0, picture.width, 0, 0, picture.width, picture.height) }
-        // Now and then this reader fails on a perfect picture. A camera gives it many of them, and here it gets several cuts.
-        val source = RGBLuminanceSource(picture.width, picture.height, pixels)
-        return (0..5).firstNotNullOf { i ->
-            val top = i * picture.height / 40
-            val cut = source.crop(i * 7, top, picture.width - i * 14, picture.height / 2 + picture.height / 10)
-            runCatching { QRCodeReader().decode(BinaryBitmap(if (i % 2 == 0) HybridBinarizer(cut) else GlobalHistogramBinarizer(cut)), mapOf(DecodeHintType.TRY_HARDER to true)).text }.getOrNull()
+        val whole = instrumentation.uiAutomation.takeScreenshot().copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+        // Now and then this reader fails on a perfect picture. A camera gives it many of them, and here it gets several sizes and cuts.
+        return listOf(1f, .5f, .75f).firstNotNullOf { size ->
+            val picture = android.graphics.Bitmap.createScaledBitmap(whole, (whole.width * size).toInt(), (whole.height * size).toInt(), true)
+            val pixels = IntArray(picture.width * picture.height).also { picture.getPixels(it, 0, picture.width, 0, 0, picture.width, picture.height) }
+            val source = RGBLuminanceSource(picture.width, picture.height, pixels)
+            (0..5).firstNotNullOfOrNull { i ->
+                val cut = source.crop(i * 7, i * picture.height / 40, picture.width - i * 14, picture.height / 2 + picture.height / 10)
+                runCatching { QRCodeReader().decode(BinaryBitmap(if (i % 2 == 0) HybridBinarizer(cut) else GlobalHistogramBinarizer(cut)), mapOf(DecodeHintType.TRY_HARDER to true)).text }.getOrNull()
+            }
         }
     }
 
