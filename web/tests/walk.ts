@@ -675,7 +675,14 @@ async function together(browser: Browser): Promise<void> {
 async function attacked(browser: Browser): Promise<void> {
   const context = await browser.newContext(), page = await context.newPage(), heard: string[] = [];
   const elsewhere = createServer((q, r) => { heard.push(q.url!); r.end(); }).listen(MICROSOFT + 9, "127.0.0.1").unref();
-  await page.goto(at(PAGE));
+  // Firefox has once not finished loading here. If it happens again, this says what it was waiting for.
+  const waiting = new Set<string>();
+  page.on("request", (r) => waiting.add(r.url()));
+  for (const e of ["requestfinished", "requestfailed"] as const) page.on(e as "requestfinished", (r) => waiting.delete(r.url()));
+  await page.goto(at(PAGE), { timeout: 15_000 }).catch(async (e) => {
+    console.log(`::warning title=The page has not finished loading::${await page.evaluate("document.readyState").catch(() => "no document")}, waiting for ${[...waiting].join(", ") || "nothing"}: ${String(e).split("\n")[0]}`);
+    await page.goto(at(PAGE));
+  });
   await page.getByPlaceholder("Username").waitFor();
   const out = await page.evaluate(async (elsewhere) => {
     const attempt = async (body: () => unknown): Promise<string> => { try { return String(await body()); } catch { return "refused"; } }, w = window as unknown as { hacked?: number };

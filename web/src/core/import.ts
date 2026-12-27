@@ -88,8 +88,8 @@ export class MicrosoftToDo {
         continue;
       }
       if ([429, 500, 502, 503, 504].includes(response.status) && attempt < ATTEMPTS) {
-        const wait = Number(response.headers.get("Retry-After")) || 2 ** attempt;
-        await pause(Math.min(60, wait) * 1000);
+        const wait = Number(response.headers.get("Retry-After") ?? NaN);
+        await pause(Math.min(60, wait >= 0 ? wait : 2 ** attempt) * 1000);
         continue;
       }
       return [response.status, content];
