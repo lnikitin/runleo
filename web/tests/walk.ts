@@ -555,6 +555,7 @@ async function together(browser: Browser): Promise<void> {
   await b.shot("4b-assigned");
   await b.task("Забронировать отель").getByRole("checkbox").click();
   await b.text(tr("Nothing assigned to you")).waitFor();
+  await until("Nobody knows who has done it", async () => (await faces(a, "Забронировать отель").getAttribute("title")) === tr("Completed: {0}", "Анна"));
   await a.page.getByRole("button", { name: /^Забронировать отель/ }).click();
   await a.page.locator("footer", { hasText: tr("Completed: {0}", `${tr("Today").toLowerCase()}, Анна`) }).waitFor();
   await a.page.getByRole("button", { name: /^Собрать чемодан/ }).click();
