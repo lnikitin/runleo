@@ -1,3 +1,4 @@
+import { isInMyDay, setImportant, setMyDay } from "./core/choices.ts";
 import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { App } from "./app.ts";
@@ -58,8 +59,8 @@ function keys(app: App, e: KeyboardEvent): void {
   else if (e.key === "/") act(() => document.getElementById("search")?.focus());
   else if (e.code === "KeyL") act(() => app.newList());
   else if (number >= 1 && number <= views.length) act(() => app.show(views[number - 1]![0]));
-  else if (e.code === "KeyT" && task) act(() => app.edit((d) => d.setMyDay(task.id, task.myDay !== state.today)));
-  else if (e.code === "KeyI" && task) act(() => app.edit((d) => d.edit("tasks", task.id, { is_important: !task.isImportant })));
+  else if (e.code === "KeyT" && task) act(() => app.edit((d) => setMyDay(d, task.id, !isInMyDay(app.db, task, state.today))));
+  else if (e.code === "KeyI" && task) act(() => app.edit((d) => setImportant(d, task.id, !task.isImportant)));
   else if (e.key === "Escape" && task) act(() => app.openTask(""));
 }
 

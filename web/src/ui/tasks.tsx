@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { App, Item } from "../app.ts";
+import { isInMyDay, setImportant, setMyDay } from "../core/choices.ts";
 import { type Day, type Moment, dayAt, nextMonday, timeOn } from "../core/day.ts";
 import { type Task, type View, SORTS, listOf } from "../core/entities.ts";
 import * as queries from "../core/queries.ts";
@@ -49,10 +50,10 @@ export const listItems = (app: App, t: Task): Item[] =>
   app.db.lists.map((l) => ({ title: listName(l), checked: l.id === t.list, act: () => app.edit((d) => d.edit("tasks", t.id, { list_id: l.id })) }));
 
 function taskMenu(app: App, t: Task): Item[] {
-  const { today } = app.state, inMyDay = t.myDay === today;
+  const { today } = app.state, inMyDay = isInMyDay(app.db, t, today);
   return [
-    { title: inMyDay ? tr("Remove from My Day") : tr("Add to My Day"), icon: "my-day", act: () => app.edit((d) => d.setMyDay(t.id, !inMyDay)) },
-    { title: t.isImportant ? tr("Remove importance") : tr("Mark as important"), icon: "star", act: () => app.edit((d) => d.edit("tasks", t.id, { is_important: !t.isImportant })) },
+    { title: inMyDay ? tr("Remove from My Day") : tr("Add to My Day"), icon: "my-day", act: () => app.edit((d) => setMyDay(d, t.id, !inMyDay)) },
+    { title: t.isImportant ? tr("Remove importance") : tr("Mark as important"), icon: "star", act: () => app.edit((d) => setImportant(d, t.id, !t.isImportant)) },
     { title: t.isDone ? tr("Mark as not completed") : tr("Mark as completed"), icon: "completed", act: () => app.edit((d) => d.setDone(t.id, !t.isDone)) }, { line: true, title: "" },
     { title: tr("Due today"), icon: "calendar", act: () => app.edit((d) => d.setDue(t.id, today)) }, { title: tr("Due tomorrow"), icon: "calendar", act: () => app.edit((d) => d.setDue(t.id, today + 1)) },
     ...(t.due === null ? [] : [{ title: tr("Remove due date"), icon: "calendar", act: () => app.edit((d) => d.setDue(t.id, null)) }]), { line: true, title: "" },
@@ -67,7 +68,7 @@ function About({ task: t, view, steps, inside }: { task: Task; view: View | null
   const app = useApp(), { db, state: { today } } = app;
   if (inside !== undefined) return <span class="about">{inside}</span>;
   const { due } = t, late = !t.isDone && due !== null && due < today, out: preact.ComponentChildren[] = [];
-  if (view !== "myday" && view !== "planned" && t.myDay === today) out.push(<><Icon name="my-day" size={13} />{tr("My Day")}</>);
+  if (view !== "myday" && view !== "planned" && isInMyDay(app.db, t, today)) out.push(<><Icon name="my-day" size={13} />{tr("My Day")}</>);
   // Planned tasks already have the day in the title of their section.
   if (due !== null && (view !== "planned" || late)) out.push(<span class={late ? "late" : ""}>{words.dayName(due, today)}</span>);
   if (t.reminder !== null && !t.isDone) out.push(<><Icon name="reminder" size={13} />{words.reminder(t.reminder, view === "planned" ? (due ?? today) : today)}</>);
@@ -175,7 +176,7 @@ export function Tasks({ onDrag }: { onDrag: (list: string) => void }) {
                   e.preventDefault();
                 }}><span class={t.isDone ? "title is-done" : "title"}>{t.title}</span><About task={t} view={query ? null : view} steps={steps.get(t.id)} inside={l.inside} /></span>
                 {(view !== "assigned" || query) && <Who task={t} />}
-                <Star on={t.isImportant} onChange={() => app.edit((d) => d.edit("tasks", t.id, { is_important: !t.isImportant }))} />
+                <Star on={t.isImportant} onChange={() => app.edit((d) => setImportant(d, t.id, !t.isImportant))} />
               </li>
             );
           })}

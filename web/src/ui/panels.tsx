@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { VERSION } from "../app.ts";
+import { setMyDay } from "../core/choices.ts";
 import { type Day, type Moment, dayAt, day as makeDay, monday, parts, timeOn } from "../core/day.ts";
 import type { Task } from "../core/entities.ts";
 import { qrText } from "../core/keys.ts";
@@ -127,7 +128,7 @@ function Suggestions() {
   const part = (title: string, tasks: Task[]) => tasks.length > 0 && (
     <section key={title}><h3>{title}</h3>
       {tasks.map((t) => (
-        <button type="button" key={t.id} class="row" onClick={() => app.edit((d) => d.setMyDay(t.id, true))}>
+        <button type="button" key={t.id} class="row" onClick={() => app.edit((d) => setMyDay(d, t.id, true))}>
           <span>{t.title}<small>{[listName(db.list(t.list)), t.due === null ? "" : dayName(t.due, today)].filter(Boolean).join(" · ")}</small></span><Icon name="add" />
         </button>
       ))}

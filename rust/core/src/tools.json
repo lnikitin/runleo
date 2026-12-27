@@ -15,7 +15,7 @@
    "inputSchema": {"type": "object", "properties": {
      "title": {"type": "string"},
      "list": {"type": "string", "description": "Name or id of a list"},
-     "note": {"type": "string", "description": "Lines may begin with \"# \", \"- \" or \"1. \", and **bold**, *italic*, __underlined__ and [text](https://address) are shown as such"}, "categories": {"type": "array", "description": "Labels of the task", "items": {"type": "string"}},
+     "note": {"type": "string", "description": "Lines can begin with # and a space for a heading, - for a bullet or 1. for a number; **bold**, *italic*, __underlined__ and [text](https://address) are shown as such"}, "categories": {"type": "array", "description": "Labels of the task", "items": {"type": "string"}},
      "due": {"type": "string", "description": "Due date, for example 2026-12-25"},
      "reminder": {"type": "string", "description": "Time of the reminder, for example 2026-12-25T09:00"},
      "repeat": {"type": "string", "enum": ["daily", "weekdays", "weekly", "monthly", "yearly"]},

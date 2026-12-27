@@ -1,6 +1,7 @@
 /** Local copy of the data with the rules for editing and merging. The program always works with it; the server is only needed
  * for syncing. */
 
+import { chosen } from "./choices.ts";
 import { type Day, type Moment, dayAt, isoDay, later, today } from "./day.ts";
 import { Group, List, Step, Task, type View, listOf } from "./entities.ts";
 import { type Attachment, type NoRoom, type Room, type Upload, lengthOf } from "./files.ts";
@@ -171,13 +172,13 @@ export class Database extends SharedLists {
   get defaultList(): List | null { return this.lists.find((l) => l.isDefault && this.main.live("lists", l.id)) ?? null; }
 
   /** Built-in views get the same id on every device. */
-  #viewId(kind: string): string { return named(`${this.defaultList?.id ?? "null"}/${kind}`); }
+  viewId(kind: string): string { return named(`${this.defaultList?.id ?? "null"}/${kind}`); }
 
   /** Key of the theme, the same as in the other apps. */
   theme(view: View): string | null {
     const id = listOf(view);
     if (id !== null) return this.list(id)?.color ?? null;
-    const color = this.main.live("views", this.#viewId(view))?.color;
+    const color = this.main.live("views", this.viewId(view))?.color;
     return typeof color === "string" ? color : null;
   }
 
@@ -211,13 +212,16 @@ export class Database extends SharedLists {
   setTheme(view: View, key: string | null): void {
     const id = listOf(view);
     if (id !== null) return this.edit("lists", id, { color: key });
-    this.write(null, "views", this.#viewId(view), { kind: view, color: key, deleted: false });
+    this.write(null, "views", this.viewId(view), { kind: view, color: key, deleted: false });
   }
 
   addGroup(name: string): string { return this.add("groups", this.newId(), { name, position: bottom(this.groups) }); }
   addList(name: string, group: string | null = null): string {
     return this.add("lists", this.newId(), { name, group_id: group, position: bottom(this.lists), show_completed: true });
   }
+
+  /** The place above all tasks */
+  get top(): number { return this.tasks.reduce((m, t) => Math.min(m, t.position), 1) - 1; }
 
   /** null until the first sync has brought the default list. */
   addTask(n: NewTask, now: Day = today()): string | null {
@@ -226,7 +230,7 @@ export class Database extends SharedLists {
     const due = n.due ?? (n.rule ? now : null);
     return this.putTask(this.newId(), list, {
       title: n.title, note: "", is_completed: false, is_important: !!n.important, my_day: n.myDay ? isoDay(now) : null, due_date: due === null ? null : isoDay(due),
-      reminder_at: n.reminder ?? null, recurrence: n.rule ? encodeRule(anchored(n.rule, due!)) : null, position: this.tasks.reduce((m, t) => Math.min(m, t.position), 1) - 1,
+      reminder_at: n.reminder ?? null, recurrence: n.rule ? encodeRule(anchored(n.rule, due!)) : null, position: chosen(this, "new_below") ? bottom(this.tasks) : this.top,
       ...(n.assignee ? { assigned_to: n.assignee } : {}),
     });
   }
@@ -246,7 +250,6 @@ export class Database extends SharedLists {
     if (note !== old) this.write(this.place("tasks", id), "tasks", id, { note });
   }
 
-  setMyDay(id: string, on: boolean): void { this.edit("tasks", id, { my_day: on ? isoDay(today()) : null }); }
   setReminder(id: string, at: Moment | null): void { this.edit("tasks", id, { reminder_at: at }); }
 
   setRule(id: string, rule: Recurrence | null, now: Day = today()): void {

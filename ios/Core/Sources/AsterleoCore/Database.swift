@@ -159,7 +159,7 @@ public struct Database: Sendable {
     public var defaultList: TaskList? { (main.allLive(.lists).map(TaskList.init(row:)).sorted(by: TaskList.byPosition)).first(where: \.isDefault) }
 
     /// Built-in views get the same id on every device.
-    private func viewID(_ kind: String) -> String { Identifiers.named("\(defaultList?.id ?? "null")/\(kind)") }
+    func viewID(_ kind: String) -> String { Identifiers.named("\(defaultList?.id ?? "null")/\(kind)") }
 
     /// Key of the theme, the same as in the other apps.
     public func theme(of view: ViewRef) -> String? {
@@ -199,7 +199,7 @@ public struct Database: Sendable {
         write(nil, .views, viewID(view.kind), ["kind": .string(view.kind), "color": .init(key), "deleted": false])
     }
 
-    private func top<E: Entity>(_ xs: [E]) -> JSONValue { .double(xs.reduce(1) { min($0, $1.position) } - 1) }
+    func top<E: Entity>(_ xs: [E]) -> JSONValue { .double(xs.reduce(1) { min($0, $1.position) } - 1) }
     private func bottom<E: Entity>(_ xs: [E]) -> JSONValue { .double(xs.reduce(0) { max($0, $1.position) } + 1) }
 
     @discardableResult
@@ -220,7 +220,7 @@ public struct Database: Sendable {
             "title": .string(title), "note": "", "is_completed": false,
             "is_important": .bool(important), "my_day": .init(myDay ? today.iso : nil), "due_date": .init(due?.iso),
             "reminder_at": reminder.map { .int($0.milliseconds) } ?? .null,
-            "recurrence": .init(recurrence?.anchored(to: due!).encoded), "position": top(tasks),
+            "recurrence": .init(recurrence?.anchored(to: due!).encoded), "position": chosen(.newBelow) ? bottom(tasks) : top(tasks),
         ]
         if let assignee { row["assigned_to"] = .string(assignee) }  // a member of the list, which is shared
         return putTask(Identifiers.random(), in: list, row)
@@ -239,10 +239,6 @@ public struct Database: Sendable {
         guard let old = task(id)?.note else { return }
         let new = String(mergeText(base: from, ours: old, theirs: text).prefix(maxNote))
         if new != old { write(place(.tasks, id), .tasks, id, ["note": .string(new)]) }
-    }
-
-    public mutating func setMyDay(_ id: String, _ on: Bool, today: Day = .today) {
-        edit(.tasks, id, ["my_day": .init(on ? today.iso : nil)])
     }
 
     public mutating func setReminder(_ id: String, _ date: Date?) {

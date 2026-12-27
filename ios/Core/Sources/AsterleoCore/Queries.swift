@@ -34,9 +34,9 @@ public func mention(_ text: String, _ people: [Person]) -> (rest: String, found:
 extension Database {
     /// Unfinished tasks of a view in the order in which it shows them.
     public func open(in view: ViewRef, today: Day = .today) -> [TaskItem] {
-        let open = tasks.filter { !$0.isDone }
+        let open = tasks.filter { !$0.isDone }, due = chosen(.dueInMyDay)
         switch view {
-        case .myDay: return open.filter { $0.myDay == today }
+        case .myDay: return open.filter { $0.isInMyDay(today, due: due) }
         case .important: return open.filter(\.isImportant)
         case .planned: return Self.sorted(open.filter { $0.due != nil }) { $0.due!.number - $1.due!.number }
         case .assigned: return open.filter(isMine)
@@ -50,10 +50,11 @@ extension Database {
 
     /// Finished tasks of a view, the latest first.
     public func done(in view: ViewRef, today: Day = .today) -> [TaskItem] {
+        let due = chosen(.dueInMyDay)
         let done = tasks.filter { t in
             guard t.isDone else { return false }
             return switch view {
-            case .myDay: t.myDay == today
+            case .myDay: t.isInMyDay(today, due: due)
             case .important, .planned, .assigned: false
             case .all, .completed: true
             case .list(let id): t.listID == id
@@ -110,7 +111,8 @@ extension Database {
     /// Tasks that may be worth adding to My Day.
     public func suggestions(today: Day = .today) -> Suggestions {
         var s = Suggestions()
-        for t in tasks where !t.isDone && t.myDay != today {
+        let byItself = chosen(.dueInMyDay)
+        for t in tasks where !t.isDone && !t.isInMyDay(today, due: byItself) {
             if let due = t.due, due <= today { s.due.append(t) } else if t.myDay != nil { s.earlier.append(t) } else { s.recent.append(t) }
         }
         s.earlier = Array(s.earlier.sorted { $0.myDay! > $1.myDay! }.prefix(10))
@@ -132,7 +134,7 @@ extension Database {
         for t in tasks.sorted(by: { !$0.isDone && $1.isDone }) {
             if t.title.lowercased().contains(needle) {
                 out.tasks.append(t)
-            } else if let text = ((steps[t.id] ?? []).map(\.title) + t.note.components(separatedBy: .newlines))
+            } else if let text = ((steps[t.id] ?? []).map(\.title) + plainNote(t.note).components(separatedBy: .newlines) + t.categories)
                 .first(where: { $0.lowercased().contains(needle) }) {
                 out.inside.append((t, text.trimmingCharacters(in: .whitespaces)))
             }

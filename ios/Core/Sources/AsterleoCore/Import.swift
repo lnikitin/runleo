@@ -87,7 +87,7 @@ public struct MicrosoftToDo: Sendable {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 60)
         if let token {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-            request.setValue("outlook.timezone=\"UTC\", outlook.body-content-type=\"text\"", forHTTPHeaderField: "Prefer")
+            request.setValue("outlook.timezone=\"UTC\", outlook.body-content-type=\"html\"", forHTTPHeaderField: "Prefer")
         }
         if let form {
             request.httpMethod = "POST"
@@ -218,17 +218,11 @@ public struct MicrosoftToDo: Sendable {
         return Day(number: Int((at + 43_200_000) / 86_400_000))  // chosen in another time zone
     }
 
+    /// Formatted notes come as a page. One without formatting may come as text.
     private static func text(_ body: Row?) -> String {
-        var text = (body?["content"]?.string ?? "").replacingOccurrences(of: "\r\n", with: "\n")
-        if body?["contentType"]?.string == "html" {
-            for (pattern, new) in [("(?is)<(head|style|script)\\b.*?</\\1>", ""), ("(?i)<br\\s*/?>|</(p|div|li|tr|h[1-6])>", "\n"), ("(?s)<[^>]*>", "")] {
-                text = text.replacingOccurrences(of: pattern, with: new, options: .regularExpression)
-            }
-            for (name, sign) in [("nbsp", " "), ("lt", "<"), ("gt", ">"), ("quot", "\""), ("#39", "'"), ("amp", "&")] {
-                text = text.replacingOccurrences(of: "&\(name);", with: sign)
-            }
-        }
-        return String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxNote))
+        let text = (body?["content"]?.string ?? "").replacingOccurrences(of: "\r\n", with: "\n")
+        let note = body?["contentType"]?.string == "html" ? writeNote(noteOfPage(text)) : text
+        return String(note.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxNote))
     }
 
     private static let weekdays = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
@@ -279,6 +273,7 @@ public struct MicrosoftToDo: Sendable {
                     "due_date": JSONValue(day(t["dueDateTime"], local)?.iso),
                     "reminder_at": number(t["isReminderOn"]?.bool == true ? milliseconds(t["reminderDateTime"]) : nil),
                     "recurrence": JSONValue(rule?.encoded), "position": .double(Double(n)), "created_at": .int(x.created), "updated_at": .int(changed),
+                    "categories": .array(t["categories"]?.array ?? []),
                 ])
                 let steps = (t["checklistItems"]?.array ?? []).compactMap(\.object).enumerated()
                     .map { (created: Moment($1["createdDateTime"]?.string)?.utc ?? 0, order: $0, step: $1) }.sorted { ($0.created, $0.order) < ($1.created, $1.order) }
@@ -299,7 +294,7 @@ public struct MicrosoftToDo: Sendable {
 /// What belongs together. A repeated import looks at each of these parts on its own.
 private let parts: [DataTable: [[String]]] = [
     .lists: [["name"]],
-    .tasks: [["title"], ["note"], ["is_completed", "completed_at"], ["is_important"], ["due_date", "recurrence"], ["reminder_at"]],
+    .tasks: [["title"], ["note"], ["is_completed", "completed_at"], ["is_important"], ["due_date", "recurrence"], ["reminder_at"], ["categories"]],
     .steps: [["title"], ["is_completed"]],
 ]
 
@@ -310,6 +305,7 @@ extension Row {
             case .string(let s): s
             case .bool(let b): b ? "1" : "0"
             case .int, .double: "\(self[f]!.int ?? 0)"
+            case .array(let a): a.compactMap(\.string).joined(separator: "\n")
             default: ""
             }
         }.joined(separator: "/")

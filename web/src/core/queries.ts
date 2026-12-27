@@ -1,5 +1,7 @@
 import type { Database } from "./database.ts";
+import { chosen, inMyDay } from "./choices.ts";
 import type { Day, Moment } from "./day.ts";
+import { plainNote } from "./marks.ts";
 import { type Task, type View, listOf } from "./entities.ts";
 
 type Order = (a: Task, b: Task) => number;
@@ -16,9 +18,9 @@ const ORDERS: Record<string, Order> = {
 
 /** Unfinished tasks of a view in the order in which it shows them. All sorting keeps the order of equals. */
 export function open(db: Database, view: View, today: Day): Task[] {
-  const list = listOf(view);
+  const list = listOf(view), due = chosen(db, "due_in_my_day");
   const tasks = db.tasks.filter((t) => !t.isDone && (list !== null ? t.list === list
-    : view === "myday" ? t.myDay === today : view === "important" ? t.isImportant : view === "planned" ? t.due !== null : view === "assigned" ? isMine(db, t) : view === "all"));
+    : view === "myday" ? inMyDay(t, today, due) : view === "important" ? t.isImportant : view === "planned" ? t.due !== null : view === "assigned" ? isMine(db, t) : view === "all"));
   if (view === "planned") return tasks.sort((a, b) => a.due! - b.due!);
   if (view === "all") {
     const order = new Map(db.lists.map((l, i) => [l.id, i]));
@@ -30,8 +32,8 @@ export function open(db: Database, view: View, today: Day): Task[] {
 
 /** Finished tasks of a view, the latest first. */
 export function done(db: Database, view: View, today: Day): Task[] {
-  const list = listOf(view);
-  const tasks = db.tasks.filter((t) => t.isDone && (list !== null ? t.list === list : view === "myday" ? t.myDay === today : view === "all" || view === "completed"));
+  const list = listOf(view), due = chosen(db, "due_in_my_day");
+  const tasks = db.tasks.filter((t) => t.isDone && (list !== null ? t.list === list : view === "myday" ? inMyDay(t, today, due) : view === "all" || view === "completed"));
   return tasks.sort((a, b) => b.completed - a.completed || words(a.id, b.id));
 }
 
@@ -77,7 +79,7 @@ export function mention(text: string, people: Person[]): { rest: string; found: 
 
 /** Tasks that may be worth adding to My Day. */
 export function suggestions(db: Database, today: Day): { due: Task[]; earlier: Task[]; recent: Task[] } {
-  const tasks = db.tasks.filter((t) => !t.isDone && t.myDay !== today), isDue = (t: Task): boolean => t.due !== null && t.due <= today;
+  const byItself = chosen(db, "due_in_my_day"), tasks = db.tasks.filter((t) => !t.isDone && !inMyDay(t, today, byItself)), isDue = (t: Task): boolean => t.due !== null && t.due <= today;
   return {
     due: tasks.filter(isDue),
     earlier: tasks.filter((t) => !isDue(t) && t.myDay !== null).sort((a, b) => b.myDay! - a.myDay!).slice(0, 10),
@@ -95,7 +97,7 @@ export function search(db: Database, query: string): { tasks: Task[]; inside: [T
       tasks.push(t);
       continue;
     }
-    const text = [...(steps.get(t.id) ?? []).map((s) => s.title), ...t.note.split("\n")].find(has);
+    const text = [...(steps.get(t.id) ?? []).map((s) => s.title), ...plainNote(t.note).split("\n"), ...t.categories].find(has);
     if (text !== undefined) inside.push([t, text.trim()]);
   }
   return { tasks, inside };

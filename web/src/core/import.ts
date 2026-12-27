@@ -3,6 +3,7 @@
 
 import { type Day, type Moment, dayAt, isoDay, parseDay } from "./day.ts";
 import { named, sha256, urlSafe } from "./hash.ts";
+import { noteOfPage, writeNote } from "./marks.ts";
 import { joinText } from "./notes.ts";
 import { type Recurrence, encodeRule, every } from "./recurrence.ts";
 import { type Json, type Row, type Table, intOf, shortNote, stamp, textOf } from "./rows.ts";
@@ -75,7 +76,7 @@ export class MicrosoftToDo {
   }
 
   async #load<T>(address: string, token: string, read: (r: Response) => Promise<T>, seconds: number, body?: URLSearchParams): Promise<[number, T]> {
-    const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}`, Prefer: 'outlook.timezone="UTC", outlook.body-content-type="text"' } : {};
+    const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}`, Prefer: 'outlook.timezone="UTC", outlook.body-content-type="html"' } : {};
     for (let attempt = 0; attempt <= ATTEMPTS; attempt++) {
       let response: Response, content: T;
       try {
@@ -177,16 +178,10 @@ function dateOf(at: Moment): Day {
   return Math.floor((at + 43_200_000) / 86_400_000); // chosen in another time zone
 }
 
-/** The text of a page. Only what To Do writes itself has to come out well. */
-export function plain(page: string): string {
-  const signs: Record<string, string> = { nbsp: " ", lt: "<", gt: ">", quot: '"', "#39": "'", amp: "&" };
-  return page.replace(/<(head|style|script)\b[^>]*>[\s\S]*?(<\/\1>|$)/gi, "").replace(/<(br\/?|\/(p|div|li|tr|h[1-6]))\b[^>]*>/gi, "\n").replace(/<[^>]*>/g, "")
-    .replace(/&(nbsp|lt|gt|quot|#39|amp);/g, (_, name: string) => signs[name]);
-}
-
+/** Formatted notes come as a page. One without formatting may come as text. */
 function noteOf(body: Row): string {
   const content = text(body, "content").replaceAll("\r\n", "\n");
-  return shortNote((text(body, "contentType") === "html" ? plain(content) : content).trim());
+  return shortNote((text(body, "contentType") === "html" ? writeNote(noteOfPage(content)) : content).trim());
 }
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
@@ -225,6 +220,7 @@ export function convert(lists: Row[], home: string): TodoData {
         id, list_id: listId, title: text(t, "title"), note: noteOf(object(t.body)), is_completed: done, is_important: text(t, "importance") === "high",
         completed_at: done ? (inside(t, "completedDateTime") ?? changed) : null, due_date: due === null ? null : isoDay(dateOf(due)),
         reminder_at: t.isReminderOn === true ? inside(t, "reminderDateTime") : null, recurrence: rule && encodeRule(rule), position: n, created_at: at, updated_at: changed,
+        categories: Array.isArray(t.categories) ? t.categories : [],
       });
       dated(objects(t.checklistItems)).sort((a, b) => a[0] - b[0]).forEach(([, s], position) => rows.steps.push({
         id: idOf(`${text(t, "id")}/${text(s, "id")}`), task_id: id, title: text(s, "displayName"), is_completed: s.isChecked === true, position, created_at: at, updated_at: changed,
@@ -238,12 +234,12 @@ export function convert(lists: Row[], home: string): TodoData {
 
 /** What belongs together. A repeated import looks at each of these parts on its own. */
 const partsOf = (t: Table): string[][] => (t === "lists" ? [["name"]]
-  : t === "tasks" ? [["title"], ["note"], ["is_completed", "completed_at"], ["is_important"], ["due_date", "recurrence"], ["reminder_at"]] : [["title"], ["is_completed"]]);
+  : t === "tasks" ? [["title"], ["note"], ["is_completed", "completed_at"], ["is_important"], ["due_date", "recurrence"], ["reminder_at"], ["categories"]] : [["title"], ["is_completed"]]);
 
 function markOf(row: Row, part: string[]): string {
   const texts = part.filter((f) => f !== "completed_at").map((f) => {
     const v = row[f];
-    return typeof v === "string" ? v : typeof v === "boolean" ? String(Number(v)) : typeof v === "number" ? String(Math.trunc(v)) : "";
+    return typeof v === "string" ? v : typeof v === "boolean" ? String(Number(v)) : typeof v === "number" ? String(Math.trunc(v)) : Array.isArray(v) ? v.join("\n") : "";
   });
   return urlSafe(sha256(texts.join("/")).subarray(0, 3));
 }

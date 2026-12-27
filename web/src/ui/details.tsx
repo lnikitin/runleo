@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Item } from "../app.ts";
+import { isInMyDay, setImportant, setMyDay } from "../core/choices.ts";
 import type { Task } from "../core/entities.ts";
 import type { Attachment, Upload } from "../core/files.ts";
 import * as words from "../words.ts";
@@ -39,7 +40,7 @@ function Files({ task: t }: { task: Task }) {
 }
 
 export function Details({ task: t }: { task: Task }) {
-  const app = useApp(), { db, state: { today } } = app, steps = db.stepsOf(t.id), [step, setStep] = useState(""), inMyDay = t.myDay === today, who = assignee(db, t), by = completer(db, t), pane = useRef<HTMLElement>(null), [over, setOver] = useState(false);
+  const app = useApp(), { db, state: { today } } = app, steps = db.stepsOf(t.id), [step, setStep] = useState(""), inMyDay = isInMyDay(db, t, today), who = assignee(db, t), by = completer(db, t), pane = useRef<HTMLElement>(null), [over, setOver] = useState(false);
   const drag = useDrag((from, to) => app.edit((d) => d.reorder("steps", steps, from, to)));
   const cut = (text: string): string => text.replaceAll("\n", " ").trim().slice(0, 1000);
   useEffect(() => {
@@ -68,7 +69,7 @@ export function Details({ task: t }: { task: Task }) {
           <div class="head">
             <Check done={t.isDone} onChange={() => app.edit((d) => d.setDone(t.id, !t.isDone))} />
             <LiveText id={t.id} text={t.title} title={tr("Task")} className={t.isDone ? "title is-done" : "title"} onSave={(text) => cut(text) && app.edit((d) => d.edit("tasks", t.id, { title: cut(text) }))} />
-            <Star on={t.isImportant} onChange={() => app.edit((d) => d.edit("tasks", t.id, { is_important: !t.isImportant }))} />
+            <Star on={t.isImportant} onChange={() => app.edit((d) => setImportant(d, t.id, !t.isImportant))} />
           </div>
           <ul class="steps" data-places>
             {steps.map((s, i) => (
@@ -90,7 +91,7 @@ export function Details({ task: t }: { task: Task }) {
         </section>
         <section>
           <div class={inMyDay ? "option set" : "option"}>
-            <button type="button" aria-pressed={inMyDay} onClick={() => app.edit((d) => d.setMyDay(t.id, !inMyDay))}><Icon name="my-day" /><span>{inMyDay ? tr("Added to My Day") : tr("Add to My Day")}</span></button>
+            <button type="button" aria-pressed={inMyDay} onClick={() => app.edit((d) => setMyDay(d, t.id, !inMyDay))}><Icon name="my-day" /><span>{inMyDay ? tr("Added to My Day") : tr("Add to My Day")}</span></button>
           </div>
         </section>
         <section>

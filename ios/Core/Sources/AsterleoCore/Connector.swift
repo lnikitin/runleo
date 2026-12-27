@@ -172,9 +172,11 @@ public struct Connector: Sendable {
             let list = try given("list").map(desk.list)?.id
             let due = try given("due").map(day), reminder = try given("reminder").map(moment), rule = try given("repeat").map(recurrence)
             let assignee = try given("assign_to").map { try desk.member(of: list ?? "", $0) }
+            let labels = categories(a)
             let id = storage.edit { db in
                 let id = db.addTask(title, list: list, important: a["important"]?.bool == true, myDay: a["my_day"]?.bool == true, due: due, reminder: reminder, recurrence: rule, assignee: assignee) ?? ""
                 db.setNote(id, given("note") ?? "", from: "")
+                db.setCategories(id, labels ?? [])
                 for step in steps("steps") { db.addStep(step, to: id) }
                 return id
             }
@@ -184,7 +186,7 @@ public struct Connector: Sendable {
             var fields: Row = [:]
             if let title = given("title") { fields["title"] = .string(limited(title, 1000)) }
             if let list = given("list") { fields["list_id"] = .string(try desk.list(list).id) }
-            if let on = a["important"]?.bool { fields["is_important"] = .bool(on) }
+            let labels = categories(a)
             // An empty text removes it.
             let due = try text(a, "due").map { $0.isEmpty ? nil : try day($0) }
             let reminder = try text(a, "reminder").map { $0.isEmpty ? nil : try moment($0) }
@@ -194,6 +196,8 @@ public struct Connector: Sendable {
             }
             storage.edit { db in
                 db.edit(.tasks, id, fields)
+                if let on = a["important"]?.bool { db.setImportant(id, on) }
+                if let labels { db.setCategories(id, labels) }
                 if let due { db.setDue(id, due) }
                 if let rule { db.setRecurrence(id, rule) }
                 if let reminder { db.setReminder(id, reminder) }
@@ -209,6 +213,10 @@ public struct Connector: Sendable {
             return .object(["id": .string(storage.edit { $0.addList(name) }), "name": .string(name)])
         default: throw Mistake("There is no tool “\(name)”.")
         }
+    }
+
+    private func categories(_ a: Row) -> [String]? {
+        (a["categories"]?.array).map { $0.compactMap(\.string).map { limited($0, 100) }.prefix(20).map { $0 } }
     }
 
     private struct Desk {
@@ -250,7 +258,8 @@ public struct Connector: Sendable {
             }
             if let rule = t.recurrence { o["repeat"] = try? JSONValue.parse(Data(rule.encoded.utf8)) }
             if t.isImportant { o["important"] = true }
-            if t.myDay == .today { o["my_day"] = true }
+            if db.isInMyDay(t) { o["my_day"] = true }
+            if !t.categories.isEmpty { o["categories"] = .array(t.categories.map { .string($0) }) }
             let me = db.sharedList(t.listID).map(db.member)
             if let who = db.assignee(t) { o["assigned_to"] = .string(who.id == me ? "me" : who.name) }
             if let who = db.completer(t) { o["completed_by"] = .string(who.id == me ? "me" : who.name) }
@@ -305,7 +314,8 @@ public struct Connector: Sendable {
        "inputSchema": {"type": "object", "properties": {
          "title": {"type": "string"},
          "list": {"type": "string", "description": "Name or id of a list"},
-         "note": {"type": "string"},
+         "note": {"type": "string", "description": "Lines can begin with # and a space for a heading, - for a bullet or 1. for a number; **bold**, *italic*, __underlined__ and [text](https://address) are shown as such"},
+         "categories": {"type": "array", "description": "Labels of the task", "items": {"type": "string"}},
          "due": {"type": "string", "description": "Due date, for example 2026-12-25"},
          "reminder": {"type": "string", "description": "Time of the reminder, for example 2026-12-25T09:00"},
          "repeat": {"type": "string", "enum": ["daily", "weekdays", "weekly", "monthly", "yearly"]},
@@ -326,6 +336,7 @@ public struct Connector: Sendable {
          "assign_to": {"type": "string", "description": "Only in a shared list: the name of the member who should do the task, or me"},
          "my_day": {"type": "boolean"},
          "add_to_note": {"type": "string", "description": "Text to add at the end of the note"},
+         "categories": {"type": "array", "description": "All labels that the task should have from now on", "items": {"type": "string"}},
          "add_steps": {"type": "array", "description": "Smaller steps of the task", "items": {"type": "string"}}}, "required": ["id"]}},
       {"name": "add_list", "title": "Add a list", "description": "Adds an empty list.", "annotations": {"destructiveHint": false, "idempotentHint": false, "openWorldHint": false, "readOnlyHint": false},
        "inputSchema": {"type": "object", "properties": {

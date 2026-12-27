@@ -104,6 +104,15 @@ final class SharedRulesTests: XCTestCase {
     }
 
     private func cases(_ key: String) -> [Row] { rules[key]!.array!.map { $0.object! } }
+    private func cases(_ part: String, _ key: String) -> [Row] { rules[part]!.object![key]!.array!.map { $0.object! } }
+
+    private func line(_ v: JSONValue) -> NoteLine {
+        let kinds: [String: LineKind] = ["text": .text, "h1": .heading, "h2": .subheading, "bullet": .bullet, "number": .number], v = v.object!
+        let spans = v["spans"]!.array!.map(\.object!).map { s in
+            NoteSpan(s["text"]!.string!, NoteStyle(["b": .bold, "i": .italic, "u": .underline].filter { s["style"]!.string!.contains($0.key) }.map(\.value)), link: s["link"]!.string!)
+        }
+        return NoteLine(kinds[v["kind"]!.string!]!, spans, level: Int(v["level"]!.int!), number: Int(v["number"]!.int!))
+    }
 
     func testRecoveryCode() {
         for c in cases("codes") {
@@ -172,6 +181,13 @@ final class SharedRulesTests: XCTestCase {
     func testNotes() {
         for c in cases("notes") { XCTAssertEqual(mergeText(base: c["base"]!.string!, ours: c["ours"]!.string!, theirs: c["theirs"]!.string!), c["result"]!.string) }
         let people = ["Анна Петрова", "Lev", "Петя", "anna"].map { Person(id: $0, name: $0) }
+        for c in cases("marks", "read") {
+            let lines = c["lines"]!.array!.map(line)
+            XCTAssertEqual(readNote(c["note"]!.string!), lines, "\(c)")
+            XCTAssertEqual([plainNote(c["note"]!.string!), writeNote(lines)], [c["plain"]!.string!, c["again"]!.string!], "\(c)")
+        }
+        for c in cases("marks", "write") { XCTAssertEqual(writeNote(c["lines"]!.array!.map(line)), c["note"]!.string, "\(c)") }
+        for c in cases("marks", "pages") { XCTAssertEqual(writeNote(noteOfPage(c["page"]!.string!)), c["note"]!.string, "\(c)") }
         for c in cases("mentions") {
             let found = mention(c["text"]!.string!, people).map { JSONValue.array([.string($0.rest), .array($0.found.map { .string($0.name) })]) }
             XCTAssertEqual(found ?? .null, c["result"], "\(c)")
@@ -379,6 +395,51 @@ final class DatabaseTests: XCTestCase {
         db.edit(.tasks, a, ["list_id": .string(db.defaultList!.id)])
         XCTAssertNil(who(a))
         XCTAssertEqual(mine(), [])
+    }
+
+    /// The settings are the same on all devices, and they do what those of Microsoft To Do do.
+    func testChoices() {
+        var db = seeded()
+        func ids(_ view: ViewRef? = nil, _ day: Day? = nil) -> [String] { db.open(in: view ?? .list(db.defaultList!.id), today: day ?? today).map(\.id) }
+        let a = db.addTask("А")!, b = db.addTask("Б")!
+        XCTAssertEqual(ids(), [b, a])  // new ones first
+        db.setImportant(a, true)
+        XCTAssertEqual(ids(), [a, b])  // an important one goes to the top
+        db.choose(.newBelow, true)
+        db.choose(.importantFirst, false)
+        let c = db.addTask("В")!
+        db.setImportant(c, true)
+        XCTAssertEqual(ids(), [a, b, c])
+        XCTAssertEqual(Choice.allCases.map(db.chosen), [true, false, true, false, false])
+
+        // Due today: in My Day by itself, unless it is sent away
+        db.setDue(b, today)
+        XCTAssertEqual([ids(.myDay), db.suggestions(today: today).due.map(\.id)], [[], [b]])
+        db.choose(.dueInMyDay, true)
+        XCTAssertEqual([ids(.myDay), db.suggestions(today: today).due.map(\.id), ids(.myDay, today + 1)], [[b], [], []])
+        db.setMyDay(b, false, today: today)
+        XCTAssertEqual(ids(.myDay), [])
+        XCTAssertNil(db.task(b)!.myDay)
+        db.setDue(b, today + 1)
+        XCTAssertEqual(ids(.myDay, today + 1), [b])
+        db.setMyDay(b, true, today: today + 1)
+        db.choose(.dueInMyDay, false)
+        XCTAssertEqual(ids(.myDay, today + 1), [b])
+
+        let all: [ViewRef] = [.myDay, .important, .planned, .completed]
+        db.hide(.important, true)
+        XCTAssertEqual(all.map { db.shows($0, today: today) }, [true, false, true, true])
+        db.choose(.hideEmpty, true)
+        XCTAssertEqual(all.map { db.shows($0, today: today) }, [true, false, true, false])
+        db.hide(.important, false)
+        db.setTheme(of: .important, "ocean")
+        XCTAssertTrue(db.shows(.important, today: today) && !db.hides(.important))
+
+        db.setCategories(a, ["Дом", " дача ", "Дом", " "])
+        db.setCategories(b, ["Работа"])
+        XCTAssertEqual([db.task(a)!.categories, db.categories], [["Дом", "дача"], ["дача", "Дом", "Работа"]])
+        XCTAssertEqual(db.search("РАБО").inside.map(\.task.id), [b])
+        XCTAssertEqual(["Дом", "Работа", "Red category"].map(categoryTone), [0, 6, 4])
     }
 
     func testViews() {

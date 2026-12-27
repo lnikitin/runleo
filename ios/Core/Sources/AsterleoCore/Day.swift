@@ -19,7 +19,7 @@ public struct Day: Hashable, Comparable, Sendable, Identifiable {
     }
 
     public init?(iso: String) {
-        let parts = iso.prefix(10).split(separator: "-").map { Int($0) }
+        let parts = iso.prefix(10).split(separator: "-", omittingEmptySubsequences: false).map { Int($0) }
         guard parts.count == 3, let y = parts[0], let m = parts[1], let d = parts[2], (1...12).contains(m), (1...31).contains(d)
         else { return nil }
         self.init(y, m, d)

@@ -10,6 +10,8 @@ import { hex, named, sha1, sha256, unhex, urlSafe, utf8 } from "../src/core/hash
 import { convert, imported, marks } from "../src/core/import.ts";
 import { Keys, isNewer, qrText, readCode, recoveryCode } from "../src/core/keys.ts";
 import { findLink, linkText, newPair, openKey, sealKey } from "../src/core/links.ts";
+import { categories, categoryTone, choose, chosen, hide, hides, setCategories, setImportant, setMyDay, shows, CHOICES, type Choice } from "../src/core/choices.ts";
+import { noteOfPage, plainNote, readNote, writeNote } from "../src/core/marks.ts";
 import { joinText, mergeText } from "../src/core/notes.ts";
 import * as queries from "../src/core/queries.ts";
 import { encodeRule, every, nextDay, parseRule } from "../src/core/recurrence.ts";
@@ -81,6 +83,12 @@ test("rules", () => {
   }
   for (const c of rules.notes) assert.equal(mergeText(c.base, c.ours, c.theirs), c.result);
   const people = ["Анна Петрова", "Lev", "Петя", "anna"].map((name) => ({ id: name, name, tone: 0 }));
+  for (const c of rules.marks.read) {
+    assert.deepEqual(readNote(c.note), c.lines, c.note);
+    assert.deepEqual([plainNote(c.note), writeNote(c.lines)], [c.plain, c.again], c.note);
+  }
+  for (const c of rules.marks.write) assert.equal(writeNote(c.lines), c.note, JSON.stringify(c.lines));
+  for (const c of rules.marks.pages) assert.equal(writeNote(noteOfPage(c.page)), c.note, c.page);
   for (const c of rules.mentions) {
     const m = queries.mention(c.text, people);
     assert.deepEqual(m && [m.rest, m.found.map((p) => p.name)], c.result, c.text);
@@ -257,6 +265,50 @@ test("assigned tasks", () => {
   db.assign(a, "m1");
   db.edit("tasks", a, { list_id: db.defaultList!.id });
   assert.deepEqual([who(a), mine()], [undefined, []]);
+});
+
+/** The settings are the same on all devices, and they do what those of Microsoft To Do do. */
+test("choices", () => {
+  const db = seeded(), now = day(2026, 12, 25), add = (title: string): string => db.addTask({ title }, now)!;
+  const ids = (view?: View, at = now): string[] => queries.open(db, view ?? `list:${db.defaultList!.id}`, at).map((t) => t.id), due = (): string[] => queries.suggestions(db, now).due.map((t) => t.id);
+  const a = add("А"), b = add("Б");
+  assert.deepEqual(ids(), [b, a]); // new ones first
+  setImportant(db, a, true);
+  assert.deepEqual(ids(), [a, b]); // an important one goes to the top
+  choose(db, "new_below", true);
+  choose(db, "important_first", false);
+  const c = add("В");
+  setImportant(db, c, true);
+  assert.deepEqual(ids(), [a, b, c]);
+  assert.deepEqual(Object.keys(CHOICES).map((x) => chosen(db, x as Choice)), [true, false, true, false, false]);
+
+  // Due today: in My Day by itself, unless it is sent away
+  db.setDue(b, now);
+  assert.deepEqual([ids("myday"), due()], [[], [b]]);
+  choose(db, "due_in_my_day", true);
+  assert.deepEqual([ids("myday"), due(), ids("myday", now + 1)], [[b], [], []]);
+  setMyDay(db, b, false, now);
+  assert.deepEqual([ids("myday"), db.task(b)!.myDay], [[], null]);
+  db.setDue(b, now + 1);
+  assert.deepEqual(ids("myday", now + 1), [b]);
+  setMyDay(db, b, true, now + 1);
+  choose(db, "due_in_my_day", false);
+  assert.deepEqual(ids("myday", now + 1), [b]);
+
+  const all = (): boolean[] => (["myday", "important", "planned", "completed"] as const).map((v) => shows(db, v, now));
+  hide(db, "important", true);
+  assert.deepEqual(all(), [true, false, true, true]);
+  choose(db, "hide_empty", true);
+  assert.deepEqual(all(), [true, false, true, false]);
+  hide(db, "important", false);
+  db.setTheme("important", "ocean");
+  assert.ok(shows(db, "important", now) && !hides(db, "important"));
+
+  setCategories(db, a, ["Дом", " дача ", "Дом", " "]);
+  setCategories(db, b, ["Работа"]);
+  assert.deepEqual([db.task(a)!.categories, categories(db)], [["Дом", "дача"], ["дача", "Дом", "Работа"]]);
+  assert.deepEqual(queries.search(db, "РАБО").inside.map(([t]) => t.id), [b]);
+  assert.deepEqual(["Дом", "Работа", "Red category"].map(categoryTone), [0, 6, 4]);
 });
 
 test("views", () => {

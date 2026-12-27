@@ -45,6 +45,7 @@ export class Task extends Entity {
   get rule(): Recurrence | null { return parseRule(this.row.recurrence); }
   /** The member of the shared list who should do it. They may have gone, see `assignee`. */
   get assignedTo(): string | null { return this.text("assigned_to"); }
+  get categories(): string[] { return Array.isArray(this.row.categories) ? this.row.categories.filter((c) => typeof c === "string") : []; }
   get completedBy(): string | null { return this.text("completed_by"); }
 }
 
