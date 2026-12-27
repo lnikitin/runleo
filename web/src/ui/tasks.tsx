@@ -203,7 +203,7 @@ function NewTask({ view, theme }: { view: View; theme: Theme }) {
   // In a shared list: “@” and the beginning of a name
   const shared = listOf(view) === null ? null : app.db.sharedList(listOf(view)!), [picked, setWho] = useState<string | null>(null), [marked, mark] = useState(0), [ignored, ignore] = useState("");
   const who = shared ? app.db.people(shared).find((p) => p.id === picked) : undefined; // the members of another list have other ids
-  const meant = shared && title !== ignored ? queries.mention(title, app.db.people(shared)) : null, current = meant ? Math.min(marked, meant.found.length - 1) : 0;
+  const meant = shared && title !== ignored ? queries.mention(title, app.db.people(shared)) : null, found = meant?.found.slice(0, 6) ?? [], current = Math.max(0, Math.min(marked, found.length - 1));
   const choose = (p: queries.Person): void => {
     setWho(p.id);
     setTitle(meant!.rest && `${meant!.rest} `);
@@ -212,8 +212,8 @@ function NewTask({ view, theme }: { view: View; theme: Theme }) {
   };
   const keys = (e: KeyboardEvent): void => {
     if (!meant) return e.key === "Escape" ? field.current?.blur() : undefined;
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") mark((current + (e.key === "ArrowDown" ? 1 : meant.found.length - 1)) % meant.found.length);
-    else if (e.key === "Enter" || e.key === "Tab") choose(meant.found[current]!);
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") mark((current + (e.key === "ArrowDown" ? 1 : found.length - 1)) % found.length);
+    else if (e.key === "Enter" || e.key === "Tab") choose(found[current]!);
     else if (e.key === "Escape") ignore(title);
     else return;
     e.preventDefault();
@@ -240,7 +240,7 @@ function NewTask({ view, theme }: { view: View; theme: Theme }) {
         onInput={(e) => setTitle(e.currentTarget.value)} onKeyDown={keys} role={meant ? "combobox" : undefined} aria-expanded={meant ? true : undefined} aria-controls={meant ? "mentions" : undefined} aria-activedescendant={meant ? `mention-${current}` : undefined} />
       {meant && (
         <ul class="mentions" id="mentions" role="listbox" aria-label={tr("Assign to")}>
-          {meant.found.map((p, i) => <li key={p.id} id={`mention-${i}`} role="option" aria-selected={i === current} onPointerDown={(e) => (e.preventDefault(), choose(p))}><Face person={p} small />{words.called(p.name)}</li>)}
+          {found.map((p, i) => <li key={p.id} id={`mention-${i}`} role="option" aria-selected={i === current} onPointerDown={(e) => (e.preventDefault(), choose(p))}><Face person={p} small />{words.called(p.name)}</li>)}
         </ul>
       )}
       {(title || who) && (

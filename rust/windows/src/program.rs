@@ -1086,7 +1086,7 @@ impl Program {
         on!(app, on_typed, |p, text| {
             let (db, view) = (p.db(), p.view.borrow().clone());
             let found = p.mentioned(&text).map(|(_, found)| found).unwrap_or_default();
-            update(&p.models.mentions, found.iter().map(|(id, name)| sharing::person(&db, view.list().unwrap_or_default(), id, name)).collect())
+            update(&p.models.mentions, found.iter().take(6).map(|(id, name)| sharing::person(&db, view.list().unwrap_or_default(), id, name)).collect())
         });
         let program = Rc::downgrade(self);
         app.on_mention(move |text, i| {

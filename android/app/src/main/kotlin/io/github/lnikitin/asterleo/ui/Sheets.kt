@@ -177,7 +177,7 @@ fun NewTaskSheet(start: Draft, close: () -> Unit) {
             Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp),
         ) {
             if (meant != null) {
-                for (p in meant.second) Chip(p.title, false, { choose(p) }, Modifier.testTag("mention"), person = p)
+                for (p in meant.second.take(8)) Chip(p.title, false, { choose(p) }, Modifier.testTag("mention"), person = p)
                 return@FlowRow
             }
             Chip(tr("My Day"), draft.myDay, { draft = draft.copy(myDay = !draft.myDay) }, icon = if (draft.myDay) Icons.SunFilled else Icons.Sun)

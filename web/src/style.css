@@ -123,7 +123,7 @@ button.notice:hover { background: var(--hover); }
 .empty p { color: var(--weak); }
 .new { margin: 8px 16px calc(14px + env(safe-area-inset-bottom)); padding: 0 8px 0 14px; min-height: 48px; border-radius: 7px; background: var(--card); color: var(--accent); display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
 .new { position: relative; }
-.mentions { position: absolute; left: 0; bottom: calc(100% + 6px); min-width: 230px; max-width: 100%; max-height: 300px; overflow: auto; margin: 0; padding: 4px; list-style: none; border-radius: 8px; border: 1px solid var(--line); background: var(--layer); color: var(--text); box-shadow: 0 8px 24px rgb(0 0 0 / .22); }
+.mentions { position: absolute; left: 0; bottom: calc(100% + 6px); min-width: 230px; max-width: 100%; margin: 0; padding: 4px; list-style: none; border-radius: 8px; border: 1px solid var(--line); background: var(--layer); color: var(--text); box-shadow: 0 8px 24px rgb(0 0 0 / .22); }
 .mentions li { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 6px; cursor: default; }
 .mentions li[aria-selected="true"], .mentions li:hover { background: var(--hover); }
 .new input { flex: 1; min-width: 160px; height: 48px; border: 0; background: none; color: var(--text); }
