@@ -12,7 +12,7 @@ import type { KeptKeys } from "../src/core/keys.ts";
 import { Live } from "../src/core/live.ts";
 import { every } from "../src/core/recurrence.ts";
 import { type Safe, type Shelf, Store } from "../src/core/store.ts";
-import { CODE_SAVED, Syncer, oneByOne } from "../src/core/sync.ts";
+import { CODE_SAVED, Syncer, inMemory, oneByOne } from "../src/core/sync.ts";
 
 const server = process.env.ASTERLEO_TEST_SERVER ?? "", CODE = "/tmp/asterleo-code";
 const sleep = (ms: number): Promise<void> => new Promise((go) => setTimeout(go, ms));
@@ -46,12 +46,13 @@ class Device {
   shelf = new MemoryShelf();
   safe = new MemorySafe();
   gate = oneByOne();
+  chest = inMemory();
   windows: Syncer[] = [];
   readonly skew: number;
   constructor(skew: number) { this.skew = skew; }
 
   async window(): Promise<Syncer> {
-    const store = await Store.open(this.shelf, () => Date.now() + this.skew), syncer = new Syncer(store, this.safe, this.gate);
+    const store = await Store.open(this.shelf, () => Date.now() + this.skew), syncer = new Syncer(store, this.safe, this.gate, this.chest);
     store.saved = () => this.windows.forEach((w) => w !== syncer && void w.store.refresh());
     this.windows.push(syncer);
     return syncer;
@@ -99,10 +100,64 @@ test("against a server", { skip: !server, timeout: 280_000 }, async (t) => {
   await t.test("two windows", twoWindows);
   await t.test("a lost code", lostCode);
   await t.test("one key", oneKey);
+  await t.test("files arrive", filesArrive);
   await t.test("changes arrive at once", changesArriveAtOnce);
   await t.test("nothing is lost", nothingIsLost);
   await t.test("nothing is lost between people", nothingIsLostBetweenPeople);
 });
+
+/** Files are sent and opened over a bad connection, and the browser is closed in the middle. */
+async function filesArrive(): Promise<void> {
+  const a = await Device.make(), b = await Device.make(), GRAIN = 1 << 14, quietly = (p: Promise<unknown>) => p.then(() => true, () => false);
+  wipe(a);
+  await a.syncer.sync();
+  await a.syncer.files.send();
+  await a.syncer.files.askRoom();
+  const before = a.db.room!.used, tasks = [0, 1, 2].map((n) => a.add(`File ${n}`));
+  const content = [0, 5, 2_500_000].map((size, n) => Uint8Array.from({ length: size }, (_, i) => (i * i + n) % 251));
+  for (const n of [0, 1, 2]) assert.equal(await a.syncer.files.add(tasks[n], `${n}.bin`, new Blob([content[n]])), null);
+  await a.syncer.files.add(tasks[1], "Copy.txt", new Blob(["copy"]));
+  assert.equal(a.db.checkFile(tasks[0], (50 << 20) + 1), "large");
+  await a.syncer.sync();
+  await b.syncer.sync();
+  assert.deepEqual(b.db.task(tasks[2])!.files, []); // not before it has arrived
+  const keep = async (what: () => Promise<boolean>): Promise<void> => {
+    for (let i = 0; i < 500; i++) if (await what()) return; else await sleep(20);
+    assert.fail("it does not work");
+  };
+  await chaos("rate=0.3");
+  await quietly(a.syncer.files.send());
+  await a.restart();
+  const shown: number[] = [];
+  await keep(async () => {
+    a.syncer.files.moved = () => shown.push(...a.syncer.files.progress.values());
+    return (await quietly(a.syncer.files.send())) && (await quietly(a.syncer.sync())) && !a.db.uploads.length;
+  });
+  assert.ok(shown.every((x) => x >= 0 && x <= 1));
+  await keep(async () => (await quietly(b.syncer.sync())) && b.db.task(tasks[1])?.files.length === 2);
+  for (const n of [0, 1, 2]) {
+    const f = b.db.task(tasks[n])!.files[0];
+    let got: Blob | null = null;
+    await keep(async () => (got = await b.syncer.files.fetch(f).catch(() => null)) !== null);
+    assert.deepEqual([f.name, Buffer.compare(new Uint8Array(await got!.arrayBuffer()), content[n])], [`${n}.bin`, 0]);
+  }
+  await chaos("rate=0");
+  await a.syncer.files.askRoom();
+  assert.equal(a.db.room!.used - before, (3 + 153) * GRAIN);
+  // One is removed, one goes with its task, and one is cancelled before it is sent.
+  const copy = a.db.task(tasks[1])!.files.find((f) => f.name === "Copy.txt")!;
+  await a.syncer.files.add(tasks[0], "no", new Blob(["no"]));
+  a.edit((db) => {
+    db.removeFile(tasks[1], copy.id);
+    db.removeFile(tasks[0], db.uploads[0].id);
+    db.delete("tasks", tasks[2]);
+  });
+  await a.syncer.sync();
+  await a.syncer.files.send();
+  await b.syncer.sync();
+  assert.deepEqual([a.db.room!.used - before, a.db.uploads.length, b.db.task(tasks[1])!.files.length], [2 * GRAIN, 0, 1]);
+  await fails(b.syncer.files.fetch({ ...copy, id: "0".repeat(32) }), "server");
+}
 
 async function errors(): Promise<void> {
   const d = await Device.make(), api = new Api(server);

@@ -1,4 +1,5 @@
 import type { TodoAccess } from "./import.ts";
+import { needed } from "./files.ts";
 import type { Keys } from "./keys.ts";
 import { ACCOUNT, type Json, type Row, SHARED, type Table, revOf, textOf } from "./rows.ts";
 import type { Reply } from "./rowstore.ts";
@@ -6,9 +7,10 @@ import type { Reply } from "./rowstore.ts";
 /** - notAsterleo: something else answers at this address
  * - oldServer: the server has to be updated; oldApp is the other way round
  * - needsKey: the data of this account is encrypted with a key that is not on this device: it needs the recovery code
+ * - damaged: a file is not what it was when it was added
  * - refused: the server let the user sign in with the provider but not into Asterleo, for the reason in `detail` */
 export type Problem = "offline" | "notAsterleo" | "oldServer" | "oldApp" | "needsKey" | "wrongPassword" | "unauthorized" | "signInFailed" | "limitReached"
-  | "tooManyAttempts" | "tooManyRequests" | "refused" | "server";
+  | "tooManyAttempts" | "tooManyRequests" | "refused" | "damaged" | "server";
 
 export class ApiError extends Error {
   readonly problem: Problem;
@@ -51,33 +53,49 @@ export class Api {
   readonly server: string;
   constructor(server: string) { this.server = normalize(server); }
 
-  async call(path: string, body?: Json, who?: Who, sync = false): Promise<Row> {
+  /** `patient`: a sync or a part of a file. Resolves to the status and the whole answer. */
+  async #send(path: string, about: { method?: string; body?: string | Uint8Array<ArrayBuffer>; kind?: string }, who: Who | undefined, patient: boolean): Promise<[number, Uint8Array<ArrayBuffer>]> {
     if (!/^https?:\/\//.test(this.server)) throw new ApiError("notAsterleo");
-    const headers: Record<string, string> = who ? { Authorization: "word" in who ? `Link ${who.word}` : `Bearer ${who.token}` } : {};
-    const data = body === undefined ? "" : JSON.stringify(body), stop = new AbortController();
-    let status: number, reply: unknown, silent = false, timer = setTimeout(() => { silent = true; stop.abort(); }, sync ? patience(data.length) : 30_000);
+    const { method, body, kind } = about, headers: Record<string, string> = who ? { Authorization: "word" in who ? `Link ${who.word}` : `Bearer ${who.token}` } : {}, stop = new AbortController();
+    let silent = false, timer = setTimeout(() => { silent = true; stop.abort(); }, patient ? patience(body?.length ?? 0) : 30_000);
     try {
       const response = await fetch(`${this.server}/api/${path}`, {
-        ...(body === undefined ? {} : { method: "POST", body: data }), headers: body === undefined ? headers : { ...headers, "Content-Type": "application/json" },
+        ...(body === undefined ? {} : { method: method ?? "POST", body }), headers: kind ? { ...headers, "Content-Type": kind } : headers,
         credentials: "omit", cache: "no-store", redirect: "error", referrerPolicy: "no-referrer", signal: stop.signal,
       });
-      status = response.status;
       clearTimeout(timer);
       timer = setTimeout(() => stop.abort(), READING);
-      const raw = await response.text();
-      try { reply = JSON.parse(raw); } catch { reply = null; }
-      if (sync) factor = 1;
+      const raw = new Uint8Array(await response.arrayBuffer());
+      if (patient) factor = 1;
+      return [response.status, raw];
     } catch {
-      if (sync && silent) factor = Math.min(factor * 2, 8);
+      if (patient && silent) factor = Math.min(factor * 2, 8);
       throw new ApiError("offline");
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  async call(path: string, body?: Json, who?: Who, sync = false): Promise<Row> {
+    const [status, raw] = await this.#send(path, body === undefined ? {} : { body: JSON.stringify(body), kind: "application/json" }, who, sync);
+    return this.#judge(path, status, raw);
+  }
+
+  /** Sends a sealed part of a file, or gets it. */
+  async part(id: string, n: number, token: string, data?: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
+    const path = `files/${id}/${n}`, [status, raw] = await this.#send(path, data ? { method: "PUT", body: data, kind: "application/octet-stream" } : {}, { token }, true);
+    if (status !== 200) this.#judge(path, status, raw);
+    return raw;
+  }
+
+  #judge(path: string, status: number, raw: Uint8Array): Row {
+    let reply: unknown;
+    try { reply = JSON.parse(new TextDecoder().decode(raw)); } catch { reply = null; }
     // A proxy answers instead of a server that is being restarted.
     if (typeof reply !== "object" || reply === null || Array.isArray(reply)) throw new ApiError(status >= 502 && status <= 504 ? "offline" : "notAsterleo");
     if (status === 200) return reply as Row;
     const own: Record<number, Problem> = {
-      401: path === "login" ? "wrongPassword" : path === "oauth/token" ? "signInFailed" : "unauthorized", 409: "needsKey", 426: "oldApp", 413: "limitReached",
+      401: path === "login" ? "wrongPassword" : path === "oauth/token" ? "signInFailed" : "unauthorized", 409: path.startsWith("files") ? "server" : "needsKey", 426: "oldApp", 413: "limitReached",
       429: path === "login" ? "tooManyAttempts" : "tooManyRequests",
     };
     throw new ApiError(own[status] ?? "server", `${status}`);
@@ -119,7 +137,10 @@ export class Api {
   async sync(list: string | null, keys: Keys, cursor: string, changes: [Table, Row][], who: Who, check: boolean): Promise<Reply> {
     await keys.learn(changes.map(([t, row]) => [t, textOf(row, "id")]));
     const own = new Map(changes.map(([t, row]) => [keys.name(t, textOf(row, "id")), `${t}/${textOf(row, "id")}`]));
-    const items = await Promise.all(changes.map(async ([t, row]) => ({ id: keys.name(t, textOf(row, "id")), rev: Math.max(0, revOf(row)), data: await keys.seal(t, row) })));
+    const items = await Promise.all(changes.map(async ([t, row]) => {
+      const files = t === "tasks" ? needed(row) : [];
+      return { id: keys.name(t, textOf(row, "id")), rev: Math.max(0, revOf(row)), data: await keys.seal(t, row), ...(files.length ? { files } : {}) };
+    }));
     const r = await this.call(list === null ? "sync" : `spaces/${list}/sync`, { protocol: 3, key: keys.check, cursor, items, check }, who, true);
     if (typeof r.cursor !== "string") throw new ApiError("notAsterleo");
     const part = (name: string): [string, Json][] => Object.entries((r[name] ?? {}) as Row).flatMap(([k, v]) => (own.has(k) ? [[own.get(k)!, v]] : []));

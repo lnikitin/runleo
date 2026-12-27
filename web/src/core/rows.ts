@@ -25,6 +25,8 @@ const SERVICE = new Set(["rev", "base", "id", "updated_at", "stamps", "was"]);
 const SILENT = new Set(["deleted", "position", "created_at"]);
 /** Deleted means deleted: nothing of this is kept. */
 const TEXTS = new Set(["title", "name", "note", "was", "secret", "private"]);
+/** The fields of a task with its files, see files.ts */
+export const FILE = "file/";
 const MAX_NOTE = 100_000, MAX_WAS = 100;
 
 const isObject = (v: Json | undefined): v is { [field: string]: Json } => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -65,7 +67,7 @@ export const noteBase = (r: Row): Json => ({ note: textOf(r, "note"), at: stamp(
 /** The row as the others get it. */
 export function wire(r: Row): Row {
   const gone = isDeleted(r);
-  return Object.fromEntries(Object.entries(r).filter(([f]) => !LOCAL.includes(f) && !(gone && TEXTS.has(f))));
+  return Object.fromEntries(Object.entries(r).filter(([f]) => !LOCAL.includes(f) && !(gone && (TEXTS.has(f) || f.startsWith(FILE)))));
 }
 
 const fieldsOf = (r: Row): Draft => Object.fromEntries(Object.entries(r).filter(([f]) => !SERVICE.has(f)));

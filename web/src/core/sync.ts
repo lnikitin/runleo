@@ -1,5 +1,6 @@
 import { Api, ApiError, type SignIn } from "./api.ts";
 import type { Database } from "./database.ts";
+import { type Chest, Files } from "./files.ts";
 import { random, unhex } from "./hash.ts";
 import { Keys, readCode, recoveryCode } from "./keys.ts";
 import { type Table, textOf } from "./rows.ts";
@@ -14,13 +15,15 @@ export class Syncer {
   readonly store: Store;
   readonly safe: Safe;
   readonly sharing = new Sharing(this);
+  readonly files: Files;
   #known: Keys | null = null;
   /** Those of shared lists, by their secrets */
   readonly #ofLists = new Map<string, Promise<Keys>>();
   /** Everything that makes, checks or replaces the key goes one after the other: of two keys made at once, one would be lost. */
   readonly #gate: <T>(body: () => Promise<T>) => Promise<T>;
 
-  constructor(store: Store, safe: Safe, gate = oneByOne()) {
+  constructor(store: Store, safe: Safe, gate = oneByOne(), chest: Chest = inMemory()) {
+    this.files = new Files(this, chest);
     this.store = store;
     this.safe = safe;
     this.#gate = gate;
@@ -53,6 +56,7 @@ export class Syncer {
       this.safe.setCode(account, null);
     }
     this.store.edit((db) => db.signOut());
+    void this.files.tidy();
   }
 
   /** Sends local changes and takes in those from other devices. Resolves when both sides have the same data. It may be broken
@@ -207,6 +211,15 @@ export class Syncer {
       if ((await api.key(token, keys.check, old)) !== keys.check) throw new ApiError("needsKey");
     });
   }
+}
+
+/** For the tests, and for a program without files */
+export function inMemory(): Chest {
+  const all = new Map<string, Map<number, Uint8Array<ArrayBuffer>>>();
+  return {
+    put: async (id, n, part) => void (all.get(id) ?? all.set(id, new Map()).get(id)!).set(n, part), get: async (id, n) => all.get(id)?.get(n) ?? null,
+    drop: async (id) => void all.delete(id), ids: async () => [...all.keys()],
+  };
 }
 
 /** Runs bodies one after another. */

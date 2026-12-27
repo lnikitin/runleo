@@ -1,5 +1,6 @@
 import { type Day, type Moment, parseDay } from "./day.ts";
 import { type Recurrence, parseRule } from "./recurrence.ts";
+import { type Attachment, filesOf } from "./files.ts";
 import { type Row, intOf, textOf } from "./rows.ts";
 
 /** What every kind of row has. */
@@ -30,6 +31,8 @@ export class List extends Entity {
 }
 
 export class Task extends Entity {
+  #files: Attachment[] | null = null;
+  get files(): Attachment[] { return (this.#files ??= filesOf(this.row)); }
   get list(): string { return textOf(this.row, "list_id"); }
   get title(): string { return textOf(this.row, "title"); }
   get note(): string { return textOf(this.row, "note"); }

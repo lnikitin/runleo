@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Database } from "../src/core/database.ts";
+import { fileName, filesOf, lengthOf, needed, openPart, sealPart, sizeText } from "../src/core/files.ts";
 import { day, dayAt, isoDay, later, nextMonday, parseDay, timeOn, weekday } from "../src/core/day.ts";
-import { hex, named, sha1, sha256, unhex, utf8 } from "../src/core/hash.ts";
+import { hex, named, sha1, sha256, unhex, urlSafe, utf8 } from "../src/core/hash.ts";
 import { convert, imported, marks } from "../src/core/import.ts";
 import { Keys, qrText, readCode, recoveryCode } from "../src/core/keys.ts";
 import { findLink, linkText, newPair, openKey, sealKey } from "../src/core/links.ts";
@@ -314,6 +315,38 @@ test("links and envelopes", async () => {
   for (const x of c.names) assert.equal(first.name(x.table, x.id), x.name);
 });
 
+test("files of tasks", async () => {
+  const c = rules.files, whole = Uint8Array.from({ length: (1 << 20) + 5 }, (_, i) => (i * i) % 251);
+  for (const x of c.parts) {
+    const f = { id: c.id, size: x.size, key: urlSafe(unhex(c.key)) }, text = whole.slice(x.part << 20, Math.min((x.part + 1) << 20, x.size)), sealed = await sealPart(f, x.part, text, unhex(c.nonce));
+    assert.deepEqual([lengthOf(x.size), sealed.length, hex(sha256(sealed))], [x.length, x.sealed, x.sha256]);
+    assert.deepEqual(await openPart(f, x.part, sealed), text);
+    for (const wrong of [openPart(f, x.part + 1, sealed), openPart(f, x.part, sealed.slice(1)), openPart({ ...f, size: f.size + (1 << 15) }, x.part, sealed), openPart(f, 0, new Uint8Array())]) assert.equal(await wrong, null);
+  }
+  assert.ok(same(filesOf(c.row) as any, c.files) && same(needed(c.row), c.needed) && same(wire(c.row), c.wire[1]));
+  assert.ok(same(needed({ ...c.row, deleted: true }), []) && same(wire({ ...c.row, deleted: true }), c.wire[0]));
+  for (const [name, wanted] of c.names) assert.equal(fileName(name), wanted);
+  for (const [size, text, unit] of c.sizes) assert.deepEqual(sizeText(size), [text, unit === "MB"]);
+});
+
+test("room for files", () => {
+  const db = seeded(), id = db.addTask({ title: "Налоги" })!, MB = 1 << 20, file = (name: string, size: number) => ({ id: name.padStart(32, "0"), name, size, key: "A".repeat(43) });
+  assert.equal(db.allowsFiles, false);
+  db.setRoom({ used: 100, limit: 250 * MB, file: 50 * MB, task: 50 * MB });
+  assert.deepEqual([db.allowsFiles, db.checkFile(id, 50 * MB), db.checkFile(id, 50 * MB + 1)], [true, null, "large"]);
+  db.addUpload(id, file("1", 30 * MB));
+  assert.deepEqual([db.checkFile(id, 20 * MB), db.checkFile(id, 21 * MB)], [null, "task"]);
+  db.setRoom({ ...db.room!, used: 215 * MB });
+  assert.deepEqual([db.checkFile("another", 5 * MB), db.checkFile("another", 6 * MB)], [null, "full"]);
+  // The data file keeps what is waiting, and another account does not get it.
+  const again = Database.parse(db.text());
+  assert.deepEqual([again.uploads, again.room], [db.uploads, db.room]);
+  again.removeFile(id, db.uploads[0].id);
+  assert.deepEqual([again.uploadsOf(id).length, again.uploads.length], [0, 1]); // the server has to hear of it
+  again.signOut();
+  assert.deepEqual([again.uploads, again.room], [[], null]);
+});
+
 /** What devices did with shared lists in the tests of server/tests/test_spaces.py: every request, and the rows after it. */
 test("shared histories", async () => {
   const all = shared("shared.json"), known = new Map<string, Keys>(), real = globalThis.fetch;
@@ -328,8 +361,8 @@ test("shared histories", async () => {
       assert.ok(next, `${place}: nobody expects ${path} ${about.body}`);
       const body = about.body ? JSON.parse(about.body as string) : undefined;
       if (body?.items) {
-        const keys = known.get(body.key ?? body.word)!, opened = await Promise.all(body.items.map(async (x: any) => [await keys.open(x.id, x.data), x.rev]));
-        body.items = opened.map(([[t, row], rev]: any) => [t, rev, row]).sort((a: any, b: any) => (a[0] + "/" + a[2].id < b[0] + "/" + b[2].id ? -1 : 1));
+        const keys = known.get(body.key ?? body.word)!, opened = await Promise.all(body.items.map(async (x: any) => [await keys.open(x.id, x.data), x.rev, x.files]));
+        body.items = opened.map(([[t, row], rev, files]: any) => [t, rev, row, ...(files ? [files] : [])]).sort((a: any, b: any) => (a[0] + "/" + a[2].id < b[0] + "/" + b[2].id ? -1 : 1));
       }
       if (body?.envelopes) body.envelopes = Object.keys(body.envelopes).sort();
       assert.deepEqual([path, word], [next.path, next.word], place);

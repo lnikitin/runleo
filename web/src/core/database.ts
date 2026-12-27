@@ -3,12 +3,13 @@
 
 import { type Day, type Moment, dayAt, isoDay, later, today } from "./day.ts";
 import { Group, List, Step, Task, type View, listOf } from "./entities.ts";
+import { type Attachment, type NoRoom, type Room, type Upload, lengthOf } from "./files.ts";
 import { named, randomId } from "./hash.ts";
 import { type TodoData, imported, marks } from "./import.ts";
 import type { Keys } from "./keys.ts";
 import { mergeText } from "./notes.ts";
 import { type Recurrence, anchored, encodeRule, nextDay } from "./recurrence.ts";
-import { ACCOUNT, type Json, type Row, type Table, continues, intOf, isDeleted, same, shortNote, stamp, textOf, updated, withField } from "./rows.ts";
+import { ACCOUNT, FILE, type Json, type Row, type Table, continues, intOf, isDeleted, same, shortNote, stamp, textOf, updated, withField } from "./rows.ts";
 import { type Reply, Rows, each } from "./rowstore.ts";
 import { PERSONAL, Shared, SharedLists } from "./shared.ts";
 
@@ -42,6 +43,10 @@ export class Database extends SharedLists {
   session = "";
   /** Settings of this device only. */
   settings: Record<string, Json> = {};
+  /** Files that are not on the server yet */
+  uploads: readonly Upload[] = [];
+  /** Room for files on the server, as far as it is known */
+  room: Room | null = null;
   newId: () => string = randomId;
   #touched = false;
   #sorted: { [t in Table]?: { at: string; all: unknown } } = {};
@@ -66,6 +71,7 @@ export class Database extends SharedLists {
     db.main = Rows.parse(o, ACCOUNT, db.changes);
     for (const [id, x] of Object.entries(o.shared ?? {})) db.shared.set(id, Shared.parse(x as Record<string, any>, db.changes));
     db.moving = new Map(Object.entries(o.moving ?? {}));
+    [db.uploads, db.room] = [o.uploads ?? [], o.room ?? null];
     for (const f of ["clock", "server", "username", "session", "settings"] as const) (db as any)[f] = o[f];
     return db;
   }
@@ -74,6 +80,7 @@ export class Database extends SharedLists {
     return JSON.stringify({
       ...this.main.saved(), shared: Object.fromEntries(Array.from(this.shared, ([id, s]) => [id, s.saved()])), moving: Object.fromEntries(this.moving), format: FORMAT,
       clock: this.clock, server: this.server, username: this.username, session: this.session, settings: this.settings,
+      uploads: this.uploads, room: this.room,
     });
   }
 
@@ -88,6 +95,7 @@ export class Database extends SharedLists {
   signOut(): void {
     this.changes = each(() => 0);
     [this.main, this.shared, this.moving, this.#sorted] = [new Rows(ACCOUNT, this.changes), new Map(), new Map(), {}];
+    [this.uploads, this.room] = [[], null];
     [this.username, this.session, this.touched] = ["", "", true];
   }
 
@@ -282,6 +290,68 @@ export class Database extends SharedLists {
     }
     if (place !== null) this.follow(place);
   }
+
+  // Files. See files.ts for what happens to their content.
+
+  /** Whether the server keeps files. Until it has said so, nobody knows. */
+  get allowsFiles(): boolean { return (this.room?.limit ?? 0) > 0; }
+
+  setRoom(room: Room): void {
+    if (this.room && (["used", "limit", "file", "task"] as const).every((f) => this.room![f] === room[f])) return;
+    if (this.room && (room.used < this.room.used || room.limit > this.room.limit)) this.uploads = this.uploads.map((u) => (u.problem === "full" ? { ...u, problem: undefined } : u));
+    [this.room, this.touched] = [room, true];
+  }
+
+  /** Files of this task that are still on their way */
+  uploadsOf(task: string): Upload[] { return this.uploads.filter((u) => u.task === task && u.state === "waiting"); }
+
+  /** Why a file of this size may not be added to the task, or null */
+  checkFile(task: string, size: number): NoRoom | null {
+    if (!this.room) return null;
+    const own = [...(this.task(task)?.files ?? []), ...this.uploadsOf(task)], sum = (all: readonly { size: number }[]) => all.reduce((n, f) => n + f.size, 0);
+    if (size > this.room.file) return "large";
+    if (sum(own) + size > this.room.task || own.length >= 100) return "task";
+    return this.room.used + this.uploads.reduce((n, u) => n + (u.state === "waiting" ? lengthOf(u.size) : 0), 0) + size > this.room.limit ? "full" : null;
+  }
+
+  addUpload(task: string, f: Omit<Attachment, "at">): void {
+    const last = [...(this.task(task)?.files ?? []), ...this.uploadsOf(task)].reduce((n, x) => Math.max(n, x.at), 0);
+    this.uploads = [...this.uploads, { ...f, at: Math.max(this.time(), last + 1), task, state: "waiting" }];
+    this.touched = true;
+  }
+
+  #setUpload(id: string, change: Partial<Upload>): void {
+    this.uploads = this.uploads.map((u) => (u.id === id ? { ...u, ...change } : u));
+    this.touched = true;
+  }
+
+  /** Everything of the file is on the server. */
+  fileArrived(id: string): void {
+    const u = this.uploads.find((u) => u.id === id && u.state === "waiting");
+    if (!u) return;
+    const there = this.task(u.task) !== null;
+    this.#setUpload(id, { state: there ? "sent" : "cancelled" });
+    if (there) this.apply("tasks", u.task, { [FILE + id]: { name: u.name, size: u.size, key: u.key, at: u.at } });
+  }
+
+  fileProblem(id: string, problem: NoRoom): void { this.#setUpload(id, { problem }); }
+  /** The user wants to try again to send it. */
+  retryFile(id: string): void { this.#setUpload(id, { problem: undefined }); }
+
+  removeFile(task: string, id: string): void {
+    if (this.uploads.some((u) => u.id === id && u.state === "waiting")) this.#setUpload(id, { state: "cancelled" });
+    else if (this.task(task)?.files.some((f) => f.id === id)) this.apply("tasks", task, { [FILE + id]: null });
+  }
+
+  /** The next one that something can be done about */
+  nextUpload(): Upload | null {
+    return this.uploads.find((u) => {
+      if (u.state === "sent") return !this.store(this.place("tasks", u.task))?.isDirty("tasks", u.task);
+      return u.state === "cancelled" || !u.problem || !this.task(u.task);
+    }) ?? null;
+  }
+
+  dropUpload(id: string): void { [this.uploads, this.touched] = [this.uploads.filter((u) => u.id !== id), true]; }
 
   delete(t: Table, id: string): void { this.edit(t, id, { deleted: true }); }
   restore(task: Task): void {

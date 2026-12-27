@@ -37,6 +37,7 @@ export class Live {
   readonly #connected = new Bell();
   #line: WebSocket | null = null;
   #over = false;
+  #sending = false;
 
   /** `report` gets the error of every sync, or null. */
   constructor(syncer: Syncer, report: (error: unknown) => void) {
@@ -68,7 +69,10 @@ export class Live {
       let error: unknown = null;
       try {
         await this.#syncer.sync(check);
-        if (check) lastCheck = now;
+        if (check) {
+          lastCheck = now;
+          void this.#syncer.files.askRoom().then(() => this.#syncer.files.tidy()).catch(() => {});
+        }
       } catch (e) {
         error = e;
       }
@@ -77,6 +81,7 @@ export class Live {
       if (!error) {
         pause = 0;
         this.#connected.ring();
+        void this.#sendFiles();
         await this.#work.wait();
         continue;
       }
@@ -87,6 +92,22 @@ export class Live {
       // Without a connection it is tried again and again. An edit does not have to wait for the next attempt.
       await this.#work.wait(pause * 1000 * (1 + Math.random() / 2));
     }
+  }
+
+  /** Files are sent beside the changes: a large one does not hold them up. */
+  async #sendFiles(): Promise<void> {
+    const { files } = this.#syncer;
+    if (this.#sending) return;
+    this.#sending = true;
+    files.arrived = () => this.#work.ring();
+    for (let pause = 0.5; !this.#over && files.isWaiting; pause = Math.min(pause * 2, 30)) try {
+      await files.send();
+      break;
+    } catch (e) {
+      if (e instanceof ApiError && (e.problem === "unauthorized" || e.problem === "oldApp")) break;
+      await new Promise((go) => setTimeout(go, pause * 1000));
+    }
+    this.#sending = false;
   }
 
   /** Keeps a connection open over which the server tells about changes of other devices. */
