@@ -54,6 +54,7 @@ final class MacUITests: XCTestCase {
     private func click(_ text: String, line: UInt = #line) {
         let e = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text)).firstMatch
         XCTAssert(e.waitForExistence(timeout: 15), "No “\(text)” on the screen", line: line)
+        if app.state != .runningForeground { app.activate() }  // the system sometimes shows something of its own
         e.click()
     }
 
