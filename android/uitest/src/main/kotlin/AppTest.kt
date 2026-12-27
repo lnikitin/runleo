@@ -546,19 +546,22 @@ class AppTest {
         pause()
         shot("74b-add")
         text(say("Выбрать файлы", "Choose files")).click()
+        // The chooser is still moving when its entries appear.
+        fun press(what: BySelector) {
+            for (attempt in 1..5) try { return find(what).click() } catch (_: StaleObjectException) { pause() }
+        }
         val file = By.textContains("Dogovor")
         if (device.wait(Until.hasObject(file), 8000) != true) {
-            // The drawer is still moving when its entries appear.
-            fun press(what: BySelector) {
-                for (attempt in 1..5) try { return find(what).click() } catch (_: StaleObjectException) { pause() }
-            }
             press(By.desc("Show roots"))
             pause(1500)
             press(By.text("Downloads"))
         }
         pause()
         shot("74c-choose")
-        find(file).click()
+        for (attempt in 1..5) {
+            press(file)
+            if (device.wait({ d -> d.currentPackageName == APP }, 5000) == true) break
+        }
         until("the file does not reach the other device") { "Dogovor.pdf" in names() }
         assertTrue(String(tablet.read(tablet.db.task(talk)!!.files.last())).contains("127.0.0.1"))
         id("add-file")

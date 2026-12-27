@@ -153,6 +153,8 @@ final class AsterleoUITests: XCTestCase {
         find("Настройки", in: .button).tap()
         find("anna@example.com")
         shot("03-settings")
+        app.swipeUp()  // looking for a button that is below the edge takes a minute
+        sleep(1)
         press("Выйти")
         app.alerts.buttons["Выйти"].tap()
         find("Google", in: .button)
@@ -408,7 +410,7 @@ final class AsterleoUITests: XCTestCase {
         XCTAssert(picture.waitForExistence(timeout: 30), "No photos")
         sleep(3)
         shot("57-photos")
-        picture.tap()
+        picture.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()  // the pictures of another program do not count as hittable
         sleep(1)
         let done = app.buttons.matching(NSPredicate(format: "label IN %@", ["Добавить", "Add", "Готово", "Done"])).firstMatch
         XCTAssert(done.waitForExistence(timeout: 10), "No button to add the photo")

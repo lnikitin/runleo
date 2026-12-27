@@ -157,7 +157,7 @@ final class MacUITests: XCTestCase {
         app.buttons["Удалить файл: Договор.txt"].firstMatch.click()
         sleep(1)
         shot("17-delete-file")
-        app.buttons["Удалить"].firstMatch.click()
+        app.windows.buttons["Удалить"].firstMatch.click()  // not the one in the Touch Bar
         run { try await tablet.wait { $0.tasks.first { $0.title == title }?.files.count == 1 } }
     }
 
