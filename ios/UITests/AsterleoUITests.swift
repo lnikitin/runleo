@@ -118,7 +118,7 @@ final class AsterleoUITests: XCTestCase {
         find("Google", in: .button).tap()
         // iOS asks whether the app may open the sign-in page.
         let allow = springboard.alerts.buttons.element(boundBy: 1)
-        if allow.waitForExistence(timeout: 10) { allow.tap() }
+        if allow.waitForExistence(timeout: 45) { allow.tap() }
         // The first device of the account shows the recovery code.
         let saved = app.buttons["code-saved"]
         XCTAssert(saved.waitForExistence(timeout: 90))
@@ -137,7 +137,7 @@ final class AsterleoUITests: XCTestCase {
         sleep(1)
         shot("02-import")
         microsoft.tap()
-        if allow.waitForExistence(timeout: 10) { allow.tap() }
+        if allow.waitForExistence(timeout: 45) { allow.tap() }
         sleep(20)  // A question about the screen hangs while the page of Microsoft closes.
         XCTAssert(app.descendants(matching: .any)["import-added"].firstMatch.waitForExistence(timeout: 90))
         find("263")
