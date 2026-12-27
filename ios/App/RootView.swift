@@ -27,8 +27,11 @@ private struct MainTabs: View {
             Tab(tr("My Day"), systemImage: "sun.max.fill", value: AppTab.myDay) {
                 NavigationStack { TaskListScreen(view: .myDay) }
             }
-            Tab(tr("Plans"), systemImage: "calendar", value: AppTab.plans) {
-                NavigationStack { PlansScreen() }
+            // The user can hide the plans in the settings, like the other smart lists.
+            if !model.db.hides(.planned) {
+                Tab(tr("Plans"), systemImage: "calendar", value: AppTab.plans) {
+                    NavigationStack { PlansScreen() }
+                }
             }
             Tab(tr("Lists"), systemImage: "list.bullet", value: AppTab.lists) {
                 NavigationStack(path: $router.lists) {
@@ -42,16 +45,21 @@ private struct MainTabs: View {
         .tabBarMinimizeBehavior(.onScrollDown)
         .tabViewSearchActivation(.searchTabSelection)
         .tabViewBottomAccessory {
-            Button { router.add() } label: {
-                Label(tr("Add a task"), systemImage: "plus")
-                    .fontWeight(.medium)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 18)
-                    .contentShape(.rect)
+            if router.selection != nil {
+                SelectionBar()
+            } else {
+                Button { router.add() } label: {
+                    Label(tr("Add a task"), systemImage: "plus")
+                        .fontWeight(.medium)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 18)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("add-task")
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("add-task")
         }
+        .modifier(TaskQuestions(active: router.task == nil))
         .overlay(alignment: .bottom) { UndoBar() }
         .sheet(item: $router.task) { TaskScreen(id: $0.id) }
         .sheet(item: $router.draft) { NewTaskSheet(draft: $0) }

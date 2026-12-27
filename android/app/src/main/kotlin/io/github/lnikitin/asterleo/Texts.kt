@@ -198,6 +198,7 @@ internal val texts = mapOf(
     "Only the members see it. For the server it is encrypted, like the whole list." to ("Его видят только участники. Для сервера имя зашифровано, как и весь список." to "Uni faqat a’zolar ko‘radi. Server uchun ism ham butun ro‘yxat kabi shifrlangan."),
     "Open" to ("Открыть" to "Ochish"),
     "Orange" to ("Оранжевый" to "To‘q sariq"),
+    "Other actions" to ("Другие действия" to "Boshqa amallar"),
     "Overdue" to ("Просрочено" to "Muddati o‘tgan"),
     "Owner" to ("Владелец" to "Egasi"),
     "Password" to ("Пароль" to "Parol"),

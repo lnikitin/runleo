@@ -10,6 +10,7 @@ struct TaskScreen: View {
     @Environment(\.dismiss) private var dismiss
     @State private var picking: Picking?
     @State private var newStep = ""
+    @State private var writing = false
     @FocusState private var addingStep: Bool
 
     var body: some View {
@@ -18,7 +19,9 @@ struct TaskScreen: View {
                 if let task = model.db.task(id) { content(task) } else { Color.clear }
             }
             .navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(isPresented: $writing) { NoteScreen(id: id) }
         }
+        .modifier(TaskQuestions())
         .onChange(of: model.db.task(id) == nil, initial: true) { _, gone in if gone { dismiss() } }
     }
 
@@ -32,7 +35,7 @@ struct TaskScreen: View {
                         .strikethrough(t.isDone)
                         .padding(.vertical, 8)
                         .accessibilityIdentifier("task-title")
-                    Button { model.edit { $0.edit(.tasks, id, ["is_important": .bool(!t.isImportant)]) } } label: {
+                    Button { model.edit { $0.setImportant(id, !t.isImportant) } } label: {
                         Image(systemName: t.isImportant ? "star.fill" : "star").font(.title3).foregroundStyle(.tint)
                             .contentTransition(.symbolEffect(.replace)).frame(width: 44, height: 44).contentShape(.rect)
                     }
@@ -44,7 +47,7 @@ struct TaskScreen: View {
             }
             steps(t)
             Section {
-                Toggle(isOn: Binding(get: { t.myDay == model.today }, set: { on in model.edit { $0.setMyDay(id, on) } })) {
+                Toggle(isOn: Binding(get: { model.db.isInMyDay(t, today: model.today) }, set: { on in model.edit { $0.setMyDay(id, on, today: model.today) } })) {
                     Label(tr("My Day"), systemImage: "sun.max")
                 }
                 option(tr("Reminder"), "bell", t.reminder.map { $0.reminderText().contains(",") ? $0.reminderText() : "\(tr("Today")), \($0.reminderText())" }) {
@@ -56,6 +59,8 @@ struct TaskScreen: View {
                 option(tr("Repeat"), "repeat", t.recurrence?.label) {
                     RepeatChoices(current: t.recurrence) { r in model.edit { $0.setRecurrence(id, r) } } pick: { picking = .recurrence }
                 }
+                option(tr("Categories"), "tag", t.categories.isEmpty ? nil : t.categories.joined(separator: ", ")) { CategoryChoices(tasks: [t]) }
+                    .accessibilityIdentifier("categories")
                 if let shared = model.db.sharedList(t.listID) {
                     let who = model.db.assignee(t)
                     option(tr("Assign to"), "person.badge.plus", who?.title) {
@@ -66,12 +71,18 @@ struct TaskScreen: View {
             }
             FilesSection(task: t)
             Section {
-                SyncedField(tr("Add note"), value: t.note, limit: 100_000) { text, from in model.edit { $0.setNote(id, text, from: from) } }
-                    .lineLimit(3...)
+                // The note is written on a screen of its own, as in Microsoft To Do. A link opens at once.
+                Group { if t.note.isEmpty { Text(tr("Add note")).foregroundStyle(.secondary) } else { NoteText(note: t.note) } }
+                    .frame(maxWidth: .infinity, minHeight: 66, alignment: .topLeading)
+                    .contentShape(.rect)
+                    .onTapGesture { writing = true }
+                    .accessibilityElement(children: .contain)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction { writing = true }
                     .accessibilityIdentifier("task-note")
             }
             Section {
-                Button(role: .destructive) { model.delete(t) } label: { Label(tr("Delete task"), systemImage: "trash").foregroundStyle(.red) }
+                Button(role: .destructive) { model.delete([t]) } label: { Label(tr("Delete task"), systemImage: "trash").foregroundStyle(.red) }
             } footer: {
                 Text(model.history(of: t))
                     .frame(maxWidth: .infinity)

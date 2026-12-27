@@ -6,8 +6,10 @@ enum AppTab: Hashable { case myDay, plans, lists, search }
 /// What is open.
 @MainActor @Observable
 final class Router {
-    var tab = AppTab.myDay
-    var lists: [ViewRef] = []
+    var tab = AppTab.myDay { didSet { if tab != oldValue { selection = nil } } }
+    var lists: [ViewRef] = [] { didSet { if lists != oldValue { selection = nil } } }
+    /// Ids of the chosen tasks, while the user chooses several
+    var selection: Set<String>?
     var task: OpenTask?
     var draft: Draft?
     var invitation: Invitation?
@@ -23,6 +25,26 @@ final class Router {
         var myDay = false
         var important = false
         var due: Day?
+    }
+
+    /// What a list needs to let the user choose
+    var chosen: Binding<Set<String>>? { selection == nil ? nil : Binding { self.selection ?? [] } set: { if self.selection != nil { self.selection = $0 } } }
+
+    /// The list that is open
+    var view: ViewRef? {
+        switch tab {
+        case .myDay: .myDay
+        case .plans: .planned
+        case .lists: lists.last
+        case .search: nil
+        }
+    }
+
+    /// The tasks on the screen, in their order
+    func tasks(_ db: Database, today: Day) -> [TaskItem] {
+        guard let view else { return [] }
+        let showsDone = view == .completed || view != .planned && view.listID.flatMap(db.list)?.showCompleted != false && db.settings["done_open"]?.bool != false
+        return db.open(in: view, today: today) + (showsDone ? db.done(in: view, today: today) : [])
     }
 
     func add() {

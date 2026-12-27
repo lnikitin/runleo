@@ -121,6 +121,74 @@ final class MacUITests: XCTestCase {
         shot("7-connector")
     }
 
+    /// A note with formatting, categories, several tasks at once, and the settings
+    func test2Work() throws {
+        let tablet = SecondDevice(), title = "Подготовить презентацию", exchange = "Обменять деньги", suitcase = "Собрать чемодан", server = server
+        run {
+            try await tablet.signIn(server: server, username: "test", password: "test-password")
+            try await tablet.fill()
+        }
+        let start = "Начать с выводов, таблицы убрать в приложение. Уложиться в 10 слайдов.\n- хлеб\n- молоко\n"
+        launch()
+        click(title)
+        let note = app.textViews["task-note"].firstMatch
+        XCTAssert(note.waitForExistence(timeout: 10))
+        for _ in 0..<4 where !note.isHittable { app.descendants(matching: .any)["task-title"].firstMatch.scroll(byDeltaX: 0, deltaY: -200) }
+        note.click()
+        app.typeKey(.downArrow, modifierFlags: .command)
+        app.typeText("\n- хлеб\nмолоко\n\n")
+        app.typeKey("b", modifierFlags: .command)
+        app.typeText("итого")
+        run { try await tablet.wait { db in db.tasks.first { $0.title == title }?.note == start + "**итого**" } }
+        app.buttons["Ссылка"].firstMatch.click()
+        XCTAssert(app.buttons["Отменить"].firstMatch.waitForExistence(timeout: 5) || app.buttons["Отмена"].firstMatch.exists)
+        app.typeKey(.escape, modifierFlags: [])
+        // Another device goes on with it.
+        run {
+            try await tablet.edit { db in
+                let t = db.tasks.first { $0.title == title }!
+                db.setNote(t.id, t.note.replacingOccurrences(of: "молоко", with: "[молоко](https://example.com)").replacingOccurrences(of: "**итого**", with: "## Итого"), from: t.note)
+                db.setCategories(t.id, ["Срочно"])
+            }
+        }
+        sleep(3)
+        shot("10-note")
+
+        click("Поездка в Ташкент")
+        click(exchange)
+        XCUIElement.perform(withKeyModifiers: .command) { click(suitcase) }
+        sleep(1)
+        shot("11-selection")
+        app.typeKey("i", modifierFlags: .command)
+        run {
+            try await tablet.wait { db in
+                let list = db.lists.first { $0.name == "Поездка в Ташкент" }!.id
+                return Set(db.open(in: .list(list)).prefix(2).map(\.title)) == [exchange, suitcase] && db.tasks.filter { [exchange, suitcase].contains($0.title) }.allSatisfy(\.isImportant)
+            }
+            try await tablet.edit { $0.choose(.askBeforeDeleting, true) }
+        }
+        sleep(3)
+        app.typeKey(.delete, modifierFlags: .command)
+        let yes = app.buttons["Удалить"].firstMatch
+        XCTAssert(yes.waitForExistence(timeout: 5))
+        shot("12-delete")
+        yes.click()
+        run { try await tablet.wait { db in !db.tasks.contains { [exchange, suitcase].contains($0.title) } } }
+
+        app.typeKey(",", modifierFlags: .command)
+        find("Claude, ChatGPT")
+        app.toolbars.buttons["Задачи"].firstMatch.click()
+        for id in ["choice-due_in_my_day", "shows-completed"] {
+            let toggle = app.descendants(matching: .any)[id].firstMatch
+            XCTAssert(toggle.waitForExistence(timeout: 5))
+            toggle.click()
+        }
+        sleep(1)
+        shot("13-settings")
+        run { try await tablet.wait { $0.chosen(.dueInMyDay) && $0.hides(.completed) } }
+        run { try await tablet.edit { $0.hide(.completed, false) } }
+    }
+
     /// Files of a task: one comes from the other device, another one is chosen here.
     func test4Files() throws {
         let tablet = SecondDevice(), server = server, title = "Подготовить презентацию"

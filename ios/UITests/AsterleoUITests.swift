@@ -330,6 +330,115 @@ final class AsterleoUITests: XCTestCase {
         XCTAssertEqual(db.tasks.first { $0.title == "Позвонить родителям" }?.isDone, true)
     }
 
+    /// A note with formatting, categories, several tasks at once, and the settings
+    func test3Work() throws {
+        let tablet = SecondDevice(), title = "Подготовить презентацию", exchange = "Обменять деньги", suitcase = "Собрать чемодан", server = server
+        run {
+            try await tablet.signIn(server: server, username: "test", password: "test-password")
+            try await tablet.fill()
+        }
+        let start = "Начать с выводов, таблицы убрать в приложение. Уложиться в 10 слайдов.\n- хлеб\n- молоко\n"
+        launch("ru")
+        find(title, in: .button).tap()
+        XCTAssert(app.buttons["task-close"].waitForExistence(timeout: 10))
+        let note = app.descendants(matching: .any)["task-note"].firstMatch
+        for _ in 0..<4 where !note.isHittable { app.swipeUp() }
+        note.tap()
+        let field = app.textViews["note"]
+        XCTAssert(field.waitForExistence(timeout: 10))
+        sleep(2)
+        field.typeText("\n- хлеб\nмолоко\n\n")
+        app.buttons["Полужирный"].tap()
+        field.typeText("итого")
+        run { try await tablet.wait { db in db.tasks.first { $0.title == title }?.note == start + "**итого**" } }
+        app.buttons["Стиль текста"].tap()
+        find("Заголовок", in: .button).tap()
+        run { try await tablet.wait { db in db.tasks.first { $0.title == title }?.note == start + "# **итого**" } }
+        // Another device goes on with it.
+        run {
+            try await tablet.edit { db in
+                let t = db.tasks.first { $0.title == title }!
+                db.setNote(t.id, t.note.replacingOccurrences(of: "молоко", with: "[молоко](https://example.com)"), from: t.note)
+            }
+        }
+        sleep(3)
+        shot("16-note")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        find("итого")
+        sleep(1)
+        shot("16-note-in-task")
+
+        // Categories
+        let categories = app.buttons["categories"].firstMatch
+        for _ in 0..<4 where !categories.isHittable { app.swipeDown() }
+        categories.tap()
+        find("Новая категория", in: .button).tap()
+        let name = app.alerts.textFields.firstMatch
+        XCTAssert(name.waitForExistence(timeout: 10))
+        name.typeText("Срочно")
+        app.alerts.buttons["Добавить"].tap()
+        run { try await tablet.wait { db in db.tasks.first { $0.title == title }?.categories == ["Срочно"] } }
+        sleep(1)
+        shot("16-categories")
+        app.buttons["task-close"].tap()
+
+        // Several tasks
+        tab("Списки")
+        find("Поездка в Ташкент", in: .button).tap()
+        find(exchange)
+        find("Параметры списка", in: .button).tap()
+        find("Выбрать задачи", in: .button).tap()
+        XCTAssert(app.buttons["selection-delete"].waitForExistence(timeout: 10))
+        app.staticTexts[exchange].firstMatch.tap()
+        app.staticTexts[suitcase].firstMatch.tap()
+        sleep(1)
+        XCTAssertEqual(app.staticTexts["selected"].label, "Выбрано: 2")
+        shot("17-selection")
+        app.buttons["selection-more"].firstMatch.tap()
+        find("Отметить как важное", in: .button).tap()
+        XCTAssert(app.buttons["selection-delete"].waitForNonExistence(timeout: 10))
+        run {
+            try await tablet.wait { db in
+                let list = db.lists.first { $0.name == "Поездка в Ташкент" }!.id
+                return db.open(in: .list(list)).prefix(2).map(\.title) == [exchange, suitcase] && db.tasks.filter { [exchange, suitcase].contains($0.title) }.allSatisfy(\.isImportant)
+            }
+            try await tablet.edit { $0.choose(.askBeforeDeleting, true) }
+        }
+        sleep(3)
+        find("Параметры списка", in: .button).tap()
+        find("Выбрать задачи", in: .button).tap()
+        app.staticTexts[exchange].firstMatch.tap()
+        app.staticTexts[suitcase].firstMatch.tap()
+        app.buttons["selection-delete"].tap()
+        XCTAssert(app.alerts.firstMatch.waitForExistence(timeout: 10))
+        sleep(1)
+        shot("17-delete")
+        app.alerts.buttons["Удалить"].tap()
+        run { try await tablet.wait { db in !db.tasks.contains { [exchange, suitcase].contains($0.title) } } }
+        XCTAssert(app.buttons["selection-delete"].waitForNonExistence(timeout: 10))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        // The settings
+        XCTAssert(app.buttons["tile-completed"].waitForExistence(timeout: 10))
+        find("Настройки", in: .button).tap()
+        for id in ["choice-due_in_my_day", "shows-completed", "shows-planned"] {
+            let toggle = app.switches[id].firstMatch
+            for _ in 0..<5 where !toggle.isHittable { app.swipeUp(velocity: .slow) }
+            // The switch is on the right side of its row.
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        }
+        sleep(1)
+        shot("18-settings")
+        run { try await tablet.wait { $0.chosen(.dueInMyDay) && $0.hides(.completed) && $0.hides(.planned) } }
+        app.navigationBars.buttons.matching(NSPredicate(format: "label == 'Закрыть' OR label == 'Close'")).firstMatch.tap()
+        XCTAssert(app.buttons["tile-completed"].waitForNonExistence(timeout: 10))
+        tab("Мой день")
+        find("Забрать посылку")  // it is due today
+        sleep(1)
+        shot("18-my-day")
+        run { try await tablet.edit { $0.hide(.planned, false) } }
+    }
+
     /// The server says how long it understands this version, and that it has another address.
     func test9News() throws {
         launch("ru")

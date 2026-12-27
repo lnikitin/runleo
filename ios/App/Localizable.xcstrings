@@ -188,6 +188,29 @@
         }
       }
     },
+    "Add new tasks on top": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add new tasks on top"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новые задачи сверху"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yangi vazifalar yuqorida"
+          }
+        }
+      }
+    },
     "Add note": {
       "extractionState": "manual",
       "localizations": {
@@ -322,6 +345,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "«Mening kunim»ga qo‘shilgan"
+          }
+        }
+      }
+    },
+    "Address of the link": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Address of the link"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Адрес ссылки"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Havola manzili"
           }
         }
       }
@@ -579,6 +625,52 @@
         }
       }
     },
+    "Body text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Body text"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обычный текст"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oddiy matn"
+          }
+        }
+      }
+    },
+    "Bold": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bold"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Полужирный"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qalin"
+          }
+        }
+      }
+    },
     "Bring back": {
       "extractionState": "manual",
       "localizations": {
@@ -598,6 +690,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Qaytarish"
+          }
+        }
+      }
+    },
+    "Bulleted list": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bulleted list"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Маркированный список"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Belgili ro‘yxat"
           }
         }
       }
@@ -759,6 +874,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Server bilan aloqa yo‘q"
+          }
+        }
+      }
+    },
+    "Categories": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Categories"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Категории"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toifalar"
           }
         }
       }
@@ -943,6 +1081,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bajarilgan: {0}"
+          }
+        }
+      }
+    },
+    "Confirm before deleting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm before deleting"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подтверждать удаление"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O‘chirishni tasdiqlash"
           }
         }
       }
@@ -1522,6 +1683,29 @@
         }
       }
     },
+    "Delete selected tasks?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete selected tasks?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить выбранные задачи?"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tanlangan vazifalar o‘chirilsinmi?"
+          }
+        }
+      }
+    },
     "Delete step": {
       "extractionState": "manual",
       "localizations": {
@@ -1564,6 +1748,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vazifani o‘chirish"
+          }
+        }
+      }
+    },
+    "Delete task?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete task?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить задачу?"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vazifa o‘chirilsinmi?"
           }
         }
       }
@@ -2074,6 +2281,29 @@
         }
       }
     },
+    "Heading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heading"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заголовок"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sarlavha"
+          }
+        }
+      }
+    },
     "Hide completed": {
       "extractionState": "manual",
       "localizations": {
@@ -2093,6 +2323,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bajarilganlarni yashirish"
+          }
+        }
+      }
+    },
+    "Hide empty smart lists": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide empty smart lists"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрывать пустые умные списки"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bo‘sh aqlli ro‘yxatlarni yashirish"
           }
         }
       }
@@ -2323,6 +2576,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yo‘riqnoma"
+          }
+        }
+      }
+    },
+    "Italic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Italic"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Курсив"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kursiv"
           }
         }
       }
@@ -2695,6 +2971,29 @@
         }
       }
     },
+    "Link": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ссылка"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Havola"
+          }
+        }
+      }
+    },
     "List name": {
       "extractionState": "manual",
       "localizations": {
@@ -3063,6 +3362,29 @@
         }
       }
     },
+    "Move important tasks to the top": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move important tasks to the top"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Важные задачи наверх"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muhim vazifalar yuqoriga"
+          }
+        }
+      }
+    },
     "Move to another list": {
       "extractionState": "manual",
       "localizations": {
@@ -3197,6 +3519,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yangi qurilmani ulash uchun kerak"
+          }
+        }
+      }
+    },
+    "New category": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New category"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новая категория"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yangi toifa"
           }
         }
       }
@@ -3661,6 +4006,29 @@
         }
       }
     },
+    "Numbered list": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Numbered list"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нумерованный список"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raqamli ro‘yxat"
+          }
+        }
+      }
+    },
     "Ocean": {
       "extractionState": "manual",
       "localizations": {
@@ -3726,6 +4094,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "To‘q sariq"
+          }
+        }
+      }
+    },
+    "Other actions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other actions"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Другие действия"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boshqa amallar"
           }
         }
       }
@@ -4650,6 +5041,75 @@
         }
       }
     },
+    "Select all": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select all"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать все"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hammasini tanlash"
+          }
+        }
+      }
+    },
+    "Select tasks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select tasks"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать задачи"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vazifalarni tanlash"
+          }
+        }
+      }
+    },
+    "Selected: {0}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selected: {0}"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрано: {0}"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tanlandi: {0}"
+          }
+        }
+      }
+    },
     "Send link": {
       "extractionState": "manual",
       "localizations": {
@@ -4830,6 +5290,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bajarilganlarni ko‘rsatish"
+          }
+        }
+      }
+    },
+    "Show tasks due today in My Day": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show tasks due today in My Day"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывать задачи на сегодня в «Моём дне»"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugungi vazifalarni «Mening kunim»da ko‘rsatish"
           }
         }
       }
@@ -5087,6 +5570,29 @@
         }
       }
     },
+    "Smart lists": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smart lists"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Умные списки"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aqlli ro‘yxatlar"
+          }
+        }
+      }
+    },
     "Some tasks were changed in a newer version of Asterleo. Update the app to see the changes.": {
       "extractionState": "manual",
       "localizations": {
@@ -5317,6 +5823,29 @@
         }
       }
     },
+    "Subheading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subheading"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подзаголовок"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kichik sarlavha"
+          }
+        }
+      }
+    },
     "Suggestions": {
       "extractionState": "manual",
       "localizations": {
@@ -5455,6 +5984,29 @@
         }
       }
     },
+    "Tasks deleted: {0}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasks deleted: {0}"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалено задач: {0}"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O‘chirilgan vazifalar: {0}"
+          }
+        }
+      }
+    },
     "Tasks from shared lists that are assigned to you appear here.": {
       "extractionState": "manual",
       "localizations": {
@@ -5474,6 +6026,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Umumiy ro‘yxatlardan sizga tayinlangan vazifalar shu yerda paydo bo‘ladi."
+          }
+        }
+      }
+    },
+    "Tasks to be deleted permanently: {0}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasks to be deleted permanently: {0}"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Будет удалено навсегда: {0}"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Butunlay o‘chiriladigan vazifalar: {0}"
           }
         }
       }
@@ -5658,6 +6233,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Foydalanish shartlari"
+          }
+        }
+      }
+    },
+    "Text style": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text style"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стиль текста"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matn uslubi"
           }
         }
       }
@@ -6053,6 +6651,29 @@
         }
       }
     },
+    "The same on all your devices": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The same on all your devices"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Одинаково на всех ваших устройствах"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barcha qurilmalaringizda bir xil"
+          }
+        }
+      }
+    },
     "The server is now at another address: {0}": {
       "extractionState": "manual",
       "localizations": {
@@ -6118,6 +6739,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "{0} serveri endi {1} manzilida ekanini bildirdi. Uni o‘zingiz yoki administratori ko‘chirgan bo‘lsagina rozi bo‘ling. Vazifalaringiz saqlanib qoladi."
+          }
+        }
+      }
+    },
+    "The task “{0}” will be deleted permanently.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The task “{0}” will be deleted permanently."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Задача «{0}» будет удалена навсегда."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«{0}» vazifasi butunlay o‘chiriladi."
           }
         }
       }
@@ -6578,6 +7222,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vazifaga aylantirish"
+          }
+        }
+      }
+    },
+    "Underline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Underline"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подчёркнутый"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tagiga chizilgan"
           }
         }
       }

@@ -123,8 +123,10 @@ final class Router {
             task = nil
         }
     }
-    /// The task on the right side.
-    var task: String?
+    /// Ids of the chosen tasks: with ⌘ and ⇧ there may be several
+    var chosen: Set<String> = []
+    /// The only chosen task: its details are on the right side.
+    var task: String? { get { chosen.count == 1 ? chosen.first : nil } set { chosen = newValue.map { [$0] } ?? [] } }
     var query = ""
     var sheet: Sheet?
     var naming: ListNaming.What?
@@ -182,7 +184,8 @@ struct MacCommands: Commands {
 
     var body: some Commands {
         let ready = if case .ready = model.stage { true } else { false }
-        let task = router.task.flatMap(model.db.task)
+        // In the order of the list
+        let tasks = model.db.tasks.filter { router.chosen.contains($0.id) }
         CommandGroup(replacing: .newItem) {
             Group {
                 Button(tr("Add a task"), systemImage: "plus") { show { router.adding += 1 } }.keyboardShortcut("n")
@@ -215,31 +218,27 @@ struct MacCommands: Commands {
             Divider()
         }
         CommandMenu(tr("Task")) {
-            if let task {
-                let inMyDay = task.myDay == model.today
-                Button(task.isDone ? tr("Mark as not completed") : tr("Mark as completed"), systemImage: "checkmark.circle") { edit { $0.setDone(task.id, !task.isDone) } }
+            if !tasks.isEmpty {
+                let inMyDay = tasks.allSatisfy { model.db.isInMyDay($0, today: model.today) }, done = tasks.allSatisfy(\.isDone), important = tasks.allSatisfy(\.isImportant)
+                Button(done ? tr("Mark as not completed") : tr("Mark as completed"), systemImage: "checkmark.circle") { edit(tasks) { $0.setDone($1.id, !done) } }
                     .keyboardShortcut(.return)
-                Button(task.isImportant ? tr("Remove importance") : tr("Mark as important"), systemImage: "star") {
-                    edit { $0.edit(.tasks, task.id, ["is_important": .bool(!task.isImportant)]) }
-                }
-                .keyboardShortcut("i")
-                Button(inMyDay ? tr("Remove from My Day") : tr("Add to My Day"), systemImage: "sun.max") { edit { $0.setMyDay(task.id, !inMyDay) } }.keyboardShortcut("t")
+                Button(important ? tr("Remove importance") : tr("Mark as important"), systemImage: "star") { edit(tasks.reversed()) { $0.setImportant($1.id, !important) } }
+                    .keyboardShortcut("i")
+                Button(inMyDay ? tr("Remove from My Day") : tr("Add to My Day"), systemImage: "sun.max") { edit(tasks) { $0.setMyDay($1.id, !inMyDay, today: model.today) } }.keyboardShortcut("t")
                 Divider()
                 Menu(tr("Due date"), systemImage: "calendar") {
-                    Button(tr("Today")) { edit { $0.setDue(task.id, model.today) } }
-                    Button(tr("Tomorrow")) { edit { $0.setDue(task.id, model.today + 1) } }
-                    Button(tr("Next week")) { edit { $0.setDue(task.id, model.today.nextMonday) } }
-                    if task.due != nil { Button(tr("Remove due date")) { edit { $0.setDue(task.id, nil) } } }
+                    Button(tr("Today")) { edit(tasks) { $0.setDue($1.id, model.today) } }
+                    Button(tr("Tomorrow")) { edit(tasks) { $0.setDue($1.id, model.today + 1) } }
+                    Button(tr("Next week")) { edit(tasks) { $0.setDue($1.id, model.today.nextMonday) } }
+                    if tasks.contains(where: { $0.due != nil }) { Button(tr("Remove due date")) { edit(tasks) { $0.setDue($1.id, nil) } } }
                 }
                 Menu(tr("Move to…"), systemImage: "folder") {
-                    ListChoice(selected: task.listID) { list in edit { $0.edit(.tasks, task.id, ["list_id": .string(list)]) } }.environment(model)
+                    MoveItems(tasks: tasks).environment(model)
                 }
+                Menu(tr("Categories"), systemImage: "tag") { CategoryChoices(tasks: tasks).environment(model) }
                 Divider()
-                Button(tr("Delete task"), systemImage: "trash") {
-                    router.task = nil
-                    model.delete(task)
-                }
-                .keyboardShortcut(.delete)
+                Button(tasks.count > 1 ? tr("Delete") : tr("Delete task"), systemImage: "trash") { show { model.delete(tasks) } }
+                    .keyboardShortcut(.delete)
             } else {
                 Button(tr("Choose a task in the list")) {}.disabled(true)
             }
@@ -249,7 +248,7 @@ struct MacCommands: Commands {
         }
     }
 
-    private func edit(_ body: (inout Database) -> Void) { withAnimation { model.edit(body) } }
+    private func edit(_ tasks: [TaskItem], _ body: (inout Database, TaskItem) -> Void) { withAnimation { model.edit { db in tasks.forEach { body(&db, $0) } } } }
 
     private func show(_ action: () -> Void) {
         openWindow(id: "main")

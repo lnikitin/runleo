@@ -31,7 +31,8 @@ struct MainWindow: View {
         .modifier(ListNaming(what: $router.naming) { router.view = .list($0) })
         // The list may be deleted on another device.
         .onChange(of: router.view.listID.map { model.db.list($0) == nil } ?? false, initial: true) { _, gone in if gone { router.view = .myDay } }
-        .onChange(of: router.task.map { model.db.task($0) == nil } ?? false) { _, gone in if gone { router.task = nil } }
+        .onChange(of: router.chosen.contains { model.db.task($0) == nil }) { _, gone in if gone { router.chosen = router.chosen.filter { model.db.task($0) != nil } } }
+        .modifier(TaskQuestions())
     }
 }
 
@@ -43,9 +44,9 @@ struct Sidebar: View {
 
     /// The built-in views in the order of their shortcuts.
     static func views(_ db: Database) -> [(view: ViewRef, icon: String)] {
-        [(.myDay, "sun.max"), (.important, "star"), (.planned, "calendar")] + (db.shared.isEmpty ? [] : [(.assigned, "person")])
+        let views: [(view: ViewRef, icon: String)] = [(.myDay, "sun.max"), (.important, "star"), (.planned, "calendar")] + (db.shared.isEmpty ? [] : [(.assigned, "person")])
             + [(.all, "infinity"), (.completed, "checkmark.circle")]
-            + (db.defaultList.map { [(.list($0.id), "house")] } ?? [])
+        return views.filter { db.shows($0.view) } + (db.defaultList.map { [(.list($0.id), "house")] } ?? [])
     }
 
     var body: some View {
@@ -151,7 +152,7 @@ struct SearchPane: View {
     var body: some View {
         @Bindable var router = router
         let text = router.query.trimmingCharacters(in: .whitespaces), found = model.db.search(text)
-        List(selection: $router.task) {
+        List(selection: $router.chosen) {
             if !found.tasks.isEmpty {
                 Section(tr("Tasks")) { ForEach(found.tasks) { TaskCard(task: $0, view: .completed, theme: .teal, query: text) } }
             }

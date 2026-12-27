@@ -39,7 +39,7 @@ struct SuggestionsSheet: View {
         if !tasks.isEmpty {
             Section(title) {
                 ForEach(tasks) { t in
-                    Button { withAnimation { model.edit { $0.setMyDay(t.id, true) } } } label: {
+                    Button { withAnimation { model.edit { $0.setMyDay(t.id, true, today: model.today) } } } label: {
                         HStack {
                             VStack(alignment: .leading) {
                                 Text(t.title).foregroundStyle(.primary)

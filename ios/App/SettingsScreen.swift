@@ -45,6 +45,8 @@ struct SettingsScreen: View {
                             .sheet(isPresented: $importing) { ImportScreen() }
                     }
                 }
+                Section(tr("Tasks")) { ChoiceToggles() }
+                Section { ViewToggles() } header: { Text(tr("Smart lists")) } footer: { Text(tr("The same on all your devices")) }
                 Section {
                     row(tr("Language"), "globe", value: Locale.current.localizedString(forLanguageCode: appLanguage)?.capitalizedFirst) { openSystemSettings() }
                     if remindersOff {

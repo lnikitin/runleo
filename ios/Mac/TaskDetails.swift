@@ -9,6 +9,7 @@ struct TaskDetails: View {
     @Environment(Router.self) private var router
     @State private var picking: Picking?
     @State private var newStep = ""
+    @State private var note: NoteEditing?
     @FocusState private var addingStep: Bool
 
     var body: some View {
@@ -29,7 +30,7 @@ struct TaskDetails: View {
                 steps(t)
             }
             Section {
-                Toggle(isOn: Binding(get: { t.myDay == model.today }, set: { on in withAnimation { model.edit { $0.setMyDay(id, on) } } })) {
+                Toggle(isOn: Binding(get: { model.db.isInMyDay(t, today: model.today) }, set: { on in withAnimation { model.edit { $0.setMyDay(id, on, today: model.today) } } })) {
                     Label(tr("My Day"), systemImage: "sun.max")
                 }
                 option(tr("Reminder"), "bell", t.reminder.map { $0.reminderText().contains(",") ? $0.reminderText() : "\(tr("Today")), \($0.reminderText())" }) {
@@ -41,6 +42,8 @@ struct TaskDetails: View {
                 option(tr("Repeat"), "repeat", t.recurrence?.label) {
                     RepeatChoices(current: t.recurrence) { r in model.edit { $0.setRecurrence(id, r) } } pick: { picking = .recurrence }
                 }
+                option(tr("Categories"), "tag", t.categories.isEmpty ? nil : t.categories.joined(separator: ", ")) { CategoryChoices(tasks: [t]) }
+                    .accessibilityIdentifier("categories")
                 if let shared = model.db.sharedList(t.listID) {
                     let who = model.db.assignee(t)
                     option(tr("Assign to"), "person.badge.plus", who?.title) {
@@ -54,21 +57,29 @@ struct TaskDetails: View {
             }
             FilesSection(task: t)
             Section {
-                SyncedField(tr("Add note"), value: t.note, limit: 100_000) { text, from in model.edit { $0.setNote(id, text, from: from) } }
-                    .lineLimit(5...)
-                    .accessibilityIdentifier("task-note")
+                if let note {
+                    NoteField(editing: note, draft: note.draft)
+                        .overlay(alignment: .topLeading) { if note.draft.isEmpty { Text(tr("Add note")).foregroundStyle(.secondary).allowsHitTesting(false).accessibilityHidden(true) } }
+                }
+            } header: {
+                HStack {
+                    Text(tr("Note"))
+                    Spacer()
+                    // They keep their place, so that nothing moves when they come.
+                    if let note { NoteTools(editing: note).opacity(note.isActive || note.linking ? 1 : 0).disabled(!note.isActive && !note.linking) }
+                }
             }
         }
         .formStyle(.grouped)
+        .onAppear { if note == nil { note = NoteEditing(t.note) { [id, model] text, from in model.edit { $0.setNote(id, text, from: from) } } } }
+        .onChange(of: t.note) { note?.follow(t.note) }
+        .onDisappear { note?.commit() }
         .safeAreaBar(edge: .bottom) {
             HStack {
                 Text(model.history(of: t))
                     .font(.callout).foregroundStyle(.secondary)
                 Spacer()
-                Button(tr("Delete task"), systemImage: "trash") {
-                    router.task = nil
-                    model.delete(t)
-                }
+                Button(tr("Delete task"), systemImage: "trash") { model.delete([t]) }
                 .labelStyle(.iconOnly).buttonStyle(.borderless).help(tr("Delete task"))
             }
             .padding(.horizontal, 20)

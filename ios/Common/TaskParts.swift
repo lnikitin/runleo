@@ -34,7 +34,7 @@ struct StarButton: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        Button { model.edit { $0.edit(.tasks, task.id, ["is_important": .bool(!task.isImportant)]) } } label: {
+        Button { withAnimation { model.edit { $0.setImportant(task.id, !task.isImportant) } } } label: {
             Image(systemName: task.isImportant ? "star.fill" : "star")
                 .foregroundStyle(color)
                 .contentTransition(.symbolEffect(.replace))
@@ -114,7 +114,7 @@ struct TaskText: View {
     /// All of it in one line
     private var details: Text? {
         var parts: [Text] = []
-        if view != .myDay, view != .planned, task.myDay == model.today { parts.append(Text("\(Image(systemName: "sun.max")) \(tr("My Day"))")) }
+        if view != .myDay, view != .planned, model.db.isInMyDay(task, today: model.today) { parts.append(Text("\(Image(systemName: "sun.max")) \(tr("My Day"))")) }
         let reminder = task.isDone ? nil : task.reminder
         if let due = task.due {
             let late = !task.isDone && due < model.today
@@ -129,6 +129,9 @@ struct TaskText: View {
         let steps = model.steps[task.id] ?? []
         if !steps.isEmpty { parts.append(Text(tr("{0} of {1}", steps.filter(\.isDone).count, steps.count))) }
         if view.listID == nil, view != .all, let list = model.db.list(task.listID) { parts.append(Text(list.title)) }
+        for c in task.categories {
+            parts.append(Text("\(Text(Image(systemName: "circle.fill")).font(.system(size: 8)).foregroundStyle(Color(hex: Face.colors[categoryTone(c)]))) \(c)"))
+        }
         var signs: [Text] = []
         if task.hasFiles { signs.append(Text("\(Image(systemName: "paperclip"))").accessibilityLabel(tr("Files"))) }
         if !task.note.isEmpty { signs.append(Text("\(Image(systemName: "text.alignleft"))").accessibilityLabel(tr("Note"))) }
@@ -147,32 +150,164 @@ struct TaskText: View {
     }
 }
 
-/// What can be done with a task from a list.
+/// What can be done with one or several tasks from a list
 struct TaskMenu: View {
-    let task: TaskItem
+    let tasks: [TaskItem]
+    /// Begins to choose several tasks
+    var select: (() -> Void)?
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let inMyDay = task.myDay == model.today
-        Button(inMyDay ? tr("Remove from My Day") : tr("Add to My Day"), systemImage: "sun.max") { edit { $0.setMyDay(task.id, !inMyDay) } }
-        Button(task.isDone ? tr("Mark as not completed") : tr("Mark as completed"), systemImage: "checkmark.circle") { edit { $0.setDone(task.id, !task.isDone) } }
+        let inMyDay = tasks.allSatisfy { model.db.isInMyDay($0, today: model.today) }
+        Button(inMyDay ? tr("Remove from My Day") : tr("Add to My Day"), systemImage: "sun.max") { edit { $0.setMyDay($1.id, !inMyDay, today: model.today) } }
+        DoneItems(tasks: tasks)
         Divider()
-        Button(tr("Due today"), systemImage: "calendar") { edit { $0.setDue(task.id, model.today) } }
-        Button(tr("Due tomorrow"), systemImage: "calendar.badge.clock") { edit { $0.setDue(task.id, model.today + 1) } }
-        if task.due != nil { Button(tr("Remove due date"), systemImage: "calendar.badge.minus") { edit { $0.setDue(task.id, nil) } } }
+        Button(tr("Due today"), systemImage: "calendar") { edit { $0.setDue($1.id, model.today) } }
+        Button(tr("Due tomorrow"), systemImage: "calendar.badge.clock") { edit { $0.setDue($1.id, model.today + 1) } }
+        if tasks.contains(where: { $0.due != nil }) { Button(tr("Remove due date"), systemImage: "calendar.badge.minus") { edit { $0.setDue($1.id, nil) } } }
         Divider()
-        if let shared = model.db.sharedList(task.listID) {
-            Menu(tr("Assign to"), systemImage: "person.badge.plus") {
-                AssignChoices(list: shared, current: model.db.assignee(task)?.id) { who in edit { $0.assign(task.id, to: who) } }
-            }
-        }
-        Menu(tr("Move to…"), systemImage: "folder") {
-            ListChoice(selected: task.listID) { id in edit { $0.edit(.tasks, task.id, ["list_id": .string(id)]) } }
-        }
-        Button(tr("Delete task"), systemImage: "trash", role: .destructive) { model.delete(task) }
+        MoreItems(tasks: tasks)
+        Menu(tr("Move to…"), systemImage: "folder") { MoveItems(tasks: tasks) }
+        if let select { Button(tr("Select tasks"), systemImage: "checkmark.circle.badge.plus", action: select) }
+        Button(tasks.count > 1 ? tr("Delete") : tr("Delete task"), systemImage: "trash", role: .destructive) { model.delete(tasks) }
     }
 
-    private func edit(_ body: (inout Database) -> Void) { withAnimation { model.edit(body) } }
+    private func edit(_ body: (inout Database, TaskItem) -> Void) { withAnimation { model.edit { db in tasks.forEach { body(&db, $0) } } } }
+}
+
+/// Completed or not, important or not
+struct DoneItems: View {
+    let tasks: [TaskItem]
+    var after: () -> Void = {}
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let done = tasks.allSatisfy(\.isDone), important = tasks.allSatisfy(\.isImportant)
+        Button(done ? tr("Mark as not completed") : tr("Mark as completed"), systemImage: "checkmark.circle") {
+            withAnimation { model.edit { db in tasks.forEach { db.setDone($0.id, !done) } } }
+            after()
+        }
+        Button(important ? tr("Remove importance") : tr("Mark as important"), systemImage: important ? "star.slash" : "star") {
+            // The first one comes last, and so it stays above the others.
+            withAnimation { model.edit { db in tasks.reversed().forEach { db.setImportant($0.id, !important) } } }
+            after()
+        }
+    }
+}
+
+/// Categories, and the members of a list if all tasks are in the same shared one
+struct MoreItems: View {
+    let tasks: [TaskItem]
+    var after: () -> Void = {}
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Menu(tr("Categories"), systemImage: "tag") { CategoryChoices(tasks: tasks) }
+        if let list = tasks.first?.listID, tasks.allSatisfy({ $0.listID == list }), let shared = model.db.sharedList(list) {
+            let who = Set(tasks.map { model.db.assignee($0)?.id })
+            Menu(tr("Assign to"), systemImage: "person.badge.plus") {
+                AssignChoices(list: shared, current: who.count == 1 ? who.first! : nil) { who in
+                    withAnimation { model.edit { db in tasks.forEach { db.assign($0.id, to: who) } } }
+                    after()
+                }
+            }
+        }
+    }
+}
+
+struct MoveItems: View {
+    let tasks: [TaskItem]
+    var after: () -> Void = {}
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let lists = Set(tasks.map(\.listID))
+        ListChoice(selected: lists.count == 1 ? lists.first : nil) { id in
+            withAnimation { model.edit { db in tasks.filter { $0.listID != id }.forEach { db.edit(.tasks, $0.id, ["list_id": .string(id)]) } } }
+            after()
+        }
+    }
+}
+
+/// Menu items with all categories. A new one gets its name in a question, see TaskQuestions.
+struct CategoryChoices: View {
+    let tasks: [TaskItem]
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let all = model.db.categories
+        ForEach(all, id: \.self) { c in
+            Toggle(c, isOn: Binding { tasks.allSatisfy { $0.categories.contains(c) } } set: { on in withAnimation { model.set(category: c, on, for: tasks.map(\.id)) } })
+        }
+        if !all.isEmpty { Divider() }
+        Button(tr("New category"), systemImage: "plus") { model.sorting = tasks.map(\.id) }
+    }
+}
+
+/// Questions about tasks that any menu can ask: whether to delete them, and how a new category is called
+struct TaskQuestions: ViewModifier {
+    /// False while another screen lies above this one: only the upper one can ask.
+    var active = true
+    @Environment(AppModel.self) private var model
+    @State private var name = ""
+
+    func body(content: Content) -> some View {
+        let tasks = model.leaving
+        content
+            .alert(tasks.count > 1 ? tr("Delete selected tasks?") : tr("Delete task?"), isPresented: Binding { active && !model.leaving.isEmpty } set: { if !$0 { model.leaving = [] } }, presenting: tasks) { tasks in
+                Button(tr("Delete"), role: .destructive) { model.remove(tasks) }
+                Button(tr("Cancel"), role: .cancel) {}
+            } message: { tasks in
+                Text(tasks.count == 1 ? tr("The task “{0}” will be deleted permanently.", tasks[0].title) : tr("Tasks to be deleted permanently: {0}", tasks.count))
+            }
+            .alert(tr("New category"), isPresented: Binding { active && !model.sorting.isEmpty } set: { if !$0 { model.sorting = [] } }, presenting: model.sorting) { ids in
+                TextField(tr("New category"), text: $name)
+                Button(tr("Add")) {
+                    let new = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(100))
+                    // The same name in other letters is no other category.
+                    let known = model.db.categories.first { $0.lowercased() == new.lowercased() }
+                    if !new.isEmpty { withAnimation { model.set(category: known ?? new, true, for: ids) } }
+                    name = ""
+                }
+                Button(tr("Cancel"), role: .cancel) { name = "" }
+            }
+    }
+}
+
+/// A switch for something that is the same on all devices
+struct ChoiceToggle: View {
+    let what: Choice, name: String, icon: String
+    /// The switch says the opposite.
+    var not = false
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Toggle(isOn: Binding { model.db.chosen(what) != not } set: { on in model.edit { $0.choose(what, on != not) } }) { Label(name, systemImage: icon) }
+            .accessibilityIdentifier("choice-\(what.rawValue)")
+    }
+}
+
+struct ChoiceToggles: View {
+    var body: some View {
+        ChoiceToggle(what: .newBelow, name: tr("Add new tasks on top"), icon: "arrow.up.to.line", not: true)
+        ChoiceToggle(what: .importantFirst, name: tr("Move important tasks to the top"), icon: "star")
+        ChoiceToggle(what: .askBeforeDeleting, name: tr("Confirm before deleting"), icon: "trash")
+        ChoiceToggle(what: .dueInMyDay, name: tr("Show tasks due today in My Day"), icon: "sun.max")
+    }
+}
+
+/// Which smart lists the user sees
+struct ViewToggles: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let views: [(ViewRef, String)] = [(.important, "star"), (.planned, "calendar"), (.all, "infinity"), (.completed, "checkmark.circle")] + (model.db.shared.isEmpty ? [] : [(.assigned, "person")])
+        ForEach(views, id: \.0) { view, icon in
+            Toggle(isOn: Binding { !model.db.hides(view) } set: { on in model.edit { $0.hide(view, !on) } }) { Label(view.title(model.db), systemImage: icon) }
+                .accessibilityIdentifier("shows-\(view.kind)")
+        }
+        ChoiceToggle(what: .hideEmpty, name: tr("Hide empty smart lists"), icon: "eye.slash")
+    }
 }
 
 /// Menu items with the members of a shared list.

@@ -15,17 +15,16 @@ struct TaskRow: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let accent = theme.accent(scheme)
+        let accent = theme.accent(scheme), choosing = router.selection != nil
+        let text = TaskText(task: task, view: view, found: found, query: query).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(.rect)
         HStack(spacing: 2) {
-            DoneButton(title: task.title, done: task.isDone, color: accent) { toggle() }
-            Button { router.show(task: task.id) } label: {
-                TaskText(task: task, view: view, found: found, query: query)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .contentShape(.rect)
+            // While tasks are chosen, a tap on any part of the row chooses it.
+            if choosing { text.padding(.leading, 8) } else {
+                DoneButton(title: task.title, done: task.isDone, color: accent) { toggle() }
+                Button { router.show(task: task.id) } label: { text }.buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
             WhoMark(task: task, view: view)
-            StarButton(task: task, color: accent)
+            if choosing { if task.isImportant { Image(systemName: "star.fill").foregroundStyle(accent).frame(width: 44) } } else { StarButton(task: task, color: accent) }
         }
         .padding(.vertical, 6)
         .listRowInsets(EdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 6))
@@ -41,13 +40,14 @@ struct TaskRow: View {
                 .tint(Color(hex: 0xAF5F21))
         }
         .swipeActions(edge: .trailing) {
-            Button(role: .destructive) { model.delete(task) } label: { Label(tr("Delete task"), systemImage: "trash") }.tint(.red)
+            // With a question the row stays for the time being.
+            Button(role: model.db.chosen(.askBeforeDeleting) ? nil : .destructive) { model.delete([task]) } label: { Label(tr("Delete task"), systemImage: "trash") }.tint(.red)
         }
-        .contextMenu { TaskMenu(task: task) }
+        .contextMenu { if !choosing { TaskMenu(tasks: [task]) { withAnimation { router.selection = [task.id] } } } }
     }
 
-    private var inMyDay: Bool { task.myDay == model.today }
+    private var inMyDay: Bool { model.db.isInMyDay(task, today: model.today) }
     private func toggle() { withAnimation { model.edit { $0.setDone(task.id, !task.isDone) } } }
-    private func setMyDay() { withAnimation { model.edit { $0.setMyDay(task.id, !inMyDay) } } }
+    private func setMyDay() { withAnimation { model.edit { $0.setMyDay(task.id, !inMyDay, today: model.today) } } }
     private func setDue(_ day: Day?) { withAnimation { model.edit { $0.setDue(task.id, day) } } }
 }

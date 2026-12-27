@@ -17,8 +17,12 @@ final class AppModel {
     private(set) var syncError: APIError?
     /// Nil until the first sync has made the key or the user has entered the recovery code.
     private(set) var keys: Keys?
-    /// The last deleted task, while it can be brought back.
-    var deleted: TaskItem?
+    /// The last deleted tasks, while they can be brought back
+    var deleted: [TaskItem] = []
+    /// The user is asked whether to delete them.
+    var leaving: [TaskItem] = []
+    /// The user is asked for the name of a new category for them.
+    var sorting: [String] = []
     /// Something about a file that the user should know
     var said: String?
     /// How much of the files has been sent or fetched, by their ids
@@ -97,10 +101,18 @@ final class AppModel {
         return result
     }
 
-    func delete(_ task: TaskItem) {
-        withAnimation {
-            edit { $0.delete(.tasks, task.id) }
-            deleted = task
+    /// Asks first, if the user wants to be asked.
+    func delete(_ tasks: [TaskItem]) {
+        if db.chosen(.askBeforeDeleting) { return leaving = tasks }
+        remove(tasks)
+        withAnimation { deleted = tasks }
+    }
+
+    func remove(_ tasks: [TaskItem]) { withAnimation { edit { db in tasks.forEach { db.delete(.tasks, $0.id) } } } }
+
+    func set(category: String, _ on: Bool, for tasks: [String]) {
+        edit { db in
+            for t in tasks.compactMap(db.task) { db.setCategories(t.id, on ? t.categories + [category] : t.categories.filter { $0 != category }) }
         }
     }
 

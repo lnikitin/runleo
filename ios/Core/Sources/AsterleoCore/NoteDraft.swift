@@ -76,6 +76,17 @@ public struct NoteDraft: Equatable, Sendable {
         return (i + 2 - start, spaces / 2, number)
     }
 
+    /// The items of lists: their lines, and how long the bullets or the numbers are
+    public var items: [(line: Range<Int>, prefix: Int)] {
+        var out: [(line: Range<Int>, prefix: Int)] = [], start = 0
+        while start < count {
+            let end = lineEnd(start)
+            if let prefix = prefix(at: start) { out.append((start..<min(end + 1, count), prefix.length)) }
+            start = end + 1
+        }
+        return out
+    }
+
     // MARK: What the user types
 
     /// The field has `new` in it. What is typed looks like the text before it, or as `typing` says.

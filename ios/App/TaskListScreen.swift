@@ -34,7 +34,7 @@ struct TaskListScreen: View {
             .refreshable { await model.sync() }
             .navigationBarTitleDisplayMode(.inline)
             .toolbarColorScheme(theme.bars(scheme), for: .navigationBar)
-            .toolbar { toolbar(theme, list) }
+            .toolbar { if router.selection != nil { SelectionToolbar(color: theme.foreground(scheme)) } else { toolbar(theme, list) } }
             .sheet(isPresented: $showsThemes) { ThemeSheet(view: view) }
             .sheet(isPresented: $showsSuggestions) { SuggestionsSheet() }
             .sheet(isPresented: $importing) { ImportScreen() }
@@ -51,7 +51,7 @@ struct TaskListScreen: View {
     private var tasks: some View {
         let db = model.db, theme = theme, list = list
         let open = db.open(in: view, today: model.today), done = db.done(in: view, today: model.today)
-        return List {
+        return List(selection: router.chosen) {
             header(theme, open: open.count, done: done.count, list: list)
             if db.shared[list?.id ?? ""]?.locked == true { Section { LockedNotice().listRowBackground(theme.card(scheme)) } }
             if open.isEmpty, done.isEmpty { empty(theme) }
@@ -66,6 +66,7 @@ struct TaskListScreen: View {
             }
             if view != .completed, !done.isEmpty, list?.showCompleted != false { finished(done, theme) }
         }
+        .choosing(router.selection != nil)
     }
 
     private func header(_ theme: ListTheme, open: Int, done: Int, list: TaskList?) -> some View {
@@ -175,6 +176,7 @@ struct TaskListScreen: View {
                     }
                 } label: { BarIcon(tr("Sort"), "arrow.up.arrow.down", theme) }
                 Menu {
+                    selecting
                     Button(tr("Theme"), systemImage: "paintpalette") { showsThemes = true }
                     Button(list.showCompleted ? tr("Hide completed") : tr("Show completed"), systemImage: list.showCompleted ? "eye.slash" : "eye") {
                         withAnimation { model.edit { $0.edit(.lists, list.id, ["show_completed": .bool(!list.showCompleted)]) } }
@@ -190,10 +192,15 @@ struct TaskListScreen: View {
                 } label: { BarIcon(tr("List options"), "ellipsis", theme) }
             } else {
                 Menu {
+                    selecting
                     Button(tr("Theme"), systemImage: "paintpalette") { showsThemes = true }
                 } label: { BarIcon(tr("List options"), "ellipsis", theme) }
             }
         }
+    }
+
+    private var selecting: some View {
+        Button(tr("Select tasks"), systemImage: "checkmark.circle") { withAnimation { router.selection = [] } }
     }
 
     private func move(_ shown: [TaskItem], _ from: IndexSet, _ to: Int) {

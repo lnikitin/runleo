@@ -105,19 +105,20 @@ struct SyncNotice: View {
     }
 }
 
-/// Shown for a few seconds after a task is deleted.
+/// Shown for a few seconds after tasks are deleted.
 struct UndoBar: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        if let task = model.deleted {
+        let tasks = model.deleted
+        if !tasks.isEmpty {
             HStack {
-                Text(tr("Task deleted"))
+                Text(tasks.count > 1 ? tr("Tasks deleted: {0}", tasks.count) : tr("Task deleted"))
                 Spacer()
                 Button(tr("Undo")) {
                     withAnimation {
-                        model.edit { $0.restore(task) }
-                        model.deleted = nil
+                        model.edit { db in tasks.forEach { db.restore($0) } }
+                        model.deleted = []
                     }
                 }
                 .fontWeight(.semibold)
@@ -133,9 +134,9 @@ struct UndoBar: View {
             .padding(.bottom, 76)
             #endif
             .transition(.move(edge: .bottom).combined(with: .opacity))
-            .task(id: task.id) {
+            .task(id: tasks.map(\.id)) {
                 try? await Task.sleep(for: .seconds(5))
-                if !Task.isCancelled { withAnimation { model.deleted = nil } }
+                if !Task.isCancelled { withAnimation { model.deleted = [] } }
             }
         }
     }

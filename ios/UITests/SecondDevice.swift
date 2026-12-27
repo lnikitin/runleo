@@ -82,6 +82,8 @@ final class SecondDevice: @unchecked Sendable {
     /// The account from the design drafts.
     func fill() async throws {
         try await edit { db in
+            for c in Choice.allCases { db.choose(c, c == .importantFirst) }
+            for view in [ViewRef.important, .planned, .all, .completed, .assigned] { db.hide(view, false) }
             for t in db.tasks { db.delete(.tasks, t.id) }
             for l in db.lists where !l.isDefault { db.deleteList(l.id) }
             for g in db.groups { db.deleteGroup(g.id) }

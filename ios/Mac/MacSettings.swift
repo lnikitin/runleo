@@ -10,6 +10,12 @@ struct MacSettings: View {
             TabView {
                 Tab(tr("Account"), systemImage: "person.crop.circle") { AccountSettings() }
                 Tab(tr("General"), systemImage: "gearshape") { GeneralSettings() }
+                Tab(tr("Tasks"), systemImage: "checklist") {
+                    Form {
+                        Section { ChoiceToggles() }
+                        Section { ViewToggles() } header: { Text(tr("Smart lists")) } footer: { Text(tr("The same on all your devices")) }
+                    }
+                }
                 Tab("Claude, ChatGPT", systemImage: "sparkles") { ConnectorSettings() }
             }
             .formStyle(.grouped)

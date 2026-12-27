@@ -61,12 +61,12 @@ struct ListsScreen: View {
     private func tiles(_ db: Database) -> some View {
         VStack(spacing: 10) {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
-                tile(.important, "star", db.open(in: .important).count)
+                if db.shows(.important) { tile(.important, "star", db.open(in: .important).count) }
                 if let home = db.defaultList { tile(.list(home.id), "house", db.open(in: .list(home.id)).count) }
-                tile(.all, "infinity", db.open(in: .all).count)
-                tile(.completed, "checkmark.circle", db.done(in: .completed).count)
+                if db.shows(.all) { tile(.all, "infinity", db.open(in: .all).count) }
+                if db.shows(.completed) { tile(.completed, "checkmark.circle", db.done(in: .completed).count) }
             }
-            if !db.shared.isEmpty { tile(.assigned, "person", db.open(in: .assigned).count) }
+            if !db.shared.isEmpty, db.shows(.assigned) { tile(.assigned, "person", db.open(in: .assigned).count) }
         }
     }
 

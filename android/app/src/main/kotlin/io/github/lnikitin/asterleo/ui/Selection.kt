@@ -102,7 +102,7 @@ fun SelectionBar(modifier: Modifier = Modifier) {
             }
             Tool(Icons.Trash, tr("Delete"), Modifier.weight(1f).testTag("selection-delete"), any) { model.delete(tasks) { done() } }
             Box(Modifier.weight(1f)) {
-                Tool(Icons.More, tr("More"), Modifier.fillMaxWidth().testTag("selection-more")) { more = true }
+                Tool(Icons.More, tr("Other actions"), Modifier.fillMaxWidth().testTag("selection-more")) { more = true }
                 val shared = tasks.map { it.listId }.distinct().singleOrNull()?.let(db::sharedList)
                 Menu(more, { more = false }) {
                     if (any) {

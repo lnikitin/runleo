@@ -19,7 +19,7 @@ struct PlansScreen: View {
         let days = Dictionary(grouping: open.filter { $0.due! >= today }) { $0.due! }.sorted { $0.key < $1.key }
         let busy = Set(open.compactMap(\.due))
         ScrollViewReader { scroll in
-            List {
+            List(selection: router.chosen) {
                 if !late.isEmpty {
                     Section {
                         ForEach(late) { TaskRow(task: $0, view: .planned, theme: theme) }
@@ -42,6 +42,7 @@ struct PlansScreen: View {
                 }
                 SyncNotice().listRowBackground(theme.card(scheme))
             }
+            .choosing(router.selection != nil)
             .listSectionSpacing(14)
             .contentMargins(.top, 8, for: .scrollContent)
             .contentMargins(.bottom, 24, for: .scrollContent)
@@ -64,10 +65,13 @@ struct PlansScreen: View {
         .toolbarTitleDisplayMode(.inlineLarge)
         .toolbarColorScheme(isPlain ? nil : theme.bars(scheme), for: .navigationBar)
         .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                Button(tr("Show a month"), systemImage: "calendar") { showsMonth = true }
-                Menu(tr("List options"), systemImage: "ellipsis") {
-                    Button(tr("Theme"), systemImage: "paintpalette") { showsThemes = true }
+            if router.selection != nil { SelectionToolbar(color: isPlain ? .primary : theme.foreground(scheme)) } else {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button(tr("Show a month"), systemImage: "calendar") { showsMonth = true }
+                    Menu(tr("List options"), systemImage: "ellipsis") {
+                        Button(tr("Select tasks"), systemImage: "checkmark.circle") { withAnimation { router.selection = [] } }
+                        Button(tr("Theme"), systemImage: "paintpalette") { showsThemes = true }
+                    }
                 }
             }
         }

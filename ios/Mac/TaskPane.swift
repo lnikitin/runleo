@@ -16,7 +16,7 @@ struct TaskPane: View {
         @Bindable var router = router
         let db = model.db, theme = db.listTheme(view), list = view.listID.flatMap(db.list)
         let open = db.open(in: view, today: model.today), done = db.done(in: view, today: model.today)
-        List(selection: $router.task) {
+        List(selection: $router.chosen) {
             header(theme, open: open.count, done: done.count, list: list)
             if db.shared[list?.id ?? ""]?.locked == true {
                 LockedNotice().padding(10).frame(maxWidth: .infinity, alignment: .leading).background(theme.card(scheme), in: .rect(cornerRadius: 9)).listRowSeparator(.hidden).selectionDisabled()
@@ -178,7 +178,7 @@ struct TaskCard: View {
     @Environment(\.backgroundProminence) private var prominence
 
     var body: some View {
-        let chosen = router.task == task.id, accent = chosen && prominence == .increased ? .white : theme.accent(scheme)
+        let chosen = router.chosen.contains(task.id), accent = chosen && prominence == .increased ? .white : theme.accent(scheme)
         HStack(spacing: 6) {
             DoneButton(title: task.title, done: task.isDone, color: accent) { withAnimation { model.edit { $0.setDone(task.id, !task.isDone) } } }
             TaskText(task: task, view: view, found: found, query: query).frame(maxWidth: .infinity, alignment: .leading)
@@ -191,7 +191,8 @@ struct TaskCard: View {
         .background { if !chosen { RoundedRectangle(cornerRadius: 9).fill(theme.card(scheme)) } }
         .listRowSeparator(.hidden)
         .listRowInsets(EdgeInsets(top: 1.5, leading: 0, bottom: 1.5, trailing: 0))
-        .contextMenu { TaskMenu(task: task) }
+        // A click on one of the chosen tasks is about all of them.
+        .contextMenu { TaskMenu(tasks: chosen ? model.db.tasks.filter { router.chosen.contains($0.id) } : [task]) }
         .itemProvider { NSItemProvider(object: task.id as NSString) }  // onto a list on the left
         .tag(task.id)
         .accessibilityElement(children: .contain)
