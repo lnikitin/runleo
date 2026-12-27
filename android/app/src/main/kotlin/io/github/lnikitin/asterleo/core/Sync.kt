@@ -16,6 +16,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** Sends local changes and takes in those from other devices. */
 class Syncer(private val storage: Storage) {
     val sharing = Sharing(this, storage)
+    val files = Attachments(this, storage)
 
     internal var standIn: StandIn? = null
 
@@ -26,6 +27,9 @@ class Syncer(private val storage: Storage) {
     fun abort() { api?.abort() }
 
     internal fun api(server: String = storage.db.server) = Api(server, standIn).also { api = it }
+
+    /** For files: [abort] leaves them alone, they notice themselves that the connection is gone. */
+    internal fun quietApi(server: String) = Api(server, standIn)
 
     /**
      * Returns when both sides have the same data. It may be broken off at any point and started again.
@@ -163,6 +167,7 @@ class Syncer(private val storage: Storage) {
 /** Keeps the data of an open app up to date: sends every edit at once and hears from the server about those of others. */
 class Live(private val storage: Storage, private val syncer: Syncer, private val report: (ApiException?) -> Unit) {
     private val wake = Channel<Unit>(Channel.CONFLATED)
+    private val synced = Channel<Unit>(Channel.CONFLATED)
     private val restarts = MutableStateFlow(0)
     private val connected = MutableStateFlow(false)
 
@@ -182,6 +187,7 @@ class Live(private val storage: Storage, private val syncer: Syncer, private val
             coroutineScope {
                 launch { exchange() }
                 launch { listen() }
+                launch { sendFiles() }
             }
         }
     }
@@ -196,9 +202,18 @@ class Live(private val storage: Storage, private val syncer: Syncer, private val
                 inBackground { syncer.sync(check) }
                 null
             } catch (e: ApiException) { e }
-            if (error == null && check) lastCheck = time
+            if (error == null && check) {
+                lastCheck = time
+                try {
+                    inBackground {
+                        syncer.files.askRoom()
+                        syncer.files.tidy()
+                    }
+                } catch (_: ApiException) {}
+            }
             report(error)
             connected.value = error == null
+            if (error == null) synced.trySend(Unit)
             pause = when (error) {
                 null -> 0
                 is ApiException.TooManyRequests -> 20_000
@@ -207,6 +222,24 @@ class Live(private val storage: Storage, private val syncer: Syncer, private val
             }
             // Without a connection it is tried again and again. An edit does not have to wait for the next attempt.
             if (pause == 0L) wake.receive() else withTimeoutOrNull(pause + Random.nextLong(pause / 2)) { wake.receive() }
+        }
+    }
+
+    /** Files are sent beside the changes: a large one does not hold them up. */
+    private suspend fun sendFiles() {
+        var pause = 500L
+        while (true) {
+            synced.receive()
+            while (storage.db.nextUpload() != null) try {
+                inBackground { syncer.files.send(::nudge) }
+                pause = 500
+                break
+            } catch (_: ApiException.Unauthorized) {
+                break
+            } catch (_: ApiException) {
+                delay(pause)
+                pause = min(30_000, pause * 2)
+            }
         }
     }
 

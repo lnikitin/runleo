@@ -4,7 +4,7 @@ import java.io.File
 import java.io.FileOutputStream
 
 /** The data file and the key. All parts of the app run in one process and share one [Storage]. */
-class Storage(private val directory: File, private val vault: Vault, time: () -> Long = System::currentTimeMillis) {
+class Storage(internal val directory: File, private val vault: Vault, time: () -> Long = System::currentTimeMillis) {
     private val file = File(directory, "asterleo.json")
     private val spare = File(directory, "asterleo.json.bak")
     private val writing = Any()
@@ -52,6 +52,7 @@ class Storage(private val directory: File, private val vault: Vault, time: () ->
     fun signOut() {
         edit { signOut() }
         keep(null)
+        File(directory, "files").deleteRecursively()
     }
 
     /** Returns false if the disk is full: the change stays in memory and the next call tries again. */

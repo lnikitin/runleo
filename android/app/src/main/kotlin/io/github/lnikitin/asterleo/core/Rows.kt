@@ -31,7 +31,7 @@ internal val Row.version get() = version(this["note"].string.orEmpty(), stamp("n
 private fun version(note: String, at: Long) = Base64.getUrlEncoder().encodeToString(sha256("$at/$note".toByteArray()).copyOf(6))
 
 /** The row as the others get it. */
-internal fun Row.wire(): Row = this - (if (deleted) local + texts else local)
+internal fun Row.wire(): Row = if (deleted) filterKeys { it !in local && it !in texts && !it.startsWith(FILE) } else this - local
 
 /** What an edit of this note starts from. */
 internal fun Row.noteBase(): Row = row("note" to this["note"].string.orEmpty(), "at" to stamp("note"))

@@ -39,6 +39,7 @@ class TaskList(row: Row) : Entity(row) {
 }
 
 class TaskItem(row: Row) : Entity(row) {
+    val files = row.files
     val listId = text("list_id")
     val title = text("title")
     val note = text("note")

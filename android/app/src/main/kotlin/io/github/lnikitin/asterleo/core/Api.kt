@@ -26,6 +26,9 @@ sealed class ApiException : Exception() {
     class LimitReached : ApiException()
     class TooManyAttempts : ApiException()
     class TooManyRequests : ApiException()
+    /** A file is not what it was when it was added. */
+    class Damaged : ApiException()
+    class DiskFull : ApiException()
     /** The browser came back with an error: cancelled, not_allowed, no_email, disabled, failed. */
     class Refused(val reason: String) : ApiException()
     class Server(val status: Int) : ApiException()
@@ -76,16 +79,27 @@ class Api internal constructor(address: String, private val standIn: StandIn?) {
 
     internal fun call(path: String, body: Row? = null, who: Who? = null, timeout: Int = 30, sync: Boolean = false): Row {
         if (standIn != null) return (standIn.invoke(path, body, (who as? Who.Link)?.word) ?: throw ApiException.Offline()).let { (status, reply) -> judge(path, status, reply) }
+        val (status, reply) = exchange(path, body?.let { json(it).toString().toByteArray() }, "application/json", who, if (sync) null else timeout)
+        return judge(path, status, parseObject(reply.decodeToString()))
+    }
+
+    /** Sends a sealed part of a file, or gets it. */
+    internal fun part(id: String, n: Int, token: String, data: ByteArray? = null): ByteArray {
+        val (status, reply) = exchange("files/$id/$n", data, "application/octet-stream", Who.Token(token), null, "PUT")
+        if (status != 200) judge("files/$id/$n", status, parseObject(reply.decodeToString()))
+        return reply
+    }
+
+    /** Without a [timeout] it is a sync or a part of a file: they wait as long as is usual at the moment. */
+    private fun exchange(path: String, data: ByteArray?, kind: String, who: Who?, timeout: Int?, method: String = "POST"): Pair<Int, ByteArray> {
         val url = runCatching { URI("$server/api/$path").toURL() }.getOrNull()?.takeIf { !it.host.isNullOrEmpty() } ?: throw ApiException.NotAsterleo()
         if (!isProtected(server)) throw if (url.protocol == "http") ApiException.NotProtected() else ApiException.NotAsterleo()
-        val data = body?.let { json(it).toString().toByteArray() }
         val connection = url.openConnection() as? HttpURLConnection ?: throw ApiException.NotAsterleo()
-        val status: Int
-        val reply: Row?
+        val sync = timeout == null
         current = connection
         try {
             connection.connectTimeout = 10_000
-            connection.readTimeout = if (sync) Patience.millis(data?.size ?: 0) else timeout * 1000
+            connection.readTimeout = timeout?.times(1000) ?: Patience.millis(data?.size ?: 0)
             connection.useCaches = false
             when (who) {
                 is Who.Token -> connection.setRequestProperty("Authorization", "Bearer ${who.token}")
@@ -94,12 +108,14 @@ class Api internal constructor(address: String, private val standIn: StandIn?) {
             }
             if (data != null) {
                 connection.doOutput = true
-                connection.setRequestProperty("Content-Type", "application/json")
+                connection.requestMethod = method
+                connection.setRequestProperty("Content-Type", kind)
                 connection.outputStream.use { it.write(data) }
             }
-            status = connection.responseCode
-            reply = (if (status < 400) connection.inputStream else connection.errorStream)?.use { parseObject(it.readBytes().decodeToString()) }
+            val status = connection.responseCode
+            val reply = (if (status < 400) connection.inputStream else connection.errorStream)?.use { it.readBytes() } ?: ByteArray(0)
             if (sync) Patience.answered()
+            return status to reply
         } catch (_: SocketTimeoutException) {
             if (sync) Patience.lost()
             throw ApiException.Offline()
@@ -111,7 +127,6 @@ class Api internal constructor(address: String, private val standIn: StandIn?) {
             current = null
             connection.disconnect()
         }
-        return judge(path, status, reply)
     }
 
     private fun judge(path: String, status: Int, reply: Row?): Row {
@@ -120,7 +135,7 @@ class Api internal constructor(address: String, private val standIn: StandIn?) {
         throw when (status) {
             200 -> return reply
             401 -> if (path == "login") ApiException.WrongPassword() else if (path == "oauth/token") ApiException.SignInFailed() else ApiException.Unauthorized()
-            409 -> ApiException.NeedsKey()
+            409 -> if (path.startsWith("files")) ApiException.Server(409) else ApiException.NeedsKey()
             426 -> ApiException.OldApp()
             413 -> ApiException.LimitReached()
             429 -> if (path == "login") ApiException.TooManyAttempts() else ApiException.TooManyRequests()
@@ -172,7 +187,8 @@ class Api internal constructor(address: String, private val standIn: StandIn?) {
     internal fun sync(list: String?, keys: Keys, cursor: String, changes: Changes, who: Who, check: Boolean = false): Reply {
         val mine = if (list == null) Table.ACCOUNT else Table.SHARED
         val names = changes.flatMap { (t, rows) -> rows.map { r -> r["id"].string!!.let { keys.name(t, it) to RowId(t, it) } } }.toMap()
-        val items = changes.flatMap { (t, rows) -> rows.map { r -> row("id" to keys.name(t, r["id"].string!!), "rev" to maxOf(r.rev, 0), "data" to keys.seal(t, r)) } }
+        val items = changes.flatMap { (t, rows) -> rows.map { r -> row("id" to keys.name(t, r["id"].string!!), "rev" to maxOf(r.rev, 0), "data" to keys.seal(t, r)) +
+            (if (t == Table.TASKS) r.needed else emptyList()).let { if (it.isEmpty()) emptyMap() else row("files" to it) } } }
         val r = call(if (list == null) "sync" else "spaces/$list/sync", row("protocol" to 3, "key" to keys.check, "cursor" to cursor, "items" to items, "check" to check), who, sync = true)
         val damaged = HashMap<String, Long>()
         return Reply(

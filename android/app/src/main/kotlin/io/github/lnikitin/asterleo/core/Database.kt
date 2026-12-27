@@ -19,6 +19,11 @@ class Database internal constructor(main: RowStore, shared: Map<String, SharedLi
     /** Settings of this device only. */
     var settings: Row = emptyMap(); private set
 
+    /** Files that are not on the server yet */
+    var uploads: List<Upload> = emptyList(); private set
+    /** Room for files on the server, as far as it is known */
+    var room: Room? = null; private set
+
     /** There is something to save. */
     internal var touched = false
     private val sorted = AtomicReferenceArray<List<Entity>?>(Table.entries.size)
@@ -47,6 +52,8 @@ class Database internal constructor(main: RowStore, shared: Map<String, SharedLi
         db.username = username
         db.token = token
         db.settings = settings
+        db.uploads = uploads
+        db.room = room
         db.time = time
         for (i in 0 until sorted.length()) db.sorted[i] = sorted[i]
         return db
@@ -57,6 +64,7 @@ class Database internal constructor(main: RowStore, shared: Map<String, SharedLi
     fun encode(): String = json(main.encode() + row(
         "shared" to shared.mapValues { it.value.encode() }, "moving" to moving.map { (at, row) -> listOf(at.table.key, row) },
         "format" to FORMAT, "clock" to clock, "server" to server, "username" to username, "token" to token, "settings" to settings,
+        "uploads" to uploads.map { it.row() }, "room" to room?.row(),
     )).toString()
 
     // Account
@@ -84,6 +92,8 @@ class Database internal constructor(main: RowStore, shared: Map<String, SharedLi
         for (t in Table.entries) changed(t)
         username = ""
         token = ""
+        uploads = emptyList()
+        room = null
         touched = true
     }
 
@@ -282,6 +292,74 @@ class Database internal constructor(main: RowStore, shared: Map<String, SharedLi
         if (place != null) follow(place)
     }
 
+    // Files. See [Attachments] for what happens to their content.
+
+    /** Whether the server keeps files. Until it has said so, nobody knows. */
+    val allowsFiles get() = (room?.limit ?: 0) > 0
+
+    internal fun changeRoom(new: Room) {
+        val old = room
+        if (old != null && (new.used < old.used || new.limit > old.limit)) uploads = uploads.map { if (it.problem == NoRoom.FULL) it.copy(problem = null) else it }
+        room = new
+        touched = true
+    }
+
+    /** Files of this task that are still on their way */
+    fun uploads(task: String) = uploads.filter { it.task == task && it.state == Upload.State.WAITING }
+
+    /** Why a file of this size may not be added to the task */
+    fun checkFile(task: String, size: Long): NoRoom? {
+        val room = room ?: return null
+        val own = task(task)?.files.orEmpty().map { it.size } + uploads(task).map { it.file.size }
+        return when {
+            size > room.file -> NoRoom.LARGE
+            own.sum() + size > room.task || own.size >= 100 -> NoRoom.TASK
+            room.used + uploads.filter { it.state == Upload.State.WAITING }.sumOf { it.file.length } + size > room.limit -> NoRoom.FULL
+            else -> null
+        }
+    }
+
+    internal fun addUpload(task: String, file: Attachment) {
+        val last = (task(task)?.files.orEmpty() + uploads(task).map { it.file }).maxOfOrNull { it.at } ?: 0
+        uploads = uploads + Upload(task, file.copy(at = maxOf(time(), last + 1)))
+        touched = true
+    }
+
+    internal fun setUpload(id: String, change: (Upload) -> Upload) {
+        uploads = uploads.map { if (it.file.id == id) change(it) else it }
+        touched = true
+    }
+
+    internal fun dropUpload(id: String) {
+        uploads = uploads.filter { it.file.id != id }
+        touched = true
+    }
+
+    /** Everything of the file is on the server. */
+    internal fun arrived(id: String) {
+        val u = uploads.find { it.file.id == id && it.state == Upload.State.WAITING } ?: return
+        val there = task(u.task) != null
+        setUpload(id) { it.copy(state = if (there) Upload.State.SENT else Upload.State.CANCELLED) }
+        if (there) apply(Table.TASKS, u.task, row(FILE + id to u.file.row()))
+    }
+
+    /** The user wants to try again to send it. */
+    fun retryFile(id: String) = setUpload(id) { it.copy(problem = null) }
+
+    fun removeFile(task: String, id: String) {
+        if (uploads.any { it.file.id == id && it.state == Upload.State.WAITING }) setUpload(id) { it.copy(state = Upload.State.CANCELLED) }
+        else if (task(task)?.files.orEmpty().any { it.id == id }) apply(Table.TASKS, task, row(FILE + id to null))
+    }
+
+    /** The next one that something can be done about */
+    internal fun nextUpload(): Upload? = uploads.find { u ->
+        when (u.state) {
+            Upload.State.WAITING -> u.problem == null || task(u.task) == null
+            Upload.State.SENT -> store(place(Table.TASKS, u.task))?.isMarked(Table.TASKS, u.task) != true
+            Upload.State.CANCELLED -> true
+        }
+    }
+
     fun delete(t: Table, id: String) = edit(t, id, "deleted" to true)
 
     fun restore(task: TaskItem) {
@@ -368,6 +446,8 @@ class Database internal constructor(main: RowStore, shared: Map<String, SharedLi
             db.username = o["username"].string.orEmpty()
             db.token = o["token"].string.orEmpty()
             db.settings = o["settings"].obj.orEmpty()
+            db.uploads = o["uploads"].array.orEmpty().mapNotNull { it.obj?.let(Upload::parse) }
+            db.room = o["room"].obj?.let(Room::parse)
             return db
         }
     }

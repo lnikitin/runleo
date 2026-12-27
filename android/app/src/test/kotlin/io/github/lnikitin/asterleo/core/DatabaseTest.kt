@@ -46,6 +46,28 @@ class DatabaseTest {
     }
 
     @Test
+    fun roomForFiles() {
+        val db = seeded()
+        val id = db.addTask("Налоги")!!
+        val mb = 1L shl 20
+        fun file(name: String, size: Long) = Attachment(name.padStart(32, '0'), "$name.pdf", size, "A".repeat(43), 0)
+        assertFalse(db.allowsFiles)
+        db.changeRoom(Room(100, 250 * mb, 50 * mb, 50 * mb))
+        assertEquals(listOf(true, null, NoRoom.LARGE), listOf(db.allowsFiles, db.checkFile(id, 50 * mb), db.checkFile(id, 50 * mb + 1)))
+        db.addUpload(id, file("1", 30 * mb))
+        assertEquals(null to NoRoom.TASK, db.checkFile(id, 20 * mb) to db.checkFile(id, 21 * mb))
+        db.changeRoom(db.room!!.copy(used = 215 * mb))
+        assertEquals(null to NoRoom.FULL, db.checkFile("another", 5 * mb) to db.checkFile("another", 6 * mb))
+        // The data file keeps what is waiting, and another account does not get it.
+        val again = Database.decode(db.encode())!!
+        assertEquals(db.uploads to db.room, again.uploads to again.room)
+        again.removeFile(id, db.uploads[0].file.id)
+        assertEquals(0 to 1, again.uploads(id).size to again.uploads.size) // the server has to hear of it
+        again.signOut()
+        assertTrue(again.uploads.isEmpty() && again.room == null)
+    }
+
+    @Test
     fun repeatingTask() {
         val db = seeded()
         val due = LocalDate.of(2026, 1, 31)

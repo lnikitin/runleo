@@ -64,9 +64,9 @@ class SharedTest {
                 assertEquals("$place, $path", expected["envelopes"].array.orEmpty().map { it.string }, sent["envelopes"].obj.orEmpty().keys.sorted())
                 val rows = sent["items"].array.orEmpty().map { x ->
                     val (t, r) = known.getValue((sent["key"] ?: sent["word"]).string!!).open(x.obj!!["id"].string!!, x.obj!!["data"].string!!)!!
-                    Triple(t.key, x.obj!!["rev"].long, plain(r))
+                    Triple(t.key, x.obj!!["rev"].long to x.obj!!["files"], plain(r))
                 }
-                assertEquals("$place, $path", expected["items"].array.orEmpty().map { x -> x.array!!.let { (t, rev, r) -> Triple(t.string, rev.long, plain(r.obj!!)) } }, rows.sortedBy { "${it.first}/${it.third["id"].string}" })
+                assertEquals("$place, $path", expected["items"].array.orEmpty().map { x -> x.array!!.let { (t, rev, r) -> Triple(t.string, rev.long to x.array!!.getOrNull(3), plain(r.obj!!)) } }, rows.sortedBy { "${it.first}/${it.third["id"].string}" })
                 when (val status = next["status"].long) {
                     0L -> null
                     null -> 200 to next["reply"].obj!!

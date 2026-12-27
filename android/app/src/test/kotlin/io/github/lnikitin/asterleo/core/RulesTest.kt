@@ -4,6 +4,8 @@ import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.serialization.json.JsonElement
+import java.util.Base64
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
@@ -111,6 +113,30 @@ class RulesTest {
         for (c in cases("tones")) assertEquals("$c", c["result"].array!!.map { it.long!!.toInt() }, tones(c["members"].array!!.map { it.string!! }))
         for (c in cases("joined")) assertEquals("$c", c["result"].string, joinText(c["a"].string!!, c["b"].string!!))
         for (c in cases("versions")) assertEquals(c["mark"].string, row("note" to c["note"], "updated_at" to c["at"]).version)
+    }
+
+    /** How files are sealed and named, and which fields of a row are files */
+    @Test
+    fun files() {
+        val c = rules["files"].obj!!
+        val whole = ByteArray((1 shl 20) + 5) { (it.toLong() * it % 251).toByte() }
+        for (x in c["parts"].array!!.map { it.obj!! }) {
+            val (size, part) = x["size"].long!! to x["part"].long!!.toInt()
+            val f = Attachment(c["id"].string!!, "", size, Base64.getUrlEncoder().withoutPadding().encodeToString(unhex(c["key"].string!!)), 0)
+            val text = whole.copyOfRange(minOf(part shl 20, size.toInt()), minOf(part + 1 shl 20, size.toInt()))
+            val sealed = f.seal(part, text, unhex(c["nonce"].string!!)!!)
+            assertEquals(listOf(x["length"].long, x["sealed"].long, x["sha256"].string), listOf(f.length, sealed.size.toLong(), sha256(sealed).hex()))
+            assertArrayEquals(text, f.open(part, sealed))
+            for (wrong in listOf(f.open(part + 1, sealed), f.open(part, sealed.copyOfRange(1, sealed.size)), f.copy(size = size + (1 shl 15)).open(part, sealed), f.open(0, ByteArray(0)))) assertNull(wrong)
+        }
+        val row = c["row"].obj!!
+        assertEquals(c["files"].array!!.map { plain(it.obj!!) }, row.files.map { plain(it.row() + row("id" to it.id)) })
+        assertEquals(c["needed"].array!!.map { it.string }, row.needed)
+        assertEquals(plain(c["wire"].array!![1].obj!!), plain(row.wire()))
+        val deleted = row + row("deleted" to true)
+        assertEquals(plain(c["wire"].array!![0].obj!!) to emptyList<String>(), plain(deleted.wire()) to deleted.needed)
+        for ((name, wanted) in c["names"].array!!.map { it.array!! }) assertEquals(wanted.string, fileName(name.string!!))
+        for ((size, text, unit) in c["sizes"].array!!.map { it.array!! }) assertEquals(text.string to (unit.string == "MB"), sizeText(size.long!!))
     }
 
     @Test

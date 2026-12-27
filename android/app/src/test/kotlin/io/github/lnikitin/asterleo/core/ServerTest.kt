@@ -86,6 +86,65 @@ class ServerTest {
         assertTrue(a.db.hasAccount && !a.db.signedIn) // the data stays, the app asks to sign in again
     }
 
+    /** Files are sent and opened over a bad connection, and the app is closed in the middle. */
+    @Test
+    fun filesArrive() {
+        val grain = 1L shl 14
+        val a = Device()
+        val b = Device()
+        fun keep(what: () -> Boolean) = assertTrue((1..500).any { runCatching(what).getOrDefault(false) || run { Thread.sleep(20); false } })
+        a.edit { tasks.forEach { delete(Table.TASKS, it.id) } }
+        a.syncer.sync()
+        a.syncer.files.send()
+        a.syncer.files.askRoom()
+        val before = a.db.room!!.used
+        val tasks = List(3) { a.edit { addTask("File $it")!! } }
+        val content = listOf(0, 5, 2_500_000).mapIndexed { n, size -> ByteArray(size) { ((it.toLong() * it + n) % 251).toByte() } }
+        for (n in 0..2) assertEquals(null, a.syncer.files.add(tasks[n], "$n.bin", content[n].size.toLong()) { content[n].inputStream() })
+        a.syncer.files.add(tasks[1], "Copy.txt", -1) { "copy".byteInputStream() }
+        assertEquals(NoRoom.LARGE to NoRoom.UNREADABLE, a.syncer.files.add(tasks[0], "x", (50L shl 20) + 1) { null } to a.syncer.files.add(tasks[0], "x", 1) { null })
+        a.syncer.sync()
+        b.syncer.sync()
+        assertTrue(b.db.task(tasks[2])!!.files.isEmpty()) // not before it has arrived
+        chaos("rate=0.3")
+        runCatching { a.syncer.files.send() }
+        a.storage.save()
+        a.start()
+        val shown = java.util.concurrent.ConcurrentLinkedQueue<Float>()
+        a.syncer.files.moved = { shown += a.syncer.files.progress.values }
+        keep {
+            a.syncer.files.send()
+            a.syncer.sync()
+            a.db.uploads.isEmpty()
+        }
+        assertTrue(shown.all { it in 0f..1f })
+        keep { b.syncer.sync(); b.db.task(tasks[1])?.files?.size == 2 }
+        for (n in 0..2) keep { b.syncer.files.fetch(b.db.task(tasks[n])!!.files[0]).let { it.name == "$n.bin" && it.readBytes().contentEquals(content[n]) } }
+        chaos("rate=0")
+        a.syncer.files.askRoom()
+        assertEquals((3 + 153) * grain, a.db.room!!.used - before)
+        // One is removed, one goes with its task, and one is cancelled before it is sent.
+        val copy = a.db.task(tasks[1])!!.files.first { it.name == "Copy.txt" }
+        a.syncer.files.add(tasks[0], "no", 2) { "no".byteInputStream() }
+        a.edit {
+            removeFile(tasks[1], copy.id)
+            removeFile(tasks[0], uploads[0].file.id)
+            delete(Table.TASKS, tasks[2])
+        }
+        a.syncer.sync()
+        a.syncer.files.send()
+        b.syncer.sync()
+        assertEquals(listOf(2 * grain, 0L, 1L), listOf(a.db.room!!.used - before, a.db.uploads.size.toLong(), b.db.task(tasks[1])!!.files.size.toLong()))
+        assertTrue((runCatching { b.syncer.files.fetch(copy.copy(id = "0".repeat(32))) }.exceptionOrNull() as? ApiException.Server)?.status == 404)
+        val copies = { b.storage.directory.resolve("files").listFiles().orEmpty().size }
+        assertEquals(3, copies())
+        b.syncer.files.tidy()
+        assertEquals(2, copies())
+        b.storage.signOut()
+        assertEquals(0, copies())
+        println("files have arrived over a bad connection")
+    }
+
     @Test
     fun lostCode() {
         val a = Device()
