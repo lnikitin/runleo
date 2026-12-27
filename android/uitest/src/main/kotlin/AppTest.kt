@@ -92,11 +92,16 @@ class AppTest {
         pause(300)
     }
 
+    private fun type(field: String, s: String, seconds: Int = 15) {
+        repeat(4) { try { return type(id(field, seconds), s) } catch (_: StaleObjectException) { pause(300) } }
+        type(id(field), s)
+    }
+
     /** The keyboard may still type into the field that has just lost the focus. */
     private fun account(password: String) {
         for (i in 1..3) {
-            type(id("username"), "test")
-            type(id("password"), password)
+            type("username", "test")
+            type("password", password)
             if (id("username").text == "test") return
         }
     }
@@ -132,12 +137,12 @@ class AppTest {
         val screen = device.wait({ d -> listOf("tab-my_day", "task-close", "server", "username").firstOrNull { d.hasObject(By.res(it)) } }, 10_000)
         if (screen == "tab-my_day" || screen == "task-close") return launch("myday").also { id("tab-my_day") }
         if (device.hasObject(By.res("another-server"))) tap("another-server")
-        type(id("server"), server)
+        type("server", server)
         press("connect", "username")
         account("test-password")
         // The account has a key already: this device gets it from the recovery code.
         press("sign-in", "code-entry")
-        type(id("code-entry", 30), SecondDevice.code(context.cacheDir).readText())
+        type("code-entry", SecondDevice.code(context.cacheDir).readText(), 30)
         press("code-continue", "tab-my_day")
         id("tab-my_day", 30)
     }
@@ -159,15 +164,15 @@ class AppTest {
         id("server")
         pause()
         shot("01-server")
-        type(id("server"), "10.0.2.2:9")
+        type("server", "10.0.2.2:9")
         press("connect", "error")
         shot("02-wrong-address")
-        type(id("server"), server)
+        type("server", server)
         press("connect", "username")
         account("wrong-password")
         press("sign-in", "error")
         shot("03-wrong-password")
-        type(id("password"), "test-password")
+        type("password", "test-password")
         // The first device of the account makes the key and shows the recovery code.
         press("sign-in", "code")
         val code = id("code", 30).contentDescription
@@ -182,15 +187,15 @@ class AppTest {
         // Another phone would have to enter it.
         tap("tab-lists")
         tap("settings")
-        find(By.res("sign-out")).click()
+        tap("sign-out")
         tap("yes")
         account("test-password")
         tap("sign-in")
-        type(id("code-entry", 30), code.dropLast(1) + if (code.last() == '7') '8' else '7')
+        type("code-entry", code.dropLast(1) + if (code.last() == '7') '8' else '7', 30)
         pause()
         shot("06-enter-the-code")
         press("code-continue", "error")
-        type(id("code-entry"), code.lowercase())
+        type("code-entry", code.lowercase())
         press("code-continue", "tab-my_day")
         id("tab-my_day", 30)
         tap("tab-lists")
@@ -241,7 +246,7 @@ class AppTest {
         id("task-title")
         pause()
         shot("11-task")
-        type(id("new-step"), "Отрепетировать")
+        type("new-step", "Отрепетировать")
         device.pressEnter()
         text("Отрепетировать")
         device.pressBack()
@@ -364,7 +369,7 @@ class AppTest {
 
         // Search
         tap("search")
-        type(id("query"), "билет")
+        type("query", "билет")
         text("Забронировать")
         pause()
         shot("40-search")
@@ -658,7 +663,7 @@ class AppTest {
         // A task for the friend: “@” in the entry, then one for the user in the task itself
         fun say(russian: String, other: String) = if (Build.VERSION.SDK_INT >= 33) russian else other
         tap("add-task")
-        type(id("new-task"), "Выбрать обои @ан")
+        type("new-task", "Выбрать обои @ан")
         id("mention")
         pause()
         shot("73a-mention")
@@ -774,7 +779,7 @@ class AppTest {
         pause()
         device.findObjects(By.text(if (Build.VERSION.SDK_INT >= 33) "Выйти" else "Sign out")).last().click()
         tap("another-server")
-        type(id("server"), "http://127.0.0.1:18081")
+        type("server", "http://127.0.0.1:18081")
         press("connect", "with-google")
         pause()
         shot("95-google")
