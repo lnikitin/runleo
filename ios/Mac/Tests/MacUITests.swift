@@ -31,6 +31,11 @@ final class MacUITests: XCTestCase {
         app.launchEnvironment = ["ASTERLEO_TEST_ACCOUNT": "\(server) test test-password", "ASTERLEO_TEST_CODE": (try? String(contentsOfFile: "/tmp/asterleo-code", encoding: .utf8)) ?? SecondDevice.code]
         app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", language == "ru" ? "ru_RU" : "en_US", "-ApplePersistenceIgnoreState", "YES"]
         if dark { app.launchEnvironment["ASTERLEO_TEST_DARK"] = "1" }
+        // XCTest has once gone on asking the program of the previous test.
+        if app.state != .notRunning {
+            app.terminate()
+            _ = app.wait(for: .notRunning, timeout: 15)
+        }
         app.launch()
     }
 
