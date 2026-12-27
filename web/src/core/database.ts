@@ -55,7 +55,7 @@ export class Database extends SharedLists {
   /** The keys of different accounts are kept under these names. */
   get account(): string { return `${this.username} ${this.server}`; }
   /** Edits that the server does not have yet */
-  get pending(): number { return this.stores.reduce((n, s) => n + s.pending, this.uploads.filter((u) => u.state === "waiting").length); }
+  get pending(): number { return this.stores.reduce((n, s) => n + s.pending, this.uploads.filter((u) => u.state === "waiting" && !u.problem).length); }
   /** There is something to save. */
   get touched(): boolean { return this.#touched || this.stores.some((s) => s.touched); }
   set touched(on: boolean) {

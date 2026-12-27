@@ -49,6 +49,17 @@ pub fn ask_owner(answer: impl FnOnce(bool) + Send + 'static) {
     answer(true);
 }
 
+/// What the user will choose, for the tests
+pub static CHOSEN: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+
+pub fn choose_files(_title: &str, chosen: impl FnOnce(Vec<PathBuf>) + Send + 'static) {
+    chosen(std::mem::take(&mut CHOSEN.lock().unwrap()));
+}
+
+pub fn open_file(path: &Path) {
+    ask(format!("open {}", path.display()));
+}
+
 pub fn choose_photo(_title: &str, _chosen: impl FnOnce(PathBuf) + Send + 'static) {}
 
 pub fn add_to_claude(_folder: &Path) -> bool {

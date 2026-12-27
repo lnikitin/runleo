@@ -1,7 +1,7 @@
 //! Texts, dates and numbers in the language of the user.
 
 use crate::texts::TEXTS;
-use asterleo_core::{ApiError, Database, Day, Frequency, ImportError, Moment, Recurrence, Sort, TaskList, View};
+use asterleo_core::{ApiError, Database, Day, Frequency, ImportError, Moment, NoRoom, Recurrence, Room, Sort, TaskList, View, size_text};
 use std::fmt::Display;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -44,9 +44,9 @@ pub fn tr(text: &str) -> &str {
     }
 }
 
-/// Fills in {0} and {1}.
+/// Fills in {0} and {1}, the last one first: {0} may be any text of the user.
 pub fn trf(text: &str, values: &[&dyn Display]) -> String {
-    values.iter().enumerate().fold(tr(text).to_string(), |s, (i, v)| s.replace(&format!("{{{i}}}"), &v.to_string()))
+    values.iter().enumerate().rev().fold(tr(text).to_string(), |s, (i, v)| s.replace(&format!("{{{i}}}"), &v.to_string()))
 }
 
 /// Marks a text that is translated later.
@@ -239,6 +239,35 @@ pub fn sharing_problem(e: &ApiError) -> String {
     }
 }
 
+pub fn size(bytes: u64) -> String {
+    let (number, large) = size_text(bytes);
+    let number = if is_english() { number } else { number.replace('.', ",") };
+    if large { trf("{0} MB", &[&number]) } else { trf("{0} KB", &[&number]) }
+}
+
+/// Why a file cannot be added to a task
+pub fn no_room(why: NoRoom, name: &str, room: Room) -> String {
+    match why {
+        NoRoom::TooLarge => trf("“{0}” is too large. A file can take up to {1}.", &[&name, &size(room.file)]),
+        NoRoom::TaskFull => trf("The files of one task can take up to {0} together.", &[&size(room.task)]),
+        NoRoom::Full => trf("There is no more room for files: {0} of {1} are taken. Delete files you no longer need.", &[&size(room.used), &size(room.limit)]),
+        NoRoom::Unreadable => trf("“{0}” cannot be read.", &[&name]),
+    }
+}
+
+/// The same in short, for a file that is on its way
+pub fn not_sent(why: NoRoom) -> &'static str {
+    match why {
+        NoRoom::TooLarge => tr("The file is too large"),
+        NoRoom::TaskFull | NoRoom::Full => tr("No room for this file"),
+        NoRoom::Unreadable => tr("The file cannot be read"),
+    }
+}
+
+pub fn file_problem(e: &ApiError) -> String {
+    if *e == ApiError::Server(404) { tr("The file is not on the server any more").into() } else { problem(e) }
+}
+
 pub fn problem(e: &ApiError) -> String {
     match e {
         ApiError::Offline => tr("Cannot reach the server"),
@@ -252,6 +281,8 @@ pub fn problem(e: &ApiError) -> String {
         ApiError::LimitReached => tr("Your account has reached its limit. Delete tasks you no longer need."),
         ApiError::TooManyAttempts => tr("Too many attempts, try again in 15 minutes"),
         ApiError::TooManyRequests => tr("Too many requests. Try again later."),
+        ApiError::Damaged => tr("The file is damaged"),
+        ApiError::DiskFull => tr("There is not enough space on this device"),
         ApiError::Server(status) => return trf("Error {0}", &[status]),
         ApiError::Refused(why) => match why.as_str() {
             "cancelled" => tr("Sign-in was cancelled"),

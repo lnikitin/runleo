@@ -8,7 +8,7 @@
      "list": {"type": "string", "description": "Name or id of a list"},
      "due_until": {"type": "string", "description": "Only tasks that are due on this day or earlier"},
      "limit": {"type": "integer", "minimum": 1, "maximum": 200, "default": 50}}}},
-  {"name": "get_task", "title": "Show a task", "description": "Everything about one task, with its note and steps.", "annotations": {"openWorldHint": false, "readOnlyHint": true},
+  {"name": "get_task", "title": "Show a task", "description": "Everything about one task, with its note, its steps and the names of its files. The files themselves cannot be read here.", "annotations": {"openWorldHint": false, "readOnlyHint": true},
    "inputSchema": {"type": "object", "properties": {
      "id": {"type": "string"}}, "required": ["id"]}},
   {"name": "add_task", "title": "Add a task", "description": "Adds a task. Without a list it goes to the default one.", "annotations": {"destructiveHint": false, "idempotentHint": false, "openWorldHint": false, "readOnlyHint": false},

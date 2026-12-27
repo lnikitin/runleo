@@ -270,6 +270,58 @@ fn walk() {
     w.key(Key::Escape);
     program.open_panel("");
 
+    // Files: chosen here, added on the other device, opened and deleted
+    let source = std::env::temp_dir().join(format!("asterleo-{}", random_id()));
+    std::fs::create_dir_all(&source).unwrap();
+    let content = |size: u64| (0..size).map(|i| (i * i % 251) as u8).collect::<Vec<u8>>();
+    let make = |name: &str, content: &[u8]| {
+        std::fs::write(source.join(name), content).unwrap();
+        source.join(name)
+    };
+    system::CHOSEN.lock().unwrap().extend([make("Презентация Q4.pptx", &content(3_300_000)), make("Смета.xlsx", &content(310_000))]);
+    w.click("Добавить файл");
+    let names = || phone.storage.read().task(talk.id()).unwrap().files().iter().map(|f| f.name.clone()).collect::<Vec<_>>();
+    // The server limits how often one may ask.
+    let look = || {
+        std::thread::sleep(Duration::from_millis(60));
+        phone.sync(false).unwrap();
+    };
+    w.until("The files do not reach the other device", || {
+        look();
+        names() == ["Презентация Q4.pptx", "Смета.xlsx"]
+    });
+    let there = phone.fetch_file(&phone.storage.read().task(talk.id()).unwrap().files()[0], &|_| ()).unwrap();
+    assert!(std::fs::read(there).unwrap() == content(3_300_000));
+    phone.add_file(talk.id(), &make("Фото зала.jpg", &content(4_800))).unwrap();
+    phone.send_files(&|_, _| (), &|| ()).unwrap();
+    phone.sync(false).unwrap();
+    w.until("The file of the other device does not appear", || w.app().get_files().iter().any(|f| f.name == "Фото зала.jpg" && f.about == "5 КБ"));
+    w.rest(200);
+    w.click("Фото зала.jpg");
+    let opened = || system::ASKED.lock().unwrap().iter().find_map(|x| x.strip_prefix("open ").filter(|x| x.ends_with("Фото зала.jpg")).map(PathBuf::from));
+    w.until("The file is not opened", || opened().is_some());
+    assert!(std::fs::read(opened().unwrap()).unwrap() == content(4_800));
+    w.shot("08b-files");
+    let large = make("Видео.mp4", &[]);
+    std::fs::File::options().write(true).open(&large).unwrap().set_len(51 << 20).unwrap();
+    system::CHOSEN.lock().unwrap().push(large);
+    w.app().invoke_add_files(); // the button is below the edge of the window now
+    w.until("Nobody says that the file is too large", || w.app().get_said() == "Файл «Видео.mp4» слишком большой. Можно добавить файл до 50 МБ.");
+    w.shot("08c-too-large");
+    w.app().set_said("".into());
+    w.click("Удалить файл: Смета.xlsx");
+    w.shot("08d-delete-file");
+    w.click("Удалить");
+    w.until("The file is not deleted on the other device", || {
+        look();
+        names() == ["Презентация Q4.pptx", "Фото зала.jpg"]
+    });
+    let _ = std::fs::remove_dir_all(source);
+    program.open_panel("settings");
+    w.until("The settings do not say how much room there is", || w.app().get_files_room() == "Занято 3,2 МБ из 250 МБ");
+    w.shot("08e-settings");
+    program.open_panel("");
+
     // Moving a task with the mouse
     w.click("Закрыть");
     let titles = || w.app().get_lines().iter().filter(|l| l.kind == 0 && !l.done).map(|l| l.title.to_string()).collect::<Vec<_>>();

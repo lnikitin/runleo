@@ -85,11 +85,12 @@ component TaskRow inherits Rectangle {
                         }
                         if line.done: Rectangle { x: 0; y: parent.height / 2 + 1px; width: min(parent.width, title.preferred-width); height: 1px; background: Look.weak; }
                     }
-                    if line.before != "" || line.due != "" || line.after != "" || line.note: HorizontalLayout {
+                    if line.before != "" || line.due != "" || line.after != "" || line.note || line.files: HorizontalLayout {
                         alignment: start;
                         if line.before != "": Label { text: line.before; color: Look.weak; font-size: 12px; accessible-role: none; }
                         if line.due != "": Label { text: line.due; color: line.late ? Look.red : Look.weak; font-size: 12px; accessible-role: none; }
                         if line.after != "": Label { text: line.after; color: Look.weak; font-size: 12px; accessible-role: none; horizontal-stretch: 1; }
+                        if line.files: Icon { source: @image-url("icons/attach.svg"); width: 24px; height: 14px; image-fit: contain; colorize: Look.weak; accessible-role: image; accessible-label: T.t("Files"); }
                         if line.note: Icon { source: @image-url("icons/note.svg"); width: 24px; height: 14px; image-fit: contain; colorize: Look.weak; }
                     }
                 }

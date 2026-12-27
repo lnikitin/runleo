@@ -1,5 +1,5 @@
 import { Look, T, Label, Icon, Touch, IconButton, Done, Star, SyncedText, Switch } from "look.slint";
-import { App, Choice, StepLine } from "data.slint";
+import { App, Choice, StepLine, FileLine } from "data.slint";
 import { ScrollView } from "std-widgets.slint";
 
 component Block inherits Rectangle {
@@ -34,6 +34,59 @@ component Option inherits Touch {
     }
     menu := ContextMenuArea {
         Menu { for c in root.choices: MenuItem { title: c.title; activated => { App.choose(root.kind, App.open.id, c.id); } } }
+    }
+}
+
+// A file of the task. Clicking opens it, or tries once more to send it.
+component FileRow inherits Rectangle {
+    in property <FileLine> file;
+    height: 52px;
+    HorizontalLayout {
+        padding-right: 6px;
+        Touch {
+            horizontal-stretch: 1;
+            name: root.file.name;
+            accessible-description: root.file.about;
+            enabled: !root.file.waiting || root.file.problem;
+            clicked => { App.open-file(root.file.id); }
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 6px;
+                spacing: 12px;
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 34px;
+                        height: 34px;
+                        border-radius: 6px;
+                        background: Look.brand.with-alpha(0.14);
+                        if root.file.kind != "": Label { width: 100%; height: 100%; text: root.file.kind; font-size: 10px; font-weight: 700; color: Look.brand; horizontal-alignment: center; accessible-role: none; }
+                        if root.file.kind == "": Icon { source: @image-url("icons/document.svg"); colorize: Look.brand; }
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    Label { text: root.file.name; accessible-role: none; }
+                    Label { text: root.file.about; font-size: 12px; color: root.file.problem ? Look.red : Look.weak; accessible-role: none; }
+                }
+                if root.file.problem: VerticalLayout { alignment: center; Icon { source: @image-url("icons/sync.svg"); width: 16px; height: 16px; colorize: Look.weak; } }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            IconButton { icon: @image-url("icons/close.svg"); size: 14px; ink: Look.weak; name: T.t("Delete file") + ": " + root.file.name; clicked => { App.remove-file(root.file.id); } }
+        }
+    }
+    if root.file.part >= 0: Rectangle {
+        x: 58px;
+        y: parent.height - 5px;
+        width: parent.width - 106px;
+        height: 3px;
+        border-radius: 1.5px;
+        background: Look.line;
+        clip: true;
+        Rectangle { x: 0; width: parent.width * clamp(root.file.part, 0, 1); height: 100%; background: Look.brand; animate width { duration: 150ms; } }
     }
 }
 
@@ -202,6 +255,24 @@ export component Details inherits Rectangle {
                         if App.open.shared: Option { icon: @image-url("icons/person-add.svg"); kind: "assign"; name: T.t("Assign to"); value: App.open.assignee; choices: App.assign-choices; }
                         Rectangle { height: 1px; background: Look.line; }
                         Option { icon: @image-url("icons/list.svg"); kind: "list"; name: T.t("List"); value: App.open.list-name; choices: App.lists; }
+                    }
+                }
+                if App.files.length > 0 || App.takes-files: Block {
+                    VerticalLayout {
+                        for f in App.files: FileRow { file: f; }
+                        if App.files.length > 0 && App.takes-files: Rectangle { height: 1px; background: Look.line; }
+                        if App.takes-files: Touch {
+                            height: 44px;
+                            name: T.t("Add file");
+                            clicked => { App.add-files(); }
+                            HorizontalLayout {
+                                padding-left: 14px;
+                                padding-right: 14px;
+                                spacing: 14px;
+                                VerticalLayout { alignment: center; Icon { source: @image-url("icons/attach.svg"); colorize: Look.weak; } }
+                                Label { text: T.t("Add file"); color: Look.weak; horizontal-stretch: 1; accessible-role: none; }
+                            }
+                        }
                     }
                 }
                 Block {

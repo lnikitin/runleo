@@ -28,6 +28,7 @@ export struct Line {
     after: string,
     late: bool,
     note: bool,
+    files: bool,
     done: bool,
     important: bool,
     my-day: bool,
@@ -40,6 +41,17 @@ export struct Line {
 }
 
 export struct StepLine { id: string, title: string, done: bool }
+
+// A file of a task, or one that is on its way
+export struct FileLine {
+    id: string,
+    name: string,
+    kind: string,     // "PDF"
+    about: string,    // its size, or how far it is
+    part: float,      // how much has been sent or fetched, less than 0 if nothing is going on
+    waiting: bool,    // only this computer has it
+    problem: bool,    // it cannot be sent
+}
 
 export struct Open {
     id: string,
@@ -117,6 +129,11 @@ export global App {
     in property <Source> title-source;
     in property <Source> note-source;
     in property <[StepLine]> steps;
+    in property <[FileLine]> files;
+    in property <bool> takes-files;              // the server keeps files
+    callback add-files;
+    callback open-file(string);
+    callback remove-file(string);
     callback open-task(string);
     callback save-title(string, string);
     callback save-note(string, string, string);
@@ -264,6 +281,9 @@ export global App {
     in property <string> connector-text;
     in property <[Choice]> connector-lists;
     in property <[bool]> connector-chosen;
+    in property <string> files-room;             // "37 MB of 250 MB are taken", or "" if the server keeps no files
+    in property <float> files-part;
+    callback settings-opened;
     callback set-language(int);
     callback set-mode(int);
     callback set-autostart(bool);
@@ -274,6 +294,7 @@ export global App {
 
     in property <string> undo;                   // text of the bar with "Undo"
     callback undo-clicked;
+    in-out property <string> said;               // something that the user should know
     callback sync-now;
 }
 

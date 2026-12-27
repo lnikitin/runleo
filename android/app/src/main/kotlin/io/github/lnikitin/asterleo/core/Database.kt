@@ -41,7 +41,7 @@ class Database internal constructor(main: RowStore, shared: Map<String, SharedLi
     val hasAccount get() = username.isNotEmpty()
     val signedIn get() = token.isNotEmpty()
     /** Edits that the server does not have yet */
-    val pending get() = stores.sumOf { it.pending } + uploads.count { it.state == Upload.State.WAITING }
+    val pending get() = stores.sumOf { it.pending } + uploads.count { it.state == Upload.State.WAITING && it.problem == null }
     val refusedCount get() = stores.sumOf { it.refusedCount }
 
     fun copy(): Database {

@@ -5,6 +5,7 @@ use crate::system::{self, Heard};
 use crate::MainWindow;
 use asterleo_core::{Storage, Syncer};
 use serde_json::{Value, json};
+use slint::winit_030::{EventResult, WinitWindowAccessor, winit::event::WindowEvent};
 use slint::{CloseRequestResponse, ComponentHandle, PhysicalPosition, PhysicalSize, Timer, TimerMode};
 use std::io::{stdin, stdout};
 use std::rc::Rc;
@@ -104,6 +105,14 @@ impl Program {
             ui.window().set_size(PhysicalSize::new(width as u32, height as u32));
             ui.window().set_position(PhysicalPosition::new(x, y));
         }
+        // Files that are dropped on the window go to the task that is open.
+        ui.window().on_winit_window_event(|_, event| {
+            if let WindowEvent::DroppedFile(path) = event {
+                let path = path.clone();
+                on_screen(|p| p.add_files(vec![path]));
+            }
+            EventResult::Propagate
+        });
         let program = Rc::downgrade(self);
         ui.window().on_close_requested(move || {
             if let Some(p) = program.upgrade() {
@@ -165,7 +174,9 @@ impl Program {
         self.leaving.start(TimerMode::Repeated, Duration::from_millis(100), move || {
             let Some(p) = program.upgrade() else { return };
             let offline = p.error.borrow().is_some() || p.syncer.tokens.token().is_none();
-            let sent = p.db().pending() == 0 || offline || Instant::now() > until;
+            let db = p.db();
+            // A large file may take some minutes. What is left then goes on at the next start.
+            let sent = db.pending() == 0 || offline || Instant::now() > if db.waiting_files() > 0 { until + Duration::from_secs(600) } else { until };
             if sent && p.scheduling.load(Ordering::Relaxed) == 0 {
                 let _ = slint::quit_event_loop();
             }

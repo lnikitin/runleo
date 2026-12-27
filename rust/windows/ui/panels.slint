@@ -627,6 +627,22 @@ component SettingsPanel inherits Panel {
                 Setting { title: App.account; about: App.host; Button { text: T.t("Sign out"); clicked => { App.leave("out"); } } }
                 Rectangle { height: 1px; background: Look.line; }
                 Setting { title: T.t("Recovery code"); about: T.t("Needed to connect a new device"); Button { text: T.t("Show"); clicked => { App.show-code(); } } }
+                if App.files-room != "": Rectangle { height: 1px; background: Look.line; }
+                if App.files-room != "": Setting {
+                    title: T.t("Space for files");
+                    about: App.files-room;
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 160px;
+                            height: 4px;
+                            border-radius: 2px;
+                            background: Look.line;
+                            clip: true;
+                            Rectangle { x: 0; width: parent.width * clamp(App.files-part, 0, 1); height: 100%; background: Look.brand; }
+                        }
+                    }
+                }
                 Rectangle { height: 1px; background: Look.line; }
                 Setting { title: T.t("Import from Microsoft To Do"); Button { text: T.t("Import"); clicked => { App.open-import(); } } }
             }

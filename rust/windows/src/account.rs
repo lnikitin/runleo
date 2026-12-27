@@ -274,6 +274,7 @@ impl Program {
         self.app(|a| a.set_panel("".into()));
         match what {
             Ask::DeleteList(id) => self.edit(|db| db.delete_list(&id)),
+            Ask::DeleteFile(task, id) => self.edit(|db| db.remove_file(&task, &id)),
             Ask::Shared(list, act) => self.sharing_confirmed(&list, act),
             Ask::StartOver => self.work(|s| s.replace_key(), |p, result| {
                 match result {

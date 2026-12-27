@@ -8,6 +8,8 @@ use asterleo_core::*;
 use serde_json::Value;
 use slint::{ComponentHandle, Global, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -35,6 +37,8 @@ pub(crate) const CODE_LATER: &str = "code_later";
 #[derive(Clone, PartialEq)]
 pub(crate) enum Ask {
     DeleteList(String),
+    /// Of this task
+    DeleteFile(String, String),
     Shared(String, sharing::Act),
     SignOut,
     SignOutEverywhere,
@@ -70,6 +74,7 @@ struct Models {
     groups: Rc<VecModel<Choice>>,
     lines: Rc<VecModel<Line>>,
     steps: Rc<VecModel<StepLine>>,
+    files: Rc<VecModel<FileLine>>,
     suggestions: Rc<VecModel<Line>>,
     due: Rc<VecModel<Choice>>,
     reminder: Rc<VecModel<Choice>>,
@@ -106,6 +111,8 @@ pub struct Program {
     /// Threads that give reminders to Windows
     pub(crate) scheduling: Arc<AtomicUsize>,
     pub(crate) leaving: Timer,
+    /// How much of the files has been sent or fetched, by their ids
+    progress: RefCell<HashMap<String, f32>>,
 }
 
 pub(crate) fn update<T: PartialEq + Clone + 'static>(model: &VecModel<T>, new: Vec<T>) {
@@ -174,6 +181,7 @@ impl Program {
             notices: RefCell::default(),
             scheduling: Arc::default(),
             leaving: Timer::default(),
+            progress: RefCell::default(),
         });
         PROGRAM.with(|p| *p.borrow_mut() = Some(program.clone()));
         program.apply_settings();
@@ -203,7 +211,7 @@ impl Program {
     }
 
     pub(crate) fn go_live(self: &Rc<Self>) {
-        *self.live.borrow_mut() = Some(Live::start(self.syncer.clone(), |error| on_screen(move |p| p.synced(error))));
+        *self.live.borrow_mut() = Some(Live::start(self.syncer.clone(), |error| on_screen(move |p| p.synced(error)), moved));
     }
 
     fn synced(self: &Rc<Self>, error: Option<ApiError>) {
@@ -310,6 +318,7 @@ impl Program {
         app.set_groups(m.groups.clone().into());
         app.set_lines(m.lines.clone().into());
         app.set_steps(m.steps.clone().into());
+        app.set_files(m.files.clone().into());
         app.set_suggestions(m.suggestions.clone().into());
         app.set_due_choices(m.due.clone().into());
         app.set_reminder_choices(m.reminder.clone().into());
@@ -432,6 +441,7 @@ impl Program {
             after: s(after),
             late,
             note: !t.note().is_empty(),
+            files: t.has_files(),
             done: t.is_done(),
             important: t.is_important(),
             my_day: t.my_day() == Some(today),
@@ -532,6 +542,10 @@ impl Program {
     }
 
     fn show_task(&self, app: &App, db: &Database) {
+        let room = db.room.filter(|r| r.limit > 0);
+        app.set_takes_files(room.is_some());
+        app.set_files_room(s(room.map(|r| trf("{0} of {1} are taken", &[&words::size(r.used), &words::size(r.limit)])).unwrap_or_default()));
+        app.set_files_part(room.map_or(0.0, |r| r.used as f32 / r.limit as f32));
         let draft = self.draft.borrow();
         let today = self.today.get();
         app.set_new_due(s(draft.due.map(|d| words::day(d, today)).unwrap_or_default()));
@@ -565,7 +579,35 @@ impl Program {
         });
         app.set_title_source(Source { key: s(t.id()), text: s(t.title()) });
         app.set_note_source(Source { key: s(t.id()), text: s(t.note()) });
+        self.show_files(&t, db);
         update(&self.models.steps, db.steps_of(t.id()).iter().map(|x| StepLine { id: s(x.id()), title: s(x.title()), done: x.is_done() }).collect());
+    }
+
+    fn show_files(&self, t: &TaskItem, db: &Database) {
+        let progress = self.progress.borrow();
+        let line = |f: &Attachment, about: String, u: Option<&Upload>| FileLine {
+            id: s(&f.id),
+            name: s(&f.name),
+            kind: s(system::kind(&f.name)),
+            about: s(about),
+            part: progress.get(&f.id).copied().unwrap_or(-1.0),
+            waiting: u.is_some(),
+            problem: u.is_some_and(|u| u.problem.is_some()),
+        };
+        let percent = |f: &Attachment| progress.get(&f.id).map(|p| (p * 100.0).round() as i32);
+        let there = t.files().into_iter().map(|f| {
+            let about = percent(&f).map_or_else(|| words::size(f.size), |n| trf("Loading: {0}%", &[&n]));
+            line(&f, about, None)
+        });
+        let coming = db.uploads_of(t.id()).map(|u| {
+            let about = match (u.problem, percent(&u.file)) {
+                (Some(why), _) => format!("{}. {}", words::not_sent(why), tr("Try again")),
+                (None, Some(n)) => trf("Sending: {0}%", &[&n]),
+                (None, None) => tr("Waiting to be sent").into(),
+            };
+            line(&u.file, about, Some(u))
+        });
+        update(&self.models.files, there.chain(coming).collect());
     }
 
     /// Who can be given a task in this list, and "none" if somebody has it
@@ -716,6 +758,7 @@ impl Program {
             if app.get_task() == id {
                 app.set_task("".into());
             }
+            app.set_said("".into());
             app.set_undo(tr("Task deleted").into());
         });
         *self.deleted.borrow_mut() = Some(task);
@@ -726,6 +769,74 @@ impl Program {
                 p.app(|app| app.set_undo("".into()));
             });
         });
+    }
+
+    /// Shows for some seconds what the user should know.
+    fn say(self: &Rc<Self>, text: String) {
+        self.app(|app| {
+            app.set_undo("".into());
+            app.set_said(text.into());
+        });
+        self.undo.start(TimerMode::SingleShot, Duration::from_secs(12), || {
+            on_screen(|p| {
+                let _ = p.app(|app| app.set_said("".into()));
+            });
+        });
+    }
+
+    /// Adds files to the task that is open. Copying them may take a moment.
+    pub fn add_files(self: &Rc<Self>, paths: Vec<PathBuf>) {
+        let (syncer, task) = (self.syncer.clone(), self.app(|a| a.get_task().to_string()).unwrap_or_default());
+        if task.is_empty() || !self.db().allows_files() {
+            return;
+        }
+        thread::spawn(move || {
+            let mut problems: Vec<String> = Vec::new();
+            for path in paths {
+                if let Err(why) = syncer.add_file(&task, &path) {
+                    let text = words::no_room(why, &path.file_name().unwrap_or_default().to_string_lossy(), syncer.storage.read().room.unwrap_or_default());
+                    if !problems.contains(&text) {
+                        problems.push(text);
+                    }
+                }
+                on_screen(Self::changed_outside);
+            }
+            if !problems.is_empty() {
+                on_screen(move |p| p.say(problems.join(" ")));
+            }
+        });
+    }
+
+    /// Opens a file, or sends it once more if that was not possible.
+    fn open_file(self: &Rc<Self>, id: &str) {
+        let db = self.db();
+        let Some(task) = db.task(&self.app(|a| a.get_task()).unwrap_or_default()) else { return };
+        if db.uploads_of(task.id()).any(|u| u.file.id == id) {
+            return self.edit(|db| db.retry_file(id));
+        }
+        let Some(file) = task.files().into_iter().find(|f| f.id == id) else { return };
+        if self.progress.borrow().contains_key(id) {
+            return; // it is on its way
+        }
+        moved(id, Some(0.0));
+        let syncer = self.syncer.clone();
+        thread::spawn(move || {
+            let result = syncer.fetch_file(&file, &|part| moved(&file.id, Some(part)));
+            moved(&file.id, None);
+            on_screen(move |p| match result {
+                Ok(path) => system::open_file(&path),
+                Err(e) => p.say(words::file_problem(&e)),
+            });
+        });
+    }
+
+    fn remove_file(self: &Rc<Self>, id: &str) {
+        let (db, task) = (self.db(), self.app(|a| a.get_task().to_string()).unwrap_or_default());
+        // One that is only on its way is nothing to be sorry for.
+        match db.task(&task).and_then(|t| t.files().into_iter().find(|f| f.id == id)) {
+            Some(f) => self.ask(Ask::DeleteFile(task, id.into()), "Delete file?", trf("“{0}” will be deleted permanently.", &[&f.name]), "Delete"),
+            None => self.edit(|db| db.remove_file(&task, id)),
+        }
     }
 
     /// Moves something in the list of open tasks. The indices count all lines.
@@ -1096,6 +1207,17 @@ impl Program {
             p.refresh();
             if rest.is_empty() { rest.into() } else { format!("{rest} ").into() }
         });
+        on!(app, on_add_files, |_p| system::choose_files(tr("Add file"), |paths| on_screen(|p| p.add_files(paths))));
+        on!(app, on_open_file, |p, id| p.open_file(&id));
+        on!(app, on_remove_file, |p, id| p.remove_file(&id));
+        on!(app, on_settings_opened, |p| {
+            let syncer = p.syncer.clone();
+            thread::spawn(move || {
+                if syncer.ask_room().is_ok() {
+                    on_screen(Self::refresh);
+                }
+            })
+        });
         on!(app, on_open_task, |p, id| p.open_task(&id));
         on!(app, on_save_title, |p, id, text| p.edit(|db| db.change(Table::Tasks, &id, [("title", trimmed(&text.replace('\n', " "), 1000).into())])));
         on!(app, on_save_note, |p, id, text, from| p.edit(|db| db.set_note(&id, &text, &from)));
@@ -1155,6 +1277,21 @@ impl Program {
             p.refresh()
         });
     }
+}
+
+/// Some more of a file has been sent or fetched; None at the end.
+fn moved(id: &str, part: Option<f32>) {
+    let id = id.to_string();
+    on_screen(move |p| {
+        match part {
+            Some(part) => p.progress.borrow_mut().insert(id, part),
+            None => p.progress.borrow_mut().remove(&id),
+        };
+        let db = p.db();
+        if let Some(t) = db.task(&p.app(|a| a.get_task()).unwrap_or_default()) {
+            p.show_files(&t, &db);
+        }
+    });
 }
 
 fn remove_photo(db: &mut Database, view: &View, folder: &std::path::Path) {

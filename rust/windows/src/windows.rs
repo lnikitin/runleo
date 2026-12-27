@@ -374,26 +374,71 @@ pub fn ask_owner(answer: impl FnOnce(bool) + Send + 'static) {
     });
 }
 
-pub fn choose_photo(title: &str, chosen: impl FnOnce(PathBuf) + Send + 'static) {
+/// The window of Windows in which one chooses files
+fn choose(title: &str, prepare: impl FnOnce(&IFileOpenDialog) -> Result<()> + Send + 'static, chosen: impl FnOnce(Vec<PathBuf>) + Send + 'static) {
     let (title, owner) = (HSTRING::from(title), WINDOW.load(Ordering::Relaxed));
     thread::spawn(move || {
-        let ask = || -> Result<PathBuf> {
+        let ask = || -> Result<Vec<PathBuf>> {
             unsafe {
                 CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE).ok()?;
                 let dialog: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?;
                 dialog.SetTitle(&title)?;
-                dialog.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: w!("JPEG, PNG, WebP"), pszSpec: w!("*.jpg;*.jpeg;*.png;*.webp") }])?;
+                prepare(&dialog)?;
                 dialog.Show(Some(HWND(owner as *mut c_void)))?;
-                let name = dialog.GetResult()?.GetDisplayName(SIGDN_FILESYSPATH)?;
-                let path = name.to_string().unwrap_or_default();
-                CoTaskMemFree(Some(name.0.cast()));
-                Ok(path.into())
+                let results = dialog.GetResults()?;
+                let one = |i| -> Result<PathBuf> {
+                    let name = results.GetItemAt(i)?.GetDisplayName(SIGDN_FILESYSPATH)?;
+                    let path = name.to_string().unwrap_or_default();
+                    CoTaskMemFree(Some(name.0.cast()));
+                    Ok(path.into())
+                };
+                (0..results.GetCount()?).map(one).collect()
             }
         };
-        if let Ok(path) = ask() {
-            chosen(path);
+        if let Ok(paths) = ask() {
+            chosen(paths);
         }
     });
+}
+
+pub fn choose_photo(title: &str, chosen: impl FnOnce(PathBuf) + Send + 'static) {
+    let pictures = |d: &IFileOpenDialog| unsafe { d.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: w!("JPEG, PNG, WebP"), pszSpec: w!("*.jpg;*.jpeg;*.png;*.webp") }]) };
+    choose(title, pictures, |paths| {
+        if let Some(photo) = paths.into_iter().next() {
+            chosen(photo);
+        }
+    });
+}
+
+pub fn choose_files(title: &str, chosen: impl FnOnce(Vec<PathBuf>) + Send + 'static) {
+    let several = |d: &IFileOpenDialog| unsafe { d.SetOptions(d.GetOptions()? | FOS_ALLOWMULTISELECT | FOS_FORCEFILESYSTEM | FOS_FILEMUSTEXIST) };
+    choose(title, several, chosen);
+}
+
+/// Opens a file of a task in its program. Somebody else may have sent it: Windows treats it like one from the internet, and what
+/// would run by itself is only shown in its folder.
+pub fn open_file(path: &Path) {
+    let set_readonly = |on: bool| {
+        if let Ok(about) = std::fs::metadata(path) {
+            let mut rights = about.permissions();
+            rights.set_readonly(on);
+            let _ = std::fs::set_permissions(path, rights);
+        }
+    };
+    let mut mark = path.as_os_str().to_os_string();
+    mark.push(":Zone.Identifier");
+    set_readonly(false);
+    let marked = std::fs::write(&mark, "[ZoneTransfer]\r\nZoneId=3\r\n").is_ok();
+    set_readonly(true);
+    let kind = path.extension().map(|x| HSTRING::from(format!(".{}", x.to_string_lossy())));
+    let safe = marked && kind.is_some_and(|k| unsafe { !AssocIsDangerous(&k).as_bool() });
+    let name = HSTRING::from(path);
+    let run = |verb, file: &HSTRING, more: &HSTRING| unsafe { ShellExecuteW(None, verb, file, more, None, SW_SHOWNORMAL) }.0 as usize;
+    if safe && run(w!("open"), &name, &HSTRING::new()) == SE_ERR_NOASSOC as usize {
+        run(w!("openas"), &name, &HSTRING::new());
+    } else if !safe {
+        run(w!("open"), &HSTRING::from("explorer.exe"), &HSTRING::from(format!("/select,\"{}\"", path.display())));
+    }
 }
 
 /// Gives Claude the connector: Claude shows what it is and asks the user. False if Claude is not installed.

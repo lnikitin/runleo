@@ -219,6 +219,7 @@
   "There is no Asterleo server at this address": ["По этому адресу нет сервера Asterleo", "Bu manzilda Asterleo serveri yo‘q"],
   "There is no more room for files: {0} of {1} are taken. Delete files you no longer need.": ["Место для файлов закончилось: занято {0} из {1}. Удалите ненужные файлы.", "Fayllar uchun joy tugadi: {1} dan {0} band. Keraksiz fayllarni o‘chiring."],
   "There is no more room: a list can have 50 members, and an account 200 shared lists.": ["Места больше нет: в списке может быть до 50 участников, а в аккаунте до 200 общих списков.", "Joy qolmadi: ro‘yxatda 50 tagacha a’zo, akkauntda 200 tagacha umumiy ro‘yxat bo‘lishi mumkin."],
+  "There is not enough space on this device": ["На этом устройстве не хватает места", "Bu qurilmada joy yetarli emas"],
   "This account has no access. Ask the server administrator to add it.": ["У этой учётной записи нет доступа. Попросите администратора сервера добавить её.", "Bu hisobga ruxsat berilmagan. Server administratoridan uni qo‘shishni so‘rang."],
   "This list has a new link. Ask the owner for it. What you change until then stays on this device.": ["У этого списка новая ссылка. Попросите её у владельца. До тех пор ваши изменения останутся на этом устройстве.", "Bu ro‘yxatning havolasi yangilangan. Uni egasidan so‘rang. Shu vaqtgacha o‘zgartirishlaringiz shu qurilmada qoladi."],
   "This list is not shared any more": ["К этому списку больше нет общего доступа", "Bu ro‘yxat endi ulashilmaydi"],

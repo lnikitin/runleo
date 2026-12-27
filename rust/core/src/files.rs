@@ -224,6 +224,11 @@ impl Database {
         self.uploads.iter().filter(move |u| u.task == task && u.state == State::Waiting)
     }
 
+    /// How many files are about to be sent
+    pub fn waiting_files(&self) -> usize {
+        self.uploads.iter().filter(|u| u.state == State::Waiting && u.problem.is_none()).count()
+    }
+
     /// Files wait because there was no room for them.
     pub(crate) fn lacks_room(&self) -> bool {
         self.uploads.iter().any(|u| u.problem == Some(NoRoom::Full))

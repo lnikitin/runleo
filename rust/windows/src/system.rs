@@ -25,6 +25,12 @@ pub struct Notice {
     pub list: String,
 }
 
+/// The kind of a file as its name gives it, in capital letters: "PDF"
+pub fn kind(name: &str) -> String {
+    let kind = name.rsplit_once('.').map_or("", |(_, kind)| kind);
+    if (1..=4).contains(&kind.chars().count()) && kind.chars().all(char::is_alphanumeric) { kind.to_uppercase() } else { String::new() }
+}
+
 /// Messages of Windows and of other processes
 pub enum Heard {
     /// The user has started the program again.

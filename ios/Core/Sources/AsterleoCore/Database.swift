@@ -33,7 +33,7 @@ public struct Database: Sendable {
     /// The secrets of different accounts are kept under these names.
     var account: String { "\(username) \(server)" }
     /// Edits that the server does not have yet
-    public var pending: Int { shared.values.reduce(main.pending) { $0 + $1.store.pending } + uploads.count { $0.state == .waiting } }
+    public var pending: Int { shared.values.reduce(main.pending) { $0 + $1.store.pending } + uploads.count { $0.state == .waiting && $0.problem == nil } }
     /// It changes when something has come from the server.
     public var version: [String] { [main.cursor] + sharedIDs.map { shared[$0]!.store.cursor } }
 
