@@ -1,4 +1,5 @@
-use crate::{Database, Day, Entity, Moment, Sort, Step, TaskItem, View};
+use crate::choices::in_my_day;
+use crate::{Choice, Database, Day, Entity, Moment, Sort, Step, TaskItem, View, plain_note};
 use std::cmp::Ordering;
 use std::collections::HashMap;
 
@@ -70,11 +71,11 @@ pub fn mention(text: &str, people: &[(String, String)]) -> Option<(String, Vec<(
 impl Database {
     /// Unfinished tasks of a view in the order in which it shows them. All sorting keeps the order of equals.
     pub fn open(&self, view: &View, today: Day) -> Vec<TaskItem> {
-        let mut open = self.tasks();
+        let (mut open, due) = (self.tasks(), self.chosen(Choice::DueInMyDay));
         open.retain(|t| {
             !t.is_done()
                 && match view {
-                    View::MyDay => t.my_day() == Some(today),
+                    View::MyDay => in_my_day(t, today, due),
                     View::Important => t.is_important(),
                     View::Planned => t.due().is_some(),
                     View::Assigned => self.is_mine(t),
@@ -104,11 +105,11 @@ impl Database {
 
     /// Finished tasks of a view, the latest first.
     pub fn done(&self, view: &View, today: Day) -> Vec<TaskItem> {
-        let mut done = self.tasks();
+        let (mut done, due) = (self.tasks(), self.chosen(Choice::DueInMyDay));
         done.retain(|t| {
             t.is_done()
                 && match view {
-                    View::MyDay => t.my_day() == Some(today),
+                    View::MyDay => in_my_day(t, today, due),
                     View::Important | View::Planned | View::Assigned => false,
                     View::All | View::Completed => true,
                     View::List(id) => t.list() == id,
@@ -144,8 +145,8 @@ impl Database {
     }
 
     pub fn suggestions(&self, today: Day) -> Suggestions {
-        let mut s = Suggestions::default();
-        for t in self.tasks().into_iter().filter(|t| !t.is_done() && t.my_day() != Some(today)) {
+        let (mut s, due) = (Suggestions::default(), self.chosen(Choice::DueInMyDay));
+        for t in self.tasks().into_iter().filter(|t| !t.is_done() && !in_my_day(t, today, due)) {
             if t.due().is_some_and(|due| due <= today) {
                 s.due.push(t);
             } else if t.my_day().is_some() {
@@ -177,7 +178,9 @@ impl Database {
                 out.tasks.push(t);
                 continue;
             }
-            let inside = steps.get(t.id()).into_iter().flatten().map(Step::title).chain(t.note().lines()).find(|x| x.to_lowercase().contains(&needle)).map(|x| x.trim().to_string());
+            let (note, categories) = (plain_note(t.note()), t.categories());
+            let texts = steps.get(t.id()).into_iter().flatten().map(Step::title).chain(note.lines()).chain(categories.iter().map(String::as_str));
+            let inside = texts.into_iter().find(|x| x.to_lowercase().contains(&needle)).map(|x| x.trim().to_string());
             if let Some(text) = inside {
                 out.inside.push((t, text));
             }

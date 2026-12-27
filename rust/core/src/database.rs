@@ -291,7 +291,7 @@ impl Database {
     }
 
     /// Built-in views get the same id on every device.
-    fn view_id(&self, kind: &str) -> String {
+    pub(crate) fn view_id(&self, kind: &str) -> String {
         named(&format!("{}/{kind}", self.default_list().map_or("null".into(), |l| l.id().to_string())))
     }
 
@@ -363,7 +363,7 @@ impl Database {
             None => self.default_list()?.id().into(),
         };
         let due = new.due.or(new.recurrence.is_some().then_some(today));
-        let position = self.tasks().iter().map(Entity::position).fold(1.0, f64::min) - 1.0;
+        let position = self.new_position();
         let id = random_id();
         let mut row = fields([
             ("title", new.title.into()),
@@ -400,10 +400,6 @@ impl Database {
             let place = self.place(Table::Tasks, id);
             self.write(place.as_deref(), Table::Tasks, id, &fields([("note", new.into())]));
         }
-    }
-
-    pub fn set_my_day(&mut self, id: &str, on: bool) {
-        self.change(Table::Tasks, id, [("my_day", optional(on.then(|| Day::today().iso())))]);
     }
 
     pub fn set_reminder(&mut self, id: &str, at: Option<Moment>) {

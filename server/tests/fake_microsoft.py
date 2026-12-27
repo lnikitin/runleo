@@ -46,7 +46,8 @@ def account() -> list[dict]:
             task("milk", "Купить молоко", "2026-01-06T08:00:00Z", status="completed", completedDateTime=utc("2026-01-07T00:00:00.0000000")),
             task("call", "Позвонить маме", "2026-01-07T08:00:00Z", status="completed"),
             task("html", "Заметка с сайта", "2026-01-08T08:00:00Z", status="inProgress",
-                 body={"content": "<html><head><style>p {}</style></head><body><p>Раз &amp; два</p><p>три&nbsp;&lt;3<br/>четыре</p></body></html>", "contentType": "html"}),
+                 body={"content": "<html><head><style>p {}</style></head>\r\n<body><h1>План</h1><p>Раз &amp; <b>два</b></p><p>три&nbsp;&lt;3<br/>четыре</p>\r\n<ul><li><a href=\"https://example.com/a?b=1&amp;c=2\">Страница</a></li><li>2 * 3</li></ul></body></html>",
+                      "contentType": "html"}, categories=["Работа", "Red category"]),
         ]},
         {"id": "BBB+/=", "displayName": "Поездка", "wellknownListName": "none", "tasks": [
             task("home", "День по местному времени", dueDateTime=utc("2026-03-14T16:00:00.0000000")),

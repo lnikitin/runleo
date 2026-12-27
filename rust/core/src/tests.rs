@@ -66,6 +66,26 @@ fn rules() {
         assert_eq!(merge_text(text(&c["base"]), text(&c["ours"]), text(&c["theirs"])), text(&c["result"]));
     }
     let people = ["Анна Петрова", "Lev", "Петя", "anna"].map(|n| (n.to_string(), n.to_string()));
+    let line = |v: &Value| {
+        let kinds = [("text", LineKind::Text), ("h1", LineKind::Heading), ("h2", LineKind::Subheading), ("bullet", LineKind::Bullet), ("number", LineKind::Number)];
+        let spans = v["spans"].as_array().unwrap().iter().map(|s| Span {
+            text: text(&s["text"]).into(),
+            style: [("b", BOLD), ("i", ITALIC), ("u", UNDERLINE)].iter().filter(|x| text(&s["style"]).contains(x.0)).map(|x| x.1).sum(),
+            link: text(&s["link"]).into(),
+        });
+        NoteLine { kind: kinds.iter().find(|k| k.0 == text(&v["kind"])).unwrap().1, level: v["level"].as_u64().unwrap() as usize, number: v["number"].as_u64().unwrap() as usize, spans: spans.collect() }
+    };
+    for c in cases!(rules["marks"], "read") {
+        let lines: Vec<NoteLine> = c["lines"].as_array().unwrap().iter().map(line).collect();
+        assert_eq!(read_note(text(&c["note"])), lines, "{}", c["note"]);
+        assert_eq!((plain_note(text(&c["note"])).as_str(), write_note(&lines).as_str()), (text(&c["plain"]), text(&c["again"])));
+    }
+    for c in cases!(rules["marks"], "write") {
+        assert_eq!(write_note(&c["lines"].as_array().unwrap().iter().map(line).collect::<Vec<_>>()), text(&c["note"]), "{}", c["lines"]);
+    }
+    for c in cases!(rules["marks"], "pages") {
+        assert_eq!(write_note(&note_of_page(text(&c["page"]))), text(&c["note"]), "{}", c["page"]);
+    }
     for c in cases!(rules, "mentions") {
         let found = mention(text(&c["text"]), &people).map(|(rest, who)| json!([rest, who.into_iter().map(|p| p.1).collect::<Vec<_>>()]));
         assert_eq!(found.unwrap_or_default(), c["result"], "{c}");
@@ -287,6 +307,53 @@ fn due_date_and_repeat() {
     assert!(db.task(&id).unwrap().recurrence().is_none());
     db.set_recurrence_on(&id, Some(Recurrence::every(Frequency::Daily)), day(2026, 12, 25));
     assert_eq!(db.task(&id).unwrap().due(), Some(day(2026, 12, 25)));
+}
+
+/// The settings are the same on all devices, and they do what those of Microsoft To Do do.
+#[test]
+fn choices() {
+    let (mut db, today) = (seeded(), day(2026, 12, 25));
+    let (a, b) = (db.add_task(task("А")).unwrap(), db.add_task(task("Б")).unwrap());
+    let home = View::List(db.default_list().unwrap().id().into());
+    assert_eq!(ids(&db.open(&home, today)), [&b, &a]); // new ones first
+    db.set_important(&a, true);
+    assert_eq!(ids(&db.open(&home, today)), [&a, &b]); // an important one goes to the top
+    db.choose(Choice::NewBelow, true);
+    db.choose(Choice::ImportantFirst, false);
+    let c = db.add_task(task("В")).unwrap();
+    db.set_important(&c, true);
+    assert_eq!(ids(&db.open(&home, today)), [&a, &b, &c]);
+    assert_eq!(Choice::ALL.map(|x| db.chosen(x)), [true, false, true, false, false]);
+
+    // Due today: in My Day by itself, unless it is sent away
+    db.set_due(&b, Some(today));
+    assert!(db.open(&View::MyDay, today).is_empty());
+    assert_eq!(ids(&db.suggestions(today).due), [&b]);
+    db.choose(Choice::DueInMyDay, true);
+    assert_eq!(ids(&db.open(&View::MyDay, today)), [&b]);
+    assert!(db.suggestions(today).due.is_empty() && db.open(&View::MyDay, today + 1).is_empty());
+    db.set_my_day_on(&b, false, today);
+    assert!(db.open(&View::MyDay, today).is_empty() && db.task(&b).unwrap().my_day().is_none());
+    db.set_due(&b, Some(today + 1));
+    assert_eq!(ids(&db.open(&View::MyDay, today + 1)), [&b]);
+    db.set_my_day_on(&b, true, today + 1);
+    db.choose(Choice::DueInMyDay, false);
+    assert_eq!(ids(&db.open(&View::MyDay, today + 1)), [&b]);
+
+    assert!(db.shows(&View::Important, today) && db.shows(&View::Completed, today));
+    db.hide(&View::Important, true);
+    db.choose(Choice::HideEmpty, true);
+    assert!(!db.shows(&View::Important, today) && !db.shows(&View::Completed, today) && db.shows(&View::Planned, today) && db.shows(&View::MyDay, today));
+    db.hide(&View::Important, false);
+    assert!(db.shows(&View::Important, today));
+    db.set_theme(&View::Important, Some("ocean"));
+    assert!(!db.hides(&View::Important));
+
+    db.set_categories(&a, &["Дом".into(), " дача ".into(), "Дом".into(), " ".into()]);
+    db.set_categories(&b, &["Работа".into()]);
+    assert_eq!((db.task(&a).unwrap().categories(), db.categories()), (vec!["Дом".to_string(), "дача".into()], vec!["дача".to_string(), "Дом".into(), "Работа".into()]));
+    assert_eq!(ids(&db.search("РАБО").inside.into_iter().map(|x| x.0).collect::<Vec<_>>()), [&b]);
+    assert_eq!(["Дом", "Работа", "Red category"].map(category_tone), [0, 6, 4]);
 }
 
 #[test]

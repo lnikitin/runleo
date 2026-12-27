@@ -22,6 +22,13 @@ class RulesTest {
     private val rules = parseObject(shared("rules.json"))!!
 
     private fun cases(key: String) = rules[key].array!!.map { it.obj!! }
+    private fun cases(part: String, key: String) = rules[part].obj!![key].array!!.map { it.obj!! }
+
+    private fun line(v: Row) = NoteLine(
+        LineKind.entries[listOf("text", "h1", "h2", "bullet", "number").indexOf(v["kind"].string)],
+        v["spans"].array!!.map { it.obj!! }.map { s -> Span(s["text"].string!!, Style.entries.filterIndexed { i, _ -> "biu"[i] in s["style"].string!! }.toSet(), s["link"].string!!) },
+        v["level"].long!!.toInt(), v["number"].long!!.toInt(),
+    )
 
     @Test
     fun identifiers() = rules["identifiers"].obj!!.forEach { (name, id) -> assertEquals(id.string, Identifiers.named(name)) }
@@ -123,6 +130,14 @@ class RulesTest {
     fun notes() {
         for (c in cases("notes")) assertEquals("$c", c["result"].string, mergeText(c["base"].string!!, c["ours"].string!!, c["theirs"].string!!))
         val people = listOf("Анна Петрова", "Lev", "Петя", "anna").map { Person(it, it) }
+        for (c in cases("marks", "read")) {
+            val lines = c["lines"].array!!.map { line(it.obj!!) }
+            assertEquals("$c", lines, readNote(c["note"].string!!))
+            assertEquals("$c", c["plain"].string, plainNote(c["note"].string!!))
+            assertEquals("$c", c["again"].string, writeNote(lines))
+        }
+        for (c in cases("marks", "write")) assertEquals("$c", c["note"].string, writeNote(c["lines"].array!!.map { line(it.obj!!) }))
+        for (c in cases("marks", "pages")) assertEquals("$c", c["note"].string, writeNote(noteOfPage(c["page"].string!!)))
         for (c in cases("mentions")) {
             val wanted = c["result"].array?.let { (rest, who) -> rest.string to who.array!!.map { it.string } }
             assertEquals("$c", wanted, mention(c["text"].string!!, people)?.let { (rest, who) -> rest to who.map { it.name } })

@@ -79,7 +79,7 @@ class MicrosoftToDo(private val access: TodoAccess, private val login: String = 
                 connection.readTimeout = 60_000
                 if (token != null) {
                     connection.setRequestProperty("Authorization", "Bearer $token")
-                    connection.setRequestProperty("Prefer", "outlook.timezone=\"UTC\", outlook.body-content-type=\"text\"")
+                    connection.setRequestProperty("Prefer", "outlook.timezone=\"UTC\", outlook.body-content-type=\"html\"")
                 }
                 if (form != null) {
                     connection.doOutput = true
@@ -188,14 +188,10 @@ class MicrosoftToDo(private val access: TodoAccess, private val login: String = 
             return at.atZone(ZoneOffset.UTC).plusHours(12).toLocalDate() // chosen in another time zone
         }
 
+        /** Formatted notes come as a page. One without formatting may come as text. */
         private fun text(body: Row?): String {
-            var text = body?.get("content").string.orEmpty().replace("\r\n", "\n")
-            if (body?.get("contentType").string == "html") {
-                text = text.replace(Regex("""(?is)<(head|style|script)\b.*?</\1>"""), "")
-                    .replace(Regex("""(?i)<br\s*/?>|</(p|div|li|tr|h[1-6])>"""), "\n").replace(Regex("""(?s)<[^>]*>"""), "")
-                for ((name, sign) in listOf("nbsp" to " ", "lt" to "<", "gt" to ">", "quot" to "\"", "#39" to "'", "amp" to "&")) text = text.replace("&$name;", sign)
-            }
-            return text.trim().take(MAX_NOTE)
+            val text = body?.get("content").string.orEmpty().replace("\r\n", "\n")
+            return (if (body?.get("contentType").string == "html") writeNote(noteOfPage(text)) else text).trim().take(MAX_NOTE)
         }
 
         /** The rule and whether it says exactly the same. */
@@ -241,6 +237,7 @@ class MicrosoftToDo(private val access: TodoAccess, private val login: String = 
                         "due_date" to day(t["dueDateTime"].obj, local)?.toString(),
                         "reminder_at" to if (t["isReminderOn"].bool == true) moment(t["reminderDateTime"].obj) else null,
                         "recurrence" to rule?.encoded, "position" to n.toDouble(), "created_at" to created, "updated_at" to changed,
+                        "categories" to t["categories"].array.orEmpty().mapNotNull { it.string },
                     )
                     val steps = t["checklistItems"].array.orEmpty().mapNotNull { it.obj }.sortedBy { moment(it["createdDateTime"].string)?.toEpochMilli() ?: 0 }
                     for ((k, s) in steps.withIndex()) rows.getValue(Table.STEPS) += row(
@@ -259,12 +256,12 @@ class MicrosoftToDo(private val access: TodoAccess, private val login: String = 
 /** What belongs together. A repeated import looks at each of these parts on its own. */
 private val parts = mapOf(
     Table.LISTS to listOf(listOf("name")),
-    Table.TASKS to listOf(listOf("title"), listOf("note"), listOf("is_completed", "completed_at"), listOf("is_important"), listOf("due_date", "recurrence"), listOf("reminder_at")),
+    Table.TASKS to listOf(listOf("title"), listOf("note"), listOf("is_completed", "completed_at"), listOf("is_important"), listOf("due_date", "recurrence"), listOf("reminder_at"), listOf("categories")),
     Table.STEPS to listOf(listOf("title"), listOf("is_completed")),
 )
 
 private fun mark(row: Row, part: List<String>): String {
-    val text = (part - "completed_at").joinToString("/") { f -> row[f].let { v -> v.string ?: v.bool?.let { if (it) "1" else "0" } ?: v.long?.toString() ?: "" } }
+    val text = (part - "completed_at").joinToString("/") { f -> row[f].let { v -> v.string ?: v.bool?.let { if (it) "1" else "0" } ?: v.long?.toString() ?: v.array?.joinToString("\n") { it.string.orEmpty() } ?: "" } }
     return Base64.getUrlEncoder().encodeToString(sha256(text.toByteArray()).copyOf(3))
 }
 

@@ -25,6 +25,7 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import asterleo
+import marks
 from asterleo import MAX_NOTE, App, connect, read_code, recovery_code
 
 GRAPH = "https://graph.microsoft.com/v1.0/me/todo/lists"
@@ -44,7 +45,7 @@ class HttpError(Exception):
 def http(url: str, *, token: str = "", body=None, form=None) -> dict:
     data, headers = None, {"Accept": "application/json"}
     if token:
-        headers |= {"Authorization": f"Bearer {token}", "Prefer": 'outlook.timezone="UTC", outlook.body-content-type="text"'}
+        headers |= {"Authorization": f"Bearer {token}", "Prefer": 'outlook.timezone="UTC", outlook.body-content-type="html"'}
     if body is not None:
         data, headers["Content-Type"] = json.dumps(body).encode(), "application/json"
     if form is not None:
@@ -148,14 +149,9 @@ def to_date(v: dict | None, local: ZoneInfo | None) -> str | None:
 
 
 def to_text(body: dict) -> str:
+    """Formatted notes come as a page. One without formatting may come as text."""
     text = (body.get("content") or "").replace("\r\n", "\n")
-    if body.get("contentType") == "html":
-        text = re.sub(r"(?is)<(head|style|script)\b.*?</\1>", "", text)
-        text = re.sub(r"(?i)<br\s*/?>|</(p|div|li|tr|h[1-6])>", "\n", text)
-        text = re.sub(r"(?s)<[^>]*>", "", text)
-        for name, sign in (("nbsp", " "), ("lt", "<"), ("gt", ">"), ("quot", '"'), ("#39", "'"), ("amp", "&")):
-            text = text.replace(f"&{name};", sign)
-    return text.strip()[:MAX_NOTE]
+    return (marks.write(marks.from_html(text)) if body.get("contentType") == "html" else text).strip()[:MAX_NOTE]
 
 
 def to_recurrence(v: dict | None) -> tuple[str | None, bool]:
@@ -208,6 +204,7 @@ def convert(lists: list[dict], default_list_id: str, local: ZoneInfo | None) -> 
                 "due_date": to_date(t.get("dueDateTime"), local),
                 "reminder_at": to_ms(reminder) if reminder and t.get("isReminderOn") else None,
                 "recurrence": rule, "position": float(ti), "created_at": created, "updated_at": changed,
+                "categories": list(t.get("categories") or []),
             })
             steps = [(ms(to_dt(s["createdDateTime"])) if s.get("createdDateTime") else 0, s) for s in t.get("checklistItems") or []]
             for si, (_, s) in enumerate(sorted(steps, key=lambda x: x[0])):

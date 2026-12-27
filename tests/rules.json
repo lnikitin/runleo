@@ -2009,6 +2009,3299 @@
    ]
   ]
  },
+ "marks": {
+  "read": [
+   {
+    "note": "",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": []
+     }
+    ],
+    "plain": "",
+    "again": ""
+   },
+   {
+    "note": "Plain\nтекст",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "Plain",
+        "style": "",
+        "link": ""
+       }
+      ]
+     },
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "текст",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "Plain\nтекст",
+    "again": "Plain\nтекст"
+   },
+   {
+    "note": "# A\n### B\n #c\n- d\n  * e\n\t\t• f\n   3. g\n12345. h\n-i",
+    "lines": [
+     {
+      "kind": "h1",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "A",
+        "style": "",
+        "link": ""
+       }
+      ]
+     },
+     {
+      "kind": "h2",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "B",
+        "style": "",
+        "link": ""
+       }
+      ]
+     },
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": " #c",
+        "style": "",
+        "link": ""
+       }
+      ]
+     },
+     {
+      "kind": "bullet",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "d",
+        "style": "",
+        "link": ""
+       }
+      ]
+     },
+     {
+      "kind": "bullet",
+      "level": 1,
+      "number": 0,
+      "spans": [
+       {
+        "text": "e",
+        "style": "",
+        "link": ""
+       }
+      ]
+     },
+     {
+      "kind": "bullet",
+      "level": 2,
+      "number": 0,
+      "spans": [
+       {
+        "text": "f",
+        "style": "",
+        "link": ""
+       }
+      ]
+     },
+     {
+      "kind": "number",
+      "level": 1,
+      "number": 3,
+      "spans": [
+       {
+        "text": "g",
+        "style": "",
+        "link": ""
+       }
+      ]
+     },
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "12345. h",
+        "style": "",
+        "link": ""
+       }
+      ]
+     },
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "-i",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "A\nB\n #c\n• d\n  • e\n    • f\n  3. g\n12345. h\n-i",
+    "again": "# A\n## B\n #c\n- d\n  - e\n    - f\n  3. g\n12345. h\n-i"
+   },
+   {
+    "note": "**a** *b* __c__ ***d*** **e *f***",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "a",
+        "style": "b",
+        "link": ""
+       },
+       {
+        "text": " ",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "b",
+        "style": "i",
+        "link": ""
+       },
+       {
+        "text": " ",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "c",
+        "style": "u",
+        "link": ""
+       },
+       {
+        "text": " ",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "d",
+        "style": "bi",
+        "link": ""
+       },
+       {
+        "text": " ",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "e ",
+        "style": "b",
+        "link": ""
+       },
+       {
+        "text": "f",
+        "style": "bi",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "a b c d e f",
+    "again": "**a** *b* __c__ ***d*** **e *f***"
+   },
+   {
+    "note": "2*3*4 a * b **** ____ snake_case C:\\*.txt \\\\server",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "2*3*4 a * b **** ____ snake_case C:\\*.txt \\\\server",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "2*3*4 a * b **** ____ snake_case C:\\*.txt \\\\server",
+    "again": "2*3*4 a * b **** ____ snake_case C:\\*.txt \\\\server"
+   },
+   {
+    "note": "[a **b**](https://c.d/e) [x](javascript:y) [](z) [a [b](mailto:c@d.e)",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "a ",
+        "style": "",
+        "link": "https://c.d/e"
+       },
+       {
+        "text": "b",
+        "style": "b",
+        "link": "https://c.d/e"
+       },
+       {
+        "text": " [x](javascript:y) [](z) [a ",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "b",
+        "style": "",
+        "link": "mailto:c@d.e"
+       }
+      ]
+     }
+    ],
+    "plain": "a b [x](javascript:y) [](z) [a b",
+    "again": "[a **b**](https://c.d/e) [x](javascript:y) [](z) [a [b](mailto:c@d.e)"
+   },
+   {
+    "note": "See https://a.b/c_(d). Or (www.e.f/g), **https://h.i** xhttps://j.k http:// https:///",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "See ",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "https://a.b/c_(d)",
+        "style": "",
+        "link": "https://a.b/c_(d)"
+       },
+       {
+        "text": ". Or (",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "www.e.f/g",
+        "style": "",
+        "link": "https://www.e.f/g"
+       },
+       {
+        "text": "), ",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "https://h.i",
+        "style": "b",
+        "link": "https://h.i"
+       },
+       {
+        "text": " xhttps://j.k http:// https:///",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "See https://a.b/c_(d). Or (www.e.f/g), https://h.i xhttps://j.k http:// https:///",
+    "again": "See [https://a.b/c_(d)](https://a.b/c_%28d%29). Or (www.e.f/g), **https://h.i** xhttps://j.k http:// https:///"
+   },
+   {
+    "note": "⁠# a ⁠*b⁠* ⁠https://a.b",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "# a *b* https://a.b",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "# a *b* https://a.b",
+    "again": "⁠# a ⁠*b⁠* ⁠https://a.b"
+   },
+   {
+    "note": "**a",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "**a",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "**a",
+    "again": "**a"
+   },
+   {
+    "note": "🙂**🙂** *中*",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "🙂",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "🙂",
+        "style": "b",
+        "link": ""
+       },
+       {
+        "text": " ",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "中",
+        "style": "i",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "🙂🙂 中",
+    "again": "🙂**🙂** *中*"
+   },
+   {
+    "note": "⁠(б🙂11. ",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "(б🙂11. ",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "(б🙂11. ",
+    "again": "(б🙂11. "
+   },
+   {
+    "note": "**1)**- б1. ⁠www.a.b",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "1)",
+        "style": "b",
+        "link": ""
+       },
+       {
+        "text": "- б1. www.a.b",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "1)- б1. www.a.b",
+    "again": "**1)**- б1. ⁠www.a.b"
+   },
+   {
+    "note": "⁠1. ( б中__  __",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "1. ( б中__  __",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "1. ( б中__  __",
+    "again": "⁠1. ( б中⁠_⁠_  ⁠_⁠_"
+   },
+   {
+    "note": "*1. www.a.b]- бб*http)[",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "*1. ",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "www.a.b",
+        "style": "",
+        "link": "https://www.a.b"
+       },
+       {
+        "text": "]- бб*http)[",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "*1. www.a.b]- бб*http)[",
+    "again": "*1. www.a.b]- бб*http)["
+   },
+   {
+    "note": "•]_*\\1__# [](",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "•]_*\\1__# [](",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "•]_*\\1__# [](",
+    "again": "•]_*\\1__# []("
+   },
+   {
+    "note": "  ): # бhttp\\1. ",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "  ): # бhttp\\1. ",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "  ): # бhttp\\1. ",
+    "again": "  ): # бhttp\\1. "
+   },
+   {
+    "note": "[]# 🙂б1",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "[]# 🙂б1",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "[]# 🙂б1",
+    "again": "[]# 🙂б1"
+   },
+   {
+    "note": "](httpб.www.a.b",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "](httpб.",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "www.a.b",
+        "style": "",
+        "link": "https://www.a.b"
+       }
+      ]
+     }
+    ],
+    "plain": "](httpб.www.a.b",
+    "again": "](httpб.www.a.b"
+   },
+   {
+    "note": "🙂__(httpa](  б\\ ",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "🙂__(httpa](  б\\ ",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "🙂__(httpa](  б\\ ",
+    "again": "🙂__(httpa](  б\\ "
+   },
+   {
+    "note": "(•#  ",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "(•#  ",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "(•#  ",
+    "again": "(•#  "
+   },
+   {
+    "note": "- \t🙂\t__)]",
+    "lines": [
+     {
+      "kind": "bullet",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "\t🙂\t__)]",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "• \t🙂\t__)]",
+    "again": "- \t🙂\t__)]"
+   },
+   {
+    "note": "⁠ *****# https://a.b",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": " *****# ",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "https://a.b",
+        "style": "",
+        "link": "https://a.b"
+       }
+      ]
+     }
+    ],
+    "plain": " *****# https://a.b",
+    "again": " *****# https://a.b"
+   },
+   {
+    "note": "__ - https://a.b[",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "__ - ",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "https://a.b",
+        "style": "",
+        "link": "https://a.b"
+       },
+       {
+        "text": "[",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "__ - https://a.b[",
+    "again": "__ - https://a.b["
+   },
+   {
+    "note": ".# https://a.b",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": ".# ",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "https://a.b",
+        "style": "",
+        "link": "https://a.b"
+       }
+      ]
+     }
+    ],
+    "plain": ".# https://a.b",
+    "again": ".# https://a.b"
+   },
+   {
+    "note": ":](\t⁠http1. ((]((*",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": ":](\thttp1. ((]((*",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": ":](\thttp1. ((]((*",
+    "again": ":](\thttp1. ((]((*"
+   },
+   {
+    "note": ") https://a.b1",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": ") ",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "https://a.b1",
+        "style": "",
+        "link": "https://a.b1"
+       }
+      ]
+     }
+    ],
+    "plain": ") https://a.b1",
+    "again": ") https://a.b1"
+   },
+   {
+    "note": " 1]a\thttps://a.b _]]",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": " 1]a\t",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "https://a.b",
+        "style": "",
+        "link": "https://a.b"
+       },
+       {
+        "text": " _]]",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": " 1]a\thttps://a.b _]]",
+    "again": " 1]a\thttps://a.b _]]"
+   },
+   {
+    "note": " # ",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": " # ",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": " # ",
+    "again": " # "
+   },
+   {
+    "note": "]([ ::](.# ",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "]([ ::](.# ",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "]([ ::](.# ",
+    "again": "]([ ::](.# "
+   },
+   {
+    "note": "⁠-  - ",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "-  - ",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "-  - ",
+    "again": "⁠-  - "
+   },
+   {
+    "note": ":",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": ":",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": ":",
+    "again": ":"
+   },
+   {
+    "note": " \t._]",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": " \t._]",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": " \t._]",
+    "again": " \t._]"
+   },
+   {
+    "note": "]**- ",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "]**- ",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "]**- ",
+    "again": "]**- "
+   },
+   {
+    "note": "[**🙂 中🙂🙂:**",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "[",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "🙂 中🙂🙂:",
+        "style": "b",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "[🙂 中🙂🙂:",
+    "again": "[**🙂 中🙂🙂:**"
+   },
+   {
+    "note": "# : \\](*https://a.b[🙂",
+    "lines": [
+     {
+      "kind": "h1",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": ": \\](*",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "https://a.b",
+        "style": "",
+        "link": "https://a.b"
+       },
+       {
+        "text": "[🙂",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": ": \\](*https://a.b[🙂",
+    "again": "# : \\](*https://a.b[🙂"
+   },
+   {
+    "note": " ⁠]******www.a.b•中](www.a.b",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": " ]******",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "www.a.b•中",
+        "style": "",
+        "link": "https://www.a.b•中"
+       },
+       {
+        "text": "](",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "www.a.b",
+        "style": "",
+        "link": "https://www.a.b"
+       }
+      ]
+     }
+    ],
+    "plain": " ]******www.a.b•中](www.a.b",
+    "again": " ]******www.a.b•中](www.a.b"
+   },
+   {
+    "note": "1http•\\:](*\\[🙂 ",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "1http•\\:](*\\[🙂 ",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "1http•\\:](*\\[🙂 ",
+    "again": "1http•\\:](*\\[🙂 "
+   },
+   {
+    "note": "](:1  ahttps://a.b",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "](:1  ahttps://a.b",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "](:1  ahttps://a.b",
+    "again": "](:1  ahttps://a.b"
+   },
+   {
+    "note": "🙂 🙂 http]-  ",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "🙂 🙂 http]-  ",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "🙂 🙂 http]-  ",
+    "again": "🙂 🙂 http]-  "
+   },
+   {
+    "note": "🙂",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "🙂",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "🙂",
+    "again": "🙂"
+   },
+   {
+    "note": "www.a.b- ⁠)\t🙂**___**https://a.b_",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "www.a.b-",
+        "style": "",
+        "link": "https://www.a.b-"
+       },
+       {
+        "text": " )\t🙂",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "___",
+        "style": "b",
+        "link": ""
+       },
+       {
+        "text": "https://a.b",
+        "style": "",
+        "link": "https://a.b"
+       },
+       {
+        "text": "_",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "www.a.b- )\t🙂___https://a.b_",
+    "again": "www.a.b- )\t🙂**___**https://a.b_"
+   },
+   {
+    "note": "中б:•http🙂# ",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "中б:•http🙂# ",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "中б:•http🙂# ",
+    "again": "中б:•http🙂# "
+   },
+   {
+    "note": "  # \t\\https://a.b\\  ",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "  # \t\\",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "https://a.b\\",
+        "style": "",
+        "link": "https://a.b\\"
+       },
+       {
+        "text": "  ",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "  # \t\\https://a.b\\  ",
+    "again": "  # \t\\https://a.b\\  "
+   },
+   {
+    "note": ":1. [- 1. \\ 1. ___",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": ":1. [- 1. \\ 1. ___",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": ":1. [- 1. \\ 1. ___",
+    "again": ":1. [- 1. \\ 1. ___"
+   },
+   {
+    "note": "# 1. ",
+    "lines": [
+     {
+      "kind": "h1",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "1. ",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "1. ",
+    "again": "# 1. "
+   },
+   {
+    "note": ")https://a.b",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": ")",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "https://a.b",
+        "style": "",
+        "link": "https://a.b"
+       }
+      ]
+     }
+    ],
+    "plain": ")https://a.b",
+    "again": ")https://a.b"
+   },
+   {
+    "note": "https://a.b*__# 🙂# _- \t",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "https://a.b*__#",
+        "style": "",
+        "link": "https://a.b*__#"
+       },
+       {
+        "text": " 🙂# _- \t",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "https://a.b*__# 🙂# _- \t",
+    "again": "https://a.b*__# 🙂# _- \t"
+   },
+   {
+    "note": "•\t*))",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "•\t*))",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "•\t*))",
+    "again": "•\t*))"
+   },
+   {
+    "note": ")1**1http\\•",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": ")1**1http\\•",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": ")1**1http\\•",
+    "again": ")1**1http\\•"
+   },
+   {
+    "note": "⁠www.a.b]",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "www.a.b]",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "www.a.b]",
+    "again": "⁠www.a.b⁠]"
+   },
+   {
+    "note": "\t **⁠(",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "\t **(",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "\t **(",
+    "again": "\t **("
+   },
+   {
+    "note": " http**. ()]",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": " http**. ()]",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": " http**. ()]",
+    "again": " http**. ()]"
+   },
+   {
+    "note": ".a",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": ".a",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": ".a",
+    "again": ".a"
+   },
+   {
+    "note": "](.(- __⁠ •**",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "](.(- __ •**",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "](.(- __ •**",
+    "again": "](.(- __ •**"
+   },
+   {
+    "note": "1_",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "1_",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "1_",
+    "again": "1_"
+   },
+   {
+    "note": "_ )",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "_ )",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "_ )",
+    "again": "_ )"
+   },
+   {
+    "note": "🙂_ •1. .1бhttp)1",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "🙂_ •1. .1бhttp)1",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "🙂_ •1. .1бhttp)1",
+    "again": "🙂_ •1. .1бhttp)1"
+   },
+   {
+    "note": "www.a.b",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "www.a.b",
+        "style": "",
+        "link": "https://www.a.b"
+       }
+      ]
+     }
+    ],
+    "plain": "www.a.b",
+    "again": "www.a.b"
+   },
+   {
+    "note": "1中б\t](",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "1中б\t](",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "1中б\t](",
+    "again": "1中б\t]("
+   },
+   {
+    "note": " )•www.a.bб.",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": " )•",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "www.a.bб",
+        "style": "",
+        "link": "https://www.a.bб"
+       },
+       {
+        "text": ".",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": " )•www.a.bб.",
+    "again": " )•www.a.bб."
+   },
+   {
+    "note": " _",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": " _",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": " _",
+    "again": " _"
+   },
+   {
+    "note": "*[__",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "*[__",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "*[__",
+    "again": "*[__"
+   },
+   {
+    "note": "__# *]",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "__# *]",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "__# *]",
+    "again": "__# *]"
+   },
+   {
+    "note": " ",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": " ",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": " ",
+    "again": " "
+   },
+   {
+    "note": "a",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "a",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "a",
+    "again": "a"
+   },
+   {
+    "note": "#  # _)httpwww.a.bhttp- \t __",
+    "lines": [
+     {
+      "kind": "h1",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": " # _)httpwww.a.bhttp- \t __",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": " # _)httpwww.a.bhttp- \t __",
+    "again": "#  # _)httpwww.a.bhttp- \t __"
+   },
+   {
+    "note": " [中.",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": " [中.",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": " [中.",
+    "again": " [中."
+   },
+   {
+    "note": "   中awww.a.b\t)бhttp(",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "   中awww.a.b\t)бhttp(",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "   中awww.a.b\t)бhttp(",
+    "again": "   中awww.a.b\t)бhttp("
+   },
+   {
+    "note": "http_____]( )_⁠",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "http_____]( )_",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "http_____]( )_",
+    "again": "http_____]( )_"
+   },
+   {
+    "note": "[a\t***[1__http",
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "[a\t***[1__http",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "plain": "[a\t***[1__http",
+    "again": "[a\t***[1__http"
+   }
+  ],
+  "write": [
+   {
+    "lines": [
+     {
+      "kind": "h1",
+      "level": 3,
+      "number": 11486,
+      "spans": [
+       {
+        "text": "",
+        "style": "bu",
+        "link": "https://c.d/(e)*f_"
+       },
+       {
+        "text": "",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "⁠中 \t",
+        "style": "",
+        "link": "x:y"
+       },
+       {
+        "text": " :www.a.b",
+        "style": "b",
+        "link": "x:y"
+       }
+      ]
+     }
+    ],
+    "note": "# 中 \t **:⁠www.a.b**"
+   },
+   {
+    "lines": [
+     {
+      "kind": "number",
+      "level": 5,
+      "number": 3767,
+      "spans": [
+       {
+        "text": ":1. 🙂a",
+        "style": "",
+        "link": "x:y"
+       }
+      ]
+     }
+    ],
+    "note": "          3767. :1. 🙂a"
+   },
+   {
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 2180,
+      "spans": []
+     }
+    ],
+    "note": ""
+   },
+   {
+    "lines": [
+     {
+      "kind": "h2",
+      "level": 3,
+      "number": 7395,
+      "spans": []
+     }
+    ],
+    "note": "## "
+   },
+   {
+    "lines": [
+     {
+      "kind": "number",
+      "level": 5,
+      "number": 308,
+      "spans": []
+     }
+    ],
+    "note": "          308. "
+   },
+   {
+    "lines": [
+     {
+      "kind": "number",
+      "level": 0,
+      "number": 7763,
+      "spans": [
+       {
+        "text": "_](1",
+        "style": "u",
+        "link": "https://c.d/(e)*f_"
+       }
+      ]
+     }
+    ],
+    "note": "7763. __[⁠_⁠](1](https://c.d/%28e%29*f_)__"
+   },
+   {
+    "lines": [
+     {
+      "kind": "h2",
+      "level": 6,
+      "number": 4350,
+      "spans": []
+     }
+    ],
+    "note": "## "
+   },
+   {
+    "lines": [
+     {
+      "kind": "h1",
+      "level": 5,
+      "number": 4707,
+      "spans": [
+       {
+        "text": ":",
+        "style": "",
+        "link": "mailto:x@y.z"
+       }
+      ]
+     }
+    ],
+    "note": "# [:](mailto:x@y.z)"
+   },
+   {
+    "lines": [
+     {
+      "kind": "text",
+      "level": 1,
+      "number": 1222,
+      "spans": [
+       {
+        "text": "www.a.b1 _:",
+        "style": "u",
+        "link": ""
+       },
+       {
+        "text": "_http.",
+        "style": "",
+        "link": "mailto:x@y.z"
+       },
+       {
+        "text": "]( \t",
+        "style": "b",
+        "link": ""
+       },
+       {
+        "text": "](🙂",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "note": "__⁠www.a.b1 ⁠_:__[⁠_http.](mailto:x@y.z)**⁠](** \t⁠](🙂"
+   },
+   {
+    "lines": [
+     {
+      "kind": "number",
+      "level": 1,
+      "number": 8586,
+      "spans": []
+     }
+    ],
+    "note": "  8586. "
+   },
+   {
+    "lines": [
+     {
+      "kind": "h2",
+      "level": 5,
+      "number": 7385,
+      "spans": [
+       {
+        "text": "https://a.b",
+        "style": "u",
+        "link": "https://a.b"
+       },
+       {
+        "text": "# ",
+        "style": "u",
+        "link": "mailto:x@y.z"
+       }
+      ]
+     }
+    ],
+    "note": "## __https://a.b[#__ ](mailto:x@y.z)"
+   },
+   {
+    "lines": [
+     {
+      "kind": "bullet",
+      "level": 6,
+      "number": 790,
+      "spans": [
+       {
+        "text": " [[中a",
+        "style": "u",
+        "link": ""
+       },
+       {
+        "text": "a:_б(",
+        "style": "i",
+        "link": "https://a.b"
+       }
+      ]
+     }
+    ],
+    "note": "          -  __[[中a__*[a:_б(](https://a.b)*"
+   },
+   {
+    "lines": [
+     {
+      "kind": "h2",
+      "level": 0,
+      "number": 10845,
+      "spans": []
+     }
+    ],
+    "note": "## "
+   },
+   {
+    "lines": [
+     {
+      "kind": "h2",
+      "level": 0,
+      "number": 10336,
+      "spans": [
+       {
+        "text": " ",
+        "style": "",
+        "link": "mailto:x@y.z"
+       }
+      ]
+     }
+    ],
+    "note": "## [ ](mailto:x@y.z)"
+   },
+   {
+    "lines": [
+     {
+      "kind": "bullet",
+      "level": 6,
+      "number": 8144,
+      "spans": [
+       {
+        "text": "*1⁠(",
+        "style": "i",
+        "link": "mailto:x@y.z"
+       },
+       {
+        "text": "",
+        "style": "u",
+        "link": "mailto:x@y.z"
+       },
+       {
+        "text": "___",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "# http",
+        "style": "bu",
+        "link": "https://c.d/(e)*f_"
+       }
+      ]
+     }
+    ],
+    "note": "          - *[*1(](mailto:x@y.z)*___**__[# http](https://c.d/%28e%29*f_)__**"
+   },
+   {
+    "lines": [
+     {
+      "kind": "number",
+      "level": 4,
+      "number": 1492,
+      "spans": [
+       {
+        "text": "• ](",
+        "style": "biu",
+        "link": "https://a.b"
+       }
+      ]
+     }
+    ],
+    "note": "        1492. ***__[• ⁠](](https://a.b)__***"
+   },
+   {
+    "lines": [
+     {
+      "kind": "h2",
+      "level": 5,
+      "number": 8587,
+      "spans": [
+       {
+        "text": "_1. ",
+        "style": "",
+        "link": "mailto:x@y.z"
+       }
+      ]
+     }
+    ],
+    "note": "## [_1. ](mailto:x@y.z)"
+   },
+   {
+    "lines": [
+     {
+      "kind": "h1",
+      "level": 4,
+      "number": 8025,
+      "spans": [
+       {
+        "text": "[б",
+        "style": "u",
+        "link": "https://c.d/(e)*f_"
+       },
+       {
+        "text": "www.a.b\t**_",
+        "style": "b",
+        "link": "https://a.b"
+       },
+       {
+        "text": "",
+        "style": "b",
+        "link": "mailto:x@y.z"
+       }
+      ]
+     }
+    ],
+    "note": "# __[⁠[б](https://c.d/%28e%29*f_)__**[www.a.b\t⁠*⁠*⁠_](https://a.b)**"
+   },
+   {
+    "lines": [
+     {
+      "kind": "text",
+      "level": 3,
+      "number": 8648,
+      "spans": []
+     }
+    ],
+    "note": ""
+   },
+   {
+    "lines": [
+     {
+      "kind": "bullet",
+      "level": 1,
+      "number": 6358,
+      "spans": [
+       {
+        "text": "\\",
+        "style": "bi",
+        "link": ""
+       },
+       {
+        "text": ".中\t1\\",
+        "style": "bi",
+        "link": ""
+       },
+       {
+        "text": ".⁠www.a.b- )",
+        "style": "i",
+        "link": "https://c.d/(e)*f_"
+       }
+      ]
+     }
+    ],
+    "note": "  - ***\\.中\t1\\**[.www.a.b- )*](https://c.d/%28e%29*f_)"
+   },
+   {
+    "lines": [
+     {
+      "kind": "h2",
+      "level": 1,
+      "number": 8962,
+      "spans": [
+       {
+        "text": "a-  __",
+        "style": "u",
+        "link": "https://c.d/(e)*f_"
+       }
+      ]
+     }
+    ],
+    "note": "## __[a-  __](https://c.d/%28e%29*f_)__"
+   },
+   {
+    "lines": [
+     {
+      "kind": "h1",
+      "level": 3,
+      "number": 11545,
+      "spans": []
+     }
+    ],
+    "note": "# "
+   },
+   {
+    "lines": [
+     {
+      "kind": "h2",
+      "level": 0,
+      "number": 3180,
+      "spans": []
+     }
+    ],
+    "note": "## "
+   },
+   {
+    "lines": [
+     {
+      "kind": "bullet",
+      "level": 0,
+      "number": 10217,
+      "spans": [
+       {
+        "text": "",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "a[)",
+        "style": "i",
+        "link": "x:y"
+       },
+       {
+        "text": "б# *\\",
+        "style": "b",
+        "link": "https://a.b"
+       }
+      ]
+     }
+    ],
+    "note": "- *a[)***[б# *\\](https://a.b)**"
+   },
+   {
+    "lines": [
+     {
+      "kind": "bullet",
+      "level": 5,
+      "number": 7661,
+      "spans": [
+       {
+        "text": "\t",
+        "style": "u",
+        "link": "https://c.d/(e)*f_"
+       },
+       {
+        "text": "•",
+        "style": "bi",
+        "link": "mailto:x@y.z"
+       },
+       {
+        "text": "",
+        "style": "i",
+        "link": "x:y"
+       },
+       {
+        "text": ": ",
+        "style": "u",
+        "link": "https://c.d/(e)*f_"
+       }
+      ]
+     }
+    ],
+    "note": "          - [\t](https://c.d/%28e%29*f_)***[•](mailto:x@y.z)***__[:__ ](https://c.d/%28e%29*f_)"
+   },
+   {
+    "lines": [
+     {
+      "kind": "text",
+      "level": 1,
+      "number": 6106,
+      "spans": [
+       {
+        "text": ":中 ) ",
+        "style": "bi",
+        "link": ""
+       },
+       {
+        "text": "⁠**]🙂",
+        "style": "u",
+        "link": "mailto:x@y.z"
+       }
+      ]
+     }
+    ],
+    "note": "***:中 )*** __[**]🙂](mailto:x@y.z)__"
+   },
+   {
+    "lines": [
+     {
+      "kind": "number",
+      "level": 2,
+      "number": 4872,
+      "spans": [
+       {
+        "text": "[",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "\\ббб•",
+        "style": "",
+        "link": "https://a.b"
+       },
+       {
+        "text": "_⁠",
+        "style": "",
+        "link": "https://a.b"
+       }
+      ]
+     }
+    ],
+    "note": "    4872. [[\\ббб•_](https://a.b)"
+   },
+   {
+    "lines": [
+     {
+      "kind": "text",
+      "level": 3,
+      "number": 1723,
+      "spans": [
+       {
+        "text": "⁠б🙂 .",
+        "style": "",
+        "link": "mailto:x@y.z"
+       },
+       {
+        "text": " # a",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "**中](\\",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "(",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "note": "[б🙂 .](mailto:x@y.z) # a**中](\\("
+   },
+   {
+    "lines": [
+     {
+      "kind": "text",
+      "level": 5,
+      "number": 4265,
+      "spans": [
+       {
+        "text": "11# .",
+        "style": "i",
+        "link": "https://c.d/(e)*f_"
+       },
+       {
+        "text": "**- \\\\\\",
+        "style": "",
+        "link": "https://a.b"
+       }
+      ]
+     }
+    ],
+    "note": "*[11# .](https://c.d/%28e%29*f_)*[**- \\\\\\](https://a.b)"
+   },
+   {
+    "lines": [
+     {
+      "kind": "h1",
+      "level": 0,
+      "number": 825,
+      "spans": [
+       {
+        "text": "*",
+        "style": "b",
+        "link": ""
+       },
+       {
+        "text": "б_",
+        "style": "b",
+        "link": ""
+       },
+       {
+        "text": "](бa\t**",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "note": "# ***б_**](бa\t**"
+   },
+   {
+    "lines": [
+     {
+      "kind": "h1",
+      "level": 2,
+      "number": 1276,
+      "spans": [
+       {
+        "text": "*1# *",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "[б",
+        "style": "i",
+        "link": ""
+       },
+       {
+        "text": "",
+        "style": "",
+        "link": "https://c.d/(e)*f_"
+       }
+      ]
+     }
+    ],
+    "note": "# ⁠*1# ⁠**⁠[б*"
+   },
+   {
+    "lines": [
+     {
+      "kind": "h1",
+      "level": 6,
+      "number": 8120,
+      "spans": []
+     }
+    ],
+    "note": "# "
+   },
+   {
+    "lines": [
+     {
+      "kind": "number",
+      "level": 1,
+      "number": 96,
+      "spans": [
+       {
+        "text": "",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "- www.a.b(_ ",
+        "style": "u",
+        "link": "x:y"
+       },
+       {
+        "text": "\t)a\\",
+        "style": "",
+        "link": "mailto:x@y.z"
+       }
+      ]
+     }
+    ],
+    "note": "  96. __- ⁠www.a.b(⁠___ [\t)a\\](mailto:x@y.z)"
+   },
+   {
+    "lines": [
+     {
+      "kind": "bullet",
+      "level": 4,
+      "number": 2334,
+      "spans": [
+       {
+        "text": " 11. ",
+        "style": "u",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "note": "        -  __11.__ "
+   },
+   {
+    "lines": [
+     {
+      "kind": "bullet",
+      "level": 4,
+      "number": 10194,
+      "spans": []
+     }
+    ],
+    "note": "        - "
+   },
+   {
+    "lines": [
+     {
+      "kind": "h2",
+      "level": 1,
+      "number": 6284,
+      "spans": [
+       {
+        "text": " ",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "# 🙂 ",
+        "style": "bi",
+        "link": "mailto:x@y.z"
+       },
+       {
+        "text": "б•",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "\\**(中中",
+        "style": "bi",
+        "link": "https://c.d/(e)*f_"
+       }
+      ]
+     }
+    ],
+    "note": "##  ***[# 🙂*** ](mailto:x@y.z)б•***[\\⁠*⁠*(中中](https://c.d/%28e%29*f_)***"
+   },
+   {
+    "lines": [
+     {
+      "kind": "h2",
+      "level": 1,
+      "number": 4047,
+      "spans": []
+     }
+    ],
+    "note": "## "
+   },
+   {
+    "lines": [
+     {
+      "kind": "h1",
+      "level": 4,
+      "number": 11014,
+      "spans": []
+     }
+    ],
+    "note": "# "
+   },
+   {
+    "lines": [
+     {
+      "kind": "text",
+      "level": 3,
+      "number": 3854,
+      "spans": [
+       {
+        "text": "",
+        "style": "",
+        "link": "https://a.b"
+       },
+       {
+        "text": ")1. )http)",
+        "style": "i",
+        "link": "mailto:x@y.z"
+       }
+      ]
+     }
+    ],
+    "note": "*[)1. )http)](mailto:x@y.z)*"
+   },
+   {
+    "lines": [
+     {
+      "kind": "bullet",
+      "level": 5,
+      "number": 11814,
+      "spans": [
+       {
+        "text": "中🙂(",
+        "style": "b",
+        "link": "mailto:x@y.z"
+       },
+       {
+        "text": "# бwww.a.b1",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "\twww.a.b\\a",
+        "style": "b",
+        "link": ""
+       },
+       {
+        "text": " ",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "note": "          - **[中🙂(](mailto:x@y.z)**# бwww.a.b1\t**⁠www.a.b\\a** "
+   },
+   {
+    "lines": [
+     {
+      "kind": "h1",
+      "level": 6,
+      "number": 5749,
+      "spans": []
+     }
+    ],
+    "note": "# "
+   },
+   {
+    "lines": [
+     {
+      "kind": "number",
+      "level": 1,
+      "number": 10429,
+      "spans": [
+       {
+        "text": "[",
+        "style": "",
+        "link": "https://a.b"
+       },
+       {
+        "text": "⁠](https://a.bhttps://a.b",
+        "style": "bu",
+        "link": "mailto:x@y.z"
+       }
+      ]
+     }
+    ],
+    "note": "  9999. [⁠[](https://a.b)**__[⁠](https://a.bhttps://a.b](mailto:x@y.z)__**"
+   },
+   {
+    "lines": [
+     {
+      "kind": "h2",
+      "level": 2,
+      "number": 6156,
+      "spans": [
+       {
+        "text": " \\ ",
+        "style": "",
+        "link": "mailto:x@y.z"
+       },
+       {
+        "text": "- http\t_",
+        "style": "",
+        "link": "https://a.b"
+       }
+      ]
+     }
+    ],
+    "note": "## [ \\ ](mailto:x@y.z)[- http\t_](https://a.b)"
+   },
+   {
+    "lines": [
+     {
+      "kind": "h2",
+      "level": 2,
+      "number": 4976,
+      "spans": [
+       {
+        "text": "]",
+        "style": "u",
+        "link": "x:y"
+       },
+       {
+        "text": "",
+        "style": "",
+        "link": "https://c.d/(e)*f_"
+       },
+       {
+        "text": "\t::**__",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "# ",
+        "style": "iu",
+        "link": "https://c.d/(e)*f_"
+       }
+      ]
+     }
+    ],
+    "note": "## __⁠]__\t::⁠*⁠*⁠_⁠_*__[#__* ](https://c.d/%28e%29*f_)"
+   },
+   {
+    "lines": [
+     {
+      "kind": "text",
+      "level": 3,
+      "number": 9861,
+      "spans": [
+       {
+        "text": "- (",
+        "style": "i",
+        "link": "mailto:x@y.z"
+       },
+       {
+        "text": " ",
+        "style": "iu",
+        "link": ""
+       },
+       {
+        "text": "",
+        "style": "",
+        "link": "mailto:x@y.z"
+       },
+       {
+        "text": " б",
+        "style": "",
+        "link": "https://c.d/(e)*f_"
+       }
+      ]
+     }
+    ],
+    "note": "*[- (](mailto:x@y.z)* [ б](https://c.d/%28e%29*f_)"
+   },
+   {
+    "lines": [
+     {
+      "kind": "number",
+      "level": 3,
+      "number": 10046,
+      "spans": [
+       {
+        "text": " ",
+        "style": "biu",
+        "link": ""
+       },
+       {
+        "text": " ",
+        "style": "i",
+        "link": "x:y"
+       },
+       {
+        "text": " ",
+        "style": "b",
+        "link": "x:y"
+       }
+      ]
+     }
+    ],
+    "note": "      9999.    "
+   },
+   {
+    "lines": [
+     {
+      "kind": "h1",
+      "level": 0,
+      "number": 8313,
+      "spans": [
+       {
+        "text": "бwww.a.b",
+        "style": "",
+        "link": "https://c.d/(e)*f_"
+       },
+       {
+        "text": "",
+        "style": "",
+        "link": ""
+       },
+       {
+        "text": "http* _www.a.b",
+        "style": "b",
+        "link": "https://a.b"
+       },
+       {
+        "text": "бwww.a.bhttphttp•",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "note": "# [бwww.a.b](https://c.d/%28e%29*f_)**[http* _www.a.b](https://a.b)**бwww.a.bhttphttp•"
+   },
+   {
+    "lines": [
+     {
+      "kind": "text",
+      "level": 3,
+      "number": 5383,
+      "spans": [
+       {
+        "text": "•中",
+        "style": "bi",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "note": "***•中***"
+   },
+   {
+    "lines": [
+     {
+      "kind": "number",
+      "level": 5,
+      "number": 104,
+      "spans": [
+       {
+        "text": "•www.a.b.",
+        "style": "",
+        "link": "https://c.d/(e)*f_"
+       }
+      ]
+     }
+    ],
+    "note": "          104. [•www.a.b.](https://c.d/%28e%29*f_)"
+   },
+   {
+    "lines": [
+     {
+      "kind": "text",
+      "level": 5,
+      "number": 1111,
+      "spans": [
+       {
+        "text": "**\t\\(1. ",
+        "style": "iu",
+        "link": ""
+       },
+       {
+        "text": "",
+        "style": "i",
+        "link": "x:y"
+       },
+       {
+        "text": "",
+        "style": "bi",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "note": "*__**\t\\(1.__* "
+   },
+   {
+    "lines": [
+     {
+      "kind": "text",
+      "level": 6,
+      "number": 9674,
+      "spans": []
+     }
+    ],
+    "note": ""
+   },
+   {
+    "lines": [
+     {
+      "kind": "h2",
+      "level": 0,
+      "number": 564,
+      "spans": [
+       {
+        "text": "\tб\t•",
+        "style": "iu",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "note": "## \t*__б\t•__*"
+   },
+   {
+    "lines": [
+     {
+      "kind": "text",
+      "level": 4,
+      "number": 7800,
+      "spans": [
+       {
+        "text": "11:",
+        "style": "b",
+        "link": ""
+       },
+       {
+        "text": "___",
+        "style": "",
+        "link": "https://c.d/(e)*f_"
+       }
+      ]
+     }
+    ],
+    "note": "**11:**[___](https://c.d/%28e%29*f_)"
+   },
+   {
+    "lines": [
+     {
+      "kind": "h2",
+      "level": 1,
+      "number": 1800,
+      "spans": [
+       {
+        "text": "a()\\]",
+        "style": "u",
+        "link": ""
+       },
+       {
+        "text": "🙂 a*",
+        "style": "u",
+        "link": "mailto:x@y.z"
+       },
+       {
+        "text": "",
+        "style": "u",
+        "link": "mailto:x@y.z"
+       },
+       {
+        "text": "]中_⁠",
+        "style": "i",
+        "link": "mailto:x@y.z"
+       }
+      ]
+     }
+    ],
+    "note": "## __a()\\][🙂 a*__*]中_*](mailto:x@y.z)"
+   },
+   {
+    "lines": [
+     {
+      "kind": "text",
+      "level": 5,
+      "number": 555,
+      "spans": [
+       {
+        "text": "1.  [1•",
+        "style": "",
+        "link": "x:y"
+       },
+       {
+        "text": "",
+        "style": "",
+        "link": "https://c.d/(e)*f_"
+       },
+       {
+        "text": "  www.a.b⁠",
+        "style": "b",
+        "link": "https://c.d/(e)*f_"
+       }
+      ]
+     }
+    ],
+    "note": "⁠1.  ⁠[1•[  **www.a.b**](https://c.d/%28e%29*f_)"
+   },
+   {
+    "lines": [
+     {
+      "kind": "h2",
+      "level": 2,
+      "number": 3101,
+      "spans": [
+       {
+        "text": "- \t",
+        "style": "",
+        "link": "mailto:x@y.z"
+       },
+       {
+        "text": "http_**",
+        "style": "",
+        "link": "https://c.d/(e)*f_"
+       },
+       {
+        "text": "_",
+        "style": "",
+        "link": "x:y"
+       },
+       {
+        "text": " ",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "note": "## [- \t](mailto:x@y.z)[http_**](https://c.d/%28e%29*f_)_ "
+   },
+   {
+    "lines": [
+     {
+      "kind": "h2",
+      "level": 1,
+      "number": 10779,
+      "spans": []
+     }
+    ],
+    "note": "## "
+   },
+   {
+    "lines": [
+     {
+      "kind": "text",
+      "level": 2,
+      "number": 3382,
+      "spans": [
+       {
+        "text": "  __",
+        "style": "u",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "note": "  __⁠_⁠___"
+   },
+   {
+    "lines": [
+     {
+      "kind": "bullet",
+      "level": 5,
+      "number": 2973,
+      "spans": [
+       {
+        "text": "",
+        "style": "b",
+        "link": ""
+       },
+       {
+        "text": " __a_",
+        "style": "iu",
+        "link": "mailto:x@y.z"
+       },
+       {
+        "text": "1. :)**.",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "note": "          - [ *__⁠_⁠_a⁠___*](mailto:x@y.z)1. :)⁠*⁠*."
+   },
+   {
+    "lines": [
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 4116,
+      "spans": [
+       {
+        "text": "[www.a.b1",
+        "style": "",
+        "link": "x:y"
+       },
+       {
+        "text": "_",
+        "style": "",
+        "link": "mailto:x@y.z"
+       },
+       {
+        "text": "http•*www.a.b",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "note": "⁠[⁠www.a.b1[⁠_](mailto:x@y.z)http•⁠*⁠www.a.b"
+   }
+  ],
+  "pages": [
+   {
+    "page": "<html><head><meta charset=x>\r\n<style>b{}</style></head>\r\n<body>\r\n<div>One &amp; two</div>\r\n<div><br></div>\r\n<div><b>Bold</b> and&nbsp;<i>more</i></div></body></html>",
+    "note": "One & two\n\n**Bold** and *more*"
+   },
+   {
+    "page": "one\r\ntwo",
+    "note": "one\ntwo"
+   },
+   {
+    "page": "<b",
+    "note": "<b"
+   },
+   {
+    "page": "",
+    "note": ""
+   },
+   {
+    "page": "<p>See <a href=\"https://x.y/?a=1&amp;b=2\">the page</a>, <A HREF=https://x.y>https://x.y</a> <a href=\"javascript:x\">z</a></p>",
+    "note": "See [the page](https://x.y/?a=1&b=2), https://x.y z"
+   },
+   {
+    "page": "<ul><li>d<ul><li>e</li></ul></li><li><p>f</p></li><li><br></li></ul>",
+    "note": "- d\n  - e\n- f"
+   },
+   {
+    "page": "<a href='https://a.b'>\n<!--<h1></i>x</h3>",
+    "note": "[<!--](https://a.b)\n# [x](https://a.b)"
+   },
+   {
+    "page": "<h1>*</pre><h1></p>--></a>&#1078;<p>><u>- </li><i><ol start=3></p>",
+    "note": "# *\n# -->ж\n# >__-__"
+   },
+   {
+    "page": "<i>",
+    "note": ""
+   },
+   {
+    "page": " &amp;y <u></ol></p>-->-->- --></div><a href='https://a.b'><!--<i>",
+    "note": "&y\n__-->-->- -->__\n__[<!--](https://a.b)__"
+   },
+   {
+    "page": "</div>x<ul>--></li>*</pre>",
+    "note": "x\n-->\n*"
+   },
+   {
+    "page": "</div></ol></h3><u></pre></li><span style=\"font-weight: bold\"><ol start=3><p></ul><div></a><b><",
+    "note": "**__<__**"
+   },
+   {
+    "page": "</li>*<li><br> </i></span></u></ol>",
+    "note": "*"
+   },
+   {
+    "page": "<i></pre></span>\n</u></pre>*<b><b>-->*</ul></i>",
+    "note": "*⁠***-->⁠****"
+   },
+   {
+    "page": "<span style=\"font-weight: bold\"></a></div>\n</a>",
+    "note": ""
+   },
+   {
+    "page": "<pre><a href='https://a.b'><span style=\"FONT-WEIGHT:normal;text-decoration:underline\"> \n&amp;<span style=\"FONT-WEIGHT:normal;text-decoration:underline\">\n</pre></a>&#1078;</h3>>",
+    "note": "[&](https://a.b)\nж\n>"
+   },
+   {
+    "page": "&amp;<u><u></p></pre></div>x<br></span>&#1078;</ul><a href='https://a.b'>y <<a href='https://a.b'>",
+    "note": "&\n__x__\n__ж__\n__[y <](https://a.b)__"
+   },
+   {
+    "page": "</div>x&amp;</pre><p></p>--><i>**</b>",
+    "note": "x&\n-->*⁠*⁠**"
+   },
+   {
+    "page": "&amp;<!--",
+    "note": "&<!--"
+   },
+   {
+    "page": "<pre></i><br>></u><ul></p><u></i>&amp;<li>",
+    "note": ">\n__&__"
+   },
+   {
+    "page": "<ol start=3><li></ul><i><ol start=3></li><br>",
+    "note": ""
+   },
+   {
+    "page": "<h1><ol start=3><h1>- *<pre><li><li></ol>y *",
+    "note": "# - *\n4. y *"
+   },
+   {
+    "page": "</p>x",
+    "note": "x"
+   },
+   {
+    "page": "</h3></b></ol><b></a><!-- &amp;\n</span>   ",
+    "note": "**<!-- &**"
+   },
+   {
+    "page": "<ul>&amp;</div>",
+    "note": "&"
+   },
+   {
+    "page": "</i><a href='https://a.b'></b>\n</span>*",
+    "note": "[*](https://a.b)"
+   },
+   {
+    "page": "<span style=\"FONT-WEIGHT:normal;text-decoration:underline\"></u></ol>&#1078;<span style=\"font-weight: bold\"></a></b><b>xx</span><br>",
+    "note": "__ж**xx__**"
+   },
+   {
+    "page": "</pre>\n",
+    "note": ""
+   },
+   {
+    "page": "x</span><div><b><p>y <!--- <br></p></i>*<ul></u>",
+    "note": "x\n**y <!---**\n**⁠***"
+   },
+   {
+    "page": "<div>",
+    "note": ""
+   },
+   {
+    "page": "&amp;",
+    "note": "&"
+   },
+   {
+    "page": "- <span style=\"font-weight: bold\"><ul><u>",
+    "note": "-"
+   },
+   {
+    "page": "<b><</ul><</a></b>\n<<span style=\"font-weight: bold\"><</i> &#1078;</div><!--</ul>",
+    "note": "**<**\n**<** <**< ж**\n**<!--**"
+   },
+   {
+    "page": "<<b>",
+    "note": "<"
+   },
+   {
+    "page": "<span style=\"FONT-WEIGHT:normal;text-decoration:underline\">",
+    "note": ""
+   },
+   {
+    "page": "<p></ol>y ",
+    "note": "y"
+   },
+   {
+    "page": " <li>--><</div><a href='https://a.b'>--><u>--><a href='https://a.b'><pre><br>\n</div><ol start=3>>",
+    "note": "- --><\n[-->__-->__](https://a.b)\n\n\n__[>](https://a.b)__"
+   },
+   {
+    "page": "</ol><i>- &#1078;</pre><li> - </pre>y </ol>",
+    "note": "*- ж*\n- *-*\n*y*"
+   },
+   {
+    "page": "- </ul><p><p>\n<ul></div>&#1078;<li><ol start=3></u></span>\n\n",
+    "note": "-\nж"
+   },
+   {
+    "page": "</pre><pre><span style=\"font-weight: bold\">x<ol start=3><span style=\"font-weight: bold\"><pre>&#1078;</span></li>",
+    "note": "**x**\n**ж**"
+   },
+   {
+    "page": "</h3><br><p>",
+    "note": ""
+   },
+   {
+    "page": "</ol><i></p>&#1078;<!--y <b><p>",
+    "note": "*ж<!--y*"
+   },
+   {
+    "page": "</h3></li><i>",
+    "note": ""
+   },
+   {
+    "page": "y </span><span style=\"FONT-WEIGHT:normal;text-decoration:underline\"><h1><br>y </a></a><a href='https://a.b'>&#1078;</li>x</p>",
+    "note": "y\n# \n# __y [ж__](https://a.b)\n# __[x](https://a.b)__"
+   },
+   {
+    "page": "</ul><!--<br><span style=\"font-weight: bold\"><p>",
+    "note": "<!--"
+   },
+   {
+    "page": "\n</u>y </li><h1><b></b>- <span style=\"font-weight: bold\"><br>x</ul>\n<div><!--",
+    "note": "y\n# -\n# x\n# <!--"
+   },
+   {
+    "page": "</ul></b></a><a href='https://a.b'></i>",
+    "note": ""
+   },
+   {
+    "page": "</b><p>",
+    "note": ""
+   },
+   {
+    "page": "<br><span style=\"font-weight: bold\"></span><span style=\"font-weight: bold\">*<!--&#1078;</i><li><ul></i></span><h1><a href='https://a.b'><span style=\"font-weight: bold\">",
+    "note": "***<!--ж**"
+   },
+   {
+    "page": "-->- <ul></b></ul></li></span></span></pre></b>\n&#1078;",
+    "note": "-->-\nж"
+   },
+   {
+    "page": "<i></u>><!--&amp;</ol>y ><u><li></ul><u><br><a href='https://a.b'></ul></u>",
+    "note": "*><!--&*\n*y >*"
+   },
+   {
+    "page": "</div>",
+    "note": ""
+   },
+   {
+    "page": "<pre></u></pre><i> <p>>",
+    "note": "*>*"
+   },
+   {
+    "page": "--><!--<p><b><i>--><li><ul><u></li><li><<a href='https://a.b'></div><span style=\"FONT-WEIGHT:normal;text-decoration:underline\">",
+    "note": "-->\n- <"
+   },
+   {
+    "page": "<span style=\"FONT-WEIGHT:normal;text-decoration:underline\"><ol start=3></p></u><ol start=3></pre><li><a href='https://a.b'><br><li></span><u>- <i></span>",
+    "note": "  4. __-__"
+   },
+   {
+    "page": "x</pre><u>>--><div></ul>",
+    "note": "x\n__>-->__"
+   },
+   {
+    "page": "<!--</i><ol start=3></span><i><</ol>- ",
+    "note": "<!--\n*<*\n-"
+   },
+   {
+    "page": "<div>",
+    "note": ""
+   },
+   {
+    "page": "<h1><div><pre><!--<ol start=3></li></b></p><ol start=3><a href='https://a.b'><span style=\"font-weight: bold\">",
+    "note": "<!--"
+   },
+   {
+    "page": "<</a></i></i> <br><ol start=3></a>",
+    "note": "<"
+   },
+   {
+    "page": "y </a><i><</p><<i>",
+    "note": "y *<*\n*<*"
+   },
+   {
+    "page": "<li></pre><span style=\"font-weight: bold\"><br><b></span><br><span style=\"FONT-WEIGHT:normal;text-decoration:underline\"><ol start=3></a></pre></li>",
+    "note": ""
+   },
+   {
+    "page": "&#1078;x<span style=\"font-weight: bold\"></li><!---->",
+    "note": "жx"
+   },
+   {
+    "page": "<u><</pre>",
+    "note": "__<__"
+   },
+   {
+    "page": "\n<span style=\"font-weight: bold\">x</span></ol><u><<div><b><pre></u>",
+    "note": "**x**\n__<__"
+   },
+   {
+    "page": "--><ul><a href='https://a.b'></i></ul></pre></b></i>",
+    "note": "-->"
+   },
+   {
+    "page": "</ul></pre>*</div></ul><div></li>",
+    "note": "*"
+   },
+   {
+    "page": "<</b><u><br>",
+    "note": "<"
+   },
+   {
+    "page": "<u><u><span style=\"FONT-WEIGHT:normal;text-decoration:underline\"></h3><ul><ul>&amp;</div></p>",
+    "note": "__&__"
+   },
+   {
+    "page": "<!--",
+    "note": "<!--"
+   },
+   {
+    "page": "&#1078;y y </b>--></b></li></p></pre><<span style=\"font-weight: bold\">x- ",
+    "note": "жy y -->\n<**x-**"
+   },
+   {
+    "page": "<pre><span style=\"font-weight: bold\"><i><h1>--><!--</ul><div>*</li></h3>",
+    "note": "# ***--><!--***\n# ***⁠****"
+   },
+   {
+    "page": "<li></a>&amp;",
+    "note": "- &"
+   },
+   {
+    "page": "</u>-->\n<!--*<pre><span style=\"FONT-WEIGHT:normal;text-decoration:underline\"><span style=\"FONT-WEIGHT:normal;text-decoration:underline\">",
+    "note": "--> <!--*"
+   },
+   {
+    "page": "<span style=\"font-weight: bold\"> ",
+    "note": ""
+   },
+   {
+    "page": " <pre></b></i><u><b><ul></b><u>",
+    "note": ""
+   },
+   {
+    "page": "*<u>y --><h1><ol start=3></div></h3></u><u><u></ol>",
+    "note": "*__y -->__"
+   },
+   {
+    "page": "x<ol start=3><><ol start=3></div>&#1078;<ul><p></h3></li><span style=\"FONT-WEIGHT:normal;text-decoration:underline\"></ol><br>",
+    "note": "x\n<>\nж"
+   },
+   {
+    "page": "</b><li></a></h3>--></p><!--<a href='https://a.b'>--><li>",
+    "note": "- -->"
+   },
+   {
+    "page": "<br><ol start=3>- </ol>\n<a href='https://a.b'><i><span style=\"FONT-WEIGHT:normal;text-decoration:underline\"><div><i><p>",
+    "note": "-"
+   },
+   {
+    "page": "</li>><h1>- &amp;<!--</p>&amp;</u></a> <ol start=3></pre></i><span style=\"font-weight: bold\">",
+    "note": ">\n# - &<!--\n# &"
+   },
+   {
+    "page": "<ol start=3> *&#1078;</p></i></p></h3><u></p>- </u><span style=\"font-weight: bold\"><ol start=3> <u>",
+    "note": "*ж\n__-__"
+   },
+   {
+    "page": "&#1078;<ol start=3></li></li><h1>y *<b>>- <p></ol></h3><pre><div>",
+    "note": "ж\n# y ⁠***>-**"
+   },
+   {
+    "page": "y </i></span><li><span style=\"font-weight: bold\"></pre>--></a><div></span><b></b>x",
+    "note": "y\n- **-->**\nx"
+   },
+   {
+    "page": "</ol></h3></ol> <div></pre><<div></div></b>&amp;</div><b><i><ul></p>",
+    "note": "<\n&"
+   },
+   {
+    "page": "*<!--</u></a><div></p>\n</span>y &#1078;></i></li>",
+    "note": "*<!--\ny ж>"
+   }
+  ]
+ },
  "newer": [
   [
    "AQEBAQEBAQEBAQEBAS06R0+LgBZYFYQcMHI4uVo5aTkDyvJJ+fyH9DSTslerrNRIOsW/5hABTHTUl6Dgh08H2BvD5F7uEFoSuKzdOhJNR9P2XXL84WLV8X5BWClBtaBoHqG2X7xa5IedifCg4HOJdjT0hcKl+qaBBTf3NGYh1mNL4aLdgHw7/VryaI8skVCXvN1Br+tJUl1eGRti8OD3ZT1iI5Gho43IE0u3XFcfNheBjsEtgCtBbe1YqRzbUtH5gILhDCws/N1dN7Tl4rwCrMYsyrOPF4IH0QVSYq8k34pvgAYCRX1Ja54uoqay1PwXrM8BXo5RxUBMJHjFd0Mo48SVtoRQt+EN7Yoke9ZNzeT1a7le0he77HuuEJ5T2fcr0Zw6mNWwdjirZ892PByhPDMmBtkhwuAJq8TkSltcnpBpkKeYj+iIQ9h74yzvpDG+jmpnF1rcr9qjOh2r172D2ytEH9kCR7z9h5XItcLRhHNVkIu/5jurfIbeEElfuSbCv1vW7ZGJEktG71pcgdxcog2/UrZ92j09idtCsOM=",
@@ -2537,11 +5830,15 @@
       "createdDateTime": "2026-01-08T08:00:00Z",
       "lastModifiedDateTime": "2026-01-08T08:00:00Z",
       "body": {
-       "content": "<html><head><style>p {}</style></head><body><p>Раз &amp; два</p><p>три&nbsp;&lt;3<br/>четыре</p></body></html>",
+       "content": "<html><head><style>p {}</style></head>\r\n<body><h1>План</h1><p>Раз &amp; <b>два</b></p><p>три&nbsp;&lt;3<br/>четыре</p>\r\n<ul><li><a href=\"https://example.com/a?b=1&amp;c=2\">Страница</a></li><li>2 * 3</li></ul></body></html>",
        "contentType": "html"
       },
       "hasAttachments": false,
-      "checklistItems": []
+      "checklistItems": [],
+      "categories": [
+       "Работа",
+       "Red category"
+      ]
      }
     ]
    },
@@ -2929,7 +6226,7 @@
      "id": "dac90ecf-eed9-587b-97a2-8f70850e4122",
      "list_id": "home",
      "title": "Заметка с сайта",
-     "note": "Раз & два\nтри <3\nчетыре",
+     "note": "# План\nРаз & **два**\nтри <3\nчетыре\n- [Страница](https://example.com/a?b=1&c=2)\n- 2 * 3",
      "is_completed": false,
      "is_important": false,
      "completed_at": null,
@@ -2938,7 +6235,11 @@
      "recurrence": null,
      "position": 0.0,
      "created_at": 1767859200000,
-     "updated_at": 1767859200000
+     "updated_at": 1767859200000,
+     "categories": [
+      "Работа",
+      "Red category"
+     ]
     },
     {
      "id": "eb5964e5-5c1b-5b5d-8030-bf303d76b7b0",
@@ -2953,7 +6254,8 @@
      "recurrence": null,
      "position": 1.0,
      "created_at": 1767772800000,
-     "updated_at": 1767772800000
+     "updated_at": 1767772800000,
+     "categories": []
     },
     {
      "id": "a5378871-c13a-5adf-a28e-9c714c17afc1",
@@ -2968,7 +6270,8 @@
      "recurrence": null,
      "position": 2.0,
      "created_at": 1767686400000,
-     "updated_at": 1767686400000
+     "updated_at": 1767686400000,
+     "categories": []
     },
     {
      "id": "e3014578-51d3-532d-840f-34f673fff9c4",
@@ -2983,7 +6286,8 @@
      "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
      "position": 3.0,
      "created_at": 1767600000123,
-     "updated_at": 1769941230456
+     "updated_at": 1769941230456,
+     "categories": []
     },
     {
      "id": "c2907de9-ed4a-5b16-ae13-5d15484793cf",
@@ -2998,7 +6302,8 @@
      "recurrence": null,
      "position": 0.0,
      "created_at": 1767600000000,
-     "updated_at": 1767600000000
+     "updated_at": 1767600000000,
+     "categories": []
     },
     {
      "id": "5f72396c-07a4-5aac-9e64-ea0bbac16e63",
@@ -3013,7 +6318,8 @@
      "recurrence": null,
      "position": 1.0,
      "created_at": 1767600000000,
-     "updated_at": 1767600000000
+     "updated_at": 1767600000000,
+     "categories": []
     },
     {
      "id": "ea5e34c4-22ae-5106-9ace-363420d155ea",
@@ -3028,7 +6334,8 @@
      "recurrence": null,
      "position": 2.0,
      "created_at": 1767600000000,
-     "updated_at": 1767600000000
+     "updated_at": 1767600000000,
+     "categories": []
     },
     {
      "id": "b7cea0c7-d665-5f8e-a69e-a5434fdf27d2",
@@ -3043,7 +6350,8 @@
      "recurrence": null,
      "position": 3.0,
      "created_at": 1767600000000,
-     "updated_at": 1767600000000
+     "updated_at": 1767600000000,
+     "categories": []
     },
     {
      "id": "aa6a278a-e02b-5683-b152-699d6f3828ac",
@@ -3058,7 +6366,8 @@
      "recurrence": null,
      "position": 4.0,
      "created_at": 1767600000000,
-     "updated_at": 1767600000000
+     "updated_at": 1767600000000,
+     "categories": []
     },
     {
      "id": "199b2c98-0d3d-53ba-ba73-a98bc657f4b2",
@@ -3073,7 +6382,8 @@
      "recurrence": null,
      "position": 5.0,
      "created_at": 1767600000000,
-     "updated_at": 1767600000000
+     "updated_at": 1767600000000,
+     "categories": []
     },
     {
      "id": "17d42c79-4c93-57f0-bdf3-e214ba36a780",
@@ -3088,7 +6398,8 @@
      "recurrence": null,
      "position": 6.0,
      "created_at": 1767600000000,
-     "updated_at": 1767600000000
+     "updated_at": 1767600000000,
+     "categories": []
     },
     {
      "id": "6b31ae1c-25ff-5f7b-81ff-5c2243dc85bb",
@@ -3103,7 +6414,8 @@
      "recurrence": null,
      "position": 7.0,
      "created_at": 1767600000000,
-     "updated_at": 1767600000000
+     "updated_at": 1767600000000,
+     "categories": []
     },
     {
      "id": "1a6f3003-5de9-5581-ae84-8c77405701fc",
@@ -3118,7 +6430,8 @@
      "recurrence": "{\"freq\":\"daily\",\"interval\":2}",
      "position": 0.0,
      "created_at": 1767600000000,
-     "updated_at": 1767600000000
+     "updated_at": 1767600000000,
+     "categories": []
     },
     {
      "id": "fa4ef4b4-ea11-5749-a761-13689076e30d",
@@ -3133,7 +6446,8 @@
      "recurrence": "{\"freq\":\"weekly\",\"interval\":1,\"days\":[1,2,3,4,5]}",
      "position": 1.0,
      "created_at": 1767600000000,
-     "updated_at": 1767600000000
+     "updated_at": 1767600000000,
+     "categories": []
     },
     {
      "id": "a8b3a76a-1f85-569e-9f82-79c0b462c504",
@@ -3148,7 +6462,8 @@
      "recurrence": "{\"freq\":\"monthly\",\"interval\":1}",
      "position": 2.0,
      "created_at": 1767600000000,
-     "updated_at": 1767600000000
+     "updated_at": 1767600000000,
+     "categories": []
     },
     {
      "id": "0ae015d4-c407-5bab-94ef-f0426d44563f",
@@ -3163,7 +6478,8 @@
      "recurrence": "{\"freq\":\"yearly\",\"interval\":1,\"day\":9}",
      "position": 3.0,
      "created_at": 1767600000000,
-     "updated_at": 1767600000000
+     "updated_at": 1767600000000,
+     "categories": []
     },
     {
      "id": "e9369230-96ea-56a9-af5a-801161e4e4a5",
@@ -3178,7 +6494,8 @@
      "recurrence": "{\"freq\":\"daily\",\"interval\":1}",
      "position": 4.0,
      "created_at": 1767600000000,
-     "updated_at": 1767600000000
+     "updated_at": 1767600000000,
+     "categories": []
     },
     {
      "id": "37343f00-a62b-55c9-8179-1153472d2efc",
@@ -3193,7 +6510,8 @@
      "recurrence": null,
      "position": 5.0,
      "created_at": 1767600000000,
-     "updated_at": 1767600000000
+     "updated_at": 1767600000000,
+     "categories": []
     }
    ],
    "steps": [
@@ -3227,13 +6545,13 @@
     "e3014578-51d3-532d-840f-34f673fff9c4"
    ]
   },
-  "marks": "uCpFhHn-X-zra4ayJXx8GKZO",
+  "marks": "uCpFhHn-X-zra4ayJXx8GKZO47DE",
   "again": [
    {
     "name": "nothing new",
     "old": {
      "deleted": false,
-     "todo": "uCpFhHn-X-zra4ayJXx8GKZO",
+     "todo": "uCpFhHn-X-zra4ayJXx8GKZO47DE",
      "id": "e3014578-51d3-532d-840f-34f673fff9c4",
      "list_id": "home",
      "title": "Оплатить аренду",
@@ -3246,7 +6564,8 @@
      "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
      "position": 3.0,
      "created_at": 1767600000123,
-     "updated_at": 1769941230456
+     "updated_at": 1769941230456,
+     "categories": []
     },
     "new": {
      "id": "e3014578-51d3-532d-840f-34f673fff9c4",
@@ -3261,7 +6580,8 @@
      "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
      "position": 3.0,
      "created_at": 1767600000123,
-     "updated_at": 1769941230456
+     "updated_at": 1769941230456,
+     "categories": []
     },
     "fields": {}
    },
@@ -3269,7 +6589,7 @@
     "name": "a new time says nothing",
     "old": {
      "deleted": false,
-     "todo": "uCpFhHn-X-zra4ayJXx8GKZO",
+     "todo": "uCpFhHn-X-zra4ayJXx8GKZO47DE",
      "id": "e3014578-51d3-532d-840f-34f673fff9c4",
      "list_id": "home",
      "title": "Оплатить аренду",
@@ -3282,7 +6602,8 @@
      "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
      "position": 3.0,
      "created_at": 1767600000123,
-     "updated_at": 1769941230456
+     "updated_at": 1769941230456,
+     "categories": []
     },
     "new": {
      "id": "e3014578-51d3-532d-840f-34f673fff9c4",
@@ -3297,7 +6618,8 @@
      "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
      "position": 3.0,
      "created_at": 1767600000123,
-     "updated_at": 1769941235456
+     "updated_at": 1769941235456,
+     "categories": []
     },
     "fields": {}
    },
@@ -3305,7 +6627,7 @@
     "name": "changed there",
     "old": {
      "deleted": false,
-     "todo": "uCpFhHn-X-zra4ayJXx8GKZO",
+     "todo": "uCpFhHn-X-zra4ayJXx8GKZO47DE",
      "id": "e3014578-51d3-532d-840f-34f673fff9c4",
      "list_id": "home",
      "title": "Оплатить аренду",
@@ -3318,7 +6640,8 @@
      "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
      "position": 3.0,
      "created_at": 1767600000123,
-     "updated_at": 1769941230456
+     "updated_at": 1769941230456,
+     "categories": []
     },
     "new": {
      "id": "e3014578-51d3-532d-840f-34f673fff9c4",
@@ -3333,7 +6656,8 @@
      "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
      "position": 3.0,
      "created_at": 1767600000123,
-     "updated_at": 1769941235456
+     "updated_at": 1769941235456,
+     "categories": []
     },
     "fields": {
      "title": "Аренда",
@@ -3341,14 +6665,14 @@
      "completed_at": 1769941235456,
      "due_date": "2026-04-01",
      "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
-     "todo": "4Od6hHn-a4aya4aywN2aGKZO"
+     "todo": "4Od6hHn-a4aya4aywN2aGKZO47DE"
     }
    },
    {
     "name": "changed here",
     "old": {
      "deleted": false,
-     "todo": "uCpFhHn-X-zra4ayJXx8GKZO",
+     "todo": "uCpFhHn-X-zra4ayJXx8GKZO47DE",
      "list_id": "home",
      "title": "Аренда и вода",
      "note": "Моё",
@@ -3360,6 +6684,7 @@
      "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
      "position": 3.0,
      "created_at": 1767600000123,
+     "categories": [],
      "id": "e3014578-51d3-532d-840f-34f673fff9c4",
      "updated_at": 1769941231456,
      "stamps": {
@@ -3373,7 +6698,8 @@
       "reminder_at": 1769941230456,
       "recurrence": 1769941230456,
       "position": 1769941230456,
-      "created_at": 1769941230456
+      "created_at": 1769941230456,
+      "categories": 1769941230456
      },
      "was": [
       "wLlqcLx5"
@@ -3396,7 +6722,8 @@
      "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
      "position": 3.0,
      "created_at": 1767600000123,
-     "updated_at": 1769941235456
+     "updated_at": 1769941235456,
+     "categories": []
     },
     "fields": {}
    },
@@ -3404,7 +6731,7 @@
     "name": "different parts",
     "old": {
      "deleted": false,
-     "todo": "uCpFhHn-X-zra4ayJXx8GKZO",
+     "todo": "uCpFhHn-X-zra4ayJXx8GKZO47DE",
      "list_id": "home",
      "title": "Аренда и вода",
      "note": "Счёт 42 \nдо первого числа",
@@ -3416,6 +6743,7 @@
      "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
      "position": 3.0,
      "created_at": 1767600000123,
+     "categories": [],
      "id": "e3014578-51d3-532d-840f-34f673fff9c4",
      "updated_at": 1769941231456,
      "stamps": {
@@ -3430,7 +6758,8 @@
       "reminder_at": 1769941230456,
       "recurrence": 1769941230456,
       "position": 1769941230456,
-      "created_at": 1769941230456
+      "created_at": 1769941230456,
+      "categories": 1769941230456
      }
     },
     "new": {
@@ -3446,18 +6775,19 @@
      "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
      "position": 3.0,
      "created_at": 1767600000123,
-     "updated_at": 1769941235456
+     "updated_at": 1769941235456,
+     "categories": []
     },
     "fields": {
      "is_important": false,
-     "todo": "uCpFhHn-X-zrX-zrJXx8GKZO"
+     "todo": "uCpFhHn-X-zrX-zrJXx8GKZO47DE"
     }
    },
    {
     "name": "the same part, here later",
     "old": {
      "deleted": false,
-     "todo": "uCpFhHn-X-zra4ayJXx8GKZO",
+     "todo": "uCpFhHn-X-zra4ayJXx8GKZO47DE",
      "list_id": "home",
      "title": "Здесь",
      "note": "Счёт 42 \nдо первого числа",
@@ -3469,6 +6799,7 @@
      "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
      "position": 3.0,
      "created_at": 1767600000123,
+     "categories": [],
      "id": "e3014578-51d3-532d-840f-34f673fff9c4",
      "updated_at": 1769941236456,
      "stamps": {
@@ -3483,7 +6814,8 @@
       "reminder_at": 1769941230456,
       "recurrence": 1769941230456,
       "position": 1769941230456,
-      "created_at": 1769941230456
+      "created_at": 1769941230456,
+      "categories": 1769941230456
      }
     },
     "new": {
@@ -3499,17 +6831,18 @@
      "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
      "position": 3.0,
      "created_at": 1767600000123,
-     "updated_at": 1769941235456
+     "updated_at": 1769941235456,
+     "categories": []
     },
     "fields": {
-     "todo": "JwyfhHn-X-zra4ayJXx8GKZO"
+     "todo": "JwyfhHn-X-zra4ayJXx8GKZO47DE"
     }
    },
    {
     "name": "the same part, there later",
     "old": {
      "deleted": false,
-     "todo": "uCpFhHn-X-zra4ayJXx8GKZO",
+     "todo": "uCpFhHn-X-zra4ayJXx8GKZO47DE",
      "list_id": "home",
      "title": "Здесь",
      "note": "Счёт 42 \nдо первого числа",
@@ -3521,6 +6854,7 @@
      "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
      "position": 3.0,
      "created_at": 1767600000123,
+     "categories": [],
      "id": "e3014578-51d3-532d-840f-34f673fff9c4",
      "updated_at": 1769941231456,
      "stamps": {
@@ -3535,7 +6869,8 @@
       "reminder_at": 1769941230456,
       "recurrence": 1769941230456,
       "position": 1769941230456,
-      "created_at": 1769941230456
+      "created_at": 1769941230456,
+      "categories": 1769941230456
      }
     },
     "new": {
@@ -3551,18 +6886,19 @@
      "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
      "position": 3.0,
      "created_at": 1767600000123,
-     "updated_at": 1769941235456
+     "updated_at": 1769941235456,
+     "categories": []
     },
     "fields": {
      "title": "Там",
-     "todo": "JwyfhHn-X-zra4ayJXx8GKZO"
+     "todo": "JwyfhHn-X-zra4ayJXx8GKZO47DE"
     }
    },
    {
     "name": "both changed the note",
     "old": {
      "deleted": false,
-     "todo": "uCpFhHn-X-zra4ayJXx8GKZO",
+     "todo": "uCpFhHn-X-zra4ayJXx8GKZO47DE",
      "list_id": "home",
      "title": "Оплатить аренду",
      "note": "Счёт 42 \nдо первого числа\nздесь",
@@ -3574,6 +6910,7 @@
      "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
      "position": 3.0,
      "created_at": 1767600000123,
+     "categories": [],
      "id": "e3014578-51d3-532d-840f-34f673fff9c4",
      "updated_at": 1769941236456,
      "stamps": {
@@ -3588,7 +6925,8 @@
       "reminder_at": 1769941230456,
       "recurrence": 1769941230456,
       "position": 1769941230456,
-      "created_at": 1769941230456
+      "created_at": 1769941230456,
+      "categories": 1769941230456
      },
      "was": [
       "wLlqcLx5"
@@ -3611,18 +6949,19 @@
      "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
      "position": 3.0,
      "created_at": 1767600000123,
-     "updated_at": 1769941235456
+     "updated_at": 1769941235456,
+     "categories": []
     },
     "fields": {
      "note": "Счёт 42 \nдо первого числа\nздесь\nтам",
-     "todo": "uCpFHzTYX-zra4ayJXx8GKZO"
+     "todo": "uCpFHzTYX-zra4ayJXx8GKZO47DE"
     }
    },
    {
     "name": "the recurrence goes with the date",
     "old": {
      "deleted": false,
-     "todo": "uCpFhHn-X-zra4ayJXx8GKZO",
+     "todo": "uCpFhHn-X-zra4ayJXx8GKZO47DE",
      "list_id": "home",
      "title": "Оплатить аренду",
      "note": "Счёт 42 \nдо первого числа",
@@ -3634,6 +6973,7 @@
      "recurrence": null,
      "position": 3.0,
      "created_at": 1767600000123,
+     "categories": [],
      "id": "e3014578-51d3-532d-840f-34f673fff9c4",
      "updated_at": 1769941231456,
      "stamps": {
@@ -3647,7 +6987,8 @@
       "completed_at": 1769941230456,
       "reminder_at": 1769941230456,
       "position": 1769941230456,
-      "created_at": 1769941230456
+      "created_at": 1769941230456,
+      "categories": 1769941230456
      }
     },
     "new": {
@@ -3663,12 +7004,58 @@
      "recurrence": "{\"freq\":\"daily\",\"interval\":1}",
      "position": 3.0,
      "created_at": 1767600000123,
-     "updated_at": 1769941235456
+     "updated_at": 1769941235456,
+     "categories": []
     },
     "fields": {
      "due_date": "2026-03-01",
      "recurrence": "{\"freq\":\"daily\",\"interval\":1}",
-     "todo": "uCpFhHn-X-zra4ay5LVSGKZO"
+     "todo": "uCpFhHn-X-zra4ay5LVSGKZO47DE"
+    }
+   },
+   {
+    "name": "another category there",
+    "old": {
+     "deleted": false,
+     "todo": "uCpFhHn-X-zra4ayJXx8GKZO47DE",
+     "id": "e3014578-51d3-532d-840f-34f673fff9c4",
+     "list_id": "home",
+     "title": "Оплатить аренду",
+     "note": "Счёт 42 \nдо первого числа",
+     "is_completed": false,
+     "is_important": true,
+     "completed_at": null,
+     "due_date": "2026-03-01",
+     "reminder_at": 1772328600000,
+     "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
+     "position": 3.0,
+     "created_at": 1767600000123,
+     "updated_at": 1769941230456,
+     "categories": []
+    },
+    "new": {
+     "id": "e3014578-51d3-532d-840f-34f673fff9c4",
+     "list_id": "home",
+     "title": "Оплатить аренду",
+     "note": "Счёт 42 \nдо первого числа",
+     "is_completed": false,
+     "is_important": true,
+     "completed_at": null,
+     "due_date": "2026-03-01",
+     "reminder_at": 1772328600000,
+     "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
+     "position": 3.0,
+     "created_at": 1767600000123,
+     "updated_at": 1769941235456,
+     "categories": [
+      "Дом"
+     ]
+    },
+    "fields": {
+     "categories": [
+      "Дом"
+     ],
+     "todo": "uCpFhHn-X-zra4ayJXx8GKZOMYvA"
     }
    },
    {
@@ -3686,6 +7073,7 @@
      "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
      "position": 3.0,
      "created_at": 1767600000123,
+     "categories": [],
      "id": "e3014578-51d3-532d-840f-34f673fff9c4",
      "updated_at": 1769941236456,
      "stamps": {
@@ -3700,7 +7088,8 @@
       "reminder_at": 1769941230456,
       "recurrence": 1769941230456,
       "position": 1769941230456,
-      "created_at": 1769941230456
+      "created_at": 1769941230456,
+      "categories": 1769941230456
      }
     },
     "new": {
@@ -3716,11 +7105,12 @@
      "recurrence": "{\"freq\":\"monthly\",\"interval\":1,\"day\":1}",
      "position": 3.0,
      "created_at": 1767600000123,
-     "updated_at": 1769941235456
+     "updated_at": 1769941235456,
+     "categories": []
     },
     "fields": {
      "reminder_at": null,
-     "todo": "uCpFhHn-X-zra4ayJXx847DE"
+     "todo": "uCpFhHn-X-zra4ayJXx847DE47DE"
     }
    }
   ]

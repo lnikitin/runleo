@@ -69,6 +69,10 @@ fn limited(text: &str, limit: usize) -> String {
     text.trim().chars().take(limit).collect()
 }
 
+fn categories(a: &Value) -> Option<Vec<String>> {
+    Some(a["categories"].as_array()?.iter().filter_map(|c| c.as_str().map(|c| limited(c, 100))).take(20).collect())
+}
+
 fn day(text: &str) -> Result<Day, String> {
     Day::parse(text).ok_or(format!("“{text}” is not a date. Write it as 2026-12-25."))
 }
@@ -158,8 +162,11 @@ impl Desk<'_> {
         if t.is_important() {
             put("important", true.into());
         }
-        if t.my_day() == Some(Day::today()) {
+        if self.db.in_my_day(t, Day::today()) {
             put("my_day", true.into());
+        }
+        if !t.categories().is_empty() {
+            put("categories", t.categories().into());
         }
         let me = self.db.shared_list(t.list()).map(|list| self.db.member(&list));
         let mut person = |field: &str, who: Option<(String, String)>| {
@@ -257,10 +264,12 @@ fn call(storage: &Storage, access: &Access, name: &str, a: &Value) -> Answer {
             let given = |name: &str| text(a, name).filter(|x| !x.is_empty());
             let (due, reminder, repeat) = (given("due").map(day).transpose()?, given("reminder").map(moment).transpose()?, given("repeat").map(rule).transpose()?);
             let assignee = given("assign_to").map(|who| desk.member(list.as_ref().map_or("", |l| l.id()), who)).transpose()?;
+            let labels = categories(a).unwrap_or_default();
             let id = storage.edit(|db| {
                 let new = NewTask { title: &title, list: list.as_ref().map(|l| l.id()), important: a["important"] == true, my_day: a["my_day"] == true, due, reminder, recurrence: repeat, assignee: assignee.as_deref() };
                 let id = db.add_task(new).unwrap_or_default();
                 db.set_note(&id, given("note").unwrap_or(""), "");
+                db.set_categories(&id, &labels);
                 steps("steps").iter().for_each(|s| drop(db.add_step(s, &id)));
                 id
             });
@@ -276,9 +285,6 @@ fn call(storage: &Storage, access: &Access, name: &str, a: &Value) -> Answer {
             if let Some(list) = text(a, "list").filter(|x| !x.is_empty()) {
                 fields.insert("list_id".into(), desk.list(list)?.id().into());
             }
-            if let Some(on) = a["important"].as_bool() {
-                fields.insert("is_important".into(), on.into());
-            }
             // Some(None) removes it
             let wish = |name: &str| text(a, name).map(|x| Some(x).filter(|x| !x.is_empty()));
             let due = wish("due").map(|x| x.map(day).transpose()).transpose()?;
@@ -290,6 +296,12 @@ fn call(storage: &Storage, access: &Access, name: &str, a: &Value) -> Answer {
             }
             storage.edit(|db| {
                 db.edit(Table::Tasks, id, &fields);
+                if let Some(on) = a["important"].as_bool() {
+                    db.set_important(id, on);
+                }
+                if let Some(labels) = categories(a) {
+                    db.set_categories(id, &labels);
+                }
                 if let Some(due) = due {
                     db.set_due(id, due);
                 }
@@ -444,8 +456,9 @@ mod tests {
         assert_eq!(found(json!({"text": "цифры"})), ["Отчёт"]);
         assert_eq!(found(json!({"list": "Tasks"})), ["Хлеб"]);
         assert_eq!(found(json!({"due_until": Day::today().iso()})).len(), 0);
-        let changed = ask(&storage, "update_task", json!({"id": task["id"], "due": "", "add_to_note": "и квартал", "important": true})).unwrap();
+        let changed = ask(&storage, "update_task", json!({"id": task["id"], "due": "", "add_to_note": "и квартал", "important": true, "categories": ["Работа", " Работа "]})).unwrap();
         assert_eq!((changed.get("due"), changed.get("repeat"), &changed["note"], &changed["important"]), (None, None, &json!("за год\nи квартал"), &json!(true)));
+        assert_eq!(changed["categories"], json!(["Работа"]));
         ask(&storage, "update_task", json!({"id": task["id"], "completed": true})).unwrap();
         assert_eq!(found(json!({"view": "completed"})), ["Отчёт"]);
 

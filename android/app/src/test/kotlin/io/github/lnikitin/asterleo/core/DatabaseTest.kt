@@ -127,6 +127,53 @@ class DatabaseTest {
         assertEquals(listOf(null, listOf<String>()), listOf(who(a), mine()))
     }
 
+    /** The settings are the same on all devices, and they do what those of Microsoft To Do do. */
+    @Test
+    fun choices() {
+        val db = seeded()
+        fun ids(view: ViewRef = ViewRef.Of("home"), day: LocalDate = today) = db.open(view, day).map { it.id }
+        val a = db.addTask("А")!!
+        val b = db.addTask("Б")!!
+        assertEquals(listOf(b, a), ids()) // new ones first
+        db.setImportant(a, true)
+        assertEquals(listOf(a, b), ids()) // an important one goes to the top
+        db.choose(Choice.NEW_BELOW, true)
+        db.choose(Choice.IMPORTANT_FIRST, false)
+        val c = db.addTask("В")!!
+        db.setImportant(c, true)
+        assertEquals(listOf(a, b, c), ids())
+        assertEquals(listOf(true, false, true, false, false), Choice.entries.map(db::chosen))
+
+        // Due today: in My Day by itself, unless it is sent away
+        db.setDue(b, today)
+        assertEquals(emptyList<String>() to listOf(b), ids(ViewRef.MyDay) to db.suggestions(today).due.map { it.id })
+        db.choose(Choice.DUE_IN_MY_DAY, true)
+        assertEquals(listOf(b) to emptyList<String>(), ids(ViewRef.MyDay) to db.suggestions(today).due.map { it.id })
+        assertEquals(emptyList<String>(), ids(ViewRef.MyDay, today.plusDays(1)))
+        db.setMyDay(b, false, today)
+        assertEquals(emptyList<String>() to null, ids(ViewRef.MyDay) to db.task(b)!!.myDay)
+        db.setDue(b, today.plusDays(1))
+        assertEquals(listOf(b), ids(ViewRef.MyDay, today.plusDays(1)))
+        db.setMyDay(b, true, today.plusDays(1))
+        db.choose(Choice.DUE_IN_MY_DAY, false)
+        assertEquals(listOf(b), ids(ViewRef.MyDay, today.plusDays(1)))
+
+        val all = listOf(ViewRef.MyDay, ViewRef.Important, ViewRef.Planned, ViewRef.Completed)
+        db.hide(ViewRef.Important, true)
+        assertEquals(listOf(true, false, true, true), all.map { db.shows(it, today) })
+        db.choose(Choice.HIDE_EMPTY, true)
+        assertEquals(listOf(true, false, true, false), all.map { db.shows(it, today) })
+        db.hide(ViewRef.Important, false)
+        db.setTheme(ViewRef.Important, "ocean")
+        assertTrue(db.shows(ViewRef.Important, today) && !db.hides(ViewRef.Important))
+
+        db.setCategories(a, listOf("Дом", " дача ", "Дом", " "))
+        db.setCategories(b, listOf("Работа"))
+        assertEquals(listOf("Дом", "дача") to listOf("дача", "Дом", "Работа"), db.task(a)!!.categories to db.categories)
+        assertEquals(listOf(b), db.search("РАБО").inside.map { it.first.id })
+        assertEquals(listOf(0, 6, 4), listOf("Дом", "Работа", "Red category").map(::categoryTone))
+    }
+
     @Test
     fun views() {
         val db = seeded()

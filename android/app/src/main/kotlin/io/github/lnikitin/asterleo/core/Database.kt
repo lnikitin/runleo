@@ -175,7 +175,7 @@ class Database internal constructor(main: RowStore, shared: Map<String, SharedLi
     val defaultList get() = lists.find { it.isDefault && main.live(Table.LISTS, it.id) != null }
 
     /** Built-in views get the same id on every device. */
-    private fun viewId(kind: String) = Identifiers.named("${defaultList?.id ?: "null"}/$kind")
+    internal fun viewId(kind: String) = Identifiers.named("${defaultList?.id ?: "null"}/$kind")
 
     /** Key of the theme, the same as in the other apps. */
     fun theme(view: ViewRef): String? =
@@ -213,7 +213,7 @@ class Database internal constructor(main: RowStore, shared: Map<String, SharedLi
         else write(null, Table.VIEWS, viewId(view.kind), row("kind" to view.kind, "color" to key, "deleted" to false))
     }
 
-    private fun top(xs: List<Entity>) = xs.fold(1.0) { p, x -> minOf(p, x.position) } - 1
+    internal fun top(xs: List<Entity>) = xs.fold(1.0) { p, x -> minOf(p, x.position) } - 1
     private fun bottom(xs: List<Entity>) = xs.fold(0.0) { p, x -> maxOf(p, x.position) } + 1
 
     fun addGroup(name: String) = add(Table.GROUPS, "name" to name, "position" to bottom(groups))
@@ -233,7 +233,7 @@ class Database internal constructor(main: RowStore, shared: Map<String, SharedLi
         return putTask(Identifiers.random(), listId, row(
             "title" to title, "note" to "", "is_completed" to false, "is_important" to important,
             "my_day" to if (myDay) "$today" else null, "due_date" to day?.toString(), "reminder_at" to reminder,
-            "recurrence" to day?.let { recurrence?.anchored(it)?.encoded }, "position" to top(tasks),
+            "recurrence" to day?.let { recurrence?.anchored(it)?.encoded }, "position" to if (chosen(Choice.NEW_BELOW)) bottom(tasks) else top(tasks),
         ) + if (assignee == null) emptyMap() else row("assigned_to" to assignee))
     }
 
@@ -249,9 +249,6 @@ class Database internal constructor(main: RowStore, shared: Map<String, SharedLi
         val new = mergeText(from, old, text).take(MAX_NOTE)
         if (new != old) write(place(Table.TASKS, id), Table.TASKS, id, row("note" to new))
     }
-
-    fun setMyDay(id: String, on: Boolean, today: LocalDate = LocalDate.now()) =
-        edit(Table.TASKS, id, "my_day" to if (on) "$today" else null)
 
     fun setReminder(id: String, at: Long?) = edit(Table.TASKS, id, "reminder_at" to at)
 

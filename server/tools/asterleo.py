@@ -510,14 +510,14 @@ def tones(members: list[str]) -> list[int]:
 # What belongs together, for each table. A repeated import looks at each of these parts on its own.
 PARTS = {
     "lists": [("name",)],
-    "tasks": [("title",), ("note",), ("is_completed", "completed_at"), ("is_important",), ("due_date", "recurrence"), ("reminder_at",)],
+    "tasks": [("title",), ("note",), ("is_completed", "completed_at"), ("is_important",), ("due_date", "recurrence"), ("reminder_at",), ("categories",)],
     "steps": [("title",), ("is_completed",)],
 }
 
 
 def _part_mark(row: Row, part: tuple[str, ...]) -> str:
     values = [row.get(f) for f in part if f != "completed_at"]
-    text = "/".join("" if v is None else str(int(v)) if isinstance(v, (bool, int, float)) else v for v in values)
+    text = "/".join("" if v is None else str(int(v)) if isinstance(v, (bool, int, float)) else "\n".join(v) if isinstance(v, list) else v for v in values)
     return base64.urlsafe_b64encode(hashlib.sha256(text.encode()).digest()[:3]).decode()
 
 

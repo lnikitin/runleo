@@ -7,6 +7,7 @@ import base64
 import hashlib
 import json
 import os
+import random
 import sys
 from pathlib import Path
 
@@ -14,6 +15,7 @@ sys.path[:0] = [str(Path(__file__).parents[1] / "tools"), str(Path(__file__).par
 
 import import_ms_todo  # noqa: E402
 import asterleo  # noqa: E402
+import marks  # noqa: E402
 import sign  # noqa: E402
 from fake_microsoft import account  # noqa: E402
 from asterleo import Keys, merge_rows  # noqa: E402
@@ -158,6 +160,7 @@ def todo() -> dict:
         ("the same part, there later", here(title="Здесь"), there(title="Там")),
         ("both changed the note", here(later + 1000, note=before["note"] + "\nздесь"), there(note=before["note"] + "\nтам")),
         ("the recurrence goes with the date", here(due_date=None, recurrence=None), there(recurrence='{"freq":"daily","interval":1}')),
+        ("another category there", old, there(categories=["Дом"])),
         ("a task without marks", {k: v for k, v in here(later + 1000, title="Здесь").items() if k != "todo"}, there(reminder_at=None)),
     ]
     return {"home": "home", "zone": "Asia/Manila", "lists": lists, "rows": rows, "look": look, "marks": old["todo"],
@@ -208,6 +211,7 @@ def main() -> None:
         "mentions": [{"text": t, "result": asterleo.mention(t, PEOPLE)} for t in MENTIONS],
         "tones": [{"members": m, "result": asterleo.tones(m)} for m in MEMBERS],
         "files": files(),
+        "marks": formatted(),
         "newer": [[x, asterleo.is_newer(x)] for x in (data, base64.b64encode(b"\2" + raw[1:]).decode(), "Ag==", "AQ==", "AA==", "", "x", "*", "AgI")],
         "signed": signed(),
         "digest": {"items": items, "sum": _digest(items)},
@@ -219,6 +223,24 @@ def main() -> None:
     }
     text = json.dumps(rules, ensure_ascii=False, indent=1)
     FILE.write_text(text + "\n", encoding="utf-8")
+
+
+def formatted() -> dict:
+    """Notes with formatting"""
+    r, j = random.Random(7), marks.JOINER
+    bits = ["a", "б", "1", " ", " ", "*", "**", "_", "__", "[", "]", "(", ")", "](", "# ", "- ", "1. ", "https://a.b", "www.a.b", "http", ".", ":", "\\", "🙂", "中", "\t", "•", j, "\u00a0"]
+    tags = ["<b>", "</b>", "<i>", "</i>", "<u>", "</u>", "<a href='https://a.b'>", "</a>", "<ul>", "</ul>", "<ol start=3>", "</ol>", "<li>", "</li>", "<p>", "</p>", "<div>", "</div>", "<br>", "<h1>", "</h3>", "x", "y ", " ", "*", "&amp;", "&#1078;",
+            "<", ">", "\n", "<pre>", "</pre>", '<span style="font-weight: bold">', '<span style="FONT-WEIGHT:normal;text-decoration:underline">', "</span>", "<!--", "-->", "- "]
+    notes = ["", "Plain\nтекст", "# A\n### B\n #c\n- d\n  * e\n\t\t• f\n   3. g\n12345. h\n-i", "**a** *b* __c__ ***d*** **e *f***", "2*3*4 a * b **** ____ snake_case C:\\*.txt \\\\server", "[a **b**](https://c.d/e) [x](javascript:y) [](z) [a [b](mailto:c@d.e)",
+             "See https://a.b/c_(d). Or (www.e.f/g), **https://h.i** xhttps://j.k http:// https:///", f"{j}# a {j}*b{j}* {j}https://a.b", "**a", "🙂**🙂** *中*"]
+    notes += ["".join(r.choices(bits, k=r.randint(1, 12))) for _ in range(60)]
+    lines = [[marks.line(r.choice(marks.KINDS), [marks.span("".join(r.choices(bits, k=r.randint(0, 5))), "".join(c for c in "biu" if r.random() < .25), r.choice(["", "", "https://a.b", "mailto:x@y.z", "https://c.d/(e)*f_", "x:y"]))
+                                               for _ in range(r.randint(0, 4))], r.randint(0, 6), r.randint(0, 12000))] for _ in range(60)]
+    pages = ["<html><head><meta charset=x>\r\n<style>b{}</style></head>\r\n<body>\r\n<div>One &amp; two</div>\r\n<div><br></div>\r\n<div><b>Bold</b> and&nbsp;<i>more</i></div></body></html>", "one\r\ntwo", "<b", "",
+             '<p>See <a href="https://x.y/?a=1&amp;b=2">the page</a>, <A HREF=https://x.y>https://x.y</a> <a href="javascript:x">z</a></p>', "<ul><li>d<ul><li>e</li></ul></li><li><p>f</p></li><li><br></li></ul>"]
+    pages += ["".join(r.choices(tags, k=r.randint(1, 16))) for _ in range(80)]
+    return {"read": [{"note": n, "lines": marks.read(n), "plain": marks.plain(n), "again": marks.write(marks.read(n))} for n in notes],
+            "write": [{"lines": x, "note": marks.write(x)} for x in lines], "pages": [{"page": p, "note": marks.write(marks.from_html(p))} for p in pages]}
 
 
 def shared() -> dict:

@@ -15,7 +15,7 @@
    "inputSchema": {"type": "object", "properties": {
      "title": {"type": "string"},
      "list": {"type": "string", "description": "Name or id of a list"},
-     "note": {"type": "string"},
+     "note": {"type": "string", "description": "Lines may begin with \"# \", \"- \" or \"1. \", and **bold**, *italic*, __underlined__ and [text](https://address) are shown as such"}, "categories": {"type": "array", "description": "Labels of the task", "items": {"type": "string"}},
      "due": {"type": "string", "description": "Due date, for example 2026-12-25"},
      "reminder": {"type": "string", "description": "Time of the reminder, for example 2026-12-25T09:00"},
      "repeat": {"type": "string", "enum": ["daily", "weekdays", "weekly", "monthly", "yearly"]},
@@ -35,7 +35,7 @@
      "important": {"type": "boolean"},
      "assign_to": {"type": "string", "description": "Only in a shared list: the name of the member who should do the task, or me"},
      "my_day": {"type": "boolean"},
-     "add_to_note": {"type": "string", "description": "Text to add at the end of the note"},
+     "add_to_note": {"type": "string", "description": "Text to add at the end of the note"}, "categories": {"type": "array", "description": "All labels that the task should have from now on", "items": {"type": "string"}},
      "add_steps": {"type": "array", "description": "Smaller steps of the task", "items": {"type": "string"}}}, "required": ["id"]}},
   {"name": "add_list", "title": "Add a list", "description": "Adds an empty list.", "annotations": {"destructiveHint": false, "idempotentHint": false, "openWorldHint": false, "readOnlyHint": false},
    "inputSchema": {"type": "object", "properties": {

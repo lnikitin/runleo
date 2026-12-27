@@ -53,6 +53,7 @@ class TaskItem(row: Row) : Entity(row) {
     /** The member of the shared list who should do it. They may have gone, see [assignee]. */
     val assignedTo = row["assigned_to"].string
     val completedBy = row["completed_by"].string
+    val categories = row["categories"].array.orEmpty().mapNotNull { it.string }
 }
 
 class Step(row: Row) : Entity(row) {

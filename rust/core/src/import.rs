@@ -5,6 +5,7 @@ use crate::api::fetch;
 use crate::keys::named_in;
 use crate::rows::{RowExt, short_note};
 use crate::files::files;
+use crate::marks::{note_of_page, write_note};
 use crate::{Day, Frequency, Keys, Moment, Recurrence, Row, Syncer, Table, join_text, sha256, url_safe};
 use chrono::{TimeZone, Timelike};
 use serde_json::{Value, json};
@@ -122,7 +123,7 @@ impl MicrosoftToDo {
         let bearer = token.map(|t| format!("Bearer {t}"));
         let mut headers: Vec<(&str, &str)> = Vec::new();
         if let Some(bearer) = &bearer {
-            headers.extend([("Authorization", bearer.as_str()), ("Prefer", "outlook.timezone=\"UTC\", outlook.body-content-type=\"text\"")]);
+            headers.extend([("Authorization", bearer.as_str()), ("Prefer", "outlook.timezone=\"UTC\", outlook.body-content-type=\"html\"")]);
         }
         for attempt in 0..=ATTEMPTS {
             match fetch(&self.agent, address, &headers, body.map(|b| ("application/x-www-form-urlencoded", b))) {
@@ -320,36 +321,11 @@ fn date<Z: TimeZone>(w: Written, local: &Z) -> Day {
     Day(((at + 43_200_000) / 86_400_000) as i32) // chosen in another time zone
 }
 
-/// The text of a page. Only what To Do writes itself has to come out well.
-fn plain(html: &str) -> String {
-    let (mut out, mut rest) = (String::new(), html);
-    while let Some(start) = rest.find('<') {
-        out += &rest[..start];
-        let Some(end) = rest[start..].find('>') else {
-            out += &rest[start..];
-            rest = "";
-            break;
-        };
-        let tag = rest[start + 1..start + end].to_ascii_lowercase();
-        rest = &rest[start + end + 1..];
-        let name: String = tag.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '/').collect();
-        match name.as_str() {
-            "head" | "style" | "script" => {
-                let close = rest.to_ascii_lowercase().find(&format!("</{name}>"));
-                rest = close.map_or("", |i| &rest[i + name.len() + 3..]);
-            }
-            "br" | "br/" | "/p" | "/div" | "/li" | "/tr" | "/h1" | "/h2" | "/h3" | "/h4" | "/h5" | "/h6" => out.push('\n'),
-            _ => {}
-        }
-    }
-    out += rest;
-    [("nbsp", " "), ("lt", "<"), ("gt", ">"), ("quot", "\""), ("#39", "'"), ("amp", "&")].iter().fold(out, |text, (name, sign)| text.replace(&format!("&{name};"), sign))
-}
-
+/// Formatted notes come as a page. One without formatting may come as text.
 fn note(body: Option<&Row>) -> String {
     let Some(body) = body else { return String::new() };
     let text = body.text("content").replace("\r\n", "\n");
-    short_note(if body.text("contentType") == "html" { plain(&text) } else { text }.trim())
+    short_note(if body.text("contentType") == "html" { write_note(&note_of_page(&text)) } else { text }.trim())
 }
 
 /// The rule and whether it says exactly the same.
@@ -412,6 +388,7 @@ pub fn convert<Z: TimeZone>(lists: &[Row], home: &str, local: &Z) -> TodoData {
                 "due_date": written(t, "dueDateTime").map(|w| date(w, local).iso()),
                 "reminder_at": written(t, "reminderDateTime").filter(|_| t.flag("isReminderOn")).map(|w| w.utc()),
                 "recurrence": rule.map(|r| r.encode()), "position": n, "created_at": at, "updated_at": changed,
+                "categories": t.get("categories").and_then(Value::as_array).cloned().unwrap_or_default(),
             }));
             let mut steps: Vec<(Moment, Row)> = items(t, "checklistItems").into_iter().map(|s| (created(&s, "createdDateTime").unwrap_or(0), s)).collect();
             steps.sort_by_key(|(at, _)| *at);
@@ -433,7 +410,7 @@ pub fn convert<Z: TimeZone>(lists: &[Row], home: &str, local: &Z) -> TodoData {
 fn parts(t: Table) -> &'static [&'static [&'static str]] {
     match t {
         Table::Lists => &[&["name"]],
-        Table::Tasks => &[&["title"], &["note"], &["is_completed", "completed_at"], &["is_important"], &["due_date", "recurrence"], &["reminder_at"]],
+        Table::Tasks => &[&["title"], &["note"], &["is_completed", "completed_at"], &["is_important"], &["due_date", "recurrence"], &["reminder_at"], &["categories"]],
         _ => &[&["title"], &["is_completed"]],
     }
 }
@@ -443,6 +420,7 @@ fn mark(row: &Row, part: &[&str]) -> String {
         Some(Value::String(s)) => s.clone(),
         Some(Value::Bool(b)) => u8::from(*b).to_string(),
         Some(Value::Number(_)) => row.int(f).unwrap_or(0).to_string(),
+        Some(Value::Array(a)) => a.iter().filter_map(Value::as_str).collect::<Vec<_>>().join("\n"),
         _ => String::new(),
     }).collect();
     url_safe(&sha256(texts.join("/"))[..3])

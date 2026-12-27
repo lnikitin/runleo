@@ -7,7 +7,7 @@ fun Database.open(view: ViewRef, today: LocalDate = LocalDate.now()): List<TaskI
     // Sorting keeps the user's own order between equals.
     val open = tasks.filter { !it.isDone }
     return when (view) {
-        ViewRef.MyDay -> open.filter { it.myDay == today }
+        ViewRef.MyDay -> chosen(Choice.DUE_IN_MY_DAY).let { due -> open.filter { it.isInMyDay(today, due) } }
         ViewRef.Important -> open.filter { it.isImportant }
         ViewRef.Planned -> open.filter { it.due != null }.sortedBy { it.due }
         ViewRef.Assigned -> open.filter(::isMine)
@@ -21,14 +21,17 @@ fun Database.open(view: ViewRef, today: LocalDate = LocalDate.now()): List<TaskI
 }
 
 /** Finished tasks of a view, the latest first. */
-fun Database.done(view: ViewRef, today: LocalDate = LocalDate.now()): List<TaskItem> = tasks.filter {
-    it.isDone && when (view) {
-        ViewRef.MyDay -> it.myDay == today
-        ViewRef.Important, ViewRef.Planned, ViewRef.Assigned -> false
-        ViewRef.All, ViewRef.Completed -> true
-        is ViewRef.Of -> it.listId == view.list
-    }
-}.sortedWith(compareBy<TaskItem> { -it.completed }.thenBy { it.id })
+fun Database.done(view: ViewRef, today: LocalDate = LocalDate.now()): List<TaskItem> {
+    val due = chosen(Choice.DUE_IN_MY_DAY)
+    return tasks.filter {
+        it.isDone && when (view) {
+            ViewRef.MyDay -> it.isInMyDay(today, due)
+            ViewRef.Important, ViewRef.Planned, ViewRef.Assigned -> false
+            ViewRef.All, ViewRef.Completed -> true
+            is ViewRef.Of -> it.listId == view.list
+        }
+    }.sortedWith(compareBy<TaskItem> { -it.completed }.thenBy { it.id })
+}
 
 private fun sorted(tasks: List<TaskItem>, by: TaskSort?): List<TaskItem> = when (by) {
     TaskSort.IMPORTANT -> tasks.sortedByDescending { it.isImportant }
@@ -80,7 +83,8 @@ class Suggestions(val due: List<TaskItem>, val earlier: List<TaskItem>, val rece
 
 /** Tasks that may be worth adding to My Day. */
 fun Database.suggestions(today: LocalDate = LocalDate.now()): Suggestions {
-    val (due, other) = tasks.filter { !it.isDone && it.myDay != today }.partition { it.due != null && it.due <= today }
+    val byItself = chosen(Choice.DUE_IN_MY_DAY)
+    val (due, other) = tasks.filter { !it.isDone && !it.isInMyDay(today, byItself) }.partition { it.due != null && it.due <= today }
     val (earlier, recent) = other.partition { it.myDay != null }
     return Suggestions(due, earlier.sortedByDescending { it.myDay }.take(10), recent.sortedByDescending { it.created }.take(10))
 }
@@ -94,7 +98,7 @@ fun Database.search(query: String): Found {
     val steps = steps.groupBy { it.taskId }
     val (titles, others) = tasks.sortedBy { it.isDone }.partition { needle in it.title.lowercase() }
     return Found(titles, others.mapNotNull { t ->
-        val texts = steps[t.id].orEmpty().map { it.title } + t.note.lines()
+        val texts = steps[t.id].orEmpty().map { it.title } + plainNote(t.note).lines() + t.categories
         texts.find { needle in it.lowercase() }?.let { t to it.trim() }
     })
 }

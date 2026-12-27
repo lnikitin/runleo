@@ -3,6 +3,7 @@
 //! cores agree.
 
 mod api;
+mod choices;
 mod connector;
 mod database;
 mod day;
@@ -11,6 +12,7 @@ mod files;
 mod import;
 mod keys;
 mod live;
+mod marks;
 mod notes;
 mod queries;
 mod recurrence;
@@ -25,6 +27,7 @@ mod sync;
 mod tests;
 
 pub use api::{Api, ApiError, AuthOptions, SignIn};
+pub use choices::{Choice, category_tone};
 pub use connector::{Access, answer, serve};
 pub use database::{Database, NewTask};
 pub use day::{Day, Moment, now};
@@ -33,6 +36,7 @@ pub use files::{Attachment, NoRoom, Room, Upload, file_name, size_text};
 pub use import::{Brought, ImportError, MicrosoftToDo, TodoAccess, TodoData, convert};
 pub use keys::{Keys, random_id, secret_text, sha256, url_safe};
 pub use live::Live;
+pub use marks::{BOLD, ITALIC, LineKind, NoteLine, Span, UNDERLINE, note_of_page, plain_note, read_note, safe_address, write_note};
 pub use notes::{join_text, merge_text};
 pub use queries::{Found, Reminder, Suggestions, mention, tones};
 pub use recurrence::{Frequency, Recurrence};
