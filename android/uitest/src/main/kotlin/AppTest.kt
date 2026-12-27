@@ -10,6 +10,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -547,8 +548,13 @@ class AppTest {
         text(say("Выбрать файлы", "Choose files")).click()
         val file = By.textContains("Dogovor")
         if (device.wait(Until.hasObject(file), 8000) != true) {
-            find(By.desc("Show roots")).click()
-            find(By.text("Downloads")).click()
+            // The drawer is still moving when its entries appear.
+            fun press(what: BySelector) {
+                for (attempt in 1..5) try { return find(what).click() } catch (_: StaleObjectException) { pause() }
+            }
+            press(By.desc("Show roots"))
+            pause(1500)
+            press(By.text("Downloads"))
         }
         pause()
         shot("74c-choose")

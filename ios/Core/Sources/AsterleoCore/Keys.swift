@@ -35,6 +35,11 @@ public struct Keys: Equatable, Sendable {
     /// The name of a row on the server. Nobody can tell the id or the table from it.
     func name(_ table: DataTable, _ id: String) -> String { Self.hmac(names, Data("\(table.rawValue)/\(id)".utf8)).prefix(16).hex }
 
+    /// The id and the key of a file from another app. They are the same at every import and on every device, so that nothing comes twice.
+    func file(_ source: String) -> (id: String, key: Data) {
+        (Self.hmac(names, Data("file/\(source)".utf8)).prefix(16).hex, Self.hmac(names, Data("file key/\(source)".utf8)))
+    }
+
     func seal(_ table: DataTable, _ row: Row, nonce: Data? = nil) throws -> String {
         var text = try JSONValue.object(row.wire.merging(["t": .string(table.rawValue)]) { $1 }).data()
         let step = text.count <= 1024 ? 128 : 1024

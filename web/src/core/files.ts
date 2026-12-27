@@ -8,6 +8,7 @@ import { ApiError } from "./api.ts";
 import type { Database } from "./database.ts";
 import type { Moment } from "./day.ts";
 import { hex, random, unUrlSafe, urlSafe, utf8 } from "./hash.ts";
+import { ImportError, type MicrosoftToDo, type TodoData } from "./import.ts";
 import { type Json, type Row, FILE, isDeleted, textOf } from "./rows.ts";
 import type { Syncer } from "./sync.ts";
 
@@ -161,13 +162,50 @@ export class Files {
 
   get #db(): Database { return this.#syncer.store.db; }
 
+  /** The user may have deleted files in the meantime, here or on another device: only the server knows how much room there is now. */
+  async #check(task: string, size: number): Promise<NoRoom | null> {
+    if (this.#db.checkFile(task, size) === "full") await this.askRoom().catch(() => {});
+    return this.#db.checkFile(task, size);
+  }
+
+  /** Brings the files of the tasks in `data`, which are here already, and resolves to how many. They are sent like any other file.
+   * `data.attachments` keeps the tasks whose files have not all come. `progress` is asked before each file: it gets the number of tasks and
+   * returns false if the user does not want to go on. */
+  async bring(microsoft: MicrosoftToDo, token: string, data: TodoData, progress: (done: number, all: number) => boolean): Promise<number> {
+    await this.askRoom().catch(() => {});
+    const keys = this.#syncer.keys(), left: string[] = [];
+    if (!keys || !this.#db.allowsFiles) return 0;
+    let added = 0, goesOn = true;
+    for (const [i, { task, place }] of data.files.entries()) {
+      const db = this.#db, row = db.main.row("tasks", task), next = (): boolean => progress(i, data.files.length);
+      if (!db.main.live("tasks", task)) {
+        // A deleted one has no files if the user brings it back. What happens to a task in a shared list is up to its members.
+        if (!db.task(task) && row && !filesOf(row).length) left.push(task);
+        continue;
+      }
+      let all = goesOn && next();
+      if (all) try {
+        for (const f of await microsoft.files(token, place)) {
+          const own = await keys.file(f.id);
+          if (this.#db.knowsFile(task, own.id)) continue; // here already, or the user has removed it here
+          if (next() && !(await this.#check(task, f.size)) && !(await this.add(task, f.name, await microsoft.content(token, place, f.id), own))) added++;
+          else all = false;
+        }
+      } catch (e) {
+        goesOn = !(e instanceof ImportError && e.problem === "offline");
+        all = false;
+      }
+      if (!all) left.push(task);
+    }
+    data.attachments = left;
+    return added;
+  }
+
   /** Adds a file to a task. It is sent by send(). Resolves to why that is not possible, or to null. */
-  async add(task: string, name: string, content: Blob): Promise<NoRoom | null> {
-    // The user may have deleted files in the meantime, here or on another device: only the server knows how much room there is now.
-    if (this.#db.checkFile(task, content.size) === "full") await this.askRoom().catch(() => {});
-    const problem = this.#db.checkFile(task, content.size);
+  async add(task: string, name: string, content: Blob, own = { id: hex(random(16)), key: urlSafe(random(32)) }): Promise<NoRoom | null> {
+    const problem = await this.#check(task, content.size);
     if (problem) return problem;
-    const f = { id: hex(random(16)), name: fileName(name), size: content.size, key: urlSafe(random(32)) };
+    const f = { ...own, name: fileName(name), size: content.size };
     try {
       for (let n = 0; n < partsOf(f.size); n++) await this.#chest.put(f.id, n, await sealPart(f, n, new Uint8Array(await content.slice(n * PART, (n + 1) * PART).arrayBuffer())));
     } catch {

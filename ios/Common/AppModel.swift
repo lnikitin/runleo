@@ -110,7 +110,7 @@ final class AppModel {
             var problems: [String] = []
             for url in files {
                 let isForeign = url.startAccessingSecurityScopedResource()
-                do { try await Shared.syncer.files.add(url, to: task) } catch {
+                do throws(NoRoom) { try await Shared.syncer.files.add(url, to: task) } catch {
                     let text = error.text(url.lastPathComponent, Shared.storage.read().room ?? Room())
                     if !problems.contains(text) { problems.append(text) }
                 }
@@ -261,13 +261,15 @@ final class AppModel {
 
     // MARK: Import from Microsoft To Do
 
-    /// [done] of [all] lists are read.
-    struct Reading { var done = 0, all = 0, tasks = 0 }
+    /// [done] of [all] lists are read, or, with [files], the files of so many tasks are here.
+    struct Reading { var done = 0, all = 0, tasks = 0, files = false }
 
     private(set) var reading: Reading?
     /// What Microsoft had and what has become of it.
     var brought: (TodoData, Brought)?
     var importError: ImportError?
+    /// False when the user does not want to wait for the files
+    private(set) var filesGoOn = true
     @ObservationIgnored private var importing: Task<Void, Never>?
 
     /// Automated tests ask a stand-in for Microsoft.
@@ -283,16 +285,23 @@ final class AppModel {
         guard reading == nil else { return }
         importError = nil
         reading = Reading()
+        filesGoOn = true
         importing = Task {
             do {
-                let lists = try await microsoft.read(microsoft.token(code: code, verifier: verifier)) { done, all, tasks in
+                let token = try await microsoft.token(code: code, verifier: verifier)
+                let lists = try await microsoft.read(token) { done, all, tasks in
                     await MainActor.run { if self.reading != nil { self.reading = Reading(done: done, all: all, tasks: tasks) } }
                 }
                 await sync()  // another device may have imported or changed something
                 try Task.checkCancellation()
                 if let home = db.defaultList?.id {
-                    let data = await Task.detached { MicrosoftToDo.convert(lists, home: home) }.value
-                    brought = (data, edit { $0.bring(data) })
+                    var data = await Task.detached { MicrosoftToDo.convert(lists, home: home) }.value, result = edit { $0.bring(data) }
+                    if data.hasFiles {
+                        result.files = await Shared.syncer.files.bring(microsoft, token: token, &data) { done, all in await self.copying(done, all) }
+                        reload()
+                        live.nudge()
+                    }
+                    brought = (data, result)
                 }
             } catch {
                 if Task.isCancelled { return }
@@ -302,6 +311,17 @@ final class AppModel {
         }
     }
 
+    /// Returns whether it goes on.
+    private func copying(_ done: Int, _ all: Int) -> Bool {
+        reading = Reading(done: done, all: all, files: true)
+        reload()
+        live.nudge()
+        return filesGoOn
+    }
+
+    /// The tasks are here already. The file that is on its way still comes.
+    func skipFiles() { filesGoOn = false }
+
     func stopImport() {
         importing?.cancel()
         reading = nil
@@ -310,7 +330,7 @@ final class AppModel {
     func bringBack() {
         guard let (data, before) = brought else { return }
         let now = edit { $0.bring(data, restore: true) }
-        brought = (data, Brought(added: before.added + now.added, changed: before.changed, same: before.same))
+        brought = (data, Brought(added: before.added + now.added, changed: before.changed, same: before.same, files: before.files))
     }
 
     // MARK: Account

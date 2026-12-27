@@ -5,7 +5,7 @@
  * even to this program: whoever smuggles a script into the page cannot carry them away. That is also why this version cannot
  * show the recovery code later. */
 
-import { base64, hex, random, sha256, unbase64, utf8 } from "./hash.ts";
+import { base64, hex, random, sha256, unbase64, urlSafe, utf8 } from "./hash.ts";
 import { type Row, type Table, TABLES, textOf, wire } from "./rows.ts";
 
 const LETTERS = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // no I, L, O and U: they are easily misread
@@ -59,6 +59,12 @@ export class Keys implements KeptKeys {
       const mac = await crypto.subtle.sign("HMAC", this.names, utf8(x));
       this.#known.set(x, hex(new Uint8Array(mac, 0, 16)));
     }));
+  }
+
+  /** The id and the key of a file from another app. They are the same at every import and on every device, so that nothing comes twice. */
+  async file(source: string): Promise<{ id: string; key: string }> {
+    const [id, key] = await Promise.all(["file", "file key"].map(async (what) => new Uint8Array(await crypto.subtle.sign("HMAC", this.names, utf8(`${what}/${source}`)))));
+    return { id: hex(id.subarray(0, 16)), key: urlSafe(key) };
   }
 
   async seal(table: Table, row: Row): Promise<string> {

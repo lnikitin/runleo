@@ -86,6 +86,38 @@ class ServerTest {
         assertTrue(a.db.hasAccount && !a.db.signedIn) // the data stays, the app asks to sign in again
     }
 
+    /** The import brings the files of To Do, but only once, and not those that the user has removed here. */
+    @Test
+    fun filesFromMicrosoft() {
+        val address = System.getenv("ASTERLEO_TEST_MICROSOFT")
+        assumeTrue(address != null)
+        val a = Device()
+        val b = Device()
+        a.edit { tasks.forEach { delete(Table.TASKS, it.id) } }
+        val microsoft = MicrosoftToDo(TodoAccess("client", "common"), address, "$address/v1.0")
+        fun import(d: Device, goOn: Boolean = true): Pair<Int, Int> {
+            val data = MicrosoftToDo.convert(microsoft.read("plain"), d.db.defaultList!!.id)
+            assertTrue(data.hasFiles)
+            d.edit { bring(data.rows, restore = true) }
+            return d.syncer.files.bring(microsoft, "plain", data) { _, all -> assertEquals(1, all); goOn }.let { (added, left) -> added to left.attachments.size }
+        }
+        fun rent(d: Device) = d.db.tasks.first { it.title == "Оплатить аренду" }
+        assertEquals(listOf(0 to 1, 3 to 0, 0 to 0), listOf(import(a, goOn = false), import(a), import(a))) // skipped, brought, on their way
+        a.syncer.sync()
+        a.syncer.files.send()
+        a.syncer.sync()
+        assertEquals(0 to 0, import(a))
+        b.syncer.sync()
+        val files = rent(b).files.sortedBy { it.name }
+        assertEquals(listOf("Квитанция_ март.jpg" to 40_000L, "Пустой.txt" to 0L, "Счёт 42.pdf" to 2_900_000L), files.map { it.name to it.size })
+        val name = "Счёт 42.pdf".toByteArray()
+        assertTrue(b.syncer.files.fetch(files[2]).readBytes().contentEquals(ByteArray(2_900_000) { name[it % name.size] }))
+        b.edit { removeFile(rent(b).id, files[2].id) }
+        assertEquals((0 to 0) to 2, import(b) to rent(b).files.size)
+        a.edit { delete(Table.TASKS, rent(a).id) }
+        a.syncer.sync()
+    }
+
     /** Files are sent and opened over a bad connection, and the app is closed in the middle. */
     @Test
     fun filesArrive() {

@@ -169,6 +169,9 @@ extension Database {
         return room.used + waiting + size > room.limit ? .full : nil
     }
 
+    /// The task has this file, or has had it, or it is on its way.
+    func knowsFile(_ task: String, _ id: String) -> Bool { uploads.contains { $0.file.id == id } || main.row(.tasks, task)?[filePrefix + id] != nil }
+
     mutating func addUpload(_ task: String, _ f: Attachment) {
         let last = ((self.task(task)?.files ?? []) + uploads(of: task).map(\.file)).map(\.at).max() ?? 0
         uploads.append(Upload(task: task, file: Attachment(id: f.id, name: f.name, size: f.size, key: f.key, at: max(time(), last + 1))))
@@ -265,7 +268,51 @@ public struct Files: Sendable {
         try await take(partial, name ?? url.lastPathComponent, task)
     }
 
-    public func add(_ content: Data, as name: String, to task: String) async throws(NoRoom) {
+    public func add(_ content: Data, as name: String, to task: String) async throws(NoRoom) { try await add(content, name, task, nil) }
+
+    /// Brings the files of the tasks in [data], which are here already, and returns how many. They are sent like any other file.
+    /// [data].attachments keeps the tasks whose files have not all come. [progress] is asked before each file: it gets the number of
+    /// tasks and returns false if the user does not want to go on.
+    public func bring(_ microsoft: MicrosoftToDo, token: String, _ data: inout TodoData, progress: @Sendable (Int, Int) async -> Bool) async -> Int {
+        try? await askRoom()
+        guard let keys = syncer.keys, storage.read().allowsFiles else { return 0 }
+        var added = 0, left: [String] = [], goesOn = true
+        for (i, (task, place)) in data.files.enumerated() {
+            let db = storage.read()
+            if db.main.live(.tasks, task) == nil {
+                // A deleted one has no files if the user brings it back. What happens to a task in a shared list is up to its members.
+                if db.task(task) == nil, db.main.row(.tasks, task)?.files.isEmpty == true { left.append(task) }
+                continue
+            }
+            var all = false
+            if goesOn, await progress(i, data.files.count) {
+                do {
+                    all = true
+                    for f in try await microsoft.files(token, place) {
+                        let own = keys.file(f.id)
+                        if storage.read().knowsFile(task, own.id) { continue }  // here already, or the user has removed it here
+                        guard await progress(i, data.files.count) else {
+                            all = false
+                            break
+                        }
+                        do {
+                            try await check(task, f.size)
+                            try await add(microsoft.content(token, place, f.id), f.name, task, own)
+                            added += 1
+                        } catch is NoRoom { all = false }
+                    }
+                } catch {
+                    goesOn = error as? ImportError != .offline && !Task.isCancelled
+                    all = false
+                }
+            }
+            if !all { left.append(task) }
+        }
+        data.attachments = left
+        return added
+    }
+
+    private func add(_ content: Data, _ name: String, _ task: String, _ own: (id: String, key: Data)?) async throws(NoRoom) {
         try await check(task, Int64(content.count))
         let partial = folder.appendingPathComponent("\(Identifiers.random()).tmp")
         defer { try? FileManager.default.removeItem(at: partial) }
@@ -273,13 +320,13 @@ public struct Files: Sendable {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try content.write(to: partial)
         } catch { throw .unreadable }
-        try await take(partial, name, task)
+        try await take(partial, name, task, own)
     }
 
-    private func take(_ partial: URL, _ name: String, _ task: String) async throws(NoRoom) {
+    private func take(_ partial: URL, _ name: String, _ task: String, _ own: (id: String, key: Data)? = nil) async throws(NoRoom) {
         guard let size = size(partial) else { throw .unreadable }
         try await check(task, size)
-        let file = Attachment(id: Keys.random().hex, name: fileName(name), size: size, key: Keys.random() + Keys.random(), at: 0)
+        let file = Attachment(id: own?.id ?? Keys.random().hex, name: fileName(name), size: size, key: own?.key ?? Keys.random() + Keys.random(), at: 0)
         do { _ = try keep(partial, file) } catch { throw .unreadable }
         storage.edit { $0.addUpload(task, file) }
     }

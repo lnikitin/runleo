@@ -30,6 +30,12 @@ class Keys(val secret: ByteArray) {
     /** The name of a row on the server. Nobody can tell the id or the table from it. */
     fun name(table: Table, id: String) = hmac(names, "${table.key}/$id".toByteArray()).copyOf(16).hex()
 
+    /** The id and the key of a file from another app. They are the same at every import and on every device, so that nothing comes twice. */
+    internal fun file(source: String): Pair<String, String> {
+        val (id, key) = listOf("file", "file key").map { hmac(names, "$it/$source".toByteArray()) }
+        return id.copyOf(16).hex() to Base64.getUrlEncoder().withoutPadding().encodeToString(key)
+    }
+
     fun seal(table: Table, row: Row, nonce: ByteArray = ByteArray(12).also(random::nextBytes)): String {
         val text = JsonObject(row("t" to table.key) + row.wire()).toString().toByteArray()
         val step = if (text.size <= 1024) 128 else 1024

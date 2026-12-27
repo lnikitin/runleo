@@ -51,7 +51,8 @@ sleep 2; adb exec-out screencap -p > $R/shots/98-importing.png; sleep 20; adb ex
 adb pull $D/asterleo.json /tmp/imported.json > /dev/null
 python3 -c "
 import json; d = json.load(open('/tmp/imported.json')); n = len(d['rows']['tasks']); w = sum(map(len, d['dirty'].values()))
-print(f'::notice title=import::{n} tasks, {w} rows to send'); exit(n != 263 or w > 0)" || fail "The import from Microsoft To Do did not finish"
+f = sum(x.startswith('file/') for t in d['rows']['tasks'] for x in t)
+print(f'::notice title=import::{n} tasks, {f} files, {w} rows to send'); exit(n != 263 or f != 3 or w > 0)" || fail "The import from Microsoft To Do did not finish"
 # The data of the first version of the app, which was made with Flutter, and a reminder while the app is closed
 python3 .github/seed.py $(( $(adb shell date +%s | tr -d '\r') + 30 )) > /tmp/seed.json; put_data /tmp/seed.json
 adb shell am start -W -n $P/.MainActivity > /dev/null; sleep 6; adb exec-out screencap -p > $R/shots/90-old-data.png

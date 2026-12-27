@@ -51,8 +51,8 @@ fun microsoft(request: Row) = MicrosoftToDo(
     request["login"].string ?: MicrosoftToDo.LOGIN, request["graph"].string ?: MicrosoftToDo.GRAPH,
 )
 
-/** The import from Microsoft To Do: [done] of [all] lists are read. */
-class Reading(val done: Int = 0, val all: Int = 0, val tasks: Int = 0)
+/** The import from Microsoft To Do: [done] of [all] lists are read, or, with [files], the files of so many tasks are here. */
+class Reading(val done: Int = 0, val all: Int = 0, val tasks: Int = 0, val files: Boolean = false)
 
 /** The data on the screen. A change is visible at once, goes to the file right after that and to the server next. */
 class Model(private val app: App) {
@@ -313,23 +313,43 @@ class Model(private val app: App) {
     var brought by mutableStateOf<Pair<TodoData, Brought>?>(null)
     var importError by mutableStateOf<ImportException?>(null)
     private var importing: Job? = null
+    /** False when the user does not want to wait for the files */
+    var filesGoOn by mutableStateOf(true); private set
 
     /** @param request what was saved before the user went to Microsoft */
     fun import(request: Row, code: String) {
         if (importing?.isActive == true) return
         importError = null
         reading = Reading()
+        filesGoOn = true
         importing = scope.launch {
             val job = coroutineContext.job
             try {
                 val microsoft = microsoft(request)
+                var token = ""
                 val lists = runInterruptible(Dispatchers.IO) {
-                    microsoft.read(microsoft.token(code, request["verifier"].string.orEmpty())) { done, all, tasks -> if (job.isActive) reading = Reading(done, all, tasks) }
+                    token = microsoft.token(code, request["verifier"].string.orEmpty())
+                    microsoft.read(token) { done, all, tasks -> if (job.isActive) reading = Reading(done, all, tasks) }
                 }
                 sync() // another device may have imported or changed something
                 val home = db.defaultList?.id ?: return@launch
                 val data = withContext(Dispatchers.Default) { MicrosoftToDo.convert(lists, home) }
-                brought = data to edit { bring(data.rows) }
+                val result = edit { bring(data.rows) }
+                if (!data.hasFiles) { brought = data to result; return@launch }
+                val (files, left) = withContext(Dispatchers.IO) {
+                    syncer.files.bring(microsoft, token, data) { done, all ->
+                        scope.launch {
+                            if (!job.isActive) return@launch
+                            reading = Reading(done, all, files = true)
+                            refresh()
+                            live.nudge()
+                        }
+                        filesGoOn
+                    }
+                }
+                refresh()
+                live.nudge()
+                brought = left to result.copy(files = files)
             } catch (e: ImportException) {
                 if (job.isActive) importError = e
             } finally {
@@ -337,6 +357,9 @@ class Model(private val app: App) {
             }
         }
     }
+
+    /** The tasks are here already. The file that is on its way still comes. */
+    fun skipFiles() { filesGoOn = false }
 
     fun stopImport() {
         importing?.cancel()
@@ -346,7 +369,7 @@ class Model(private val app: App) {
     fun bringBack() {
         val (data, before) = brought ?: return
         val now = edit { bring(data.rows, restore = true) }
-        brought = data to Brought(before.added + now.added, before.changed, before.same, 0)
+        brought = data to before.copy(added = before.added + now.added, deleted = 0)
     }
 
     fun rename(table: Table, id: String, name: String) {

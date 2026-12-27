@@ -1131,6 +1131,29 @@
         }
       }
     },
+    "Copying the files…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copying the files…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копируются файлы…"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fayllar nusxalanmoqda…"
+          }
+        }
+      }
+    },
     "Create": {
       "extractionState": "manual",
       "localizations": {
@@ -1913,6 +1936,29 @@
         }
       }
     },
+    "Files added: {0}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files added: {0}"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавлено файлов: {0}"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qo‘shilgan fayllar: {0}"
+          }
+        }
+      }
+    },
     "Forest": {
       "extractionState": "manual",
       "localizations": {
@@ -2001,6 +2047,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Guruh nomi"
+          }
+        }
+      }
+    },
+    "Groups of lists, My Day and themes are not copied.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groups of lists, My Day and themes are not copied."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не копируются группы списков, «Мой день» и темы."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ro‘yxatlar guruhlari, «Mening kunim» va mavzular nusxalanmaydi."
           }
         }
       }
@@ -2695,6 +2764,29 @@
         }
       }
     },
+    "Lists, tasks, steps, notes, files, due dates, reminders and recurrences are copied. Nothing changes in Microsoft To Do.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lists, tasks, steps, notes, files, due dates, reminders and recurrences are copied. Nothing changes in Microsoft To Do."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копируются списки, задачи, шаги, заметки, файлы, сроки, напоминания и повторы. В самом Microsoft To Do ничего не меняется."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ro‘yxatlar, vazifalar, bosqichlar, izohlar, fayllar, muddatlar, eslatmalar va takrorlashlar nusxalanadi. Microsoft To Do’da hech narsa o‘zgarmaydi."
+          }
+        }
+      }
+    },
     "Lists: {0} of {1}": {
       "extractionState": "manual",
       "localizations": {
@@ -3381,6 +3473,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yo‘q"
+          }
+        }
+      }
+    },
+    "Not all files of these tasks were copied. They are still in Microsoft To Do.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not all files of these tasks were copied. They are still in Microsoft To Do."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не все файлы этих задач удалось скопировать. Они остались в Microsoft To Do."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu vazifalarning hamma fayllari nusxalanmadi. Ular Microsoft To Do’da qoldi."
           }
         }
       }
@@ -4949,6 +5064,29 @@
         }
       }
     },
+    "Skip the files": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip the files"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пропустить файлы"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fayllarni o‘tkazib yuborish"
+          }
+        }
+      }
+    },
     "Sort": {
       "extractionState": "manual",
       "localizations": {
@@ -5359,6 +5497,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Muddati bor vazifalar shu yerda ko‘rinadi."
+          }
+        }
+      }
+    },
+    "Tasks with files: {0} of {1}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasks with files: {0} of {1}"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Задачи с файлами: {0} из {1}"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faylli vazifalar: {0}/{1}"
           }
         }
       }

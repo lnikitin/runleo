@@ -175,7 +175,10 @@ class Attachments internal constructor(private val syncer: Syncer, private val s
     }
 
     /** Adds a file to a task. It is sent by [send]. Returns why that is not possible. [size] may be unknown: -1 */
-    fun add(task: String, name: String, size: Long, content: () -> InputStream?): NoRoom? {
+    fun add(task: String, name: String, size: Long, content: () -> InputStream?): NoRoom? =
+        add(task, name, size, Keys.bytes(16).hex() to Base64.getUrlEncoder().withoutPadding().encodeToString(Keys.bytes(32)), content)
+
+    private fun add(task: String, name: String, size: Long, own: Pair<String, String>, content: () -> InputStream?): NoRoom? {
         check(task, maxOf(size, 0))?.let { return it }
         val partial = File(folder, "${Identifiers.random()}.tmp")
         try {
@@ -197,7 +200,7 @@ class Attachments internal constructor(private val syncer: Syncer, private val s
                 }
             }
             check(task, length)?.let { return it }
-            val file = Attachment(Keys.bytes(16).hex(), fileName(name), length, Base64.getUrlEncoder().withoutPadding().encodeToString(Keys.bytes(32)), 0)
+            val file = Attachment(own.first, fileName(name), length, own.second, 0)
             keep(partial, file)
             storage.edit { addUpload(task, file) }
             storage.save()
@@ -209,6 +212,50 @@ class Attachments internal constructor(private val syncer: Syncer, private val s
         } finally {
             partial.delete()
         }
+    }
+
+    /**
+     * Brings the files of the tasks in [data], which are here already. They are sent like any other file. Returns how many have come and the
+     * tasks whose files have not all come. [progress] is asked before each file: it gets the number of tasks and returns false if the user
+     * does not want to go on.
+     */
+    fun bring(microsoft: MicrosoftToDo, token: String, data: TodoData, progress: (Int, Int) -> Boolean): Pair<Int, TodoData> {
+        try { askRoom() } catch (_: ApiException) {}
+        val keys = storage.keys
+        if (keys == null || !storage.db.allowsFiles) return 0 to data
+        val left = ArrayList<String>()
+        var added = 0
+        var goesOn = true
+        val partial = File(folder.apply { mkdirs() }, "${Identifiers.random()}.tmp")
+        for ((i, entry) in data.files.entries.withIndex()) {
+            val (task, place) = entry
+            val db = storage.db
+            if (db.main.live(Table.TASKS, task) == null) {
+                // A deleted one has no files if the user brings it back. What happens to a task in a shared list is up to its members.
+                if (db.task(task) == null && db.main.entity(Table.TASKS, task)?.row?.files?.isEmpty() == true) left += task
+                continue
+            }
+            fun next() = progress(i, data.files.size)
+            var all = goesOn && next()
+            if (all) try {
+                for (f in microsoft.files(token, place)) {
+                    val own = keys.file(f.id)
+                    if (storage.db.knowsFile(task, own.first)) continue // here already, or the user has removed it here
+                    val came = next() && check(task, f.size) == null && add(task, f.name, f.size, own) {
+                        microsoft.content(token, place, f.id, partial)
+                        partial.inputStream()
+                    } == null
+                    if (came) added++ else all = false
+                }
+            } catch (e: ImportException) {
+                goesOn = e !is ImportException.Offline
+                all = false
+            } finally {
+                partial.delete()
+            }
+            if (!all) left += task
+        }
+        return added to data.leaving(left)
     }
 
     private fun keep(partial: File, f: Attachment): File {

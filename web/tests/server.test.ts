@@ -8,6 +8,7 @@ import { Database } from "../src/core/database.ts";
 import { day, isoDay } from "../src/core/day.ts";
 import type { Task } from "../src/core/entities.ts";
 import { findLink } from "../src/core/links.ts";
+import { MicrosoftToDo, convert } from "../src/core/import.ts";
 import type { KeptKeys } from "../src/core/keys.ts";
 import { Live } from "../src/core/live.ts";
 import { every } from "../src/core/recurrence.ts";
@@ -101,10 +102,40 @@ test("against a server", { skip: !server, timeout: 280_000 }, async (t) => {
   await t.test("a lost code", lostCode);
   await t.test("one key", oneKey);
   await t.test("files arrive", filesArrive);
+  await t.test("files from Microsoft", filesFromMicrosoft);
   await t.test("changes arrive at once", changesArriveAtOnce);
   await t.test("nothing is lost", nothingIsLost);
   await t.test("nothing is lost between people", nothingIsLostBetweenPeople);
 });
+
+/** The import brings the files of To Do, but only once, and not those that the user has removed here. */
+async function filesFromMicrosoft(): Promise<void> {
+  const address = process.env.ASTERLEO_TEST_MICROSOFT;
+  if (!address) return;
+  const a = await Device.make(), b = await Device.make(), microsoft = new MicrosoftToDo({ client: "client", tenant: "common" }, "http://localhost/", address);
+  wipe(a);
+  const bring = async (d: Device, goOn = true): Promise<number[]> => {
+    const data = convert(await microsoft.read("plain", () => true), d.db.defaultList!.id);
+    d.edit((db) => db.bring(data, true));
+    assert.equal(data.attachments.length, 1);
+    return [await d.syncer.files.bring(microsoft, "plain", data, () => goOn), data.attachments.length];
+  };
+  const rent = (d: Device) => d.db.tasks.find((t) => t.title === "Оплатить аренду")!;
+  assert.deepEqual([await bring(a, false), await bring(a), await bring(a)], [[0, 1], [3, 0], [0, 0]]); // skipped, brought, on their way
+  await a.syncer.sync();
+  await a.syncer.files.send();
+  await a.syncer.sync();
+  await b.syncer.sync();
+  const files = [...rent(b).files].sort((x, y) => (x.name < y.name ? -1 : 1));
+  assert.deepEqual(files.map((f) => [f.name, f.size]), [["Квитанция_ март.jpg", 40_000], ["Пустой.txt", 0], ["Счёт 42.pdf", 2_900_000]]);
+  const name = Buffer.from("Счёт 42.pdf"), got = Buffer.from(await (await b.syncer.files.fetch(files[2])).arrayBuffer());
+  assert.ok(got.equals(Buffer.alloc(2_900_000, name)));
+  const { id } = rent(b);
+  b.edit((db) => db.removeFile(id, files[2].id));
+  assert.deepEqual([await bring(b), rent(b).files.length], [[0, 0], 2]);
+  a.edit((db) => db.delete("tasks", id));
+  await a.syncer.sync();
+}
 
 /** Files are sent and opened over a bad connection, and the browser is closed in the middle. */
 async function filesArrive(): Promise<void> {

@@ -104,10 +104,10 @@ private fun Start() {
         if (runCatching { context.startActivity(intent) }.isFailure) error = tr("Could not open the browser")
     }
 
-    Paragraph(tr("Lists, tasks, steps, notes, due dates, reminders and recurrences are copied. Nothing changes in Microsoft To Do."))
+    Paragraph(tr("Lists, tasks, steps, notes, files, due dates, reminders and recurrences are copied. Nothing changes in Microsoft To Do."))
     Paragraph(tr("This device gets the tasks directly from Microsoft and encrypts them. The Asterleo server sees neither the tasks nor the permission to read them."))
     Paragraph(tr("You can repeat the import at any time: there will be no duplicates, and what you have changed in Asterleo stays."))
-    Paragraph(tr("Groups of lists, My Day, themes and attached files are not copied."))
+    Paragraph(tr("Groups of lists, My Day and themes are not copied."))
     (model.importError?.text ?: error)?.let { Text(it, Modifier.testTag("error"), MaterialTheme.colorScheme.error, style = Type.Label) }
     val ready = access
     when {
@@ -126,13 +126,15 @@ private fun Progress(reading: Reading) {
     val model = LocalModel.current
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surfaceBright).padding(24.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
         LoadingIndicator(Modifier.size(72.dp))
-        Text(tr("Reading your tasks…"), style = Type.Strong, color = MaterialTheme.colorScheme.onSurface)
-        if (reading.all > 0) {
+        Text(if (reading.files) tr("Copying the files…") else tr("Reading your tasks…"), style = Type.Strong, color = MaterialTheme.colorScheme.onSurface)
+        if (reading.files) Paragraph(tr("Tasks with files: {0} of {1}", reading.done, reading.all))
+        else if (reading.all > 0) {
             Paragraph(tr("Lists: {0} of {1}", reading.done, reading.all))
             Paragraph(tr("Tasks: {0}", reading.tasks))
         }
     }
-    BigButton(tr("Cancel"), { model.stopImport() }, main = false)
+    if (!reading.files) BigButton(tr("Cancel"), { model.stopImport() }, main = false)
+    else if (model.filesGoOn) BigButton(tr("Skip the files"), { model.skipFiles() }, Modifier.testTag("skip-files"), main = false)
 }
 
 @Composable
@@ -141,6 +143,7 @@ private fun Finished(data: TodoData, brought: Brought, close: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(scheme.surfaceBright).padding(24.dp), Arrangement.spacedBy(4.dp)) {
         Text(tr("Tasks added: {0}", brought.added), Modifier.testTag("import-added"), scheme.onSurface, style = Type.Section)
+        if (brought.files > 0) Paragraph(tr("Files added: {0}", brought.files))
         if (brought.changed > 0) Paragraph(tr("Tasks updated: {0}", brought.changed))
         if (brought.same > 0) Paragraph(tr("Already up to date: {0}", brought.same))
         if (brought.deleted > 0) {
@@ -149,7 +152,7 @@ private fun Finished(data: TodoData, brought: Brought, close: () -> Unit) {
         }
     }
     Tasks(tr("Check the recurrence of these tasks: Asterleo repeats them in a simpler way."), data.recurrence)
-    Tasks(tr("The files attached to these tasks stay in Microsoft To Do."), data.attachments)
+    Tasks(tr("Not all files of these tasks were copied. They are still in Microsoft To Do."), data.attachments)
     BigButton(tr("Continue"), close, Modifier.testTag("import-close"))
 }
 

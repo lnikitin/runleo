@@ -314,6 +314,11 @@ export class Database extends SharedLists {
     return this.room.used + this.uploads.reduce((n, u) => n + (u.state === "waiting" ? lengthOf(u.size) : 0), 0) + size > this.room.limit ? "full" : null;
   }
 
+  /** The task has this file, or has had it, or it is on its way. */
+  knowsFile(task: string, id: string): boolean {
+    return this.uploads.some((u) => u.id === id) || (this.main.row("tasks", task) ?? {})[FILE + id] !== undefined;
+  }
+
   addUpload(task: string, f: Omit<Attachment, "at">): void {
     const last = [...(this.task(task)?.files ?? []), ...this.uploadsOf(task)].reduce((n, x) => Math.max(n, x.at), 0);
     this.uploads = [...this.uploads, { ...f, at: Math.max(this.time(), last + 1), task, state: "waiting" }];

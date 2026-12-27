@@ -220,8 +220,8 @@ impl MicrosoftToDo {
 
 impl Syncer {
     /// Brings the files of the tasks in `data`, which are here already, and returns how many. They are sent to the server like any other
-    /// file. `data.attachments` keeps the tasks whose files have not all come. `progress` gets the number of tasks and returns false if
-    /// the user does not want to go on.
+    /// file. `data.attachments` keeps the tasks whose files have not all come. `progress` is asked before each file: it gets the number of
+    /// tasks and returns false if the user does not want to go on.
     pub fn bring_files(&self, microsoft: &MicrosoftToDo, token: &str, data: &mut TodoData, progress: impl Fn(usize, usize) -> bool) -> usize {
         let _ = self.ask_room();
         let Some(keys) = self.keys().filter(|_| self.storage.read().allows_files()) else { return 0 };
@@ -236,8 +236,8 @@ impl Syncer {
                 continue;
             }
             drop(db);
-            goes_on = goes_on && progress(i, data.files.len());
-            let all = goes_on && self.bring_files_of(microsoft, token, &keys, task, place, &mut added).unwrap_or_else(|e| {
+            let next = || progress(i, data.files.len());
+            let all = goes_on && next() && self.bring_files_of(microsoft, token, &keys, task, place, &mut added, &next).unwrap_or_else(|e| {
                 goes_on = e != ImportError::Offline;
                 false
             });
@@ -250,7 +250,8 @@ impl Syncer {
     }
 
     /// False if there was no room for some of them.
-    fn bring_files_of(&self, microsoft: &MicrosoftToDo, token: &str, keys: &Keys, task: &str, place: &str, added: &mut usize) -> Result<bool> {
+    #[allow(clippy::too_many_arguments)]
+    fn bring_files_of(&self, microsoft: &MicrosoftToDo, token: &str, keys: &Keys, task: &str, place: &str, added: &mut usize, next: &dyn Fn() -> bool) -> Result<bool> {
         let mut all = true;
         for (source, name, size) in microsoft.files(token, place)? {
             let (id, key) = keys.file(&source);
@@ -258,11 +259,12 @@ impl Syncer {
             if self.storage.read().knows_file(task, &id) {
                 continue;
             }
-            all &= self.check_room(task, size).is_ok() && {
+            let came = next() && self.check_room(task, size).is_ok() && {
                 let content = microsoft.content(token, place, &source)?;
                 self.add_known(task, &name, &mut content.as_slice(), Some((id, key))).is_ok()
             };
-            *added += usize::from(self.storage.read().knows_file(task, &keys.file(&source).0));
+            *added += usize::from(came);
+            all &= came;
         }
         Ok(all)
     }

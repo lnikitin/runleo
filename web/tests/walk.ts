@@ -351,8 +351,10 @@ async function desktop(browser: Browser): Promise<void> {
   await w.click(tr("Continue with Microsoft"));
   await w.text(tr("Import finished")).waitFor({ timeout: 40_000 });
   await w.shot("20-imported");
+  await w.text(tr("Files added: {0}", 3)).waitFor();
   await w.click(tr("Done"));
   await reaches("The imported tasks do not reach the phone", () => phone.db.tasks.length > 200, 30);
+  await reaches("The imported files do not reach the phone", () => phone.db.tasks.some((t) => t.files.length === 3), 30);
 
   // The program is there without a connection, and what is done then is not lost.
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));

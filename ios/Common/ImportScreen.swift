@@ -41,10 +41,10 @@ struct ImportScreen: View {
 
     @ViewBuilder private var start: some View {
         Section {
-            Text(tr("Lists, tasks, steps, notes, due dates, reminders and recurrences are copied. Nothing changes in Microsoft To Do."))
+            Text(tr("Lists, tasks, steps, notes, files, due dates, reminders and recurrences are copied. Nothing changes in Microsoft To Do."))
             Text(tr("This device gets the tasks directly from Microsoft and encrypts them. The Asterleo server sees neither the tasks nor the permission to read them."))
             Text(tr("You can repeat the import at any time: there will be no duplicates, and what you have changed in Asterleo stays."))
-        } footer: { Text(tr("Groups of lists, My Day, themes and attached files are not copied.")) }
+        } footer: { Text(tr("Groups of lists, My Day and themes are not copied.")) }
         .task(id: attempt) {
             do {
                 access = try await API(server: model.db.server).authOptions().todo
@@ -71,8 +71,10 @@ struct ImportScreen: View {
         Section {
             VStack(spacing: 12) {
                 ProgressView(value: Double(reading.done), total: Double(max(1, reading.all)))
-                Text(tr("Reading your tasks…")).font(.headline)
-                if reading.all > 0 {
+                Text(reading.files ? tr("Copying the files…") : tr("Reading your tasks…")).font(.headline)
+                if reading.files {
+                    Text(tr("Tasks with files: {0} of {1}", reading.done, reading.all)).foregroundStyle(.secondary)
+                } else if reading.all > 0 {
                     Text(tr("Lists: {0} of {1}", reading.done, reading.all)).foregroundStyle(.secondary)
                     Text(tr("Tasks: {0}", reading.tasks)).foregroundStyle(.secondary)
                 }
@@ -80,13 +82,18 @@ struct ImportScreen: View {
             .monospacedDigit()
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
-            Button { model.stopImport() } label: { Text(tr("Cancel")).frame(maxWidth: .infinity) }
+            if reading.files {
+                Button { model.skipFiles() } label: { Text(tr("Skip the files")).frame(maxWidth: .infinity) }.disabled(!model.filesGoOn)
+            } else {
+                Button { model.stopImport() } label: { Text(tr("Cancel")).frame(maxWidth: .infinity) }
+            }
         }
     }
 
     @ViewBuilder private func finished(_ data: TodoData, _ brought: Brought) -> some View {
         Section {
             Label(tr("Tasks added: {0}", brought.added), systemImage: "checkmark.circle.fill").font(.headline).accessibilityIdentifier("import-added")
+            if brought.files > 0 { Text(tr("Files added: {0}", brought.files)).accessibilityIdentifier("import-files") }
             if brought.changed > 0 { Text(tr("Tasks updated: {0}", brought.changed)) }
             if brought.same > 0 { Text(tr("Already up to date: {0}", brought.same)) }
             if brought.deleted > 0 {
@@ -95,7 +102,7 @@ struct ImportScreen: View {
             }
         }
         tasks(tr("Check the recurrence of these tasks: Asterleo repeats them in a simpler way."), data.recurrence)
-        tasks(tr("The files attached to these tasks stay in Microsoft To Do."), data.attachments)
+        tasks(tr("Not all files of these tasks were copied. They are still in Microsoft To Do."), data.attachments)
     }
 
     /// Tasks that need a look.

@@ -21,8 +21,9 @@ jobs:
       - name: Rules, encryption, sync over a good and a bad connection
         run: |
           (cd server && nohup python3 tests/chaos.py 18080 > /tmp/chaos.txt 2>&1 &)
+          (cd server && nohup python3 tests/fake_microsoft.py 18083 > /tmp/microsoft.txt 2>&1 &)
           for i in $(seq 60); do grep -q ready /tmp/chaos.txt && break; sleep 1; done
-          cd web && npm ci && npm run check && ASTERLEO_TEST_SERVER=http://127.0.0.1:18080 ASTERLEO_TEST_SEED=${{ github.run_number }} npm test
+          cd web && npm ci && npm run check && ASTERLEO_TEST_SERVER=http://127.0.0.1:18080 ASTERLEO_TEST_MICROSOFT=http://127.0.0.1:18083 ASTERLEO_TEST_SEED=${{ github.run_number }} npm test
   walk:
     strategy:
       fail-fast: false

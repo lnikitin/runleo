@@ -316,6 +316,7 @@ test("links and envelopes", async () => {
 });
 
 test("files of tasks", async () => {
+  for (const x of rules.files.imported) assert.deepEqual(await (await Keys.fromSecret(unhex(x.secret))).file(x.source), { id: x.id, key: x.key });
   const c = rules.files, whole = Uint8Array.from({ length: (1 << 20) + 5 }, (_, i) => (i * i) % 251);
   for (const x of c.parts) {
     const f = { id: c.id, size: x.size, key: urlSafe(unhex(c.key)) }, text = whole.slice(x.part << 20, Math.min((x.part + 1) << 20, x.size)), sealed = await sealPart(f, x.part, text, unhex(c.nonce));

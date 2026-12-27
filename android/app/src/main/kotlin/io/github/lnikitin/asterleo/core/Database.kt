@@ -319,6 +319,9 @@ class Database internal constructor(main: RowStore, shared: Map<String, SharedLi
         }
     }
 
+    /** The task has this file, or has had it, or it is on its way. */
+    internal fun knowsFile(task: String, id: String) = uploads.any { it.file.id == id } || main.entity(Table.TASKS, task)?.row?.containsKey(FILE + id) == true
+
     internal fun addUpload(task: String, file: Attachment) {
         val last = (task(task)?.files.orEmpty() + uploads(task).map { it.file }).maxOfOrNull { it.at } ?: 0
         uploads = uploads + Upload(task, file.copy(at = maxOf(time(), last + 1)))

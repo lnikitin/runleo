@@ -90,6 +90,40 @@ final class ServerTests: XCTestCase {
         func edit<T>(_ body: (inout Database) -> T) -> T { syncer.storage.edit(body) }
     }
 
+    /// The import brings the files of To Do, but only once, and not those that the user has removed here.
+    func testFilesFromMicrosoft() async throws {
+        guard let address = environment["ASTERLEO_TEST_MICROSOFT"] else { throw XCTSkip("no server") }
+        let a = try await Phone(server), b = try await Phone(server), microsoft = MicrosoftToDo(TodoAccess(client: "client", tenant: "common"), login: address, graph: address + "/v1.0")
+        a.edit { db in for t in db.tasks { db.delete(.tasks, t.id) } }
+        func bring(_ d: Phone, goOn: Bool = true) async throws -> [Int] {
+            var data = MicrosoftToDo.convert(try await microsoft.read("plain"), home: d.db.defaultList!.id)
+            XCTAssert(data.hasFiles)
+            let rows = data
+            d.edit { _ = $0.bring(rows, restore: true) }
+            let added = await d.syncer.files.bring(microsoft, token: "plain", &data) { _, all in goOn && all == 1 }
+            return [added, data.attachments.count]
+        }
+        func rent(_ d: Phone) -> TaskItem { d.db.tasks.first { $0.title == "Оплатить аренду" }! }
+        var results = [try await bring(a, goOn: false)]
+        for _ in 0..<2 { results.append(try await bring(a)) }
+        XCTAssertEqual(results, [[0, 1], [3, 0], [0, 0]])  // skipped, brought, on their way
+        try await a.syncer.sync()
+        try await a.syncer.files.send()
+        try await a.syncer.sync()
+        try await b.syncer.sync()
+        let files = rent(b).files.sorted { $0.name < $1.name }
+        XCTAssertEqual(files.map(\.name), ["Квитанция_ март.jpg", "Пустой.txt", "Счёт 42.pdf"])
+        XCTAssertEqual(files.map(\.size), [40_000, 0, 2_900_000])
+        let name = Data("Счёт 42.pdf".utf8), url = try await b.syncer.files.fetch(files[2])
+        XCTAssertEqual(try Data(contentsOf: url), Data((0..<2_900_000).map { name[$0 % name.count] }))
+        let id = rent(b).id
+        b.edit { $0.removeFile(files[2].id, from: id) }
+        let again = try await bring(b)
+        XCTAssertEqual(again + [rent(b).files.count], [0, 0, 2])
+        a.edit { $0.delete(.tasks, id) }
+        try await a.syncer.sync()
+    }
+
     /// Files are sent and opened over a bad connection, and the app is closed in the middle.
     func testFilesArrive() async throws {
         let grain: Int64 = 1 << 14, a = try await Phone(server), b = try await Phone(server)

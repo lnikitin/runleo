@@ -141,6 +141,7 @@ final class AsterleoUITests: XCTestCase {
         sleep(20)  // A question about the screen hangs while the page of Microsoft closes.
         XCTAssert(app.descendants(matching: .any)["import-added"].firstMatch.waitForExistence(timeout: 90))
         find("263")
+        XCTAssert(app.descendants(matching: .any)["import-files"].firstMatch.exists)
         sleep(1)
         shot("02-imported")
         app.buttons["import-close"].firstMatch.tap()

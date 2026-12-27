@@ -35,7 +35,7 @@ export interface Question { title: string; text: string; yes: string; act: () =>
 /** The day or the rule that is being chosen */
 export interface Picking { kind: "due" | "reminder" | "repeat"; day: Day | null; at: Moment | null; rule: Recurrence | null; done: (value: Day | Moment | Recurrence) => void }
 export interface Naming { title: string; name: string; done: (name: string) => void }
-export interface Import { stage: "before" | "reading" | "done"; access: TodoAccess | null; missing: boolean; done: number; all: number; tasks: number; result: Brought | null; data: TodoData | null }
+export interface Import { stage: "before" | "reading" | "files" | "done"; access: TodoAccess | null; missing: boolean; done: number; all: number; tasks: number; files: number; result: Brought | null; data: TodoData | null }
 /** The list whose members and link are shown. `link` is empty until it is known, and for those who do not invite. */
 export interface Sharing { list: string; members: Members | null; link: string }
 /** A shared list that the user has come to with a link. Without `link` it was damaged. */
@@ -70,7 +70,7 @@ interface State {
   full: boolean;
 }
 
-const NO_IMPORT: Import = { stage: "before", access: null, missing: false, done: 0, all: 0, tasks: 0, result: null, data: null };
+const NO_IMPORT: Import = { stage: "before", access: null, missing: false, done: 0, all: 0, tasks: 0, files: 0, result: null, data: null };
 
 export class App {
   readonly store: Store;
@@ -534,9 +534,11 @@ export class App {
   async #import(access: TodoAccess, code: string, verifier: string): Promise<void> {
     this.#cancelled = false;
     this.update({ panel: "import", importing: { ...NO_IMPORT, access, stage: "reading" } });
+    const microsoft = this.#microsoft(access);
+    let token = "";
     const data = await this.work(async () => {
-      const microsoft = this.#microsoft(access);
-      const lists = await microsoft.read(await microsoft.token(code, verifier), (done, all, tasks) => {
+      token = await microsoft.token(code, verifier);
+      const lists = await microsoft.read(token, (done, all, tasks) => {
         this.update({ importing: { ...this.state.importing, done, all, tasks } });
         return !this.#cancelled;
       });
@@ -546,8 +548,28 @@ export class App {
       return convert(lists, home);
     });
     if (!data) return this.update({ importing: { ...NO_IMPORT, access }, problem: this.#cancelled ? "" : this.state.problem });
-    this.update({ importing: { ...this.state.importing, stage: "done", data, result: this.edit((db) => db.bring(data, false)) } });
+    const result = this.edit((db) => db.bring(data, false));
+    let files = 0;
+    if (data.files.length) {
+      const show = (done: number): void => this.update({ importing: { ...this.state.importing, stage: "files", done, all: data.files.length } });
+      show(0);
+      files = await this.syncer.files.bring(microsoft, token, data, (done) => {
+        show(done);
+        this.edit(() => {}); // the window that talks to the server sends what has come
+        return !this.#cancelled;
+      });
+      this.edit(() => {});
+    }
+    this.update({ importing: { ...this.state.importing, stage: "done", data, result, files } });
   }
+
+  /** The tasks are here already. The file that is on its way still comes. */
+  skipFiles(): void {
+    this.#cancelled = true;
+    this.update({});
+  }
+
+  get skipsFiles(): boolean { return this.#cancelled; }
 
   stopImport(): void {
     this.#cancelled = true;

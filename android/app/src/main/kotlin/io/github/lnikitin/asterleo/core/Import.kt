@@ -1,6 +1,8 @@
 package io.github.lnikitin.asterleo.core
 
+import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URLEncoder
@@ -20,11 +22,17 @@ import java.util.Base64
 /** The app registration at Microsoft that the server uses. */
 data class TodoAccess(val client: String, val tenant: String)
 
-/** What Microsoft had, as rows of Asterleo, and the tasks that need a look. */
-class TodoData(val rows: Changes, val recurrence: List<String>, val attachments: List<String>)
+/**
+ * What Microsoft had, as rows of Asterleo, and the tasks that need a look. [attachments]: those whose files are still only there,
+ * [files]: the same tasks with their places there.
+ */
+class TodoData(val rows: Changes, val recurrence: List<String>, val attachments: List<String>, internal val files: Map<String, String>) {
+    val hasFiles get() = files.isNotEmpty()
+    internal fun leaving(tasks: List<String>) = TodoData(rows, recurrence, tasks, files)
+}
 
-/** Numbers of tasks. */
-data class Brought(val added: Int, val changed: Int, val same: Int, val deleted: Int)
+/** Numbers of tasks, and of files */
+data class Brought(val added: Int, val changed: Int, val same: Int, val deleted: Int, val files: Int = 0)
 
 sealed class ImportException : Exception() {
     class Offline : ImportException()
@@ -38,7 +46,8 @@ sealed class ImportException : Exception() {
 /** All calls block and can be interrupted. */
 class MicrosoftToDo(private val access: TodoAccess, private val login: String = LOGIN, private val graph: String = GRAPH) {
     private fun form(vararg fields: Pair<String, String>) = fields.joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v, "UTF-8")}" }
-    private fun path(id: String) = URLEncoder.encode(id, "UTF-8").replace("+", "%20")
+    internal class Source(val id: String, val name: String, val size: Long)
+
     private val base get() = "$login/${path(access.tenant)}/oauth2/v2.0"
 
     /** Address of the page where the user signs in at Microsoft. */
@@ -57,7 +66,9 @@ class MicrosoftToDo(private val access: TodoAccess, private val login: String = 
         return reply["access_token"].string ?: throw if (status in 400..499) ImportException.Refused() else ImportException.Failed(status)
     }
 
-    private fun call(url: String, token: String?, form: String? = null): Pair<Int, Row> {
+    private fun call(url: String, token: String?, form: String? = null): Pair<Int, Row> = load(url, token, form) { from -> from?.use { parseObject(it.readBytes().decodeToString()) }.orEmpty() }
+
+    private fun <T> load(url: String, token: String?, form: String? = null, read: (InputStream?) -> T): Pair<Int, T> {
         var attempt = 0
         while (true) {
             if (Thread.interrupted()) throw InterruptedException()
@@ -75,7 +86,7 @@ class MicrosoftToDo(private val access: TodoAccess, private val login: String = 
                     connection.outputStream.use { it.write(form.toByteArray()) }
                 }
                 status = connection.responseCode
-                val reply = (if (status < 400) connection.inputStream else connection.errorStream)?.use { parseObject(it.readBytes().decodeToString()) }.orEmpty()
+                val reply = read(if (status < 400) connection.inputStream else connection.errorStream)
                 if (status !in RETRY || attempt == ATTEMPTS) return status to reply
                 Thread.sleep((connection.getHeaderField("Retry-After")?.toLongOrNull() ?: (1L shl attempt)).coerceIn(0, 60) * 1000)
             } catch (_: IOException) {
@@ -87,6 +98,16 @@ class MicrosoftToDo(private val access: TodoAccess, private val login: String = 
             }
             attempt++
         }
+    }
+
+    /** The files of a task. Their sizes are not exact. */
+    internal fun files(token: String, task: String): List<Source> = pages("$graph/me/todo/$task/attachments", token).orEmpty()
+        .filter { it["@odata.type"].string?.endsWith("taskFileAttachment") != false }.map { Source(it["id"].string.orEmpty(), it["name"].string.orEmpty(), it["size"].long ?: 0) }
+
+    internal fun content(token: String, task: String, file: String, to: File) {
+        val (status) = load("$graph/me/todo/$task/attachments/${path(file)}/\$value", token) { from -> to.outputStream().use { out -> from?.use { it.copyTo(out) } } }
+        if (status == 401 || status == 403 || status == 404) throw ImportException.Refused()
+        if (status != 200) throw ImportException.Failed(status)
     }
 
     /** Null if Microsoft does not understand the question. */
@@ -146,6 +167,7 @@ class MicrosoftToDo(private val access: TodoAccess, private val login: String = 
             "absoluteYearly" to Frequency.YEARLY, "relativeYearly" to Frequency.YEARLY,
         )
 
+        private fun path(id: String) = URLEncoder.encode(id, "UTF-8").replace("+", "%20")
         private fun id(name: String) = Identifiers.named(name, NAMESPACE)
 
         private fun moment(text: String?, zone: String? = null): Instant? {
@@ -191,7 +213,7 @@ class MicrosoftToDo(private val access: TodoAccess, private val login: String = 
         fun convert(lists: List<Row>, home: String, local: ZoneId = ZoneId.systemDefault()): TodoData {
             val rows = Table.entries.associateWith { ArrayList<Row>() }
             val simplified = ArrayList<String>()
-            val attachments = ArrayList<String>()
+            val files = LinkedHashMap<String, String>()
             for ((i, list) in lists.withIndex()) {
                 val kind = list["wellknownListName"].string
                 val tasks = list["tasks"].array.orEmpty().mapNotNull { it.obj }
@@ -211,7 +233,7 @@ class MicrosoftToDo(private val access: TodoAccess, private val login: String = 
                     val done = t["status"].string == "completed"
                     val (rule, exact) = recurrence(t["recurrence"].obj)
                     if (!exact) simplified += taskId
-                    if (t["hasAttachments"].bool == true) attachments += taskId
+                    if (t["hasAttachments"].bool == true) files[taskId] = "lists/${path(list["id"].string.orEmpty())}/tasks/${path(source)}"
                     rows.getValue(Table.TASKS) += row(
                         "id" to taskId, "list_id" to listId, "title" to t["title"].string.orEmpty(), "note" to text(t["body"].obj),
                         "is_completed" to done, "is_important" to (t["importance"].string == "high"),
@@ -227,7 +249,7 @@ class MicrosoftToDo(private val access: TodoAccess, private val login: String = 
                     )
                 }
             }
-            return TodoData(rows.filterValues { it.isNotEmpty() }, simplified, attachments)
+            return TodoData(rows.filterValues { it.isNotEmpty() }, simplified, files.keys.toList(), files)
         }
     }
 }

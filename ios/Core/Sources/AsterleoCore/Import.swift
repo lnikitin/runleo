@@ -17,16 +17,19 @@ public struct TodoData: Sendable {
     public internal(set) var rows: [DataTable: [Row]] = [:]
     /// Tasks that Asterleo repeats in a simpler way.
     public internal(set) var recurrence: [String] = []
-    /// Tasks that had files.
+    /// Tasks whose files are still only at Microsoft
     public internal(set) var attachments: [String] = []
+    /// The same tasks with their places there
+    var files: [(task: String, place: String)] = []
+    public var hasFiles: Bool { !files.isEmpty }
 }
 
-/// Numbers of tasks.
+/// Numbers of tasks, and of files
 public struct Brought: Equatable, Sendable {
-    public var added = 0, changed = 0, same = 0, deleted = 0
+    public var added = 0, changed = 0, same = 0, deleted = 0, files = 0
 
-    public init(added: Int = 0, changed: Int = 0, same: Int = 0, deleted: Int = 0) {
-        (self.added, self.changed, self.same, self.deleted) = (added, changed, same, deleted)
+    public init(added: Int = 0, changed: Int = 0, same: Int = 0, deleted: Int = 0, files: Int = 0) {
+        (self.added, self.changed, self.same, self.deleted, self.files) = (added, changed, same, deleted, files)
     }
 }
 
@@ -75,6 +78,11 @@ public struct MicrosoftToDo: Sendable {
     }
 
     private func call(_ address: String, token: String?, form: String? = nil) async throws -> (Int, Row) {
+        let (status, data) = try await load(address, token: token, form: form)
+        return (status, (try? JSONValue.parse(data).object) ?? [:])
+    }
+
+    private func load(_ address: String, token: String?, form: String? = nil) async throws -> (Int, Data) {
         guard let url = URL(string: address) else { throw ImportError.failed(0) }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 60)
         if let token {
@@ -91,7 +99,7 @@ public struct MicrosoftToDo: Sendable {
             do {
                 let (data, response) = try await session.data(for: request)
                 let http = response as? HTTPURLResponse, status = http?.statusCode ?? 0
-                if ![429, 500, 502, 503, 504].contains(status) || attempt == Self.attempts { return (status, (try? JSONValue.parse(data).object) ?? [:]) }
+                if ![429, 500, 502, 503, 504].contains(status) || attempt == Self.attempts { return (status, data) }
                 let wait = http?.value(forHTTPHeaderField: "Retry-After").flatMap(Double.init) ?? Double(1 << attempt)
                 try await Task.sleep(for: .seconds(min(60, max(0, wait))))
             } catch is URLError {
@@ -153,6 +161,21 @@ public struct MicrosoftToDo: Sendable {
         }
         await progress(lists.count, lists.count, count)
         return lists
+    }
+
+    /// The files of a task. Their sizes are not exact.
+    func files(_ token: String, _ task: String) async throws -> [(id: String, name: String, size: Int64)] {
+        try await pages("\(graph)/me/todo/\(task)/attachments", token).map { found in
+            found.filter { $0["@odata.type"]?.string?.hasSuffix("taskFileAttachment") != false }.map { ($0["id"]?.string ?? "", $0["name"]?.string ?? "", $0["size"]?.int ?? 0) }
+        } ?? []
+    }
+
+    func content(_ token: String, _ task: String, _ file: String) async throws -> Data {
+        switch try await load("\(graph)/me/todo/\(task)/attachments/\(Self.encode(file))/$value", token: token) {
+        case (200, let data): return data
+        case (401, _), (403, _), (404, _): throw ImportError.refused
+        case (let status, _): throw ImportError.failed(status)
+        }
     }
 
     // MARK: Conversion
@@ -244,7 +267,10 @@ public struct MicrosoftToDo: Sendable {
                 let changed = Moment(t["lastModifiedDateTime"]?.string)?.utc ?? x.created, done = t["status"]?.string == "completed"
                 let (rule, exact) = recurrence(t["recurrence"]?.object)
                 if !exact { data.recurrence.append(taskID) }
-                if t["hasAttachments"]?.bool == true { data.attachments.append(taskID) }
+                if t["hasAttachments"]?.bool == true {
+                    data.attachments.append(taskID)
+                    data.files.append((taskID, "lists/\(encode(list["id"]?.string ?? ""))/tasks/\(encode(source))"))
+                }
                 func number(_ n: Int64?) -> JSONValue { n.map { .int($0) } ?? .null }
                 data.rows[.tasks, default: []].append([
                     "id": .string(taskID), "list_id": .string(listID), "title": .string(t["title"]?.string ?? ""), "note": .string(text(t["body"]?.object)),

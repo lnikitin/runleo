@@ -200,6 +200,10 @@ final class SharedRulesTests: XCTestCase {
             let longer = Attachment(id: f.id, name: "", size: size + (1 << 15), key: f.key, at: 0)
             for wrong in [f.open(n + 1, sealed), f.open(n, sealed.dropFirst()), longer.open(n, sealed), f.open(0, Data())] { XCTAssertNil(wrong) }
         }
+        for x in c["imported"]!.array!.map({ $0.object! }) {
+            let own = Keys(secret: bytes(x["secret"])).file(x["source"]!.string!)
+            XCTAssertEqual([own.id, own.key.urlSafe], [x["id"]!.string, x["key"]!.string])
+        }
         let row = c["row"]!.object!, deleted = row.adding(["deleted": true])
         XCTAssertEqual(row.files.map { JSONValue.object($0.row.adding(["id": .string($0.id)])) }, c["files"]!.array!)
         XCTAssertEqual([row.neededFiles, deleted.neededFiles], [c["needed"]!.array!.compactMap(\.string), []])

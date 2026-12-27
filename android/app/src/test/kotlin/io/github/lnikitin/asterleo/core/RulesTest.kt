@@ -129,6 +129,7 @@ class RulesTest {
             assertArrayEquals(text, f.open(part, sealed))
             for (wrong in listOf(f.open(part + 1, sealed), f.open(part, sealed.copyOfRange(1, sealed.size)), f.copy(size = size + (1 shl 15)).open(part, sealed), f.open(0, ByteArray(0)))) assertNull(wrong)
         }
+        for (x in c["imported"].array!!.map { it.obj!! }) assertEquals(x["id"].string to x["key"].string, Keys(unhex(x["secret"].string!!)!!).file(x["source"].string!!))
         val row = c["row"].obj!!
         assertEquals(c["files"].array!!.map { plain(it.obj!!) }, row.files.map { plain(it.row() + row("id" to it.id)) })
         assertEquals(c["needed"].array!!.map { it.string }, row.needed)

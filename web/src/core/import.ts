@@ -16,8 +16,10 @@ export interface TodoData {
   rows: [Table, Row][];
   /** Tasks that Asterleo repeats in a simpler way. */
   recurrence: string[];
-  /** Tasks that had files. */
+  /** Tasks whose files are still only at Microsoft */
   attachments: string[];
+  /** The same tasks with their places there */
+  files: { task: string; place: string }[];
 }
 
 /** - cancelled: by the user, at Microsoft or here
@@ -68,12 +70,17 @@ export class MicrosoftToDo {
     return token;
   }
 
-  async #call(address: string, token: string, body?: URLSearchParams): Promise<[number, Row]> {
+  #call(address: string, token: string, body?: URLSearchParams): Promise<[number, Row]> {
+    return this.#load(address, token, async (r) => object((await r.json().catch(() => null)) as Json), 30, body);
+  }
+
+  async #load<T>(address: string, token: string, read: (r: Response) => Promise<T>, seconds: number, body?: URLSearchParams): Promise<[number, T]> {
     const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}`, Prefer: 'outlook.timezone="UTC", outlook.body-content-type="text"' } : {};
     for (let attempt = 0; attempt <= ATTEMPTS; attempt++) {
-      let response: Response;
+      let response: Response, content: T;
       try {
-        response = await fetch(address, { method: body ? "POST" : "GET", body, headers, credentials: "omit", cache: "no-store", signal: AbortSignal.timeout(30_000) });
+        response = await fetch(address, { method: body ? "POST" : "GET", body, headers, credentials: "omit", cache: "no-store", signal: AbortSignal.timeout(seconds * 1000) });
+        content = await read(response);
       } catch {
         // The code works only once: the request for the token is not repeated.
         if (body || attempt === ATTEMPTS) break;
@@ -85,7 +92,7 @@ export class MicrosoftToDo {
         await pause(Math.min(60, wait) * 1000);
         continue;
       }
-      return [response.status, object((await response.json().catch(() => null)) as Json)];
+      return [response.status, content];
     }
     throw new ImportError("offline");
   }
@@ -134,6 +141,18 @@ export class MicrosoftToDo {
     }
     if (!progress(lists.length, lists.length, count)) throw new ImportError("cancelled");
     return out;
+  }
+
+  /** The files of a task. Their sizes are not exact. */
+  async files(token: string, task: string): Promise<{ id: string; name: string; size: number }[]> {
+    const found = (await this.#pages(`${this.#graph}/me/todo/${task}/attachments`, token)) ?? [], kind = "@odata.type";
+    return found.filter((f) => !text(f, kind) || text(f, kind).endsWith("taskFileAttachment")).map((f) => ({ id: text(f, "id"), name: text(f, "name"), size: intOf(f, "size") ?? 0 }));
+  }
+
+  async content(token: string, task: string, file: string): Promise<Blob> {
+    const [status, content] = await this.#load(`${this.#graph}/me/todo/${task}/attachments/${encodeURIComponent(file)}/$value`, token, (r) => r.blob(), 300);
+    if (status !== 200) throw new ImportError([401, 403, 404].includes(status) ? "refused" : "failed");
+    return content;
   }
 }
 
@@ -186,7 +205,7 @@ function ruleOf(v: Row): [Recurrence | null, boolean] {
 
 /** `home` is the default list of Asterleo. */
 export function convert(lists: Row[], home: string): TodoData {
-  const rows: Record<"lists" | "tasks" | "steps", Row[]> = { lists: [], tasks: [], steps: [] }, look = { recurrence: [] as string[], attachments: [] as string[] };
+  const rows: Record<"lists" | "tasks" | "steps", Row[]> = { lists: [], tasks: [], steps: [] }, look = { recurrence: [] as string[], attachments: [] as string[], files: [] as TodoData["files"] };
   lists.forEach((list, i) => {
     const kind = text(list, "wellknownListName"), items = objects(list.tasks), own = kind === "defaultList";
     if (kind === "flaggedEmails" && !items.length) return; // everybody has this list, and few use it
@@ -198,7 +217,10 @@ export function convert(lists: Row[], home: string): TodoData {
     dated(items).sort((a, b) => b[0] - a[0]).forEach(([at, t], n) => {
       const id = idOf(text(t, "id")), changed = written(text(t, "lastModifiedDateTime")) ?? at, done = text(t, "status") === "completed", due = inside(t, "dueDateTime"), [rule, exact] = ruleOf(object(t.recurrence));
       if (!exact) look.recurrence.push(id);
-      if (t.hasAttachments === true) look.attachments.push(id);
+      if (t.hasAttachments === true) {
+        look.attachments.push(id);
+        look.files.push({ task: id, place: `lists/${encodeURIComponent(text(list, "id"))}/tasks/${encodeURIComponent(text(t, "id"))}` });
+      }
       rows.tasks.push({
         id, list_id: listId, title: text(t, "title"), note: noteOf(object(t.body)), is_completed: done, is_important: text(t, "importance") === "high",
         completed_at: done ? (inside(t, "completedDateTime") ?? changed) : null, due_date: due === null ? null : isoDay(dateOf(due)),

@@ -206,22 +206,31 @@ function Import() {
       </Dialog>
     );
   }
+  if (i.stage === "files") {
+    return (
+      <Dialog title={tr("Import from Microsoft To Do")} wide={500} stays>
+        <p><strong>{tr("Copying the files…")}</strong></p><progress value={i.done} max={i.all || 1} />
+        <p class="small">{tr("Tasks with files: {0} of {1}", i.done, i.all)}</p>
+        <Buttons><Button disabled={app.skipsFiles} onClick={() => app.skipFiles()}>{tr("Skip the files")}</Button></Buttons>
+      </Dialog>
+    );
+  }
   if (r) {
     return (
       <Dialog title={tr("Import finished")} wide={500}>
-        <p class="result"><strong>{tr("Tasks added: {0}", r.added)}</strong>{r.changed > 0 && <span>{tr("Tasks updated: {0}", r.changed)}</span>}{r.same > 0 && <span>{tr("Already up to date: {0}", r.same)}</span>}
+        <p class="result"><strong>{tr("Tasks added: {0}", r.added)}</strong>{i.files > 0 && <span>{tr("Files added: {0}", i.files)}</span>}{r.changed > 0 && <span>{tr("Tasks updated: {0}", r.changed)}</span>}{r.same > 0 && <span>{tr("Already up to date: {0}", r.same)}</span>}
           {r.deleted > 0 && <span>{tr("Deleted in Asterleo and not brought back: {0}", r.deleted)} <Button onClick={() => app.bringBack()}>{tr("Bring back")}</Button></span>}</p>
-        {look(tr("Check the recurrence of these tasks: Asterleo repeats them in a simpler way."), i.data!.recurrence)}{look(tr("The files attached to these tasks stay in Microsoft To Do."), i.data!.attachments)}
+        {look(tr("Check the recurrence of these tasks: Asterleo repeats them in a simpler way."), i.data!.recurrence)}{look(tr("Not all files of these tasks were copied. They are still in Microsoft To Do."), i.data!.attachments)}
         <Buttons><Button kind="main" data-first onClick={() => app.close()}>{tr("Done")}</Button></Buttons>
       </Dialog>
     );
   }
   return (
     <Dialog title={tr("Import from Microsoft To Do")} wide={500}>
-      <p>{tr("Lists, tasks, steps, notes, due dates, reminders and recurrences are copied. Nothing changes in Microsoft To Do.")}</p>
+      <p>{tr("Lists, tasks, steps, notes, files, due dates, reminders and recurrences are copied. Nothing changes in Microsoft To Do.")}</p>
       <p>{tr("This device gets the tasks directly from Microsoft and encrypts them. The Asterleo server sees neither the tasks nor the permission to read them.")}</p>
       <p>{tr("You can repeat the import at any time: there will be no duplicates, and what you have changed in Asterleo stays.")}</p>
-      <p class="small">{tr("Groups of lists, My Day, themes and attached files are not copied.")}</p>
+      <p class="small">{tr("Groups of lists, My Day and themes are not copied.")}</p>
       {i.missing && !problem && <p class="problem">{tr("This server is not set up for the import. Its administrator can turn it on.")}</p>}<Problem />
       <Buttons><Button kind="main" disabled={busy || !i.access} onClick={() => app.startImport()}>{tr("Continue with Microsoft")}</Button></Buttons>
     </Dialog>
