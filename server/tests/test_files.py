@@ -70,7 +70,7 @@ def test_parts():
     assert b"".join(open_part(key, id, len(data), n, p) for n, p in enumerate(parts)) == data
     # Not in another place, not in another file, not with another length, not with another key, and not changed
     assert open_part(key, id, len(data), 1, parts[0]) is open_part(key, "cd" * 16, len(data), 0, parts[0]) is open_part(key, id, 5, 0, parts[0]) is open_part(bytes(32), id, len(data), 0, parts[0]) is None
-    assert open_part(key, id, len(data), 0, parts[0][:-1] + b"x") is open_part(key, id, len(data), 0, b"") is None
+    assert open_part(key, id, len(data), 0, parts[0][:-1] + bytes([parts[0][-1] ^ 1])) is open_part(key, id, len(data), 0, b"") is None
     assert [file_length(n) for n in (0, 1, 1 << 14, (1 << 14) + 1, 50 * MB)] == [1 << 14, 1 << 14, 1 << 14, 1 << 15, 50 * MB]
 
 
