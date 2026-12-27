@@ -14,6 +14,8 @@ You need a membership in the Apple Developer Program (99 US dollars a year). A M
 
 Raise `MARKETING_VERSION` in `ios/project.yml`. Then open Actions → ios → Run workflow, tick **Send to TestFlight** and start it. After the tests the build appears in TestFlight. Install it on your own iPhone first and check what a simulator cannot show: Sign in with Apple, reminders on a locked phone and sync in the background.
 
+When the first version is in the App Store, put its links into `stores` in `design/service.json` (`ios` and `mac`). The next versions then open them when somebody needs an update; without a link the app only says so.
+
 ## App privacy
 
 | Data type | Linked to the user | Tracking | Purpose |

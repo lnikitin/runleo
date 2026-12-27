@@ -30,6 +30,8 @@ The server listens on port 8080. To check it, open `http://ADDRESS:8080/api/heal
 
 **Backup.** The server makes a copy of the database every day and keeps the last 7 in `data/backups`. `docker compose exec asterleo asterleo copy /data/backups/now.db` makes one at once. They are on the same disk, so also copy that folder somewhere else, or turn on backups at your hosting provider. The files that belong to tasks are not in these copies but in `data/files`: copy that folder as well. To restore, stop the server, replace `data/asterleo.db` with a copy, delete `data/asterleo.db-wal` and `data/asterleo.db-shm`, and start the server again. The apps notice it and bring back by themselves what is newer than the copy.
 
+**Moving to another address.** Take the folder `data` to the new server and start it there. Then set `ASTERLEO_MOVED=https://NEW_ADDRESS` in the `.env` of the old one, without its data if you like, and let it run for some months. The apps show that the server has moved and ask whether to use the new address; nobody has to sign in again, and what they have not sent yet arrives there. If you move only the machine and keep the domain, the apps notice nothing at all, so a domain of your own is the best preparation. In the browser the new address is a new site: there everybody signs in again and enters the recovery code, and links to shared lists have to be sent anew if they led to the old site.
+
 **Users.** The password in `.env` is used only when the user is first created. After that:
 
 ```bash
@@ -95,6 +97,7 @@ The server then shows a home page, a privacy policy (`/privacy`) and terms of se
 2. **Microsoft.** When registering the app, choose accounts in any organization and personal Microsoft accounts. On **Branding & properties**, enter the same addresses. Some organizations let their employees sign in only after an administrator approves the app.
 3. **Apps.** In the GitHub repository, open Settings → Secrets and variables → Actions → **Variables** and add `ASTERLEO_SERVER` with the value `https://YOUR_DOMAIN`. The next build opens with the Google and Microsoft buttons and does not ask for a server address.
 4. **Signing key.** Create it before you give out the APK (see [Development](#development)).
+5. **Keys for the day when something changes.** Make them before the first release, because an app only believes the keys that it was built with (see [New addresses, versions and protocols](#new-addresses-versions-and-protocols)).
 
 Each user may have up to 100,000 entries (`ASTERLEO_MAX_ITEMS`; lists, tasks, steps and marks of deleted ones) and 100 MB (`ASTERLEO_MAX_MB`), and besides 250 MB of files (`ASTERLEO_MAX_FILES_MB`; 0 switches files off) with up to 50 MB in one task (`ASTERLEO_MAX_FILE_MB`). `asterleo storage NAME 1000` gives one user more room. Users can delete their account in the app settings. Accounts that use the same address through Google and Microsoft are joined only when the provider runs that mailbox; otherwise they stay separate, for safety.
 
@@ -159,6 +162,38 @@ The apps for Windows and the Mac can let Claude or ChatGPT on the same computer 
 3. **ChatGPT and other programs** that support MCP servers on the computer: press **Copy the command** and paste it where the program asks for the command of an MCP server.
 
 The connector is the app itself, started a second time without a window, so the key never leaves your computer and the server learns nothing. But what the assistant reads, it reads: those tasks go to Anthropic or OpenAI as a part of your conversation. It can read, add and change tasks and add lists. It cannot delete anything.
+
+## New addresses, versions and protocols
+
+This is for whoever runs a public service. The apps are prepared for three changes, and each of them is safe even if somebody has taken over the server.
+
+**Two keys.** Everything below is believed only with a signature. On a computer of your own, run
+
+```bash
+pip install cryptography
+python server/tools/sign.py key first.key
+python server/tools/sign.py key second.key
+```
+
+and put the two public halves that it shows into `keys` in `design/service.json`. The next builds of all apps know them. Keep the files and their passwords in two different places, for example in a password manager and on a stick in a drawer, and never on the server, on GitHub or in a chat. With a stolen key somebody could lead the apps to another server, which would get their sign-ins and their encrypted entries but still could not read a task, or offer another program to the users of Windows, which could. If a key is lost, use the other one and add a new one with the next version. As long as `keys` is empty, the apps ignore all of this.
+
+**Another address.** Keep your own domain and point it at the new server: then nothing has to be announced. Only if the domain itself is lost or blocked, sign where the server is now:
+
+```bash
+python server/tools/sign.py moved first.key --number 1 --from https://api.old.example --to https://api.new.example > moved.txt
+```
+
+The number goes up with every move. Put the line into `ASTERLEO_MOVED` on the old server if it still answers, into `moved` in `design/service.json` for the next versions, and on a page whose address is in `places` in the same file, for example in a public repository. An app that does not reach its server looks there at most once an hour, checks the signature and goes over by itself, with its key and everything that it has not sent yet. The list of places is a part of the apps, so fill it before the first release. The web version learns the new address with its next version: publish it with the new `ASTERLEO_SERVER` at the same address as before, because the browser keeps the key only for that address.
+
+**A new version.** The iPhone and Android update apps by themselves, and so does the web version. The program for Windows asks once a day whether there is a new one, and shows it at the bottom of the list. After a release has been published, sign its installer and attach the file `windows.txt` to the same release:
+
+```bash
+python server/tools/sign.py update first.key --version 1.4.0 --address https://github.com/lnikitin/runleo/releases/download/v1.4.0/Asterleo-Setup.exe Asterleo-Setup.exe > windows.txt
+```
+
+The program installs only a newer version, and only the very file that you have signed. An app never gets new code or other instructions for the encryption from a server.
+
+**Another protocol.** The apps and the server name the version of the way they talk; at the moment there is only 3. A new version is added beside the old one, so that nobody has to update on the same day. When nearly everybody has a newer app, give the old one an end, for example `ASTERLEO_PROTOCOL_ENDS=3=2030-12-31`: the old apps show it from 60 days before, and after that day they ask for an update and keep the changes until then. What only a newer app can read is left alone by the old ones: they say that there is something, never write over it and never delete it.
 
 ## Development
 

@@ -65,6 +65,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           ASTERLEO_ALLOWED: ${{ vars.ASTERLEO_ALLOWED || '*' }}
           ASTERLEO_PUBLIC_URL: https://${{ vars.ASTERLEO_DOMAIN }}
+          ASTERLEO_MOVED: ${{ vars.ASTERLEO_MOVED }}
+          ASTERLEO_PROTOCOL_ENDS: ${{ vars.ASTERLEO_PROTOCOL_ENDS }}
           ASTERLEO_WEB_URL: ${{ vars.ASTERLEO_WEB_DOMAIN && format('https://{0}', vars.ASTERLEO_WEB_DOMAIN) }}
           GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
@@ -79,7 +81,7 @@ jobs:
         run: |
           umask 077
           node -e '
-            const names = ["ASTERLEO_OPERATOR", "ASTERLEO_CONTACT", "ASTERLEO_ALLOWED", "ASTERLEO_PUBLIC_URL", "ASTERLEO_WEB_URL", "ADMIN_TOKEN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "MICROSOFT_CLIENT_ID",
+            const names = ["ASTERLEO_OPERATOR", "ASTERLEO_CONTACT", "ASTERLEO_ALLOWED", "ASTERLEO_PUBLIC_URL", "ASTERLEO_WEB_URL", "ASTERLEO_MOVED", "ASTERLEO_PROTOCOL_ENDS", "ADMIN_TOKEN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "MICROSOFT_CLIENT_ID",
               "MICROSOFT_CLIENT_SECRET", "MICROSOFT_TENANT", "APPLE_TEAM_ID", "APPLE_KEY_ID", "APPLE_SERVICE_ID", "APPLE_PRIVATE_KEY"];
             require("fs").writeFileSync(process.argv[1], JSON.stringify(Object.fromEntries(names.filter((n) => process.env[n]).map((n) => [n, process.env[n]]))))' "$RUNNER_TEMP/values.json"
           npx wrangler deploy --domain "$ASTERLEO_DOMAIN" --secrets-file "$RUNNER_TEMP/values.json"

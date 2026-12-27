@@ -43,6 +43,7 @@ You need a Cloudflare account and a domain that is managed there. The free plan 
 | `ASTERLEO_WEB_DOMAIN` | the address of [the web version](../web/README.md) without `https://`, for example `app.example.com`; leave it out if you do not offer one |
 | `ASTERLEO_OPERATOR`, `ASTERLEO_CONTACT` | your name and an email address for the privacy policy and the terms |
 | `ASTERLEO_ALLOWED` | who may sign up: `*` for everybody (the default), or email addresses and `@domains` separated by commas |
+| `ASTERLEO_MOVED`, `ASTERLEO_PROTOCOL_ENDS` | only when [the address or the protocol changes](../README.md#new-addresses-versions-and-protocols). To take one back, empty it and run `npx wrangler secret delete` with its name |
 | `GOOGLE_CLIENT_ID`, `MICROSOFT_CLIENT_ID`, `MICROSOFT_TENANT`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_SERVICE_ID` | from the same registrations; a service without its values is not offered |
 
 How to register with Google, Microsoft and Apple is described in the [main guide](../README.md#sign-in-with-google-microsoft-or-apple). The addresses are the same: `https://YOUR-DOMAIN/api/oauth/callback/google` and so on.

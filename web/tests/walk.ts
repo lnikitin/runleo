@@ -12,7 +12,7 @@ import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, writeFil
 import { createServer } from "node:http";
 import { type Socket, connect, createServer as listen } from "node:net";
 import { tmpdir } from "node:os";
-import { type Browser, type BrowserContext, type Locator, type Page, type Route, chromium, firefox, webkit } from "playwright-core";
+import { type Browser, type BrowserContext, type Locator, type Page, chromium, firefox, webkit } from "playwright-core";
 import { Api } from "../src/core/api.ts";
 import { today } from "../src/core/day.ts";
 import type { KeptKeys } from "../src/core/keys.ts";
@@ -150,7 +150,11 @@ class Walk {
     page.on("response", (r) => { if (r.status() >= 400 && ![409, 429].includes(r.status()) && !(["moved", "google"].includes(this.name) && r.status() === 410) && !(this.name.startsWith("visitor") && [403, 410].includes(r.status()))) problems.push(`${this.name}: ${r.status()} ${r.url()}`); });
     page.setDefaultTimeout(15_000);
     // What a person sees counts, and every caller waits for that: Firefox once did not report the end of loading.
-    await page.goto(address, { waitUntil: "commit" });
+    // Another time it did not even begin; if that happens again, the warning says how often.
+    await page.goto(address, { waitUntil: "commit" }).catch(async (e) => {
+      console.log(`::warning title=The page has not begun to load::${this.name}: ${String(e).split("\n")[0]}`);
+      await page.goto(address, { waitUntil: "commit" });
+    });
     return page;
   }
 
@@ -201,7 +205,7 @@ async function main(): Promise<void> {
 
 /** The web version on an own server, and signing in with a page of Google that takes its place for a moment */
 async function google(browser: Browser): Promise<void> {
-  const w = await Walk.open(browser, "google", `${at(SSO)}/app/`);
+  const w = await Walk.open(browser, "google", `${at(SSO)}/app/`, { serviceWorkers: "block" }); // otherwise Safari does not let the test answer below
   await w.button(tr("Continue with Google")).waitFor();
   await w.shot("01-sign-in");
   await w.click(tr("Continue with Google"));
@@ -246,14 +250,13 @@ async function moved(browser: Browser): Promise<void> {
   await page.getByText(tr("Some tasks were changed in a newer version of Asterleo. Update the app to see the changes.")).waitFor({ state: "detached" });
 
   // This page was made for a public service: it believes no address that a server names.
-  const says = (route: Route): Promise<void> => route.fulfill({ status: 410, json: { detail: "The server has moved", moved: "https://todo.example.com" } });
-  await page.route("**/api/sync", says);
+  await chaos(`set=ASTERLEO_MOVED:${encodeURIComponent("https://todo.example.com")}`);
   await page.locator("#new-task").fill("Купить хлеб");
   await page.keyboard.press("Enter");
   await page.getByText(tr("Update the app to keep syncing")).waitFor();
   assert.equal(await page.getByText("todo.example.com").count(), 0);
   await w.shot("61-outdated");
-  await page.unroute("**/api/sync", says);
+  await chaos("set=ASTERLEO_MOVED:");
   page.on("request", (r) => asked.add(new URL(r.url()).port));
   build("elsewhere", at(ELSEWHERE));
   version = "elsewhere";

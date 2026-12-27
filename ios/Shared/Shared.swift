@@ -20,7 +20,11 @@ enum Shared {
     static let storage = Storage(directory: directory)
     static let tokens = Keychain()
     /// How the app finds a server that has moved, and the page with new versions
-    static let service = Service(data: Bundle.main.url(forResource: "service", withExtension: "json").flatMap { try? Data(contentsOf: $0) } ?? Data())
+    static let service: Service = {
+        let service = Service(data: Bundle.main.url(forResource: "service", withExtension: "json").flatMap { try? Data(contentsOf: $0) } ?? Data())
+        assert(!service.stores.isEmpty, "design/service.json is not in the app")
+        return service
+    }()
     /// Address of the public service, set when the app is built. Empty in builds for self-hosting.
     static let server = Bundle.main.object(forInfoDictionaryKey: "AsterleoServer") as? String ?? ""
     /// Only the app makes the key of a new account: it has to show the recovery code.

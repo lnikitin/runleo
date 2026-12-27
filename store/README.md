@@ -17,7 +17,7 @@ The texts and pictures for the store page are in `en-US` and `ru-RU`, the icon i
 | Ads | No ads |
 | App access | Access is restricted. Create a user for reviewers with `docker compose exec asterleo asterleo adduser google-review`, then enter the username, the password and this instruction: "On the first screen tap Sign in with a password, then enter the recovery code." Sign in with this user yourself first and add the recovery code that the app shows |
 | Target audience | 13 and over is the simplest choice: an app for younger children has to meet extra rules |
-| Content rating | Category "Utility, Productivity, Communication, or Other"; users cannot communicate with each other in the app |
+| Content rating | Category "Utility, Productivity, Communication, or Other"; users can share lists with people to whom they send a link, so answer "yes" to the question about sharing content between users |
 | Government, financial and health features | None |
 | Category | Productivity |
 

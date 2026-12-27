@@ -31,6 +31,8 @@ Put it at an address of its own, for example `app.example.com` next to `api.exam
 2. Add the variable `ASTERLEO_WEB_DOMAIN` with the address without `https://`, for example `app.example.com`.
 3. Run the workflow **cloud**, so that the server lets this address in, and then the workflow **web**. It tests the program in Chrome, Firefox and the engine of Safari, publishes it and compares what is published with what was built.
 
+If the server gets [another address](../README.md#new-addresses-versions-and-protocols), publish the web version with the new one, but at the same place as before: the browser keeps the tasks and the key only for that address. The new version takes the account along, and nobody has to sign in again.
+
 With a server of your own and the web version somewhere else, set `ASTERLEO_WEB_URL=https://app.example.com` in `.env`.
 
 **Import from Microsoft To Do.** In the app registration at [Microsoft Entra](https://entra.microsoft.com) open **Authentication**, add the platform **Single-page application** and enter the address of the web version with a slash at the end: `https://app.example.com/` or `https://YOUR_DOMAIN/app/`.

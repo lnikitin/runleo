@@ -11,6 +11,8 @@ Fixes go into the newest version.
 | Who | What they can do | What they cannot do |
 | --- | --- | --- |
 | Somebody with a copy of the database, or with full access to the server | See the address of a user, the names of the devices, which users share a list, how many entries there are, how large they are and when they change, how many files an entry has, how large these are and when it does not need them any more. Hide changes from the devices, or delete everything on the server | Read an entry or learn whether it is a task or a list. Open a file or learn its name or kind. Change an entry, exchange two of them, or give a device an older version of one that it has already seen. The devices notice it and send their version again |
+| Somebody who has taken over the server or its address | Everything in the row above, and get the sign-ins of the devices that talk to it | Lead the apps to another server, or give them another program: both need the signature of a key that is not on any server. An app of a user with a server of their own only asks whether to go to the new address |
+| Somebody with that key | Lead the apps to a server of theirs and see there what the row about full access says. Offer the users of Windows another program | Read a task with a server alone. Reach an app that comes from a store |
 | Somebody in the same network | See that you use Asterleo | Read or change what is sent, as long as the address starts with `https://`. Without it the apps talk only to a server in your own network or VPN |
 | Another user of the same server | Nothing | Reach the entries, devices or keys of others |
 | Somebody with the link to a shared list | Read this list, with the names of its files, and join it with an account, until the owner switches the link off or makes a new one | Change anything or open a file without joining. Reach other lists, or see who the members are beyond the names they have chosen |
@@ -30,11 +32,12 @@ Fixes go into the newest version.
 - **The members of a shared list trust each other.** Each of them can change or delete every task in it and write under any name. The history of a list is not kept.
 - **A link to a shared list is a key.** It stays in the messenger or the mail through which you have sent it. Switch it off when everybody has joined.
 - **The web version trusts the site that it comes from.** Whoever controls that site could replace the program itself. The public service therefore keeps it on a different site than the data. The installed programs do not have this weakness.
+- **The one who makes the program could change it.** That is so with every program. What the apps get from outside is limited: Windows installs only a newer version with a valid signature and checksum, the stores have checks of their own, and no app takes code or rules for the encryption from a server.
 - **What you hand over yourself.** Tasks that Claude or ChatGPT reads go to Anthropic or OpenAI. The backup that `import_ms_todo.py` saves is not encrypted.
 - **Text in tasks can try to mislead an assistant.** The connector tells it to treat titles and notes as data, but no such rule is certain. It therefore has no tool for deleting.
 
 ## How this is checked
 
-`server/tests/test_security.py` and `cloud/test/test_cloud.py` attack the servers: guessing, forged addresses, oversized and broken requests, rows of others. `tests/rules.json` makes sure that no app accepts a foreign, changed or older entry. `web/tests/walk.ts` tries to run a script in the page and to send something out of it. The encryption is described in [server/tools/asterleo.py](server/tools/asterleo.py), the web version in [web/README.md](web/README.md).
+`server/tests/test_security.py` and `cloud/test/test_cloud.py` attack the servers: guessing, forged addresses, oversized and broken requests, rows of others. `tests/rules.json` makes sure that no app accepts a foreign, changed or older entry, or an address or a version without the right signature. `web/tests/walk.ts` tries to run a script in the page and to send something out of it. The encryption is described in [server/tools/asterleo.py](server/tools/asterleo.py), the web version in [web/README.md](web/README.md).
 
 The versions of all libraries and build steps are fixed by checksum, and Dependabot proposes updates. Every release has a file `SHA256SUMS`. Nobody from outside has reviewed the program yet.
