@@ -167,6 +167,33 @@ private fun bare(s: String, i: Int): Int {
     return k - i
 }
 
+/** The same line, where the addresses that stand in the text are links. For what comes from a page or an editor. */
+fun NoteLine.withLinks(): NoteLine {
+    val out = ArrayList<Span>()
+    for (s in spans) {
+        var start = 0
+        var i = 0
+        while (s.link.isEmpty() && i < s.text.length) {
+            val n = if ((s.text[i] == 'h' || s.text[i] == 'w') && !word(s.text.getOrNull(i - 1))) bare(s.text, i) else 0
+            if (n > 0) {
+                val address = s.text.substring(i, i + n)
+                out.put(s.copy(text = s.text.substring(start, i)))
+                out.put(s.copy(text = address, link = if (address[0] == 'w') "https://$address" else address))
+                start = i + n
+            }
+            i += maxOf(n, 1)
+        }
+        out.put(s.copy(text = s.text.substring(start)))
+    }
+    return copy(spans = out)
+}
+
+/** The note after it has been edited: these lines, and those that are still the same as they were written before */
+fun editedNote(note: String, lines: List<NoteLine>): String {
+    val before = note.split("\n").associateBy { writeNote(listOf(readLine(it))) }
+    return lines.joinToString("\n") { line -> writeNote(listOf(line)).let { before[it] ?: it } }
+}
+
 // Writing
 
 /** The note that shows these lines. Whatever happens to rare formatting, the text always comes out as it is. */
@@ -420,7 +447,7 @@ fun noteOfPage(page: String): List<NoteLine> {
         }
     }
     flush()
-    return out.map { it.tidy() }.dropLastWhile { it.spans.isEmpty() }.dropWhile { it.spans.isEmpty() }
+    return out.map { it.tidy().withLinks() }.dropLastWhile { it.spans.isEmpty() }.dropWhile { it.spans.isEmpty() }
 }
 
 /** [removeLast] and its relatives do not exist on older versions of Android. */

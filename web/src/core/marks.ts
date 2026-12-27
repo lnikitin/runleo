@@ -138,6 +138,39 @@ function addressAt(s: string, i: number): number {
   return n;
 }
 
+/** The same line, where the addresses that stand in the text are links. For what comes from a page or an editor. */
+export function withLinks(l: NoteLine): NoteLine {
+  const spans: Span[] = [];
+  for (const s of l.spans) {
+    let start = 0;
+    for (let i = 0, n = 0; !s.link && i < s.text.length; i += Math.max(n, 1)) {
+      n = (s.text[i] === "h" || s.text[i] === "w") && !word(s.text[i - 1]) ? addressAt(s.text, i) : 0;
+      if (!n) continue;
+      const text = s.text.slice(i, i + n);
+      put(spans, { ...s, text: s.text.slice(start, i) });
+      put(spans, { ...s, text, link: text[0] === "w" ? `https://${text}` : text });
+      start = i + n;
+    }
+    put(spans, { ...s, text: s.text.slice(start) });
+  }
+  return { ...l, spans };
+}
+
+/** The note after it has been edited: these lines, and those that are still the same as they were written before */
+export function editedNote(note: string, lines: NoteLine[]): string {
+  const before = new Map(note.split("\n").map((x) => [writeNote([readLine(x)]), x]));
+  return lines.map((l) => writeNote([l])).map((x) => before.get(x) ?? x).join("\n");
+}
+
+/** A new task from what another app shares: its title, and the rest for the note */
+export function received(title: string, text: string, address = ""): { title: string; note: string } {
+  const [name, body, link] = [title, text, address].map((s) => s.replaceAll("\r\n", "\n").trim()), lines = body.split("\n");
+  const first = name.split("\n").join(" ") || lines.shift()!.trim() || link, rest = [lines.join("\n").trim(), body.includes(link) ? "" : link].filter((x) => x && x !== first);
+  // An address alone is the title. In the note it can be opened.
+  if (!rest.length && safeAddress(first)) rest.push(first);
+  return { title: first.slice(0, 1000), note: rest.join("\n") };
+}
+
 // Writing
 
 /** The note that shows these lines. Whatever happens to rare formatting, the text always comes out as it is. */
@@ -305,7 +338,7 @@ export function noteOfPage(page: string): NoteLine[] {
     }
   }
   flush();
-  const lines = out.map(tidy), full = (l: NoteLine): boolean => l.spans.length > 0, first = lines.findIndex(full);
+  const lines = out.map(tidy).map(withLinks), full = (l: NoteLine): boolean => l.spans.length > 0, first = lines.findIndex(full);
   return first < 0 ? [] : lines.slice(first, lines.findLastIndex(full) + 1);
 }
 

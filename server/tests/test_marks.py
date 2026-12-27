@@ -83,6 +83,17 @@ def test_pages():
     assert see("") == "" and see("<div><br></div>") == "" and see("<b") == "<b" and see("<ul><li>a</li><li><br></li><li>b</li></ul>") == "- a\n- \n- b"
 
 
+def test_editing():
+    assert see_links("See https://a.b/c, www.d.e and xhttps://f") == [("See ", ""), ("https://a.b/c", "https://a.b/c"), (", ", ""), ("www.d.e", "https://www.d.e"), (" and xhttps://f", "")]
+    old = "* a\n\t- b\n**c**  \nd"
+    assert marks.edited(old, read(old)) == old
+    assert marks.edited(old, [*read(old), line("bullet", [span("e")])]) == old + "\n- e"
+
+
+def see_links(text: str) -> list[tuple]:
+    return [(s["text"], s["link"]) for s in marks.linked(line("text", [span(text)]))["spans"]]
+
+
 def test_pages_of_anything():
     r = random.Random(6)
     parts = ["<b>", "</b>", "<y", "<i>", "</i>", "<u>", "</u>", "<a href='https://a.b'>", "</a>", "<ul>", "</ul>", "<ol>", "</ol>", "<li>", "</li>", "<p>", "</p>", "<div>", "</div>", "<br>", "<h1>", "</h1>", "x", "y ", " ", "*", "&amp;", "<", ">", "\n", "<pre>", "</pre>", "<span style='font-weight:bold'>", "</span>", "<!--", "-->", "- "]

@@ -29,6 +29,11 @@
       "purpose": "maskable"
     }
   ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": { "title": "st", "text": "sx", "url": "su" }
+  },
   "shortcuts": [
     {
       "name": "My Day",

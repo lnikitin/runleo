@@ -1,6 +1,8 @@
 /** What the screens show and what they can do. */
 
 import { Api, ApiError, type AuthOptions, type SignIn } from "./core/api.ts";
+import { chosen } from "./core/choices.ts";
+import { received } from "./core/marks.ts";
 import { BrowserChest, BrowserSafe, BrowserShelf, Leader, deletePhoto, download, hear, journey, savePhoto, tell } from "./browser.ts";
 import type { Brought, Database } from "./core/database.ts";
 import { type Day, type Moment, dayAt, later, today } from "./core/day.ts";
@@ -27,14 +29,14 @@ const HERE = `${location.origin}${location.pathname}`;
 const MICROSOFT = meta("asterleo-microsoft"); // a stand-in for the tests
 export const VERSION = meta("asterleo-version");
 
-export type Panel = "" | "settings" | "themes" | "suggestions" | "import" | "code" | "enter-code" | "name" | "ask" | "date" | "repeat" | "share";
+export type Panel = "" | "settings" | "themes" | "suggestions" | "import" | "code" | "enter-code" | "name" | "ask" | "add" | "date" | "repeat" | "share";
 export type Stage = "sign-in" | "save-code" | "enter-code" | "first-sync" | "ready";
 
 export interface Item { title: string; icon?: string; checked?: boolean; disabled?: boolean; danger?: boolean; line?: boolean; items?: Item[]; act?: () => void }
 export interface Question { title: string; text: string; yes: string; act: () => void; back?: () => void }
 /** The day or the rule that is being chosen */
 export interface Picking { kind: "due" | "reminder" | "repeat"; day: Day | null; at: Moment | null; rule: Recurrence | null; done: (value: Day | Moment | Recurrence) => void }
-export interface Naming { title: string; name: string; done: (name: string) => void }
+export interface Naming { title: string; name: string; most?: number; done: (name: string) => void }
 export interface Import { stage: "before" | "reading" | "files" | "done"; access: TodoAccess | null; missing: boolean; done: number; all: number; tasks: number; files: number; result: Brought | null; data: TodoData | null }
 /** The list whose members and link are shown. `link` is empty until it is known, and for those who do not invite. */
 export interface Sharing { list: string; members: Members | null; link: string }
@@ -45,6 +47,10 @@ interface State {
   view: View;
   /** The task whose details are open */
   task: string;
+  /** Tasks to which the next command applies */
+  selected: string[];
+  /** A touch chooses a task instead of opening it. */
+  selecting: boolean;
   /** On a narrow screen the lists are a screen of their own. */
   lists: boolean;
   search: string;
@@ -53,6 +59,8 @@ interface State {
   asking: Question | null;
   picking: Picking | null;
   naming: Naming | null;
+  /** What another app has given to be a new task */
+  adding: { title: string; note: string } | null;
   importing: Import;
   sharing: Sharing | null;
   visiting: Visiting | null;
@@ -60,7 +68,7 @@ interface State {
   problem: string;
   busy: boolean;
   options: AuthOptions | null;
-  undo: Task | null;
+  undo: Task[] | null;
   /** Something that the user should know */
   notice: string;
   today: Day;
@@ -77,7 +85,7 @@ export class App {
   readonly safe: BrowserSafe;
   readonly syncer: Syncer;
   state: State = {
-    view: "myday", task: "", lists: false, search: "", panel: "", menu: null, asking: null, picking: null, naming: null, importing: NO_IMPORT, sharing: null, visiting: null, problem: "", busy: false, options: null, undo: null, notice: "",
+    view: "myday", task: "", selected: [], selecting: false, lists: false, search: "", panel: "", menu: null, asking: null, picking: null, naming: null, adding: null, importing: NO_IMPORT, sharing: null, visiting: null, problem: "", busy: false, options: null, undo: null, notice: "",
     today: today(), update: null, install: null, full: false,
   };
   /** Why the last sync did not work */
@@ -157,6 +165,7 @@ export class App {
       // The list or the task may have been deleted on another device.
       if (list !== null && db.defaultList && !db.list(list)) this.state = { ...this.state, view: "myday" };
       if (task && !db.task(task)) this.state = { ...this.state, task: "" };
+      if (this.state.selected.some((id) => !db.task(id))) this.state = { ...this.state, selected: this.state.selected.filter((id) => db.task(id)) };
       this.#remind();
       this.draw();
     });
@@ -224,7 +233,7 @@ export class App {
 
   #go(change: Partial<State>): void {
     const before = this.#address();
-    this.state = { ...this.state, ...change };
+    this.state = { ...this.state, selected: [], selecting: false, ...change };
     const after = this.#address();
     if (before !== after) history.pushState(null, "", after);
     this.changed();
@@ -248,11 +257,21 @@ export class App {
 
   // What the user does
 
-  deleteTask(id: string): void {
-    const undo = this.db.task(id);
-    if (!undo) return;
-    this.edit((db) => db.delete("tasks", id));
-    if (this.state.task === id) this.openTask("");
+  /** The user is asked first or can bring the task back, depending on the settings. */
+  deleteTask(id: string): void { this.deleteTasks([id]); }
+
+  deleteTasks(ids: string[]): void {
+    const tasks = ids.map((id) => this.db.task(id)).filter((t) => t !== null), one = tasks.length === 1, act = (): void => {
+      this.edit((db) => tasks.forEach((t) => db.delete("tasks", t.id)));
+      if (ids.includes(this.state.task)) this.openTask("");
+      this.update({ selected: [], selecting: false });
+    };
+    if (!tasks.length) return;
+    if (chosen(this.db, "ask_before_deleting")) {
+      return this.ask(one ? tr("Delete task?") : tr("Delete selected tasks?"), one ? tr("The task “{0}” will be deleted permanently.", tasks[0].title) : tr("Tasks to be deleted permanently: {0}", tasks.length), tr("Delete"), act);
+    }
+    act();
+    const undo = tasks;
     this.update({ undo, notice: "" });
     clearTimeout(this.#undo);
     this.#undo = setTimeout(() => this.update({ undo: null }), 6000);
@@ -260,9 +279,17 @@ export class App {
 
   undoDelete(): void {
     const { undo } = this.state;
-    if (undo) this.edit((db) => db.restore(undo));
+    if (undo) this.edit((db) => undo.forEach((t) => db.restore(t)));
     this.update({ undo: null });
   }
+
+  // Choosing several tasks
+
+  toggle(id: string): void {
+    const { selected } = this.state;
+    this.update({ selected: selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id] });
+  }
+  select(selected: string[], selecting = this.state.selecting): void { this.update({ selected, selecting }); }
 
   say(notice: string): void { this.update({ notice, undo: null }); }
 
@@ -297,9 +324,9 @@ export class App {
   }
 
   ask(title: string, text: string, yes: string, act: () => void, back?: () => void): void { this.update({ panel: "ask", asking: { title, text, yes, act, back }, menu: null }); }
-  name(title: string, name: string, done: (name: string) => void): void { this.update({ panel: "name", naming: { title, name, done }, menu: null }); }
+  name(title: string, name: string, done: (name: string) => void, most?: number): void { this.update({ panel: "name", naming: { title, name, done, most }, menu: null }); }
   pick(picking: Picking): void { this.update({ panel: picking.kind === "repeat" ? "repeat" : "date", picking, menu: null }); }
-  close(): void { this.update({ panel: "", problem: "", asking: null, naming: null, picking: null, sharing: null }); }
+  close(): void { this.update({ panel: "", problem: "", asking: null, naming: null, adding: null, picking: null, sharing: null }); }
 
   newList(group: string | null = null): void {
     this.name(tr("New list"), "", (name) => this.show(`list:${this.edit((db) => db.addList(name, group))}`));
@@ -373,6 +400,12 @@ export class App {
   async #arrived(): Promise<void> {
     const q = new URLSearchParams(location.search), kept = journey.end<{ state: string; verifier: string; access?: TodoAccess; link?: Link }>(), code = q.get("code"), error = q.get("error");
     if (!location.search) return;
+    const [title, text, address] = ["st", "sx", "su"].map((n) => q.get(n) ?? "");
+    if (title || text || address) {
+      history.replaceState(null, "", `${location.pathname}#/`);
+      this.#route();
+      return this.update({ panel: "add", adding: received(title, text, address) });
+    }
     history.replaceState(null, "", kept?.link ? linkText(kept.link, location.pathname) : `${location.pathname}#/`);
     this.#route();
     if (!kept || kept.state !== q.get("state")) return;

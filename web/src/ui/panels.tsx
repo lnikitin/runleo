@@ -1,26 +1,52 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { VERSION } from "../app.ts";
-import { setMyDay } from "../core/choices.ts";
+import { type Choice, choose, chosen, hide, hides, setMyDay } from "../core/choices.ts";
 import { type Day, type Moment, dayAt, day as makeDay, monday, parts, timeOn } from "../core/day.ts";
-import type { Task } from "../core/entities.ts";
+import type { Task, View } from "../core/entities.ts";
 import { qrText } from "../core/keys.ts";
 import { suggestions } from "../core/queries.ts";
 import { FREQUENCIES, every } from "../core/recurrence.ts";
 import { qrCode } from "../qr.ts";
 import { THEMES, photoKey, small, themeOf } from "../themes.ts";
-import { LANGUAGES, dayName, listName, month, size, time, tr, weekdays } from "../words.ts";
+import { LANGUAGES, dayName, listName, month, size, time, tr, viewName, weekdays } from "../words.ts";
 import { Share } from "./sharing.tsx";
 import { Button, Buttons, Dialog, Icon, IconButton, Problem, QR, Switch, useApp } from "./parts.tsx";
 
 export function Panels() {
   const { panel } = useApp().state;
-  const all = { settings: Settings, themes: Themes, suggestions: Suggestions, import: Import, code: Code, "enter-code": EnterCode, name: Name, ask: Ask, date: Calendar, repeat: Repeat, share: Share };
+  const all = { settings: Settings, themes: Themes, suggestions: Suggestions, import: Import, code: Code, "enter-code": EnterCode, name: Name, add: Add, ask: Ask, date: Calendar, repeat: Repeat, share: Share };
   const One = panel ? all[panel] : null;
   return One && <One key={panel} />;
 }
 
+/** A new task from what another app has shared */
+function Add() {
+  const app = useApp(), { title: given, note } = app.state.adding!, [title, setTitle] = useState(given), [list, setList] = useState(app.db.defaultList?.id ?? "");
+  const add = (e: Event): void => {
+    e.preventDefault();
+    if (!title.trim()) return;
+    const id = app.edit((d) => {
+      const id = d.addTask({ title: title.trim(), list });
+      if (id && note) d.setNote(id, note, "");
+      return id;
+    });
+    app.close();
+    if (id) app.show(`list:${list}`, id);
+  };
+  return (
+    <Dialog title={tr("Add a task")} wide={440}>
+      <form onSubmit={add}>
+        <input class="field" data-first value={title} aria-label={tr("Task")} maxLength={1000} onInput={(e) => setTitle(e.currentTarget.value)} />
+        {note && <p class="small given">{note}</p>}
+        <button type="button" class="row" onClick={(e) => app.menu(e.currentTarget, app.db.lists.map((l) => ({ title: listName(l), checked: l.id === list, act: () => setList(l.id) })))}><span>{tr("List")}: {listName(app.db.list(list))}</span><Icon name="chevron" size={16} /></button>
+        <Buttons><Button onClick={() => app.close()}>{tr("Cancel")}</Button><Button kind="main" type="submit" disabled={!title.trim()}>{tr("Add")}</Button></Buttons>
+      </form>
+    </Dialog>
+  );
+}
+
 function Name() {
-  const app = useApp(), n = app.state.naming!, [name, setName] = useState(n.name), text = name.trim().slice(0, 200);
+  const app = useApp(), n = app.state.naming!, [name, setName] = useState(n.name), most = n.most ?? 200, text = name.trim().slice(0, most);
   const save = (e: Event): void => {
     e.preventDefault();
     if (!text) return;
@@ -30,7 +56,7 @@ function Name() {
   return (
     <Dialog title={n.title} wide={380}>
       <form onSubmit={save}>
-        <input class="field" data-first value={name} aria-label={n.title} maxLength={200} onInput={(e) => setName(e.currentTarget.value)} />
+        <input class="field" data-first value={name} aria-label={n.title} maxLength={most} onInput={(e) => setName(e.currentTarget.value)} />
         <Buttons><Button onClick={() => app.close()}>{tr("Cancel")}</Button><Button kind="main" type="submit" disabled={!text}>{tr("Save")}</Button></Buttons>
       </form>
     </Dialog>
@@ -257,6 +283,17 @@ function Settings() {
         {setting(tr("Recovery code"), tr("Needed to connect a new device"), <Button onClick={() => app.update({ panel: "code", problem: "" })}>{tr("Show")}</Button>)}
         {db.allowsFiles && setting(tr("Space for files"), tr("{0} of {1} are taken", size(db.room!.used), size(db.room!.limit)), <progress class="short" value={db.room!.used / db.room!.limit} aria-hidden="true" />)}
         {setting(tr("Import from Microsoft To Do"), "", <Button onClick={() => app.openImport()}>{tr("Import")}</Button>)}
+      </section>
+      <h3>{tr("Tasks")}</h3>
+      <section class="box" aria-label={tr("Tasks")}>
+        {([["new_below", tr("Add new tasks on top"), true], ["important_first", tr("Move important tasks to the top")], ["ask_before_deleting", tr("Confirm before deleting")], ["due_in_my_day", tr("Show tasks due today in My Day")]] as [Choice, string, boolean?][]).map(([key, title, not]) =>
+          setting(title, "", <Switch title={title} on={chosen(db, key) !== !!not} onChange={(on) => app.edit((d) => choose(d, key, on !== !!not))} />))}
+      </section>
+      <h3>{tr("Smart lists")}</h3>
+      <section class="box" aria-label={tr("Smart lists")}>
+        {(["important", "planned", "completed", "all", ...(db.shared.size ? ["assigned"] : [])] as View[]).map((v) =>
+          setting(viewName(v, db), "", <Switch title={viewName(v, db)} on={!hides(db, v)} onChange={(on) => app.edit((d) => hide(d, v, !on))} />))}
+        {setting(tr("Hide empty smart lists"), "", <Switch title={tr("Hide empty smart lists")} on={chosen(db, "hide_empty")} onChange={(on) => app.edit((d) => choose(d, "hide_empty", on))} />)}
       </section>
       <section class="box">
         {setting(tr("Language"), "", several(tr("Language"), [tr("System"), ...LANGUAGES.map((l) => l[1])], LANGUAGES.findIndex((l) => l[0] === lang) + 1, (i) => set("lang", i ? LANGUAGES[i - 1][0] : null)))}

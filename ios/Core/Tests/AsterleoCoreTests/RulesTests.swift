@@ -187,6 +187,7 @@ final class SharedRulesTests: XCTestCase {
             XCTAssertEqual([plainNote(c["note"]!.string!), writeNote(lines)], [c["plain"]!.string!, c["again"]!.string!], "\(c)")
         }
         for c in cases("marks", "write") { XCTAssertEqual(writeNote(c["lines"]!.array!.map(line)), c["note"]!.string, "\(c)") }
+        for c in cases("marks", "edited") { XCTAssertEqual(editedNote(c["note"]!.string!, c["lines"]!.array!.map(line)), c["result"]!.string, "\(c)") }
         for c in cases("marks", "pages") { XCTAssertEqual(writeNote(noteOfPage(c["page"]!.string!)), c["note"]!.string, "\(c)") }
         for c in cases("mentions") {
             let found = mention(c["text"]!.string!, people).map { JSONValue.array([.string($0.rest), .array($0.found.map { .string($0.name) })]) }

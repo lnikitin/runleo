@@ -7,11 +7,12 @@ import { Database } from "../src/core/database.ts";
 import { fileName, filesOf, lengthOf, needed, openPart, sealPart, sizeText } from "../src/core/files.ts";
 import { day, dayAt, isoDay, later, nextMonday, parseDay, timeOn, weekday } from "../src/core/day.ts";
 import { hex, named, sha1, sha256, unhex, urlSafe, utf8 } from "../src/core/hash.ts";
+import type { View } from "../src/core/entities.ts";
 import { convert, imported, marks } from "../src/core/import.ts";
 import { Keys, isNewer, qrText, readCode, recoveryCode } from "../src/core/keys.ts";
 import { findLink, linkText, newPair, openKey, sealKey } from "../src/core/links.ts";
 import { categories, categoryTone, choose, chosen, hide, hides, setCategories, setImportant, setMyDay, shows, CHOICES, type Choice } from "../src/core/choices.ts";
-import { noteOfPage, plainNote, readNote, writeNote } from "../src/core/marks.ts";
+import { editedNote, noteOfPage, plainNote, readNote, received, writeNote } from "../src/core/marks.ts";
 import { joinText, mergeText } from "../src/core/notes.ts";
 import * as queries from "../src/core/queries.ts";
 import { encodeRule, every, nextDay, parseRule } from "../src/core/recurrence.ts";
@@ -88,6 +89,8 @@ test("rules", () => {
     assert.deepEqual([plainNote(c.note), writeNote(c.lines)], [c.plain, c.again], c.note);
   }
   for (const c of rules.marks.write) assert.equal(writeNote(c.lines), c.note, JSON.stringify(c.lines));
+  for (const c of rules.marks.received) assert.deepEqual(Object.values(received(...(c.given as [string, string, string]))), c.result);
+  for (const c of rules.marks.edited) assert.equal(editedNote(c.note, c.lines), c.result);
   for (const c of rules.marks.pages) assert.equal(writeNote(noteOfPage(c.page)), c.note, c.page);
   for (const c of rules.mentions) {
     const m = queries.mention(c.text, people);

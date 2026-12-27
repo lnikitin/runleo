@@ -1,8 +1,8 @@
-import { isInMyDay, setImportant, setMyDay } from "./core/choices.ts";
 import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { App } from "./app.ts";
 import { photo } from "./browser.ts";
+import { isInMyDay, setImportant, setMyDay } from "./core/choices.ts";
 import { large, photoKey, themeOf } from "./themes.ts";
 import { AppContext, Menu } from "./ui/parts.tsx";
 import { Code, EnterCode, FirstSync, Panels } from "./ui/panels.tsx";
@@ -42,7 +42,7 @@ function Root({ app }: { app: App }) {
 
 /** Keys that work everywhere. Browsers keep Ctrl+N and the like for themselves, so these are single letters. */
 function keys(app: App, e: KeyboardEvent): void {
-  const { state, db } = app, typing = (e.target as HTMLElement).closest("input, textarea, dialog"), task = state.task ? db.task(state.task) : null;
+  const { state, db } = app, typing = (e.target as HTMLElement).closest("input, textarea, dialog, [contenteditable]"), task = state.task ? db.task(state.task) : null;
   if (e.isComposing || app.stage !== "ready" || state.panel || state.menu) return;
   const act = (body: () => void): void => {
     e.preventDefault();
@@ -54,13 +54,14 @@ function keys(app: App, e: KeyboardEvent): void {
     return;
   }
   if (typing || e.altKey) return;
-  const number = Number(e.key), views = builtIn(app.db);
+  const number = Number(e.key), views = builtIn(app.db, state.today);
   if (e.code === "KeyN") act(() => document.getElementById("new-task")?.focus());
   else if (e.key === "/") act(() => document.getElementById("search")?.focus());
   else if (e.code === "KeyL") act(() => app.newList());
   else if (number >= 1 && number <= views.length) act(() => app.show(views[number - 1]![0]));
   else if (e.code === "KeyT" && task) act(() => app.edit((d) => setMyDay(d, task.id, !isInMyDay(app.db, task, state.today))));
   else if (e.code === "KeyI" && task) act(() => app.edit((d) => setImportant(d, task.id, !task.isImportant)));
+  else if (e.key === "Escape" && (state.selected.length || state.selecting)) act(() => app.select([], false));
   else if (e.key === "Escape" && task) act(() => app.openTask(""));
 }
 

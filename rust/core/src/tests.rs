@@ -83,6 +83,9 @@ fn rules() {
     for c in cases!(rules["marks"], "write") {
         assert_eq!(write_note(&c["lines"].as_array().unwrap().iter().map(line).collect::<Vec<_>>()), text(&c["note"]), "{}", c["lines"]);
     }
+    for c in cases!(rules["marks"], "edited") {
+        assert_eq!(edited_note(text(&c["note"]), &c["lines"].as_array().unwrap().iter().map(line).collect::<Vec<_>>()), text(&c["result"]));
+    }
     for c in cases!(rules["marks"], "pages") {
         assert_eq!(write_note(&note_of_page(text(&c["page"]))), text(&c["note"]), "{}", c["page"]);
     }

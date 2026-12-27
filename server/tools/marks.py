@@ -176,6 +176,39 @@ def _bare(s: str, i: int) -> int:
     return k - i
 
 
+def linked(x: Line) -> Line:
+    """The same line, where the addresses that stand in the text are links. For what comes from a page or an editor."""
+    out: list[Span] = []
+    for s in x["spans"]:
+        text, start, i = s["text"], 0, 0
+        while not s["link"] and i < len(text):
+            n = _bare(text, i) if text[i] in "hw" and not _word(text[i - 1:i] if i else "") else 0
+            if n:
+                _add(out, s | {"text": text[start:i]})
+                _add(out, s | {"text": text[i:i + n], "link": ("https://" if text[i] == "w" else "") + text[i:i + n]})
+                start = i + n
+            i += n or 1
+        _add(out, s | {"text": text[start:]})
+    return x | {"spans": out}
+
+
+def edited(note: str, lines: list[Line]) -> str:
+    """The note after it has been edited: these lines, and those that are still the same as they were written before"""
+    before = {write(read(x)): x for x in note.split("\n")}
+    return "\n".join(before.get(x, x) for x in write(lines).split("\n"))
+
+
+def received(title: str, text: str, address: str = "") -> tuple[str, str]:
+    """A new task from what another app shares: its title, and the rest for the note"""
+    title, text, address = (x.replace("\r\n", "\n").strip() for x in (title, text, address))
+    lines = text.split("\n")
+    first = title.replace("\n", " ") or lines.pop(0).strip() or address
+    rest = [x for x in ("\n".join(lines).strip(), "" if address in text else address) if x and x != first]
+    if not rest and safe(first):
+        rest.append(first)  # an address alone is the title; in the note it can be opened
+    return first[:1000], "\n".join(rest)
+
+
 # ---------- Writing ----------
 
 def write(lines: list[Line]) -> str:
@@ -368,7 +401,7 @@ def from_html(page: str) -> list[Line]:
     if not skip:
         say(page[at:])
     flush()
-    out = [tidy(x | {"kind": "text" if x["kind"] == "pre" else x["kind"]}) for x in out]
+    out = [linked(tidy(x | {"kind": "text" if x["kind"] == "pre" else x["kind"]})) for x in out]
     while out and not out[-1]["spans"]:
         out.pop()
     while out and not out[0]["spans"]:

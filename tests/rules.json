@@ -4981,6 +4981,10 @@
     "note": "- d\n  - e\n- f"
    },
    {
+    "page": "<p>https://a.b/c, www.d.e. xhttps://f <b>https://g.h</b></p>",
+    "note": "https://a.b/c, www.d.e. xhttps://f **https://g.h**"
+   },
+   {
     "page": "<a href='https://a.b'>\n<!--<h1></i>x</h3>",
     "note": "[<!--](https://a.b)\n# [x](https://a.b)"
    },
@@ -5299,6 +5303,276 @@
    {
     "page": "*<!--</u></a><div></p>\n</span>y &#1078;></i></li>",
     "note": "*<!--\ny ж>"
+   }
+  ],
+  "received": [
+   {
+    "given": [
+     "",
+     "Buy milk",
+     ""
+    ],
+    "result": [
+     "Buy milk",
+     ""
+    ]
+   },
+   {
+    "given": [
+     "",
+     "One\r\ntwo\n\nthree ",
+     ""
+    ],
+    "result": [
+     "One",
+     "two\n\nthree"
+    ]
+   },
+   {
+    "given": [
+     "A page",
+     "https://a.b/c",
+     ""
+    ],
+    "result": [
+     "A page",
+     "https://a.b/c"
+    ]
+   },
+   {
+    "given": [
+     "A page",
+     "Look: https://a.b/c",
+     "https://a.b/c"
+    ],
+    "result": [
+     "A page",
+     "Look: https://a.b/c"
+    ]
+   },
+   {
+    "given": [
+     "A\npage",
+     "",
+     "https://a.b/c"
+    ],
+    "result": [
+     "A page",
+     "https://a.b/c"
+    ]
+   },
+   {
+    "given": [
+     "",
+     "https://a.b/c",
+     ""
+    ],
+    "result": [
+     "https://a.b/c",
+     "https://a.b/c"
+    ]
+   },
+   {
+    "given": [
+     "",
+     "",
+     "https://a.b/c"
+    ],
+    "result": [
+     "https://a.b/c",
+     "https://a.b/c"
+    ]
+   },
+   {
+    "given": [
+     "",
+     "https://a.b/c",
+     "https://a.b/c"
+    ],
+    "result": [
+     "https://a.b/c",
+     "https://a.b/c"
+    ]
+   },
+   {
+    "given": [
+     "Same",
+     "Same",
+     ""
+    ],
+    "result": [
+     "Same",
+     ""
+    ]
+   },
+   {
+    "given": [
+     "",
+     "",
+     ""
+    ],
+    "result": [
+     "",
+     ""
+    ]
+   }
+  ],
+  "edited": [
+   {
+    "note": "# A\n### B\n #c\n- d\n  * e\n\t\t• f\n   3. g\n12345. h\n-i",
+    "lines": [
+     {
+      "kind": "h1",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "A",
+        "style": "",
+        "link": ""
+       }
+      ]
+     },
+     {
+      "kind": "h2",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "B",
+        "style": "",
+        "link": ""
+       }
+      ]
+     },
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": " #c",
+        "style": "",
+        "link": ""
+       }
+      ]
+     },
+     {
+      "kind": "bullet",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "d",
+        "style": "",
+        "link": ""
+       }
+      ]
+     },
+     {
+      "kind": "bullet",
+      "level": 1,
+      "number": 0,
+      "spans": [
+       {
+        "text": "e",
+        "style": "",
+        "link": ""
+       }
+      ]
+     },
+     {
+      "kind": "bullet",
+      "level": 2,
+      "number": 0,
+      "spans": [
+       {
+        "text": "f",
+        "style": "",
+        "link": ""
+       }
+      ]
+     },
+     {
+      "kind": "number",
+      "level": 1,
+      "number": 3,
+      "spans": [
+       {
+        "text": "g",
+        "style": "",
+        "link": ""
+       }
+      ]
+     },
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "12345. h",
+        "style": "",
+        "link": ""
+       }
+      ]
+     },
+     {
+      "kind": "text",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "-i",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "result": "# A\n### B\n #c\n- d\n  * e\n\t\t• f\n   3. g\n12345. h\n-i"
+   },
+   {
+    "note": "* a\n\t- b\nc",
+    "lines": [
+     {
+      "kind": "bullet",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "a",
+        "style": "",
+        "link": ""
+       }
+      ]
+     },
+     {
+      "kind": "bullet",
+      "level": 1,
+      "number": 0,
+      "spans": [
+       {
+        "text": "b",
+        "style": "",
+        "link": ""
+       }
+      ]
+     },
+     {
+      "kind": "h1",
+      "level": 0,
+      "number": 0,
+      "spans": [
+       {
+        "text": "d",
+        "style": "",
+        "link": ""
+       }
+      ]
+     }
+    ],
+    "result": "* a\n\t- b\n# d"
    }
   ]
  },

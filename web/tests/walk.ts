@@ -14,6 +14,7 @@ import { type Socket, connect, createServer as listen } from "node:net";
 import { tmpdir } from "node:os";
 import { type Browser, type BrowserContext, type Locator, type Page, chromium, firefox, webkit } from "playwright-core";
 import { Api } from "../src/core/api.ts";
+import { choose, chosen, hide, hides } from "../src/core/choices.ts";
 import { today } from "../src/core/day.ts";
 import type { KeptKeys } from "../src/core/keys.ts";
 import { every } from "../src/core/recurrence.ts";
@@ -346,14 +347,14 @@ async function desktop(browser: Browser): Promise<void> {
   await title.fill("Подготовить презентацию к среде");
   await reaches("The title does not reach the phone", () => phone.task("Подготовить презентацию к среде"));
   // The other device writes into the same note while the user is writing.
-  const talk = phone.task("Подготовить презентацию к среде")!.id, note = page.locator(".details textarea").last();
+  const talk = phone.task("Подготовить презентацию к среде")!.id, note = page.locator(".details .rich .text");
   await phone.edit((db) => db.edit("tasks", talk, { note: "Начать с выводов.\n\nУложиться в 10 слайдов." }));
-  await until("The note does not change", async () => (await note.inputValue()).startsWith("Начать с выводов.\n"));
+  await until("The note does not change", async () => (await note.innerText()).startsWith("Начать с выводов.\n"));
   await note.click();
   await page.keyboard.press("Control+End");
   await page.keyboard.type(" Показать Анне.", { delay: 15 });
   await phone.edit((db) => db.edit("tasks", talk, { note: `Важно!\n${phone.db.task(talk)!.note}` }));
-  await reaches("Both changes of the note are not there", async () => /^Важно!\n[^]* Показать Анне\.$/.test(phone.db.task(talk)!.note) && (await note.inputValue()) === phone.db.task(talk)!.note);
+  await reaches("Both changes of the note are not there", async () => /^Важно!\n[^]* Показать Анне\.$/.test(phone.db.task(talk)!.note) && (await note.innerText()).replaceAll("\n\n\n", "\n\n").trim() === phone.db.task(talk)!.note.trim());
   await title.fill("Подготовить презентацию");
   await page.locator(".details").getByRole("button", { name: /Повтор/ }).first().click();
   await w.item(tr("Custom")).click();
@@ -371,7 +372,7 @@ async function desktop(browser: Browser): Promise<void> {
   const evil = '<img src=x onerror="document.title=`hacked`"><script>document.title="hacked"</script>', before = await page.title();
   await phone.edit((db) => { for (const t of [evil, "javascript:alert(1)"]) db.edit("tasks", db.addTask({ title: t, list: null, important: false, myDay: true, due: null, reminder: null, rule: null })!, { note: evil }); });
   await w.task(evil).click();
-  await until("The note is not there", async () => (await page.locator(".details textarea").last().inputValue()) === evil);
+  await until("The note is not there", async () => (await page.locator(".details .rich .text").innerText()).trim() === evil);
   assert.deepEqual([await page.title(), await page.locator(".tasks img, .details img, #root script").count()], [before, 0]);
   await phone.edit((db) => { for (const t of db.tasks.filter((x) => x.title === evil || x.title.startsWith("javascript"))) db.edit("tasks", t.id, { deleted: true }); });
   await w.task(evil).waitFor({ state: "detached" });
@@ -408,6 +409,8 @@ async function desktop(browser: Browser): Promise<void> {
   await w.click(tr("Settings"));
   await w.shot("18-settings");
   await page.keyboard.press("Escape");
+
+  await likeToDo(w);
 
   // Import: the page of Microsoft takes the place of this one
   await w.click(tr("Settings"));
@@ -485,6 +488,104 @@ async function desktop(browser: Browser): Promise<void> {
   await w.click(tr("Sign out"));
   await page.getByPlaceholder(tr("Username")).waitFor();
   await w.context.close();
+}
+
+/** Notes with formatting, several tasks at once, categories and the settings */
+async function likeToDo(w: Walk): Promise<void> {
+  const { page } = w, note = page.locator(".details .rich .text"), noteOf = (title: string): string => phone.task(title)?.note ?? "", mod = "Control";
+  await phone.edit((db) => ["Первая", "Вторая", "Третья", "Четвёртая"].reverse().forEach((title) => db.addTask({ title, list: db.lists.find((l) => l.name === "Работа")!.id })));
+  await page.getByRole("link", { name: /Работа/ }).click();
+  await w.task("Первая").click();
+  await note.click();
+  await page.keyboard.type("План на ");
+  await page.keyboard.press(`${mod}+b`);
+  await page.keyboard.type("неделю");
+  await page.keyboard.press(`${mod}+b`);
+  await page.keyboard.type(", см. https://example.com/a_b");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("- хлеб");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("2 * 3 *шт*");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("внутри");
+  await w.shot("22-note");
+  await reaches("The note with formatting does not reach the phone", () => noteOf("Первая") === "План на **неделю**, см. https://example.com/a_b\n- хлеб\n- 2 \u2060* 3 \u2060*шт\u2060*\n  - внутри");
+  // A heading and a link
+  await note.press("Control+Home");
+  await page.locator(".tools").getByRole("button", { name: tr("Text style") }).click();
+  await page.getByRole("menuitem", { name: tr("Heading"), exact: true }).click();
+  await reaches("The heading does not reach the phone", () => noteOf("Первая").startsWith("# План на **неделю**"));
+  await note.locator("li").first().selectText();
+  await page.locator(".tools").getByRole("button", { name: tr("Link") }).click();
+  await page.locator("dialog input").fill("example.com/bread");
+  await page.keyboard.press("Enter");
+  await reaches("The link does not reach the phone", () => noteOf("Первая").includes("- [хлеб](https://example.com/bread)"));
+  await note.press("Escape");
+  await until("The address is no link", async () => (await note.locator("a").count()) === 2);
+  await w.shot("23-note-formatted");
+  // The other device changes the formatting.
+  await phone.edit((db) => db.setNote(phone.task("Первая")!.id, "1. *раз*\n2. __два__\n## Итог", noteOf("Первая")));
+  await until("The new formatting is not there", async () => (await note.locator("ol > li").count()) === 2 && (await note.locator("h2").innerText()) === "Итог" && (await note.locator("li u").innerText()) === "два");
+  await page.keyboard.press("Escape");
+
+  // Several tasks
+  await w.task("Первая").click({ modifiers: [mod] });
+  await w.task("Третья").click({ modifiers: ["Shift"] });
+  await w.text(tr("Selected: {0}", 3)).waitFor();
+  await w.shot("24-selection");
+  const bar = page.locator(".selection");
+  await bar.getByRole("button", { name: tr("Mark as important") }).click();
+  await bar.getByRole("button", { name: tr("Categories") }).click();
+  await w.item(tr("New category")).click();
+  await page.locator("dialog input").fill("Дача");
+  await page.keyboard.press("Enter");
+  await bar.getByRole("button", { name: tr("Due date") }).click();
+  await w.item(tr("Tomorrow")).click();
+  const three = ["Первая", "Вторая", "Третья"];
+  await reaches("The changes of several tasks do not reach the phone", () => three.every((t) => ((x) => x?.isImportant && x.due === today() + 1 && x.categories.join() === "Дача")(phone.task(t))) && !phone.task("Четвёртая")!.isImportant);
+  await page.keyboard.press("Escape");
+  await bar.waitFor({ state: "detached" });
+  await w.task("Вторая").locator(".category").waitFor();
+  await w.shot("25-categories");
+  await w.task("Вторая").click({ button: "right" });
+  await w.item(tr("Select tasks")).click();
+  await w.task("Третья").click();
+  await bar.getByRole("button", { name: tr("Delete") }).click();
+  await w.shot("26-delete-tasks");
+  await page.locator("dialog").getByRole("button", { name: tr("Delete") }).click();
+  await reaches("The deleted tasks are still on the phone", () => !phone.task("Вторая") && !phone.task("Третья"));
+
+  // The settings are the same on the phone.
+  await w.click(tr("Settings"));
+  const change = (title: string) => page.getByRole("switch", { name: title }).click();
+  await change(tr("Add new tasks on top"));
+  await change(tr("Confirm before deleting"));
+  await change(tr("Show tasks due today in My Day"));
+  await change(tr("Completed"));
+  await w.shot("27-settings");
+  await reaches("The settings do not reach the phone", () => chosen(phone.db, "new_below") && !chosen(phone.db, "ask_before_deleting") && chosen(phone.db, "due_in_my_day") && hides(phone.db, "completed"));
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator(".sidebar").getByRole("link", { name: new RegExp(tr("Completed")) }).count(), 0);
+  await page.locator("#new-task").fill("Пятая");
+  await page.keyboard.press("Enter");
+  await until("The new task is not the last one", async () => (await page.locator(".tasks .task .title").allTextContents()).at(-1) === "Пятая");
+  await w.task("Пятая").locator(".open").press("Delete");
+  await w.click(tr("Undo"));
+  await w.task("Пятая").waitFor();
+  await page.getByRole("link", { name: /Мой день/ }).click();
+  await w.task("Забрать посылку").waitFor(); // it is due today
+  await phone.edit((db) => (choose(db, "new_below", false), choose(db, "due_in_my_day", false), hide(db, "completed", false)));
+  await w.task("Забрать посылку").waitFor({ state: "detached" });
+
+  // Another program shares a page with the installed one.
+  const other = await w.window(`${at(PAGE)}/?st=${encodeURIComponent("Рецепт")}&su=${encodeURIComponent("https://example.com/soup")}`);
+  await other.locator("dialog input").waitFor();
+  if (shots) await other.screenshot({ path: `${shots}/28-shared.png` });
+  assert.equal(new URL(other.url()).search, "");
+  await other.locator("dialog").getByRole("button", { name: tr("Add") }).click();
+  await reaches("The shared page does not reach the phone", () => noteOf("Рецепт") === "https://example.com/soup");
+  await other.close();
 }
 
 /** A phone with a dark screen. It has to ask for the code. */

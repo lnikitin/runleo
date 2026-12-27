@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { App, Item } from "../app.ts";
-import { isInMyDay, setImportant, setMyDay } from "../core/choices.ts";
+import { categories, categoryTone, isInMyDay, setCategories, setImportant, setMyDay } from "../core/choices.ts";
 import { type Day, type Moment, dayAt, nextMonday, timeOn } from "../core/day.ts";
 import { type Task, type View, SORTS, listOf } from "../core/entities.ts";
 import * as queries from "../core/queries.ts";
 import { type Recurrence, WEEKDAYS, every } from "../core/recurrence.ts";
-import { type Theme, themeOf } from "../themes.ts";
+import { PEOPLE, type Theme, themeOf } from "../themes.ts";
 import * as words from "../words.ts";
 import { listName, tr } from "../words.ts";
 import { Button, Check, Face, Icon, type IconName, IconButton, Star, useApp, useDrag } from "./parts.tsx";
@@ -49,6 +49,27 @@ export const assignItems = (app: App, list: string, now: string | null, set: (me
 export const listItems = (app: App, t: Task): Item[] =>
   app.db.lists.map((l) => ({ title: listName(l), checked: l.id === t.list, act: () => app.edit((d) => d.edit("tasks", t.id, { list_id: l.id })) }));
 
+/** What can be done with several tasks at once */
+function selectionMenus(app: App, tasks: Task[]) {
+  const all = (body: (db: App["db"], id: string) => void) => (): void => app.edit((d) => tasks.forEach((t) => body(d, t.id))), { today } = app.state;
+  const inMyDay = tasks.every((t) => isInMyDay(app.db, t, today)), important = tasks.every((t) => t.isImportant), done = tasks.every((t) => t.isDone);
+  const buttons: Item[] = [
+    { title: done ? tr("Mark as not completed") : tr("Mark as completed"), icon: "completed", act: all((d, id) => d.setDone(id, !done)) },
+    { title: inMyDay ? tr("Remove from My Day") : tr("Add to My Day"), icon: "my-day", act: all((d, id) => setMyDay(d, id, !inMyDay)) },
+    { title: important ? tr("Remove importance") : tr("Mark as important"), icon: "star", act: () => app.edit((d) => tasks.toReversed().forEach((t) => setImportant(d, t.id, !important))) }, // each goes to the top
+    { title: tr("Due date"), icon: "calendar", items: dueItems(app, tasks.find((t) => t.due !== null)?.due ?? null, (due) => all((d, id) => d.setDue(id, due))()) },
+    { title: tr("Categories"), icon: "tag", items: categoryItems(app, tasks) },
+    { title: tr("Move to…"), icon: "list", items: app.db.lists.map((l) => ({ title: listName(l), checked: tasks.every((t) => t.list === l.id), act: all((d, id) => d.edit("tasks", id, { list_id: l.id })) })) },
+  ];
+  return [...buttons, { title: tr("Delete"), icon: "delete", danger: true, act: () => app.deleteTasks(tasks.map((t) => t.id)) }];
+}
+
+export function categoryItems(app: App, tasks: Task[]): Item[] {
+  const set = (name: string, on: boolean): void => app.edit((d) => tasks.forEach((t) => setCategories(d, t.id, on ? [...t.categories, name] : t.categories.filter((c) => c !== name)))), all = categories(app.db);
+  const items: Item[] = all.map((c) => ((has) => ({ title: c, checked: has, act: () => set(c, !has) }))(tasks.every((t) => t.categories.includes(c))));
+  return [...items, ...(all.length ? [{ line: true, title: "" }] : []), { title: tr("New category"), icon: "add", act: () => app.name(tr("New category"), "", (name) => set(name, true), 100) }];
+}
+
 function taskMenu(app: App, t: Task): Item[] {
   const { today } = app.state, inMyDay = isInMyDay(app.db, t, today);
   return [
@@ -58,7 +79,9 @@ function taskMenu(app: App, t: Task): Item[] {
     { title: tr("Due today"), icon: "calendar", act: () => app.edit((d) => d.setDue(t.id, today)) }, { title: tr("Due tomorrow"), icon: "calendar", act: () => app.edit((d) => d.setDue(t.id, today + 1)) },
     ...(t.due === null ? [] : [{ title: tr("Remove due date"), icon: "calendar", act: () => app.edit((d) => d.setDue(t.id, null)) }]), { line: true, title: "" },
     ...(app.db.sharedList(t.list) ? [{ title: tr("Assign to"), icon: "person-add", items: assignItems(app, t.list, queries.assignee(app.db, t)?.id ?? null, (m) => app.edit((d) => d.assign(t.id, m))) }] : []),
+    { title: tr("Categories"), icon: "tag", items: categoryItems(app, [t]) },
     { title: tr("Move to…"), icon: "list", items: listItems(app, t) },
+    { title: tr("Select tasks"), icon: "select", act: () => app.select([t.id], true) },
     { title: tr("Delete task"), icon: "delete", danger: true, act: () => app.deleteTask(t.id) },
   ];
 }
@@ -75,6 +98,7 @@ function About({ task: t, view, steps, inside }: { task: Task; view: View | null
   if (t.rule) out.push(<><Icon name="repeat" size={13} />{words.rule(t.rule)}</>);
   if (steps) out.push(tr("{0} of {1}", ...steps));
   if (view === null || (listOf(view) === null && view !== "all")) out.push(listName(db.list(t.list)));
+  for (const c of t.categories) out.push(<span class="category"><i style={{ backgroundColor: PEOPLE[categoryTone(c)] }} />{c}</span>);
   if (t.files.length) out.push(<Icon name="attach" size={14} title={tr("Files")} />);
   if (t.note) out.push(<Icon name="note" size={14} title={tr("Note")} />);
   return out.length ? <span class="about">{out.map((x, i) => <span key={i}>{x}</span>)}</span> : null;
@@ -131,6 +155,22 @@ export function Tasks({ onDrag }: { onDrag: (list: string) => void }) {
     all[at + (e.key === "ArrowDown" ? 1 : -1)]?.focus();
   };
 
+  // Ctrl adds a task to the chosen ones, Shift all up to it.
+  const { selected, selecting } = state, order = lines.flatMap((l) => ("task" in l ? [l.task.id] : [])), chosenTasks = order.filter((id) => selected.includes(id)).map((id) => db.task(id)!), anchor = useRef("");
+  const click = (e: MouseEvent, id: string): void => {
+    if (e.shiftKey && (selected.length || state.task)) {
+      const [a, b] = [order.indexOf(anchor.current || state.task), order.indexOf(id)].sort((x, y) => x - y);
+      app.select([...new Set([...(e.ctrlKey || e.metaKey ? selected : []), ...order.slice(Math.max(a, 0), b + 1)])]);
+      return;
+    }
+    anchor.current = id;
+    if (e.ctrlKey || e.metaKey || selecting) app.toggle(id);
+    else {
+      if (selected.length) app.select([]);
+      app.openTask(id);
+    }
+  };
+
   return (
     <main class="tasks" ref={pane} aria-label={title} onKeyDown={keys}>
       <header>
@@ -147,6 +187,7 @@ export function Tasks({ onDrag }: { onDrag: (list: string) => void }) {
         ])} />}
         {!query && <IconButton icon="theme" title={tr("Theme")} onClick={() => app.update({ panel: "themes" })} />}
         {list && !query && <IconButton icon="more" title={tr("List options")} onClick={(e) => app.menu(e.currentTarget, [
+          { title: tr("Select tasks"), icon: "select", act: () => app.select([], true) },
           { title: list.showsCompleted ? tr("Hide completed") : tr("Show completed"), icon: "eye", act: () => app.edit((d) => d.edit("lists", list.id, { show_completed: !list.showsCompleted })) },
           ...(list.isDefault ? [] : [
             { title: tr("Rename"), icon: "edit", act: () => app.name(tr("List name"), list.name, (name) => app.edit((d) => d.edit("lists", list.id, { name }))) }, { line: true, title: "" },
@@ -165,13 +206,14 @@ export function Tasks({ onDrag }: { onDrag: (list: string) => void }) {
             }
             const t = l.task, place = query ? i : open.indexOf(t), own = query ? lines.slice(0, i).filter((x) => "task" in x).length : place;
             return (
-              <li key={t.id} class={`task${state.task === t.id ? " chosen" : ""}${drag.mark(own)}`} data-place={t.isDone ? undefined : own}
-                onPointerDown={t.isDone ? undefined : (e) => drag.start(e as PointerEvent, own)} onClick={() => app.openTask(t.id)} onContextMenu={(e) => (e.preventDefault(), document.body.classList.contains("moving") || app.menu({ x: e.clientX, y: e.clientY }, taskMenu(app, t)))}>
+              <li key={t.id} class={`task${state.task === t.id ? " chosen" : ""}${selected.includes(t.id) ? " selected" : ""}${drag.mark(own)}`} aria-selected={selected.length || selecting ? selected.includes(t.id) : undefined} data-place={t.isDone ? undefined : own}
+                onPointerDown={t.isDone ? undefined : (e) => drag.start(e as PointerEvent, own)} onMouseDown={(e) => e.shiftKey && e.preventDefault()} onClick={(e) => click(e, t.id)} onContextMenu={(e) => (e.preventDefault(), document.body.classList.contains("moving") || app.menu({ x: e.clientX, y: e.clientY }, selected.length > 1 && selected.includes(t.id) ? selectionMenus(app, chosenTasks) : taskMenu(app, t)))}>
                 <Check done={t.isDone} onChange={() => app.edit((d) => d.setDone(t.id, !t.isDone))} />
                 <span class="open" role="button" tabIndex={0} onKeyDown={(e) => {
-                  if (e.key === "Enter") app.openTask(t.id);
+                  if (e.key === "Enter") selecting ? app.toggle(t.id) : app.openTask(t.id);
+                  else if (e.key === " " && (e.ctrlKey || selecting)) app.toggle(t.id);
                   else if (e.key === " ") app.edit((d) => d.setDone(t.id, !t.isDone));
-                  else if (e.key === "Delete") app.deleteTask(t.id);
+                  else if (e.key === "Delete") app.deleteTasks(selected.includes(t.id) ? selected : [t.id]);
                   else return;
                   e.preventDefault();
                 }}><span class={t.isDone ? "title is-done" : "title"}>{t.title}</span><About task={t} view={query ? null : view} steps={steps.get(t.id)} inside={l.inside} /></span>
@@ -182,7 +224,13 @@ export function Tasks({ onDrag }: { onDrag: (list: string) => void }) {
           })}
         </ul>
       </div>
-      {view !== "completed" && view !== "assigned" && !query && <NewTask view={view} theme={theme} />}
+      {selected.length || selecting ? (
+        <div class="selection" role="toolbar" aria-label={tr("Selected: {0}", selected.length)}>
+          <IconButton icon="close" size={16} title={tr("Cancel")} onClick={() => app.select([], false)} /><strong>{tr("Selected: {0}", selected.length)}</strong>
+          <IconButton icon="select" title={tr("Select all")} onClick={() => app.select(order)} />
+          {selectionMenus(app, chosenTasks).map((i) => <IconButton key={i.icon} icon={i.icon as IconName} title={i.title} disabled={!selected.length} onClick={(e) => (i.items ? app.menu(e.currentTarget, i.items) : i.act!())} />)}
+        </div>
+      ) : view !== "completed" && view !== "assigned" && !query && <NewTask view={view} theme={theme} />}
     </main>
   );
 }

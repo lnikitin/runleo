@@ -238,9 +238,13 @@ def formatted() -> dict:
                                                for _ in range(r.randint(0, 4))], r.randint(0, 6), r.randint(0, 12000))] for _ in range(60)]
     pages = ["<html><head><meta charset=x>\r\n<style>b{}</style></head>\r\n<body>\r\n<div>One &amp; two</div>\r\n<div><br></div>\r\n<div><b>Bold</b> and&nbsp;<i>more</i></div></body></html>", "one\r\ntwo", "<b", "",
              '<p>See <a href="https://x.y/?a=1&amp;b=2">the page</a>, <A HREF=https://x.y>https://x.y</a> <a href="javascript:x">z</a></p>', "<ul><li>d<ul><li>e</li></ul></li><li><p>f</p></li><li><br></li></ul>"]
+    pages.append("<p>https://a.b/c, www.d.e. xhttps://f <b>https://g.h</b></p>")
     pages += ["".join(r.choices(tags, k=r.randint(1, 16))) for _ in range(80)]
     return {"read": [{"note": n, "lines": marks.read(n), "plain": marks.plain(n), "again": marks.write(marks.read(n))} for n in notes],
-            "write": [{"lines": x, "note": marks.write(x)} for x in lines], "pages": [{"page": p, "note": marks.write(marks.from_html(p))} for p in pages]}
+            "write": [{"lines": x, "note": marks.write(x)} for x in lines], "pages": [{"page": p, "note": marks.write(marks.from_html(p))} for p in pages],
+            "received": [{"given": g, "result": marks.received(*g)} for g in (["", "Buy milk", ""], ["", "One\r\ntwo\n\nthree ", ""], ["A page", "https://a.b/c", ""], ["A page", "Look: https://a.b/c", "https://a.b/c"], ["A\npage", "", "https://a.b/c"],
+                                                                                 ["", "https://a.b/c", ""], ["", "", "https://a.b/c"], ["", "https://a.b/c", "https://a.b/c"], ["Same", "Same", ""], ["", "", ""])],
+            "edited": [{"note": n, "lines": x, "result": marks.edited(n, x)} for n, x in ((notes[2], marks.read(notes[2])), ("* a\n\t- b\nc", [*marks.read("* a\n\t- b"), marks.line("h1", [marks.span("d")])]))]}
 
 
 def shared() -> dict:

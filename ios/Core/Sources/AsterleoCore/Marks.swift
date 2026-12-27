@@ -177,6 +177,38 @@ private func bare(_ s: Scalars, _ i: Int) -> Int? {
     return n
 }
 
+extension NoteLine {
+    /// The same line, where the addresses that stand in the text are links. For what comes from a page or an editor.
+    public var withLinks: NoteLine {
+        var out: [NoteSpan] = []
+        for s in spans {
+            let text = Scalars(s.text.unicodeScalars)
+            var start = 0, i = 0
+            while s.link.isEmpty, i < text.count {
+                let n = (text[i] == "h" || text[i] == "w") && !word(text.at(i - 1)) ? bare(text, i) ?? 0 : 0
+                if n > 0 {
+                    let address = string(text[i..<(i + n)])
+                    out.put(NoteSpan(string(text[start..<i]), s.style))
+                    out.put(NoteSpan(address, s.style, link: text[i] == "w" ? "https://" + address : address))
+                    start = i + n
+                }
+                i += max(n, 1)
+            }
+            out.put(NoteSpan(string(text[start...]), s.style, link: s.link))
+        }
+        return NoteLine(kind, out, level: level, number: number)
+    }
+}
+
+/// The note after it has been edited: these lines, and those that are still the same as they were written before
+public func editedNote(_ note: String, _ new: [NoteLine]) -> String {
+    let before = Dictionary(lines(note).map { (writeNote([readLine($0)]), $0) }) { $1 }
+    return new.map { line in
+        let text = writeNote([line])
+        return before[text] ?? text
+    }.joined(separator: "\n")
+}
+
 // MARK: Writing
 
 /// The note that shows these lines. Whatever happens to rare formatting, the text always comes out as it is.
@@ -424,7 +456,7 @@ public func noteOfPage(_ page: String) -> [NoteLine] {
         }
     }
     flush()
-    out = out.map(\.tidy)
+    out = out.map(\.tidy.withLinks)
     while out.last?.spans.isEmpty == true { out.removeLast() }
     return Array(out.drop { $0.spans.isEmpty })
 }

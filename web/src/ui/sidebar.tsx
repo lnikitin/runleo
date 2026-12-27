@@ -1,4 +1,6 @@
 import type { Item } from "../app.ts";
+import { shows } from "../core/choices.ts";
+import type { Day } from "../core/day.ts";
 import { ApiError } from "../core/api.ts";
 import type { Database } from "../core/database.ts";
 import { type List, type View, listOf } from "../core/entities.ts";
@@ -8,7 +10,7 @@ import { problem, tr, viewName } from "../words.ts";
 import { type IconName, Icon, IconButton, useApp, useDrag } from "./parts.tsx";
 
 /** The views above the lists. What is assigned to the user appears with the first shared list. */
-export const builtIn = (db: Database): [View, IconName][] => ([["myday", "my-day"], ["important", "star"], ["planned", "calendar"], ["assigned", "person"], ["all", "all"], ["completed", "completed"]] as [View, IconName][]).filter(([v]) => v !== "assigned" || db.shared.size);
+export const builtIn = (db: Database, now: Day): [View, IconName][] => ([["myday", "my-day"], ["important", "star"], ["planned", "calendar"], ["assigned", "person"], ["all", "all"], ["completed", "completed"]] as [View, IconName][]).filter(([v]) => (v !== "assigned" || db.shared.size) && shows(db, v, now));
 
 export function Sidebar({ under }: { under: string }) {
   const app = useApp(), { db, state } = app, home = db.defaultList, groups = db.groups;
@@ -69,7 +71,7 @@ export function Sidebar({ under }: { under: string }) {
         {state.search && <IconButton icon="close" size={12} title={tr("Clear")} onClick={() => app.update({ search: "" })} />}
       </div>
       <div class="lists" data-places>
-        <ul>{builtIn(db).map(([v, icon]) => row(v, icon))}{home && row(`list:${home.id}`, "home")}</ul>
+        <ul>{builtIn(db, state.today).map(([v, icon]) => row(v, icon))}{home && row(`list:${home.id}`, "home")}</ul>
         <ul>{lists.filter((l) => !groupOf(l)).map((l) => row(`list:${l.id}`, null))}</ul>
         {groups.map((g) => {
           const name = `group_${g.id}`, isOpen = db.settings[name] !== false;

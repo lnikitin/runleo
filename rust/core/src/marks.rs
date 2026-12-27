@@ -220,6 +220,33 @@ fn bare(s: &[char], i: usize) -> Option<usize> {
     Some(n)
 }
 
+/// The same line, where the addresses that stand in the text are links. For what comes from a page or an editor.
+pub fn with_links(line: NoteLine) -> NoteLine {
+    let mut out = Vec::new();
+    for s in &line.spans {
+        let (text, mut start, mut i): (Vec<char>, _, _) = (s.text.chars().collect(), 0, 0);
+        while s.link.is_empty() && i < text.len() {
+            let n = if matches!(text[i], 'h' | 'w') && !word(if i > 0 { text.get(i - 1) } else { None }) { bare(&text, i).unwrap_or(0) } else { 0 };
+            if n > 0 {
+                let address: String = text[i..i + n].iter().collect();
+                add(&mut out, &text[start..i].iter().collect::<String>(), s.style, "");
+                add(&mut out, &address, s.style, &if text[i] == 'w' { format!("https://{address}") } else { address.clone() });
+                start = i + n;
+            }
+            i += n.max(1);
+        }
+        add(&mut out, &text[start..].iter().collect::<String>(), s.style, &s.link);
+    }
+    NoteLine { spans: out, ..line }
+}
+
+/// The note after it has been edited: these lines, and those that are still the same as they were written before
+pub fn edited_note(note: &str, lines: &[NoteLine]) -> String {
+    let before: std::collections::HashMap<String, &str> = note.split('\n').map(|l| (write_note(&[read_line(l)]), l)).collect();
+    let lines: Vec<String> = lines.iter().map(|l| write_note(std::slice::from_ref(l))).map(|l| before.get(&l).map_or(l.clone(), |x| x.to_string())).collect();
+    lines.join("\n")
+}
+
 // ---------- Writing ----------
 
 /// The note that shows these lines. Whatever happens to rare formatting, the text always comes out as it is.
@@ -524,7 +551,7 @@ pub fn note_of_page(page: &str) -> Vec<NoteLine> {
         }
     }
     p.flush(false, LineKind::Text);
-    let mut out: Vec<NoteLine> = p.out.iter().map(tidy).collect();
+    let mut out: Vec<NoteLine> = p.out.iter().map(tidy).map(with_links).collect();
     let full = |l: &NoteLine| !l.spans.is_empty();
     out.truncate(out.iter().rposition(full).map_or(0, |n| n + 1));
     out.drain(..out.iter().position(full).unwrap_or(0));
