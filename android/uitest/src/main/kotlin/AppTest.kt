@@ -233,7 +233,7 @@ class AppTest {
                 tap("tab-lists")
                 tap("settings")
                 down("sign-out")
-        tap("sign-out")
+                tap("sign-out")
                 tap("yes")
             }
             signIn()

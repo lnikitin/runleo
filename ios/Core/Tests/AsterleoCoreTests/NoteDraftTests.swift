@@ -17,7 +17,7 @@ final class NoteDraftTests: XCTestCase {
     }
 
     private func back(_ d: inout NoteDraft) {
-        let range = d.from < d.to ? NSRange(location: d.from, length: d.to - d.from) : NSRange(location: d.from - 1, length: 1)
+        let range = d.from < d.to ? NSRange(location: d.from, length: d.to - d.from) : (d.text as NSString).rangeOfComposedCharacterSequence(at: d.from - 1)
         d.type((d.text as NSString).replacingCharacters(in: range, with: ""), from: range.location, to: range.location)
     }
 
@@ -71,7 +71,8 @@ final class NoteDraftTests: XCTestCase {
             var d = NoteDraft(start)
             XCTAssertEqual(d.note(start), start)
             for _ in 0..<Int.random(in: 1..<12, using: &r) {
-                let a = Int.random(in: 0...d.count, using: &r), b = Int.random(in: a...d.count, using: &r)
+                let units = Array(d.text.utf16), whole = { (i: Int) in i < units.count && UTF16.isTrailSurrogate(units[i]) ? i - 1 : i }
+                let a = whole(Int.random(in: 0...d.count, using: &r)), b = max(a, whole(Int.random(in: a...d.count, using: &r)))
                 (d.from, d.to) = (a, b)
                 switch Int.random(in: 0..<10, using: &r) {
                 case 0: d.toggle([.bold, .italic, .underline].randomElement(using: &r)!)

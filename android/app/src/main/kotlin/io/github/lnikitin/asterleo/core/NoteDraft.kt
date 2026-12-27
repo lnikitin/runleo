@@ -90,6 +90,8 @@ class NoteDraft(val text: String, val runs: List<Stretch>, val from: Int = 0, va
         return NoteDraft(text.replaceRange(from, to, new), joined(inks), moved(this.from), moved(this.to))
     }
 
+    private fun isInside(i: Int) = i > 0 && i < text.length && text[i].isLowSurrogate() && text[i - 1].isHighSurrogate()
+
     /** A line is a heading as a whole, and there are neither headings in lists nor formatted bullets. */
     private fun settled(): NoteDraft {
         val inks = inks()
@@ -100,7 +102,8 @@ class NoteDraft(val text: String, val runs: List<Stretch>, val from: Int = 0, va
             // What comes after the end of a heading is no heading, unless it was one before.
             val kind = if (prefix > 0 || start == end) LineKind.TEXT else inks[start].kind
             for (i in start until minOf(end + 1, text.length)) {
-                val new = if (i < start + prefix || i == end) Ink(kind = kind) else inks[i].copy(kind = kind)
+                // An emoji of two characters looks the same as a whole.
+                val new = if (isInside(i)) inks[i - 1] else if (i < start + prefix || i == end) Ink(kind = kind) else inks[i].copy(kind = kind)
                 if (inks[i] != new) inks[i] = new
             }
             start = end + 1
@@ -144,7 +147,8 @@ class NoteDraft(val text: String, val runs: List<Stretch>, val from: Int = 0, va
         val same = text.commonPrefixWith(new.text).length
         val tail = text.commonSuffixWith(new.text).length
         fun moved(i: Int) = if (i <= same) i else if (text.length - i <= tail) maxOf(new.text.length - (text.length - i), same) else minOf(same, new.text.length)
-        return NoteDraft(new.text, new.runs, moved(from), maxOf(moved(from), moved(to)))
+        fun whole(i: Int) = if (new.isInside(i)) i - 1 else i
+        return NoteDraft(new.text, new.runs, whole(moved(from)), whole(maxOf(moved(from), moved(to))))
     }
 
     /** Text, a heading or a smaller one */

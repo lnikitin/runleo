@@ -8,7 +8,7 @@ import org.junit.Test
 class NoteDraftTest {
     /** Types into the draft at the cursor. */
     private fun NoteDraft.type(s: String, typing: Set<Style>? = null) = s.fold(this) { d, c -> d.typed(d.text.replaceRange(d.from, d.to, "$c"), d.from + 1, d.from + 1, typing) }
-    private fun NoteDraft.back() = if (from < to) typed(text.removeRange(from, to), from, from) else typed(text.removeRange(from - 1, from), from - 1, from - 1)
+    private fun NoteDraft.back() = if (from < to) typed(text.removeRange(from, to), from, from) else (if (text[from - 1].isLowSurrogate()) 2 else 1).let { typed(text.removeRange(from - it, from), from - it, from - it) }
     private fun NoteDraft.choose(from: Int, to: Int) = NoteDraft(text, runs, from, to)
     private fun NoteDraft.choose(s: String) = choose(text.indexOf(s), text.indexOf(s) + s.length)
 
@@ -63,14 +63,15 @@ class NoteDraftTest {
             var d = NoteDraft.of(start)
             assertEquals(start, d.note(start))
             repeat(r.nextInt(1, 12)) {
-                val a = r.nextInt(d.text.length + 1)
-                val b = r.nextInt(a, d.text.length + 1)
+                fun whole(i: Int) = if (i < d.text.length && d.text[i].isLowSurrogate()) i - 1 else i
+                val a = whole(r.nextInt(d.text.length + 1))
+                val b = maxOf(a, whole(r.nextInt(a, d.text.length + 1)))
                 d = when (r.nextInt(10)) {
                     0 -> d.choose(a, b).toggle(Style.entries.random(r))
                     1 -> d.choose(a, b).become(listOf(LineKind.TEXT, LineKind.HEADING, LineKind.SUBHEADING).random(r))
                     2 -> d.choose(a, b).toggleList(listOf(LineKind.BULLET, LineKind.NUMBER).random(r))
                     3 -> d.choose(a, b).link("https://x.y")
-                    4 -> if (d.text.isEmpty()) d else d.choose(maxOf(a, 1), maxOf(b, a, 1)).back()
+                    4 -> if (b == 0) d else d.choose(a, b).let { if (a == 0 && b == 0) it else if (a < b || a > 0) it.back() else it }
                     5 -> d.follow(List(r.nextInt(8)) { bits.random(r) }.joinToString(""))
                     else -> d.choose(a, b).run { bits.random(r).let { typed(text.replaceRange(from, to, it), from + it.length, from + it.length) } }
                 }

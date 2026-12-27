@@ -134,6 +134,9 @@ public struct NoteDraft: Equatable, Sendable {
         (from, to) = (moved(from), moved(to))
     }
 
+    /// The place is in the middle of a character of two units, like an emoji.
+    private func isInside(_ i: Int) -> Bool { i > 0 && i < count && UTF16.isTrailSurrogate(units[i]) && UTF16.isLeadSurrogate(units[i - 1]) }
+
     /// A line is a heading as a whole, and there are neither headings in lists nor formatted bullets.
     private mutating func settle() {
         var start = 0
@@ -142,6 +145,7 @@ public struct NoteDraft: Equatable, Sendable {
             let kind = prefix > 0 || start == end ? .text : inks[start].kind
             for i in start..<min(end + 1, count) {
                 if i < start + prefix || i == end { inks[i] = Ink(kind: kind) } else { inks[i].kind = kind }
+                if isInside(i) { inks[i] = inks[i - 1] }
             }
             start = end + 1
         }
@@ -211,7 +215,7 @@ public struct NoteDraft: Equatable, Sendable {
         func moved(_ i: Int) -> Int { i <= same ? i : count - i <= tail ? max(new.count - (count - i), same) : min(same, new.count) }
         let place = (moved(from), max(moved(from), moved(to)))
         self = new
-        (from, to) = place
+        (from, to) = (isInside(place.0) ? place.0 - 1 : place.0, isInside(place.1) ? place.1 - 1 : place.1)
     }
 
     public var lines: [NoteLine] {
@@ -224,9 +228,9 @@ public struct NoteDraft: Equatable, Sendable {
                 spans.append(NoteSpan(String(decoding: units[i..<next], as: UTF16.self), ink.style, link: ink.link))
                 i = next
             }
-            let line = if let prefix { NoteLine(prefix.number == 0 ? .bullet : .number, spans, level: prefix.level, number: prefix.number) }
-            else { NoteLine(start == end ? .text : inks[start].kind, spans) }
-            out.append(line.withLinks())
+            var line = NoteLine(start == end ? .text : inks[start].kind, spans)
+            if let prefix { (line.kind, line.level, line.number) = (prefix.number == 0 ? .bullet : .number, prefix.level, prefix.number) }
+            out.append(line.withLinks)
             start = end + 1
         }
         return out
