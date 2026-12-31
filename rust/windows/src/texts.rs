@@ -245,7 +245,7 @@ pub const TEXTS: &[(&str, &str, &str)] = &[
     ("Shared list activity", "Изменения в общих списках", "Umumiy ro‘yxatlardagi o‘zgarishlar"),
     ("Show", "Показать", "Ko‘rsatish"),
     ("Show completed", "Показать завершённые", "Bajarilganlarni ko‘rsatish"),
-    ("Show tasks due today in My Day", "Показывать задачи на сегодня в «Моём дне»", "Bugungi vazifalarni «Mening kunim»da ko‘rsatish"),
+    ("Show tasks due today in My Day", "Задачи на сегодня в «Моём дне»", "Bugungi vazifalar «Mening kunim»da"),
     ("Sign in", "Войти", "Kirish"),
     ("Sign in again to sync", "Войдите заново, чтобы синхронизировать", "Sinxronlash uchun qayta kiring"),
     ("Sign in with a password", "Войти с паролем", "Parol bilan kirish"),

@@ -274,7 +274,7 @@ struct TaskQuestions: ViewModifier {
     }
 }
 
-/// A switch for something that is the same on all devices
+/// A switch for something that is the same on all devices. iOS 26 ends its name after the second line, whatever is asked for.
 struct ChoiceToggle: View {
     let what: Choice, name: String, icon: String
     /// The switch says the opposite.
@@ -282,11 +282,8 @@ struct ChoiceToggle: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        Toggle(isOn: Binding { model.db.chosen(what) != not } set: { on in model.edit { $0.choose(what, on != not) } }) {
-            // iOS 26 ends a name after the second line on its own.
-            Label { Text(name).lineLimit(nil).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: icon) }
-        }
-        .accessibilityIdentifier("choice-\(what.rawValue)")
+        Toggle(isOn: Binding { model.db.chosen(what) != not } set: { on in model.edit { $0.choose(what, on != not) } }) { Label(name, systemImage: icon) }
+            .accessibilityIdentifier("choice-\(what.rawValue)")
     }
 }
 

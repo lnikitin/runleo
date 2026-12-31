@@ -5536,13 +5536,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Показывать задачи на сегодня в «Моём дне»"
+            "value": "Задачи на сегодня в «Моём дне»"
           }
         },
         "uz": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bugungi vazifalarni «Mening kunim»da ko‘rsatish"
+            "value": "Bugungi vazifalar «Mening kunim»da"
           }
         }
       }

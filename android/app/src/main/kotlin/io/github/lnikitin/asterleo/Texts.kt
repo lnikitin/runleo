@@ -256,7 +256,7 @@ internal val texts = mapOf(
     "Shared list" to ("Общий список" to "Umumiy ro‘yxat"),
     "Shared list activity" to ("Изменения в общих списках" to "Umumiy ro‘yxatlardagi o‘zgarishlar"),
     "Show completed" to ("Показать завершённые" to "Bajarilganlarni ko‘rsatish"),
-    "Show tasks due today in My Day" to ("Показывать задачи на сегодня в «Моём дне»" to "Bugungi vazifalarni «Mening kunim»da ko‘rsatish"),
+    "Show tasks due today in My Day" to ("Задачи на сегодня в «Моём дне»" to "Bugungi vazifalar «Mening kunim»da"),
     "Sign in" to ("Войти" to "Kirish"),
     "Sign in again to sync" to ("Войдите заново, чтобы синхронизировать" to "Sinxronlash uchun qayta kiring"),
     "Sign in with a password" to ("Войти с паролем" to "Parol bilan kirish"),
