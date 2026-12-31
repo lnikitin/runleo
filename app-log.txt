@@ -1,0 +1,3 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-31 10:10:38.931 Df log[81267:0] [com.apple.log:] log run noninteractively, parent: 10020 (launchd_sim), args: 'log' 'show' '--last' '25m' '--style' 'compact' '--predicate' 'eventMessage CONTAINS "Asterleo: " OR process == "AsterleoPush" OR (eventMessage CONTAINS "asterleo" AND eventMessage CONTAINS[c] "
