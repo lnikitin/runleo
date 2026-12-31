@@ -40,6 +40,10 @@ object Push {
         }
     }.isSuccess
 
+    /** The server could not be told: the next time that the app is opened. */
+    @Synchronized
+    fun again() { known = null }
+
     /** Whenever the app is opened, and after everything that this depends on. Not on the main thread. */
     @Synchronized
     fun refresh(context: Context, model: Model) {
@@ -67,7 +71,7 @@ object Push {
 
 /** Messages of Google come here, also if the app is closed. */
 class PushService : FirebaseMessagingService() {
-    override fun onRegistered(installationId: String) { runCatching { model.syncer.wake(installationId) } }
+    override fun onRegistered(installationId: String) { if (runCatching { model.syncer.wake(installationId) }.isFailure) Push.again() }
 
     override fun onMessageReceived(message: RemoteMessage) {
         // What the sync brings is told by the model. Without a connection Android tries it again soon.
