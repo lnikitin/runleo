@@ -55,13 +55,18 @@ class MainActivity : ComponentActivity() {
         model.start()
     }
 
+    override fun onResume() {
+        super.onResume()
+        model.listenForOthers() // also after the question for the permission
+    }
+
     override fun onStop() {
         super.onStop()
         model.stop()
     }
 
     companion object {
-        /** Opens a place in the app: myday, planned, add, task/ID, list/ID. */
+        /** Opens a place in the app: myday, planned, add, task/ID, list/ID, list/ID/TASK. */
         fun link(context: Context, place: String) =
             Intent(Intent.ACTION_VIEW, Uri.parse("asterleo://$place"), context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }

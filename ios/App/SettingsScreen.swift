@@ -49,6 +49,7 @@ struct SettingsScreen: View {
                 Section { ViewToggles() } header: { Text(tr("Smart lists")) } footer: { Text(tr("The same on all your devices")) }
                 Section {
                     row(tr("Language"), "globe", value: Locale.current.localizedString(forLanguageCode: appLanguage)?.capitalizedFirst) { openSystemSettings() }
+                    ActivityToggle()
                     if remindersOff {
                         Button { openSystemSettings() } label: {
                             Label {

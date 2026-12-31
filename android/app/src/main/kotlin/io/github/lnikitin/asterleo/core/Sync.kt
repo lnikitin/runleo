@@ -233,6 +233,14 @@ class Syncer(
         }
     }
 
+    /** From now on the server wakes this phone up through Google when others do something in a shared list, or, without an address, not any
+     * more. A server that cannot do this does not know the request. */
+    fun wake(address: String?) {
+        val db = storage.db
+        if (!db.signedIn) return
+        try { api(db.server).wake(db.token, address) } catch (e: ApiException.Server) { if (e.status != 404) throw e }
+    }
+
     /** The server of the public service does not answer. Perhaps it has another address now. Null if there is no connection at all. */
     internal fun lookForServer(): Boolean? {
         val server = storage.db.server

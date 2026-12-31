@@ -35,6 +35,7 @@ You need a Cloudflare account and a domain that is managed there. The free plan 
 | `CLOUDFLARE_API_TOKEN` | the token from step 2 |
 | `ADMIN_TOKEN` | a long random text for `admin.mjs`, for example from `openssl rand -hex 32`; shorter ones than 24 characters are refused |
 | `GOOGLE_CLIENT_SECRET`, `MICROSOFT_CLIENT_SECRET`, `APPLE_PRIVATE_KEY` | from the registrations with Google, Microsoft and Apple |
+| `FIREBASE_KEY` | for [notifications on Android](#notifications-about-shared-lists) |
 
 | Variables | |
 | --- | --- |
@@ -45,8 +46,33 @@ You need a Cloudflare account and a domain that is managed there. The free plan 
 | `ASTERLEO_ALLOWED` | who may sign up: `*` for everybody (the default), or email addresses and `@domains` separated by commas |
 | `ASTERLEO_MOVED`, `ASTERLEO_PROTOCOL_ENDS` | only when [the address or the protocol changes](../README.md#new-addresses-versions-and-protocols). To take one back, empty it and run `npx wrangler secret delete` with its name |
 | `GOOGLE_CLIENT_ID`, `MICROSOFT_CLIENT_ID`, `MICROSOFT_TENANT`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_SERVICE_ID` | from the same registrations; a service without its values is not offered |
+| `APPLE_PUSH`, `FIREBASE_APP` | for [notifications about shared lists](#notifications-about-shared-lists) |
 
 How to register with Google, Microsoft and Apple is described in the [main guide](../README.md#sign-in-with-google-microsoft-or-apple). The addresses are the same: `https://YOUR-DOMAIN/api/oauth/callback/google` and so on.
+
+## Notifications about shared lists
+
+When somebody adds or completes a task in a shared list, or assigns one, the other members are told. Every open app finds this out by itself. A phone whose app is closed has to be woken up, and only Apple and Google can do that. The server sends them a message without any content: they learn that something has happened in the app and when, but not in which list, what, or who has done it. The phone then fetches the change, opens it with its key and writes the text itself.
+
+This needs two registrations. Without them everything else works, and a closed app shows the changes when it is opened.
+
+**iPhone.** You need the membership in the Apple Developer Program.
+
+1. In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list) open the app `io.github.lnikitin.asterleo` and turn on **Push Notifications**.
+2. Under **Keys** add **Apple Push Notifications service (APNs)** to the key that you use for signing in with Apple, for both environments, or make one key for both services. The server uses one key: `APPLE_KEY_ID` and `APPLE_PRIVATE_KEY`.
+3. Add the variable `APPLE_PUSH` with the value `on`.
+
+**Android.** This is free.
+
+1. Make a project in the [Firebase console](https://console.firebase.google.com/). It does not need Google Analytics.
+2. Add an Android app with the package name `io.github.lnikitin.asterleo`. Firebase offers a file `google-services.json`. The app does not need it, but it has four values that the server hands out to the app. Add them as the variable `FIREBASE_APP`:
+
+   ```
+   {"project": "project_id", "app": "mobilesdk_app_id", "key": "current_key", "sender": "project_number"}
+   ```
+
+   These values are not secret.
+3. Open **Project settings → Service accounts → Generate new private key** and add the whole content of the file as the secret `FIREBASE_KEY`. This one is secret: whoever has it can send messages to the app.
 
 ## Administration
 

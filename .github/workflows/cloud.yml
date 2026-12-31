@@ -77,12 +77,15 @@ jobs:
           APPLE_KEY_ID: ${{ vars.APPLE_KEY_ID }}
           APPLE_SERVICE_ID: ${{ vars.APPLE_SERVICE_ID }}
           APPLE_PRIVATE_KEY: ${{ secrets.APPLE_PRIVATE_KEY }}
+          APPLE_PUSH: ${{ vars.APPLE_PUSH }}
+          FIREBASE_APP: ${{ vars.FIREBASE_APP }}
+          FIREBASE_KEY: ${{ secrets.FIREBASE_KEY }}
           ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
         run: |
           umask 077
           node -e '
             const names = ["ASTERLEO_OPERATOR", "ASTERLEO_CONTACT", "ASTERLEO_ALLOWED", "ASTERLEO_PUBLIC_URL", "ASTERLEO_WEB_URL", "ASTERLEO_MOVED", "ASTERLEO_PROTOCOL_ENDS", "ADMIN_TOKEN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "MICROSOFT_CLIENT_ID",
-              "MICROSOFT_CLIENT_SECRET", "MICROSOFT_TENANT", "APPLE_TEAM_ID", "APPLE_KEY_ID", "APPLE_SERVICE_ID", "APPLE_PRIVATE_KEY"];
+              "MICROSOFT_CLIENT_SECRET", "MICROSOFT_TENANT", "APPLE_TEAM_ID", "APPLE_KEY_ID", "APPLE_SERVICE_ID", "APPLE_PRIVATE_KEY", "APPLE_PUSH", "FIREBASE_APP", "FIREBASE_KEY"];
             require("fs").writeFileSync(process.argv[1], JSON.stringify(Object.fromEntries(names.filter((n) => process.env[n]).map((n) => [n, process.env[n]]))))' "$RUNNER_TEMP/values.json"
           npx wrangler deploy --domain "$ASTERLEO_DOMAIN" --secrets-file "$RUNNER_TEMP/values.json"
           rm "$RUNNER_TEMP/values.json"

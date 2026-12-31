@@ -1,6 +1,6 @@
 //! Windows itself: one running program, the icon near the clock, reminders, the clipboard, the protected store.
 
-use super::{Heard, Notice};
+use super::{Heard, News, Notice};
 use crate::words::tr;
 use asterleo_core::{Moment, TokenStore, sha256};
 use std::ffi::c_void;
@@ -12,7 +12,7 @@ use std::time::Duration;
 use windows::Data::Xml::Dom::XmlDocument;
 use windows::Foundation::{DateTime, IReference, PropertyValue};
 use windows::Security::Credentials::UI::{UserConsentVerificationResult, UserConsentVerifier, UserConsentVerifierAvailability};
-use windows::UI::Notifications::{ScheduledToastNotification, ToastNotificationManager};
+use windows::UI::Notifications::{ScheduledToastNotification, ToastNotification, ToastNotificationManager};
 use windows::Win32::Foundation::*;
 use windows::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
 use windows::Win32::Graphics::Dwm::{DWMWA_USE_IMMERSIVE_DARK_MODE, DwmSetWindowAttribute};
@@ -481,6 +481,8 @@ pub fn add_to_claude(folder: &Path) -> bool {
 // Reminders. Windows shows them at their time even if the program does not run; the buttons open links asterleo://
 
 const GROUP: &str = "reminders";
+/// The group of the notices about shared lists
+const NEWS: &str = "shared";
 
 fn ticks(at: Moment) -> DateTime {
     DateTime { UniversalTime: (at + 11_644_473_600_000) * 10_000 }
@@ -546,6 +548,36 @@ pub fn schedule(notices: &[Notice], past: &[String]) -> Result<()> {
         }
     }
     result
+}
+
+/// Shows at once what others have done in the shared lists.
+pub fn announce(news: &[News]) -> Result<()> {
+    unsafe { let _ = RoInitialize(RO_INIT_MULTITHREADED); }
+    let notifier = ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(NAME))?;
+    for n in news {
+        let content = XmlDocument::new()?;
+        content.LoadXml(&HSTRING::from(format!(
+            "<toast activationType=\"protocol\" launch=\"asterleo://list/{}/{}\"><visual><binding template=\"ToastGeneric\"><text>{}</text><text>{}</text></binding></visual></toast>",
+            escaped(&n.list), escaped(&n.task), escaped(&n.title), escaped(&n.body),
+        )))?;
+        let toast = ToastNotification::CreateToastNotification(&content)?;
+        toast.SetTag(&HSTRING::from(if n.task.is_empty() { &n.list } else { &n.task }))?; // a newer notice about the same task takes its place
+        toast.SetGroup(&HSTRING::from(NEWS))?;
+        notifier.Show(&toast)?;
+    }
+    Ok(())
+}
+
+/// The user works with the window at this moment.
+pub fn is_looking() -> bool {
+    window().is_some_and(|w| unsafe { GetForegroundWindow() } == w)
+}
+
+/// The notices about shared lists that Windows has shown, for the tests
+pub fn announced() -> Result<Vec<String>> {
+    let shown = ToastNotificationManager::History()?.GetHistoryWithId(&HSTRING::from(NAME))?;
+    let of_lists: Vec<_> = shown.into_iter().filter(|t| t.Group().is_ok_and(|g| g == *NEWS)).collect();
+    of_lists.into_iter().map(|t| Ok(t.Content()?.GetXml()?.to_string())).collect()
 }
 
 /// The reminders that Windows is going to show, for the tests: tasks and texts

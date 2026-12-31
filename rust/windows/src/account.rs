@@ -250,7 +250,13 @@ impl Program {
                 self.open_task(id);
                 self.write_note();
             }
-            "list" => self.show(&format!("list:{id}")),
+            "list" => {
+                let (list, task) = id.split_once('/').unwrap_or((id, ""));
+                self.show(&format!("list:{list}"));
+                if !task.is_empty() {
+                    self.open_task(task);
+                }
+            }
             "myday" | "planned" => self.show(place),
             "done" => self.edit(|db| db.set_done(id, true)),
             "later" => self.edit(|db| db.set_reminder(id, Some(now() + 3_600_000))),

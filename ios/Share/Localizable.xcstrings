@@ -257,6 +257,29 @@
         }
       }
     },
+    "Assigned to you: {0}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assigned to you: {0}"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вам назначено: {0}"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sizga tayinlandi: {0}"
+          }
+        }
+      }
+    },
     "Autumn": {
       "extractionState": "manual",
       "localizations": {
@@ -326,6 +349,29 @@
         }
       }
     },
+    "Changes: {0}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes: {0}"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменений: {0}"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O‘zgarishlar: {0}"
+          }
+        }
+      }
+    },
     "Completed": {
       "extractionState": "manual",
       "localizations": {
@@ -345,6 +391,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bajarilgan"
+          }
+        }
+      }
+    },
+    "Completed: {0}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Completed: {0}"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершено: {0}"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bajarilgan: {0}"
           }
         }
       }
@@ -901,6 +970,29 @@
         }
       }
     },
+    "New task: {0}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New task: {0}"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новая задача: {0}"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yangi vazifa: {0}"
+          }
+        }
+      }
+    },
     "Night city": {
       "extractionState": "manual",
       "localizations": {
@@ -1173,6 +1265,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kirish"
+          }
+        }
+      }
+    },
+    "Something has changed in your shared lists": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something has changed in your shared lists"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В ваших общих списках есть изменения"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umumiy ro‘yxatlaringizda o‘zgarishlar bor"
           }
         }
       }

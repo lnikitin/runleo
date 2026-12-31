@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import io.github.lnikitin.asterleo.BuildConfig
+import io.github.lnikitin.asterleo.News
 import io.github.lnikitin.asterleo.Reminders
 import io.github.lnikitin.asterleo.Screen
 import io.github.lnikitin.asterleo.chooseLanguage
@@ -79,6 +80,7 @@ fun SettingsScreen() {
     val scheme = MaterialTheme.colorScheme
     val db = model.db
     val showCode = rememberOwner { router.open(Screen.Code) }
+    val askPermission = rememberNotificationPermission()
     var languageMenu by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf<Leaving?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -111,6 +113,12 @@ fun SettingsScreen() {
                             if (Build.VERSION.SDK_INT < 33) (context as? Activity)?.recreate()
                         }
                     }
+                }
+            },
+            if (db.shared.isEmpty()) null else { m ->
+                Toggle(Icons.People, tr("Shared list activity"), News.areOn(db), m.testTag("activity"), tr("When others add or complete a task or assign one to you")) {
+                    model.tellActivity(it)
+                    if (it) askPermission()
                 }
             },
             if (on) null else { m ->
@@ -184,7 +192,7 @@ private fun Group(modifier: Modifier, lines: List<@Composable (Modifier) -> Unit
 private fun Heading(text: String, modifier: Modifier) = Text(text, modifier.padding(start = 8.dp, top = 8.dp).semantics { heading() }, MaterialTheme.colorScheme.primary, style = Type.Section)
 
 @Composable
-private fun Toggle(icon: ImageVector, name: String, on: Boolean, modifier: Modifier, change: (Boolean) -> Unit) {
+private fun Toggle(icon: ImageVector, name: String, on: Boolean, modifier: Modifier, about: String? = null, change: (Boolean) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Row(
         modifier.fillMaxWidth().background(scheme.surfaceBright).toggleable(on, role = Role.Switch, onValueChange = change).heightIn(min = 68.dp).padding(horizontal = 16.dp),
@@ -193,7 +201,10 @@ private fun Toggle(icon: ImageVector, name: String, on: Boolean, modifier: Modif
         Box(Modifier.size(40.dp).background(if (on) scheme.primaryContainer else scheme.surfaceContainerHighest, CircleShape), Alignment.Center) {
             Icon(icon, null, Modifier.size(22.dp), if (on) scheme.onPrimaryContainer else scheme.onSurfaceVariant)
         }
-        Text(name, Modifier.weight(1f).padding(vertical = 8.dp), scheme.onSurface, style = Type.Strong)
+        Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+            Text(name, style = Type.Strong, color = scheme.onSurface)
+            if (about != null) Text(about, style = Type.Small, color = scheme.onSurfaceVariant)
+        }
         Switch(on, null, thumbContent = if (on) { { Icon(Icons.Check, null, Modifier.size(16.dp)) } } else null)
     }
 }

@@ -54,6 +54,7 @@ pub fn run(args: &[String]) {
     let mut syncer = Syncer::new(Storage::new(&folder), system::tokens(&folder), true);
     syncer.public = PUBLIC_SERVER.into();
     syncer.follow(&syncer.service.moved); // this version may know of a move that the previous one did not
+    Program::hear_others(&mut syncer);
     let syncer = Arc::new(syncer);
     let Ok(ui) = MainWindow::new() else { return };
     let program = Program::start(&ui, syncer);

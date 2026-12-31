@@ -85,14 +85,20 @@ extension Database {
 /// Every change is told once, also if two syncs run at the same time.
 final class Ears: @unchecked Sendable {
     private let lock = NSLock()
-    private var listener: (@Sendable ([Activity]) -> Void)?, before: Known?
+    private var listener: (@Sendable ([Activity]) -> Void)?, before: Known?, running = 0, others = false
 
-    func listen(_ body: (@Sendable ([Activity]) -> Void)?) { lock.withLock { listener = body } }
+    func listen(others: Bool, _ body: (@Sendable ([Activity]) -> Void)?) { lock.withLock { (self.others, listener) = (others, body) } }
 
-    func begin(_ db: Database) { lock.withLock { if listener != nil, before == nil { before = db.known } } }
+    func begin(_ db: Database) {
+        lock.withLock {
+            if listener != nil, before == nil || (others && running == 0) { before = db.known }
+            running += 1
+        }
+    }
 
     func end(_ db: Database) {
         let (news, told) = lock.withLock { () -> ([Activity], (@Sendable ([Activity]) -> Void)?) in
+            running -= 1
             guard let listener, let known = before else { return ([], nil) }
             before = db.known
             return (db.activity(since: known), listener)

@@ -32,6 +32,13 @@ adb shell dumpsys meminfo $P > $R/memory.txt
 D=/data/data/$P/files
 adb root > /dev/null; sleep 3; adb wait-for-device
 adb reverse tcp:18081 tcp:18081  # adb forgets it when it becomes root
+# A message of Google, which only the superuser can send in its place, wakes the closed app up.
+adb shell am instrument -w -r -e server http://10.0.2.2:18082 -e root yes -e class $T.AppTest#test7Woken $T/androidx.test.runner.AndroidJUnitRunner > $R/woken.txt 2>&1
+adb pull /sdcard/shots $R/ > /dev/null
+adb logcat -d | grep -E "AndroidRuntime|$P|uitest|Firebase" | tail -400 > $R/woken-log.txt
+grep -hoE "SYNC a phone.*" $R/woken-log.txt | sed 's/^SYNC //' | sort -u | while read -r x; do echo "::notice title=API $SDK::$x"; done
+grep -q "^OK (" $R/woken.txt || { FAILED=1; grep -E "stack=|Error|AppTest.kt" $R/woken.txt | head -12 | cut -c1-300 | tr '\n' '~' | sed "s/%/%25/g; s/~/%0A/g; s/^/::error title=API $SDK, woken::/"; echo; }
+
 put_data() {
   adb shell am force-stop $P; adb shell am wait-for-broadcast-idle > /dev/null
   adb push "$1" $D/asterleo.json > /dev/null

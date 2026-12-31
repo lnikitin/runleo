@@ -333,8 +333,17 @@ public struct Syncer: Sendable {
         }
     }
 
-    /// [body] is told what the other members have done in the shared lists.
-    public func listen(_ body: (@Sendable ([Activity]) -> Void)?) { ears.listen(body) }
+    /// [body] is told what the other members have done in the shared lists. [others]: other parts of the app do the same, so what they have
+    /// fetched is no news here.
+    public func listen(others: Bool = false, _ body: (@Sendable ([Activity]) -> Void)?) { ears.listen(others: others, body) }
+
+    /// From now on the server wakes this device up through Apple when others do something in a shared list, or, without an address, not
+    /// any more. A server that cannot do this does not know the request.
+    public func wake(at address: String?, sandbox: Bool = false) async throws {
+        guard let token = tokens.token() else { return }
+        let body: Row = ["service": address == nil ? .null : "apple", "token": .init(address), "sandbox": .bool(sandbox)]
+        do { _ = try await api().call("push", body: body, who: .token(token)) } catch APIError.server(404) {}
+    }
 
     private func syncAll(check: Bool) async throws {
         var first = true

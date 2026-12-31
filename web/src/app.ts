@@ -1,5 +1,6 @@
 /** What the screens show and what they can do. */
 
+import type { Activity } from "./core/activity.ts";
 import { Api, ApiError, type AuthOptions, type SignIn } from "./core/api.ts";
 import { chosen } from "./core/choices.ts";
 import { received } from "./core/marks.ts";
@@ -19,7 +20,7 @@ import { Store } from "./core/store.ts";
 import { CODE_SAVED, Syncer } from "./core/sync.ts";
 import { Visit } from "./core/visit.ts";
 import { photoKey } from "./themes.ts";
-import { problem as explain, fileProblem, isAddress, language, noRoom, listName, setLanguage, sharingProblem, tr } from "./words.ts";
+import { problem as explain, fileProblem, isAddress, language, noRoom, notices, listName, setLanguage, sharingProblem, tr } from "./words.ts";
 
 /** The address of the sync server: the one that this version was built for, or the one that this page comes from. */
 const meta = (name: string): string => document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.content ?? "";
@@ -104,6 +105,7 @@ export class App {
     this.safe = safe;
     this.syncer = new Syncer(store, safe, safe.gate, new BrowserChest());
     this.syncer.files.moved = () => this.changed();
+    this.syncer.heard = (all) => void this.#tell(all);
     store.changed = () => this.changed();
     store.saved = () => tell("data");
     store.full = () => this.update({ full: true });
@@ -657,12 +659,27 @@ export class App {
     });
   }
 
+  /** The worker shows what others have done in the shared lists, unless the user is looking at the program anyway. */
+  async #tell(all: Activity[]): Promise<void> {
+    if (!this.tellsActivity) return;
+    const page = await navigator.serviceWorker?.ready, icons = { icon: new URL("icons/192.png", HERE).href, badge: new URL("icons/badge.png", HERE).href };
+    page?.active?.postMessage({ notices: notices(all, this.db).map((n) => ({ title: n.title, options: { body: n.body, tag: n.task || n.list, data: { task: n.task, list: n.list }, ...icons } })) });
+  }
+
+  /** Whether this browser tells what others do in the shared lists */
+  get tellsActivity(): boolean { return "Notification" in globalThis && Notification.permission === "granted" && !this.db.settings.activity_off; }
+
+  async #mayNotify(): Promise<boolean> {
+    if (Notification.permission === "granted" || (await Notification.requestPermission()) === "granted") return true;
+    this.update({ problem: tr("The browser does not allow notifications. You can change this in its settings for this site.") });
+    return false;
+  }
+
   async allowReminders(on: boolean): Promise<void> {
-    if (on && Notification.permission !== "granted" && (await Notification.requestPermission()) !== "granted") {
-      this.update({ problem: tr("The browser does not allow notifications. You can change this in its settings for this site.") });
-      return;
-    }
-    this.edit((db) => db.set("reminders", on || null));
+    if (!on || (await this.#mayNotify())) this.edit((db) => db.set("reminders", on || null));
+  }
+  async allowActivity(on: boolean): Promise<void> {
+    if (!on || (await this.#mayNotify())) this.edit((db) => db.set("activity_off", !on || null));
   }
 
   moveToTomorrow(id: string): void {

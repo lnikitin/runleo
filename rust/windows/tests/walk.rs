@@ -195,6 +195,7 @@ fn walk() {
     });
     let mut syncer = Syncer::new(storage, system::tokens("".as_ref()), true);
     syncer.service = service();
+    Program::hear_others(&mut syncer);
     let syncer = Arc::new(syncer);
     let ui = MainWindow::new().unwrap();
     let program = Program::start(&ui, syncer.clone());
@@ -553,6 +554,19 @@ fn walk() {
     program.open_task(hotel.id());
     w.until("The details do not name the friend", || w.app().get_open().footer.ends_with("сегодня, Анна"));
     w.shot("26d-completed");
+    let news = || system::ANNOUNCED.lock().unwrap().iter().map(|n| format!("{}: {}", n.title, n.body)).collect::<Vec<_>>();
+    w.until("Nobody is told what the friend has done", || news() == ["Анна · Поездка в Ташкент: Завершено: Забронировать отель у моря"]);
+    // The link of the notice leads to the task in its list. Whoever does not want to know turns the notices off.
+    program.show("myday");
+    program.open_link(&format!("asterleo://list/{trip}/{}", hotel.id()));
+    assert_eq!((w.app().get_view().as_str(), w.app().get_task().as_str()), (format!("list:{trip}").as_str(), hotel.id()));
+    w.app().invoke_set_tells_activity(false);
+    friend.storage.edit(|db| db.add_task(NewTask { title: "Купить карту", list: Some(&trip), ..NewTask::default() }));
+    friend.sync(false).unwrap();
+    w.until("The task of the friend does not arrive", || find("Купить карту").is_some());
+    w.rest(200);
+    assert_eq!(news().len(), 1);
+    w.app().invoke_set_tells_activity(true);
     w.click("Назначено мне");
     w.rest(200);
     assert!(w.app().get_lines().iter().map(|l| l.id.to_string()).eq([bag.clone()]) && !w.app().get_can_add());

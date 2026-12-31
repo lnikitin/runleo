@@ -179,6 +179,11 @@ fn parse_view(name: &str) -> Option<View> {
 }
 
 impl Program {
+    /// From now on the program tells what others do in the shared lists.
+    pub fn hear_others(syncer: &mut Syncer) {
+        syncer.heard = Some(Box::new(|all| on_screen(move |p| p.announce(&all))));
+    }
+
     /// Prepares the window. It belongs to the caller; the program ends with the thread.
     pub fn start(ui: &MainWindow, syncer: Arc<Syncer>) -> Rc<Program> {
         let program = Rc::new(Program {
@@ -306,6 +311,7 @@ impl Program {
         app.set_language(chosen.and_then(|l| Language::ALL.iter().position(|(x, _)| *x == l)).map_or(0, |i| i as i32 + 1));
         app.set_mode(mode);
         app.set_autostart(system::autostart());
+        app.set_tells_activity(!db.settings.contains_key("activity_off"));
         app.set_version(env!("CARGO_PKG_VERSION").into());
         app.set_weekdays(ModelRc::new(VecModel::from(words::weekdays().map(SharedString::from).to_vec())));
         let theme = |t: &themes::Theme| Theme {
@@ -518,6 +524,7 @@ impl Program {
         if app.get_habits().iter().collect::<Vec<_>>() != habits {
             app.set_habits(ModelRc::new(VecModel::from(habits)));
         }
+        app.set_has_shared(!db.shared.is_empty());
         let views = [View::Important, View::Planned, View::Assigned, View::All, View::Completed].into_iter().filter(|v| *v != View::Assigned || !db.shared.is_empty());
         update(&self.models.smart_lists, views.map(|v| SmartList { id: s(v.kind()), title: s(words::view(&v, db)), shown: !db.hides(&v) }).collect());
     }
@@ -837,6 +844,21 @@ impl Program {
                 waiting.fetch_sub(1, Ordering::SeqCst);
             });
         }
+    }
+
+    /// Tells what others have done in the shared lists, unless the user is looking at the window anyway.
+    fn announce(&self, all: &[Activity]) {
+        let db = self.db();
+        if system::is_looking() || db.settings.contains_key("activity_off") {
+            return;
+        }
+        let news = words::news(all, &db);
+        drop(db);
+        thread::spawn(move || {
+            if let (Err(e), true) = (system::announce(&news), std::env::var_os("ASTERLEO_MEASURE").is_some()) {
+                println!("announce: {e:?}");
+            }
+        });
     }
 
     // What the user does
@@ -1466,6 +1488,10 @@ impl Program {
         on!(app, on_set_mode, |p, i| {
             p.edit(|db| db.set("mode", if i == 0 { Value::Null } else { i.into() }));
             p.system_colors_changed()
+        });
+        on!(app, on_set_tells_activity, |p, on| {
+            p.syncer.storage.edit(|db| db.set("activity_off", if on { Value::Null } else { true.into() }));
+            p.app(|app| app.set_tells_activity(on));
         });
         on!(app, on_set_autostart, |p, on| {
             system::set_autostart(on);

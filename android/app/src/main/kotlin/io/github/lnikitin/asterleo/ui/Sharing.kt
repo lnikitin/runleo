@@ -88,6 +88,7 @@ fun ShareSheet(list: String, close: () -> Unit) {
     val scope = rememberCoroutineScope()
     val scheme = MaterialTheme.colorScheme
     val db = model.db
+    val askPermission = rememberNotificationPermission()
     var name by remember { mutableStateOf(model.ownName) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -100,13 +101,14 @@ fun ShareSheet(list: String, close: () -> Unit) {
     if (db.list(list) == null) return LaunchedEffect(Unit) { close() }
 
     /** Does something with the list and shows how it is then. */
-    fun run(act: (Sharing.() -> Unit)? = null) {
+    fun run(then: () -> Unit = {}, act: (Sharing.() -> Unit)? = null) {
         if (busy) return
         scope.launch {
             busy = true
             error = null
             try {
                 if (act != null) model.sharing(act)
+                then()
                 if (model.db.sharedList(list) == null) close() else {
                     val now = model.sharing { this.members(list) }
                     link = if (model.db.owns(list) && now.open) model.sharing { this.link(list) } else ""
@@ -120,7 +122,7 @@ fun ShareSheet(list: String, close: () -> Unit) {
         val own = name.trim()
         if (own.isEmpty()) return
         model.edit { set("own_name", own) }
-        run { this.share(list, own) }
+        run(askPermission) { this.share(list, own) } // now there are others from whom the user may want to hear
     }
     // Also when somebody joins at this moment
     LaunchedEffect(db.people(list).map { it.id }) {
@@ -235,6 +237,7 @@ fun JoinSheet(invitation: Invitation, close: () -> Unit) {
     val scope = rememberCoroutineScope()
     val scheme = MaterialTheme.colorScheme
     val link = invitation.link
+    val askPermission = rememberNotificationPermission()
     var look by remember(invitation) { mutableStateOf<Look?>(null) }
     var name by remember { mutableStateOf(model.ownName) }
     var busy by remember(invitation) { mutableStateOf(false) }
@@ -261,6 +264,7 @@ fun JoinSheet(invitation: Invitation, close: () -> Unit) {
         model.edit { set("own_name", own) }
         run {
             model.sharing { this.join(link, own) }
+            askPermission()
             open(link.list)
         }
     }

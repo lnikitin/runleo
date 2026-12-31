@@ -29,10 +29,11 @@ Does the app collect or share user data: **yes, it collects; it does not share**
 | --- | --- | --- | --- |
 | Personal info: email address | Yes | Yes | App functionality, account management |
 | Personal info: user IDs | Yes | Yes | App functionality, account management |
+| Device or other IDs: the address that Google gives the app for notifications | Yes | No, only for notifications about shared lists | App functionality |
 
 Tasks, lists and notes are not in the table: they are end-to-end encrypted, and Google does not count data that only the user can read as collected. The form has no other place for this.
 
-None of it is processed only temporarily. The app contains no advertising, analytics or crash reporting libraries.
+None of it is processed only temporarily. The app contains no advertising, analytics or crash reporting libraries. It contains Firebase Cloud Messaging for the notifications, which it starts only when the user has a shared list and the server offers them.
 
 ## Permissions
 

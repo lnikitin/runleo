@@ -244,9 +244,12 @@ export class Account extends Rows {
     if (service !== null && service !== "apple" && service !== "google") throw new Refusal(422, "service is wrong");
     const token = service && text(body, "token", 4096);
     if (service && !/^[\w:-]{16,}$/.test(token!)) throw new Refusal(422, "token is wrong");
+    const sandbox = body.sandbox === true ? 1 : 0;
+    // The apps say it at every start, and written rows cost money.
+    if (service && this.one("SELECT 1 FROM phones WHERE device = ? AND service = ? AND token = ? AND sandbox = ?", device, service, token, sandbox)) return { ok: true };
     // The same phone may have been signed in before.
     this.sql.exec("DELETE FROM phones WHERE device = ? OR token = ? OR device NOT IN (SELECT hash FROM tokens)", device, token);
-    if (service) this.sql.exec("INSERT INTO phones VALUES (?, ?, ?, ?)", device, service, token, body.sandbox === true ? 1 : 0);
+    if (service) this.sql.exec("INSERT INTO phones VALUES (?, ?, ?, ?)", device, service, token, sandbox);
     return { ok: true };
   }
 

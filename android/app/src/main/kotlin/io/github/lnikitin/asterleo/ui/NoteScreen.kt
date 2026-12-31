@@ -64,6 +64,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
@@ -185,6 +186,11 @@ private fun Note(id: String) {
             Text(t.title, Modifier.weight(1f).semantics { heading() }, scheme.onSurface, style = Type.Section, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         val link = scheme.primary
+        // Another one for every state of the note: the field paints the same text anew only for that reason.
+        val look = remember(draft, link) {
+            val now = draft
+            VisualTransformation { TransformedText(painted(it.text, now, link), OffsetMapping.Identity) }
+        }
         BasicTextField(
             TextFieldValue(draft.text, TextRange(draft.from, draft.to), composition), { new ->
                 if (new.text.length <= LIMIT || new.text.length < draft.text.length) {
@@ -199,7 +205,7 @@ private fun Note(id: String) {
             // The lines are as high as their letters: headings are bigger.
             textStyle = Type.Body.copy(color = scheme.onSurface, lineHeight = TextUnit.Unspecified), cursorBrush = SolidColor(scheme.primary),
             keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences),
-            visualTransformation = { TransformedText(painted(it.text, draft, link), OffsetMapping.Identity) },
+            visualTransformation = look,
             decorationBox = { field ->
                 Box(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
                     if (draft.text.isEmpty()) Text(tr("Add note"), style = Type.Body, color = scheme.onSurfaceVariant)

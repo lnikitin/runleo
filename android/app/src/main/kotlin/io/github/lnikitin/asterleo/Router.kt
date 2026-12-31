@@ -115,7 +115,7 @@ class Router {
         }
     }
 
-    /** asterleo://myday, planned, add, task/ID, list/ID, share/… and the results of a sign-in: auth, import. */
+    /** asterleo://myday, planned, add, task/ID, list/ID, list/ID/TASK, share/… and the results of a sign-in: auth, import. */
     fun follow(link: Uri) {
         val id = link.lastPathSegment.orEmpty()
         when (link.host) {
@@ -124,7 +124,11 @@ class Router {
             "share" -> invitation = Invitation(Link.find("$link"))
             "myday" -> go(Screen.Home.MY_DAY)
             "planned" -> go(Screen.Home.PLANS)
-            "list" -> { go(Screen.Home.LISTS); open(Screen.List(ViewRef.Of(id))) }
+            "list" -> {
+                go(Screen.Home.LISTS)
+                open(Screen.List(ViewRef.Of(link.pathSegments.firstOrNull().orEmpty())))
+                if (link.pathSegments.size > 1) open(Screen.Task(id))
+            }
             "task" -> open(Screen.Task(id))
             "add" -> { go(Screen.Home.MY_DAY); add(LocalDate.now()) }
         }

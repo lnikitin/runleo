@@ -1,6 +1,6 @@
 //! The program is made for Windows. This is enough to test and to look at it on another system.
 
-use super::{Heard, Notice};
+use super::{Heard, News, Notice};
 use asterleo_core::TokenStore;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -77,6 +77,18 @@ pub fn add_to_claude(_folder: &Path) -> bool {
 
 pub fn schedule(_notices: &[Notice], _past: &[String]) -> Result<(), ()> {
     Ok(())
+}
+
+/// What the user would have been told, for the tests
+pub static ANNOUNCED: Mutex<Vec<News>> = Mutex::new(Vec::new());
+
+pub fn announce(news: &[News]) -> Result<(), ()> {
+    ANNOUNCED.lock().map_err(|_| ())?.extend_from_slice(news);
+    Ok(())
+}
+
+pub fn is_looking() -> bool {
+    false
 }
 
 pub fn register(_folder: &Path) {}

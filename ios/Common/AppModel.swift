@@ -60,6 +60,12 @@ final class AppModel {
         // This version may know of a move that the previous one did not.
         if !Shared.service.moved.isEmpty { Task { [weak self] in if await Shared.syncer.follow(Shared.service.moved) { self?.becameActive() } } }
         Shared.syncer.progress.listen { [weak self] in Task { @MainActor in self?.progress = Shared.syncer.progress.all } }
+        #if os(iOS)
+        let others = true  // see PushService
+        #else
+        let others = false
+        #endif
+        Shared.syncer.listen(others: others) { [weak self] all in Task { await self?.tell(all) } }
         NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.reload() }
         }
@@ -166,6 +172,60 @@ final class AppModel {
     }
     #endif
 
+    // MARK: Shared lists
+
+    /// Whoever looks at the app sees there what the others have done.
+    private func tell(_ all: [Activity]) async {
+        #if os(iOS)
+        let looking = UIApplication.shared.applicationState == .active
+        #else
+        let looking = NSApp.isActive
+        #endif
+        let db = Shared.storage.read()
+        if !looking, db.settings[News.off] == nil { await News.show(News.contents(all, db)) }
+    }
+
+    var tellsActivity: Bool { db.settings[News.off] == nil }
+
+    func tellActivity(_ on: Bool) {
+        edit { $0.set(News.off, on ? .null : .bool(true)) }
+        Task {
+            if on { await Reminders.askPermission() }
+            await listenForOthers()
+        }
+    }
+
+    #if os(iOS)
+    /// What the server knows of this iPhone: the address that Apple has given it, and for which sign-in
+    @ObservationIgnored private var known: (address: String?, token: String?)?
+
+    /// Apple gives this iPhone an address if there is something to hear. It comes to [found].
+    func listenForOthers() async {
+        let db = Shared.storage.read()
+        if signedIn, db.settings[News.off] == nil, !db.shared.isEmpty, await Reminders.areAllowed() {
+            UIApplication.shared.registerForRemoteNotifications()
+        } else if known?.address != nil {
+            await found(nil)
+        }
+    }
+
+    func found(_ address: String?) async {
+        let token = Shared.tokens.token()
+        if let known, known.address == address, known.token == token { return }
+        #if DEBUG
+        let sandbox = true
+        #else
+        let sandbox = false
+        #endif
+        do {
+            try await Shared.syncer.wake(at: address, sandbox: sandbox)
+            known = (address, token)
+        } catch {}  // the next time that the app is opened
+    }
+    #else
+    func listenForOthers() async {}
+    #endif
+
     /// Brings reminders and widgets up to date.
     private func outside() async {
         await Reminders.refresh(db)
@@ -220,7 +280,10 @@ final class AppModel {
     func becameActive() {
         reload()
         connect()
-        Task { await outside() }
+        Task {
+            await outside()
+            await listenForOthers()
+        }
         // Old connections may be dead after a change of the network.
         network?.cancel()
         path = nil

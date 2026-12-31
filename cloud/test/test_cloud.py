@@ -84,7 +84,7 @@ class Push(BaseHTTPRequestHandler):
         else:
             body = json.loads(body)
             Push.heard.append((self.path, dict(self.headers), body))
-            token = self.path.split("/")[-1] if self.path.startswith("/3/") else body["message"]["token"]
+            token = self.path.split("/")[-1] if self.path.startswith("/3/") else body["message"]["fid"]
             if token in Push.gone:
                 status, answer = (410, {"reason": "Unregistered"}) if self.path.startswith("/3/") else (404, {"error": {"status": "NOT_FOUND"}})
         data = json.dumps(answer).encode()
@@ -509,7 +509,7 @@ def test_room_and_erasing(base):
 
 def test_strangers(base):
     assert admin(base, token="x" * 30, action="stats")[0] == 404
-    assert call(f"{base}/api/auth")[2] == json.dumps({"providers": ["google"], "apple": False, "terms": False, "todo": {"client": "m", "tenant": "common"}, "web": "https://app.example.com/", "protocols": [3]}, separators=(",", ":"))
+    assert call(f"{base}/api/auth")[2] == json.dumps({"providers": ["google"], "apple": False, "terms": False, "todo": {"client": "m", "tenant": "common"}, "web": "https://app.example.com/", "protocols": [3], "push": {"apple": False, "google": None}}, separators=(",", ":"))
     for path in ("api/oauth/start/google?redirect=https://evil.example&state=" + "s" * 20 + "&challenge=" + "c" * 43, "api/oauth/start/google"):
         assert call(f"{base}/{path}")[0] == 400
     assert call(f"{base}/api/oauth/start/microsoft")[0] == 404 and call(f"{base}/nothing")[0] == 404
@@ -537,8 +537,9 @@ def test_phones_are_woken_up():
                 assert admin(base, action="add", name=name, password="correct horse")[0] == 200
             devices[name] = json.loads(call(f"{base}/api/login", {"username": "anna" if name == "tablet" else name, "password": "correct horse", "device_name": name})[2])["token"]
         wants = lambda who, **body: call(f"{base}/api/push", body, devices[who])[0]
-        phones = {"lev": "a" * 64, "anna": "b" * 64, "tablet": "tablet:APA91b_-" + "x" * 140}
+        phones = {"lev": "a" * 64, "anna": "b" * 64, "tablet": "cR3f_-xK4Qm9LzT7vWs2Bn"}
         assert [wants(who, service="google" if who == "tablet" else "apple", token=t) for who, t in phones.items()] == [200] * 3
+        assert wants("lev", service="apple", token=phones["lev"]) == 200  # once more
         assert [wants("lev", service="apple", token=t) for t in ("short", "../../../../../x", 5)] == [422] * 3 and wants("lev", service="other", token="a" * 64) == 422
         assert call(f"{base}/api/push", {"service": None})[0] == 401
 
@@ -577,7 +578,7 @@ def test_phones_are_woken_up():
         raw = base64.urlsafe_b64decode(token.split(".")[2] + "==")
         signature = utils.encode_dss_signature(int.from_bytes(raw[:32], "big"), int.from_bytes(raw[32:], "big"))
         apple.public_key().verify(signature, token.rsplit(".", 1)[0].encode(), ec.ECDSA(hashes.SHA256()))
-        assert message["message"]["token"] == phones["tablet"] and {k.lower(): v for k, v in other.items()}["authorization"] == "Bearer g-token"
+        assert message["message"]["fid"] == phones["tablet"] and {k.lower(): v for k, v in other.items()}["authorization"] == "Bearer g-token"
         signed, _, seal = Push.assertion.rpartition(".")
         google.public_key().verify(base64.urlsafe_b64decode(seal + "=="), signed.encode(), padding.PKCS1v15(), hashes.SHA256())
 

@@ -31,6 +31,7 @@ jobs:
           (cd server && MICROSOFT_IMPORT_CLIENT_ID=test-client nohup python3 tests/chaos.py 18080 > /tmp/chaos.txt 2>&1 &)
           (cd server && nohup python3 tests/fake_microsoft.py 18083 > /tmp/microsoft.txt 2>&1 &)
           for i in $(seq 60); do grep -q ready /tmp/chaos.txt && break; sleep 1; done
+          set +e # what went wrong is told below
           mkdir -p /tmp/shots && cd rust && ASTERLEO_TEST_SERVER=http://127.0.0.1:18080 ASTERLEO_TEST_MICROSOFT=http://127.0.0.1:18083 ASTERLEO_SHOTS=/tmp/shots cargo test -p asterleo -- --nocapture 2>&1 | tee /tmp/log.txt; s=${PIPESTATUS[0]}
           [ $s = 0 ] || { grep -E -B2 -A6 "panicked at|^error|overflow|signal: " /tmp/log.txt | head -40; echo ...; tail -12 /tmp/log.txt; } | cut -c1-500 | tr '\n' '~' | sed 's/%/%25/g; s/~/%0A/g; s/^/::error title=walk::/'; echo
           exit $s
@@ -59,6 +60,7 @@ jobs:
         run: |
           (cd server && python tests/chaos.py 18080 > /tmp/r/chaos.txt 2>&1 &)
           for i in $(seq 60); do grep -q ready /tmp/r/chaos.txt && break; sleep 1; done
+          set +e # what went wrong is told below
           cd rust && ASTERLEO_TEST_SERVER=http://127.0.0.1:18080 ASTERLEO_SHOTS=$(cygpath -w /tmp/r) ASTERLEO_EXE=$(cygpath -w $PWD/target/release/Asterleo.exe) \
             timeout 900 cargo test -p asterleo --test real -- --nocapture 2>&1 | tee /tmp/r/real.txt; s=${PIPESTATUS[0]}
           grep "^RESULT" /tmp/r/real.txt | while read -r _ x; do echo "::notice title=windows::${x:0:300}"; done

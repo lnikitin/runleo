@@ -1,6 +1,16 @@
 import AsterleoCore
 import SwiftUI
 
+extension EnvironmentValues {
+    /// False if a list has the same choices as a menu elsewhere
+    @Entry var isInMenu = true
+}
+
+struct MenuLine: View {
+    @Environment(\.isInMenu) private var isInMenu
+    var body: some View { if isInMenu { Divider() } }
+}
+
 /// Menu items for a due date.
 struct DueChoices: View {
     let current: Day?
@@ -12,7 +22,7 @@ struct DueChoices: View {
         Button(tr("Today"), systemImage: "calendar") { set(today) }
         Button(tr("Tomorrow"), systemImage: "calendar.badge.clock") { set(today + 1) }
         Button("\(tr("Next week")), \(today.nextMonday.shortWeekday)", systemImage: "calendar.badge.plus") { set(today.nextMonday) }
-        Divider()
+        MenuLine()
         Button(tr("Pick a date"), systemImage: "calendar.circle", action: pick)
         if current != nil { Button(tr("Remove due date"), systemImage: "calendar.badge.minus", role: .destructive) { set(nil) } }
     }
@@ -186,5 +196,20 @@ extension Calendar {
         c.locale = appLocale
         c.firstWeekday = 2
         return c
+    }
+}
+
+/// Whether this device tells what others do in the shared lists
+struct ActivityToggle: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if !model.db.shared.isEmpty {
+            Toggle(isOn: Binding { model.tellsActivity } set: { model.tellActivity($0) }) {
+                Text(tr("Shared list activity"))
+                Text(tr("When others add or complete a task or assign one to you"))
+            }
+            .accessibilityIdentifier("activity")
+        }
     }
 }

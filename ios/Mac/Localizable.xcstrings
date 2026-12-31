@@ -579,6 +579,29 @@
         }
       }
     },
+    "Assigned to you: {0}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assigned to you: {0}"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вам назначено: {0}"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sizga tayinlandi: {0}"
+          }
+        }
+      }
+    },
     "Assigned to {0}": {
       "extractionState": "manual",
       "localizations": {
@@ -966,6 +989,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hali yuborilmagan o‘zgarishlar: {0}. Chiqsangiz, ular yo‘qoladi."
+          }
+        }
+      }
+    },
+    "Changes: {0}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes: {0}"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменений: {0}"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O‘zgarishlar: {0}"
           }
         }
       }
@@ -3914,6 +3960,29 @@
         }
       }
     },
+    "New task: {0}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New task: {0}"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новая задача: {0}"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yangi vazifa: {0}"
+          }
+        }
+      }
+    },
     "Next step": {
       "extractionState": "manual",
       "localizations": {
@@ -5386,6 +5455,29 @@
         }
       }
     },
+    "Shared list activity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared list activity"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменения в общих списках"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umumiy ro‘yxatlardagi o‘zgarishlar"
+          }
+        }
+      }
+    },
     "Show": {
       "extractionState": "manual",
       "localizations": {
@@ -5750,6 +5842,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ba’zi vazifalar Asterleo’ning yangiroq versiyasida o‘zgartirilgan. O‘zgarishlarni ko‘rish uchun ilovani yangilang."
+          }
+        }
+      }
+    },
+    "Something has changed in your shared lists": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something has changed in your shared lists"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В ваших общих списках есть изменения"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umumiy ro‘yxatlaringizda o‘zgarishlar bor"
           }
         }
       }
@@ -7774,6 +7889,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Har hafta"
+          }
+        }
+      }
+    },
+    "When others add or complete a task or assign one to you": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When others add or complete a task or assign one to you"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Когда другие добавляют или завершают задачу или назначают её вам"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boshqalar vazifa qo‘shganda, bajarganda yoki sizga tayinlaganda"
           }
         }
       }

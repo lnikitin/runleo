@@ -338,6 +338,8 @@ export global App {
     in property <int> language;                  // 0 as in Windows, then Russian, English, Uzbek
     in property <int> mode;                      // 0 as in Windows, 1 light, 2 dark
     in property <bool> autostart;
+    in property <bool> tells-activity;
+    in property <bool> has-shared;
     in property <bool> connector;
     in property <string> connector-text;
     in property <[Choice]> connector-lists;
@@ -348,6 +350,7 @@ export global App {
     callback set-language(int);
     callback set-mode(int);
     callback set-autostart(bool);
+    callback set-tells-activity(bool);
     callback set-connector(bool);
     callback toggle-connector-list(string);
     callback add-to-claude;

@@ -43,6 +43,8 @@ class AuthOptions(
     val providers: List<String> = emptyList(), val terms: Boolean = false, val todo: TodoAccess? = null,
     /** The address of the web version, for links to shared lists. Empty if there is none. */
     val web: String = "",
+    /** The project at Google through which the server wakes phones up, see Push.kt */
+    val push: Row? = null,
 )
 
 /** Who asks: a device, or somebody who only has the link to a shared list and knows its word. */
@@ -149,7 +151,7 @@ class Api internal constructor(address: String, private val standIn: StandIn?) {
     fun authOptions(): AuthOptions = try {
         val r = call("auth", timeout = 20)
         val todo = r["todo"].obj?.let { TodoAccess(it["client"].string.orEmpty(), it["tenant"].string.orEmpty()) }
-        AuthOptions((r["providers"].array ?: throw ApiException.NotAsterleo()).mapNotNull { it.string }, r["terms"].bool == true, todo, r["web"].string.orEmpty())
+        AuthOptions((r["providers"].array ?: throw ApiException.NotAsterleo()).mapNotNull { it.string }, r["terms"].bool == true, todo, r["web"].string.orEmpty(), r["push"].obj?.get("google").obj)
     } catch (e: ApiException.Server) {
         if (e.status == 404) AuthOptions() else throw e // servers before version 1.1 accept only passwords
     }
@@ -167,6 +169,7 @@ class Api internal constructor(address: String, private val standIn: StandIn?) {
         signIn("oauth/token", row("code" to code, "verifier" to verifier, "device_name" to device))
 
     fun signOut(token: String, everywhere: Boolean = false) { call(if (everywhere) "logout/all" else "logout", emptyMap(), Who.Token(token)) }
+    fun wake(token: String, address: String?) { call("push", row("service" to if (address == null) null else "google", "token" to address), Who.Token(token)) }
     fun deleteAccount(token: String) { call("account/delete", emptyMap(), Who.Token(token)) }
 
     /** Address that opens the sign-in page of [provider]. */

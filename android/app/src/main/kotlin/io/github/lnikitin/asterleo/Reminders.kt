@@ -77,6 +77,7 @@ object Reminders {
     private fun removeFinished(context: Context, db: Database) {
         val manager = context.getSystemService(NotificationManager::class.java)
         for (n in manager.activeNotifications) {
+            if (n.id == News.ID) continue
             val t = db.task(n.tag ?: continue)
             if (t == null || t.isDone || t.reminder != n.notification.extras.getLong("at")) manager.cancel(n.tag, n.id)
         }

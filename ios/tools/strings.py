@@ -220,7 +220,7 @@ def catalog(strings: dict) -> str:
 def main() -> int:
     known = {**shared(), **OWN}
     files, missing, needed = {}, set(), set()
-    for folder, *parts in (("App", "Common", "Shared"), ("Mac", "Common", "Shared"), ("Widgets", "Shared"), ("Share", "Shared")):
+    for folder, *parts in (("App", "Common", "Shared"), ("Mac", "Common", "Shared"), ("Widgets", "Shared"), ("Share", "Shared"), ("Push", "Shared")):
         keys = used(folder, *parts)
         needed |= keys
         missing |= keys - known.keys()

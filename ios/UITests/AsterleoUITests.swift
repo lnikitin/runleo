@@ -396,6 +396,8 @@ final class AsterleoUITests: XCTestCase {
         shot("17-selection")
         let important = app.buttons["Отметить как важное"].firstMatch
         press(app.buttons["selection-more"].firstMatch, until: important)
+        sleep(1)
+        shot("17-selection-more")
         important.tap()
         XCTAssert(app.buttons["selection-delete"].waitForNonExistence(timeout: 10))
         run {
@@ -609,6 +611,21 @@ final class AsterleoUITests: XCTestCase {
         }
         find("Измерить стены")
         XCTAssertEqual(Set(friend.storage.read().people(flat).map(\.name)), ["Анна", "Лев"])
+
+        // The app is closed, and the message of Apple (see tools/push.py) says nothing but that something has happened.
+        XCUIDevice.shared.press(.home)
+        sleep(6)
+        run {
+            try await friend.edit { $0.addTask("Купить кисти", list: flat) }
+            let (said, _) = try await URLSession.shared.data(from: URL(string: "http://127.0.0.1:18084/")!)
+            NSLog("Asterleo: push \(String(decoding: said, as: UTF8.self))")
+        }
+        let told = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Купить кисти' OR label CONTAINS 'общих списках есть'")).firstMatch
+        XCTAssert(told.waitForExistence(timeout: 40), "No word of what the friend has done")
+        dump("75e-push")
+        XCTAssert(told.label.contains("Анна · Ремонт") && told.label.contains("Новая задача: Купить кисти"), told.label)
+        told.tap()
+        find("Купить кисти")
 
         // A task for the friend: “@” in the entry, then one for the user in the task itself
         app.buttons["add-task"].firstMatch.tap()

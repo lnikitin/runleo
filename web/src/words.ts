@@ -1,5 +1,6 @@
 /** Texts, dates and numbers in the language of the user. */
 
+import type { Activity } from "./core/activity.ts";
 import { ApiError } from "./core/api.ts";
 import type { Database } from "./core/database.ts";
 import { type Day, type Moment, dayAt, parts, weekday } from "./core/day.ts";
@@ -113,6 +114,17 @@ export const fileProblem = (e: unknown): string => (e instanceof ApiError && e.p
 
 /** The name of a member; not everybody gives one. */
 export const called = (name: string): string => name || tr("Without a name");
+
+/** What the others have done, as notices: one for each task, or one for the list if much has happened. The newest is the last. */
+export type Notice = { title: string; body: string; list: string; task: string };
+export function notices(all: Activity[], db: Database): Notice[] {
+  const texts = { added: key("New task: {0}"), completed: key("Completed: {0}"), assigned: key("Assigned to you: {0}") };
+  return [...new Set(all.map((a) => a.list))].flatMap((list) => {
+    const own = all.filter((a) => a.list === list), name = listName(db.list(list));
+    if (own.length > 3) return [{ title: name, body: tr("Changes: {0}", own.length), list, task: "" }];
+    return own.map((a) => ({ title: [a.who, name].filter(Boolean).join(" · "), body: tr(texts[a.deed], a.title), list, task: a.task }));
+  });
+}
 
 export const SORT_NAMES: Record<Sort, string> = { important: key("By importance"), due: key("By due date"), my_day: key("Added to My Day"), title: key("Alphabetically"), created: key("By creation date") };
 export const sortedBy = (sort: Sort): string => tr("Sorted: {0}", inPhrase(tr(SORT_NAMES[sort])));

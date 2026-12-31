@@ -12,6 +12,7 @@ class App : Application() {
         super.onCreate()
         model = Model(this)
         applyLanguage(model.db)
+        Push.start(this, model.db)
         SyncJob.plan(this)
     }
 

@@ -40,10 +40,16 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         return true
     }
 
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken address: Data) {
+        Task { await model.found(address.map { String(format: "%02x", $0) }.joined()) }
+    }
+
+    /// What others have done in a shared list is on the screen already.
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async
-        -> UNNotificationPresentationOptions { [.banner, .list, .sound] }
+        -> UNNotificationPresentationOptions { notification.request.content.userInfo["task"] == nil ? [] : [.banner, .list, .sound] }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        if let link = News.link(response.notification.request.content) { await MainActor.run { router.open(link) } }
         guard let id = response.notification.request.content.userInfo["task"] as? String else { return }
         let action = response.actionIdentifier
         await MainActor.run {

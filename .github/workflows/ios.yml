@@ -65,6 +65,7 @@ jobs:
           d = max(f for f in found if f[0] == newest and f[1].startswith('iPhone') and f[1].endswith('Pro')); print(d, file=sys.stderr); print(d[2])")
           echo "SIMULATOR=$id" >> $GITHUB_ENV
           xcrun simctl boot $id
+          nohup python3 tools/push.py $id > /tmp/push.txt 2>&1 &
           set -o pipefail
           xcodebuild build-for-testing -project Asterleo.xcodeproj -scheme Asterleo -destination "id=$id" -derivedDataPath /tmp/dd -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGN_IDENTITY=- > /tmp/build.txt 2>&1 ||
             { grep -E "error:|warning: .*ios/" /tmp/build.txt | sort -u | head -80; tail -15 /tmp/build.txt; exit 1; }

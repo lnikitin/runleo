@@ -391,6 +391,37 @@ class ServerTest {
         }
     }
 
+    /** What the others do in a shared list is told once, and joining it is no news. */
+    @Test
+    fun othersAreHeard() {
+        val (lev, anna) = listOf("l" to 0L, "a" to -3 * 3600_000L).map { (x, skew) ->
+            val name = "h$x${System.currentTimeMillis() % 1_000_000_000}"
+            chaos("user=$name")
+            Device(skew, name)
+        }
+        val news = ArrayList<String>()
+        anna.syncer.heard = { all -> news += all.map { "${it.deed} ${it.who} ${it.title}" } }
+        val list = lev.edit { addList("Ремонт").also { addTask("Купить краску", it) } }
+        lev.syncer.sharing.share(list, "Лев")
+        anna.syncer.sharing.join(Link.find(lev.syncer.sharing.link(list))!!, "Анна")
+        fun heard(): List<String> {
+            lev.syncer.sync()
+            anna.syncer.sync()
+            anna.syncer.sync()
+            return news.toList().also { news.clear() }
+        }
+        assertEquals(emptyList<String>(), heard())
+        lev.edit { addTask("Измерить стены", list) }
+        assertEquals(listOf("ADDED Лев Измерить стены"), heard())
+        lev.edit { setDone(tasks.first { it.title == "Купить краску" }.id, true) }
+        Thread.sleep(5)
+        lev.edit { assign(tasks.first { it.title == "Измерить стены" }.id, anna.db.member(list)) }
+        assertEquals(listOf("COMPLETED Лев Купить краску", "ASSIGNED Лев Измерить стены"), heard())
+        anna.edit { addTask("Кисти", list) }
+        assertEquals(emptyList<String>(), heard())
+        anna.syncer.wake("address") // this server cannot do it, and that is no reason for an error
+    }
+
     /**
      * Three people with two devices each, on a bad connection: they share lists, join them, change the secret and edit the same
      * tasks. The server is restored from a copy in between.

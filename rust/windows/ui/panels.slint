@@ -686,6 +686,12 @@ component SettingsPanel inherits Panel {
                     about: T.t("Reminders set on another device appear on this computer only while Asterleo is running.");
                     Switch { on: App.autostart; name: T.t("Start with Windows"); toggled => { App.set-autostart(!App.autostart); } }
                 }
+                if App.has-shared: Rectangle { height: 1px; background: Look.line; }
+                if App.has-shared: Setting {
+                    title: T.t("Shared list activity");
+                    about: T.t("When others add or complete a task or assign one to you");
+                    Switch { on: App.tells-activity; name: T.t("Shared list activity"); toggled => { App.set-tells-activity(!App.tells-activity); } }
+                }
             }
         }
         Part {

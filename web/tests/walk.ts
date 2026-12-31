@@ -138,7 +138,7 @@ class Walk {
   constructor(context: BrowserContext, name: string) { [this.context, this.name] = [context, name]; }
 
   static async open(browser: Browser, name: string, address: string, options: Parameters<Browser["newContext"]>[0] = {}): Promise<Walk> {
-    const w = new Walk(await browser.newContext({ locale: "ru-RU", timezoneId: ZONE, viewport: { width: 1180, height: 760 }, ...options }), name);
+    const w = new Walk(await browser.newContext({ ...(kind === "chromium" ? { permissions: ["notifications"] } : {}), locale: "ru-RU", timezoneId: ZONE, viewport: { width: 1180, height: 760 }, ...options }), name);
     w.page = await w.window(address);
     return w;
   }
@@ -822,6 +822,31 @@ async function together(browser: Browser): Promise<void> {
   await a.page.getByRole("menuitemradio", { name: /^Лев/ }).click();
   await b.page.getByRole("link", { name: /Поездка в Ташкент/ }).click();
   await until("The assignment does not arrive", async () => (await faces(b, "Собрать чемодан").getAttribute("title")) === tr("Assigned to {0}", "Лев"));
+  // Whoever does not look at the program is told what the others do.
+  if (kind === "chromium") {
+    // What the worker shows. Asking the browser for its notifications while it is about to show one makes it forget that one.
+    const [worker] = b.context.serviceWorkers(), shown = () => worker!.evaluate(() => [...(self as any).shown].sort() as string[]);
+    await worker!.evaluate(() => {
+      const me = self as any, show = me.registration.showNotification.bind(me.registration);
+      me.shown = [];
+      me.registration.showNotification = (title: string, options: NotificationOptions) => { me.shown.push(`${title}: ${options.body}`); return show(title, options); };
+    });
+    await b.click(tr("Settings"));
+    await b.page.getByRole("switch", { name: tr("Shared list activity"), checked: true }).waitFor();
+    await b.shot("4e-activity");
+    await b.page.keyboard.press("Escape");
+    await field.fill("Купить адаптер");
+    await field.press("Enter");
+    await b.task("Купить адаптер").waitFor();
+    assert.deepEqual(await shown(), []);
+    await worker!.evaluate(() => { (self as any).clients.matchAll = async () => []; });
+    await field.fill("Поменять симку @ан");
+    await field.press("Enter");
+    await field.press("Enter");
+    await a.task("Купить адаптер").getByRole("checkbox").click();
+    await until("No word of what the owner does", async () => (await shown()).length === 2);
+    assert.deepEqual(await shown(), [`Лев · Поездка в Ташкент: ${tr("Assigned to you: {0}", "Поменять симку")}`, `Лев · Поездка в Ташкент: ${tr("Completed: {0}", "Купить адаптер")}`]);
+  }
   await a.shot("4c-details");
   await b.shot("4d-faces");
   await a.page.locator(".details").getByRole("button", { name: tr("Close") }).click();

@@ -33,6 +33,7 @@ enum Reminders {
     }
 
     static func areOff() async -> Bool { await center.notificationSettings().authorizationStatus == .denied }
+    static func areAllowed() async -> Bool { await center.notificationSettings().authorizationStatus == .authorized }
 
     static func refresh(_ db: Database) async {
         var wanted: [String: UNNotificationRequest] = [:]

@@ -5,10 +5,10 @@ Start each morning with a clean My Day list. Add what matters today, or pick fro
 
 KEEP EVERYTHING IN ORDER
 • Lists with colors, and groups of lists
-• Steps inside a task, notes, files and photos
+• Steps inside a task, files and photos, and notes with headings, lists and links
 • Due dates and reminders
 • Repeating tasks: every day, on weekdays, weekly, monthly, yearly or on your own schedule
-• Important, Planned, All and Completed views
+• Important, Planned, All and Completed views, and categories of your own
 • Sorting and search across tasks, steps and notes
 • Light and dark themes
 

@@ -13,6 +13,8 @@ final class Router {
     var task: OpenTask?
     var draft: Draft?
     var invitation: Invitation?
+    /// What the user wants to do with the chosen tasks, while the possibilities are shown
+    var choice: SelectionSheet.What?
     /// Day chosen in Plans: a new task gets it as its due date.
     var plansDay = Day.today
 
@@ -47,6 +49,12 @@ final class Router {
         return db.open(in: view, today: today) + (showsDone ? db.done(in: view, today: today) : [])
     }
 
+    /// In the order in which they are on the screen
+    func chosenTasks(_ model: AppModel) -> [TaskItem] {
+        guard let selection, !selection.isEmpty else { return [] }
+        return tasks(model.db, today: model.today).filter { selection.contains($0.id) }
+    }
+
     func add() {
         switch tab {
         case .myDay: draft = Draft(myDay: true)
@@ -64,11 +72,13 @@ final class Router {
     /// asterleo://myday, planned, add, task/ID, list/ID, share/…
     func open(_ url: URL) {
         guard url.scheme == "asterleo" else { return }
-        let id = url.pathComponents.last ?? ""
+        let path = url.pathComponents.filter { $0 != "/" }, id = path.last ?? ""
         switch url.host() {
         case "myday": (tab, task) = (.myDay, nil)
         case "planned": (tab, task) = (.plans, nil)
-        case "list": (tab, task, lists) = (.lists, nil, [.list(id)])
+        case "list":
+            (tab, task, lists) = (.lists, nil, [.list(path.first ?? "")])
+            if path.count > 1 { show(task: id) }
         case "task": show(task: id)
         case "share": (task, draft, invitation) = (nil, nil, Invitation(link: ListLink(in: url.absoluteString)))
         case "add":

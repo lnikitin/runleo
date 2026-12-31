@@ -88,11 +88,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         -> UNNotificationPresentationOptions { [.banner, .list, .sound] }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        // The link also opens the window if it is closed.
+        if let link = News.link(response.notification.request.content) { NSWorkspace.shared.open(link) }
         guard let id = response.notification.request.content.userInfo["task"] as? String else { return }
         let action = response.actionIdentifier
         await MainActor.run {
             if action == UNNotificationDefaultActionIdentifier {
-                // The link also opens the window if it is closed.
                 if let url = URL(string: "asterleo://task/\(id)") { NSWorkspace.shared.open(url) }
             } else {
                 model.edit { Reminders.perform(action, on: id, in: &$0) }
@@ -139,11 +140,13 @@ final class Router {
     /// asterleo://myday, planned, add, task/ID, list/ID, share/…
     func open(_ url: URL) {
         guard url.scheme == "asterleo" else { return }
-        let id = url.pathComponents.last ?? ""
+        let path = url.pathComponents.filter { $0 != "/" }, id = path.last ?? ""
         switch url.host() {
         case "myday": view = .myDay
         case "planned": view = .planned
-        case "list": view = .list(id)
+        case "list":
+            view = .list(path.first ?? "")
+            if path.count > 1 { show(task: id) }
         case "task": show(task: id)
         case "share": sheet = .join(Invitation(link: ListLink(in: url.absoluteString)))
         case "add":

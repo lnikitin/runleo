@@ -306,6 +306,51 @@ final class ServerTests: XCTestCase {
 
     /// Three people with two phones each, on a bad connection: they share lists, join them, change the secret and edit the same
     /// tasks, while syncs are running. The server is restored from a copy in between.
+    private final class Ear: @unchecked Sendable {
+        private let lock = NSLock()
+        private var all: [String] = []
+        func hear(_ news: [Activity]) { lock.withLock { all += news.map { "\($0.deed) \($0.who) \($0.title)" } } }
+        func take() -> [String] { lock.withLock { defer { all = [] }; return all } }
+    }
+
+    /// What the others do in a shared list is told once, also if a part of the app that Apple wakes up is faster than the app.
+    func testOthersAreHeard() async throws {
+        func person(_ skew: Int64) async throws -> Phone {
+            let name = "h" + UUID().uuidString.prefix(8).lowercased()
+            try await chaos("user=\(name)")
+            return try await Phone(server, skew: skew, user: name, keys: nil)
+        }
+        let lev = try await person(0), anna = try await person(-3 * 3_600_000), app = Ear(), service = Ear()
+        let woken = Syncer(storage: anna.syncer.storage, tokens: anna.tokens, makesKeys: false)
+        anna.syncer.listen(others: true) { app.hear($0) }
+        woken.listen { service.hear($0) }
+        let list = lev.edit { db in
+            let list = db.addList("Ремонт")
+            db.addTask("Купить краску", list: list)
+            return list
+        }
+        try await lev.syncer.sharing.share(list, as: "Лев")
+        try await anna.syncer.sharing.join(ListLink(in: try await lev.syncer.sharing.link(to: list))!, as: "Анна")
+        try await lev.syncer.sync()
+        try await anna.syncer.sync()
+        XCTAssertEqual(app.take(), [])
+
+        lev.edit { $0.addTask("Дверь", list: list, assignee: anna.db.member(list)) }
+        try await lev.syncer.sync()
+        try await anna.syncer.sync()
+        try await anna.syncer.sync()
+        XCTAssertEqual(app.take(), ["assigned Лев Дверь"])
+
+        lev.edit { db in db.setDone(db.tasks.first { $0.title == "Купить краску" }!.id, true) }
+        try await lev.syncer.sync()
+        try await woken.sync()
+        try await anna.syncer.sync()
+        XCTAssertEqual(service.take(), ["completed Лев Купить краску"])
+        XCTAssertEqual(app.take(), [])
+        XCTAssertEqual(anna.db.latestActivity(after: Date(timeIntervalSinceNow: -60))?.title, "Купить краску")
+        try await woken.wake(at: nil)  // this server cannot do it, and that is no reason for an error
+    }
+
     func testNothingIsLostBetweenPeople() async throws {
         var dice = Dice(state: (environment["ASTERLEO_TEST_SEED"].flatMap(UInt64.init) ?? 7) + 1000)
         var phones: [Phone] = []

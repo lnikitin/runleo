@@ -5,7 +5,7 @@ import { type Settings, jwt } from "./tools";
  * the moment: the message has no list, no name and no text. The app fetches the change, opens it with the key that only the
  * members have, and shows what has happened.
  */
-export type Phone = { service: "apple" | "google"; token: string; sandbox: number };
+export type Phone = { service: "apple" | "google"; /** The device token of Apple, or the Firebase installation ID */ token: string; sandbox: number };
 
 /** What an Android app needs to know of the Firebase project. None of this is a secret. */
 type Firebase = { project: string; app: string; key: string; sender: string };
@@ -58,12 +58,12 @@ export async function wake(env: Settings, phone: Phone): Promise<boolean> {
     if (!can.google) return true;
     url = `${env.TEST_PUSH || "https://fcm.googleapis.com"}/v1/projects/${can.google.project}/messages:send`;
     headers = { authorization: `Bearer ${await googleToken(env)}` };
-    body = { message: { token: phone.token, data: { shared: "1" }, android: { priority: "HIGH", ttl: `${DAY}s`, collapse_key: "shared" } } };
+    body = { message: { fid: phone.token, data: { shared: "1" }, android: { priority: "HIGH", ttl: `${DAY}s`, collapse_key: "shared" } } };
   }
   const r = await fetch(url, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(10_000) });
   const said = r.ok ? "" : await r.text();
   if (r.ok) await r.body?.cancel();
-  const gone = phone.service === "apple" ? r.status === 410 || said.includes("BadDeviceToken") || said.includes("DeviceTokenNotForTopic") : r.status === 404 || said.includes("SENDER_ID_MISMATCH");
+  const gone = phone.service === "apple" ? r.status === 410 || said.includes("BadDeviceToken") || said.includes("DeviceTokenNotForTopic") : r.status === 404 || said.includes("UNREGISTERED") || said.includes("SENDER_ID_MISMATCH");
   if (!r.ok && !gone) console.warn(`${phone.service} did not take a message: ${r.status} ${said.slice(0, 300)}`);
   return !gone;
 }

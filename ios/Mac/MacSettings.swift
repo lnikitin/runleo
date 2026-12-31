@@ -91,6 +91,7 @@ private struct GeneralSettings: View {
                 .onChange(of: atLogin) {
                     try? atLogin ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister()
                 }
+                ActivityToggle()
                 if remindersOff {
                     LabeledContent {
                         Button(tr("Turn on")) { open("x-apple.systempreferences:com.apple.Notifications-Settings.extension") }

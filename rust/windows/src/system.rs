@@ -25,6 +25,15 @@ pub struct Notice {
     pub list: String,
 }
 
+/// What others have done in a shared list, with the texts that Windows shows. `task` is empty if there is more than one.
+#[derive(Clone, PartialEq, Debug)]
+pub struct News {
+    pub title: String,
+    pub body: String,
+    pub list: String,
+    pub task: String,
+}
+
 /// The kind of a file as its name gives it, in capital letters: "PDF"
 pub fn kind(name: &str) -> String {
     let kind = name.rsplit_once('.').map_or("", |(_, kind)| kind);

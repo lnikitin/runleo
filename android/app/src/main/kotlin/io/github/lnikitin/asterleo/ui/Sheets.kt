@@ -106,7 +106,7 @@ fun Sheet(close: () -> Unit, scrim: Float = .32f, content: @Composable ColumnSco
     dragHandle = { BottomSheetDefaults.DragHandle(Modifier.semantics { contentDescription = tr("Close") }) }, content = content,
 )
 
-/** Asks once, when the user sets the first reminder. */
+/** Asks once: when the user sets the first reminder or has the first shared list. */
 @Composable
 fun rememberNotificationPermission(): () -> Unit {
     val context = LocalContext.current

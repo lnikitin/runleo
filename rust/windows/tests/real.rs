@@ -245,6 +245,15 @@ fn real() {
         failures.push("The reminder is not planned");
     }
 
+    // A notice about a shared list appears at once.
+    let said_now = system::announce(&[system::News { title: "Анна · Ремонт <1>".into(), body: "Новая задача: краска & кисти".into(), list: "l".into(), task: "t".into() }]);
+    sleep(Duration::from_millis(500));
+    let shown = system::announced();
+    println!("RESULT news: {said_now:?}, {shown:?}");
+    if cfg!(target_env = "msvc") && !shown.is_ok_and(|s| s.iter().any(|x| x.contains("краска") && x.contains("asterleo://list/l/t"))) {
+        failures.push("The news of a shared list is not shown");
+    }
+
     // A second start passes the link on and ends.
     let begin = Instant::now();
     let list = data.read().lists().iter().find(|l| !l.is_default()).unwrap().id().to_string();

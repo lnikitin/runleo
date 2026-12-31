@@ -1,7 +1,8 @@
 //! Texts, dates and numbers in the language of the user.
 
+use crate::system::News;
 use crate::texts::TEXTS;
-use asterleo_core::{ApiError, Database, Day, Frequency, ImportError, Moment, NoRoom, Recurrence, Room, Sort, TaskList, View, size_text};
+use asterleo_core::{Activity, ApiError, Database, Day, Deed, Frequency, ImportError, Moment, NoRoom, Recurrence, Room, Sort, TaskList, View, size_text};
 use std::fmt::Display;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -327,4 +328,23 @@ mod tests {
         assert_eq!(sorted_by(Sort::Title), "Сортировка: по алфавиту");
         Language::English.set();
     }
+}
+
+/// What the others have done: a notice for each task, or one for the list if much has happened. The newest is the last.
+pub fn news(all: &[Activity], db: &Database) -> Vec<News> {
+    let mut lists: Vec<&str> = Vec::new();
+    all.iter().for_each(|a| if !lists.contains(&a.list.as_str()) { lists.push(&a.list) });
+    lists.into_iter().flat_map(|id| {
+        let own: Vec<&Activity> = all.iter().filter(|a| a.list == id).collect();
+        let name = db.list(id).as_ref().map(list).unwrap_or_default();
+        if own.len() > 3 {
+            return vec![News { title: name, body: trf("Changes: {0}", &[&own.len()]), list: id.into(), task: String::new() }];
+        }
+        own.into_iter().map(|a| News {
+            title: if a.who.is_empty() { name.clone() } else { format!("{} · {name}", a.who) },
+            body: trf(match a.deed { Deed::Added => "New task: {0}", Deed::Completed => "Completed: {0}", Deed::Assigned => "Assigned to you: {0}" }, &[&a.title]),
+            list: id.into(),
+            task: a.task.clone(),
+        }).collect()
+    }).collect()
 }

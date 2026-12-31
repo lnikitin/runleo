@@ -87,8 +87,12 @@ class Model(private val app: App) {
     init {
         if (service.moved.isNotEmpty() && syncer.follow(service.moved)) db = storage.db // this version may know of a move that the previous one did not
         syncer.files.moved = { scope.launch { progress = syncer.files.progress } }
+        // Whoever looks at the app sees there what the others have done.
+        syncer.heard = { if (!isOnScreen) News.show(app, storage.db, it) }
     }
 
+    @Volatile
+    private var isOnScreen = false
     private var running: Job? = null
     private var outside: Job? = null
     private var shown = storage.db // what reminders and widgets know
@@ -215,8 +219,17 @@ class Model(private val app: App) {
         deleted = tasks
     }
 
+    /** From now on the server wakes this phone up if the user wants to hear of shared lists, and not any more if not. */
+    fun listenForOthers() { scope.launch(Dispatchers.IO) { Push.refresh(app, this@Model) } }
+
+    fun tellActivity(on: Boolean) {
+        edit { set(News.OFF, if (on) null else true) }
+        listenForOthers()
+    }
+
     /** The app is on the screen. */
     fun start() {
+        isOnScreen = true
         refresh()
         running = scope.launch {
             launch { live.run() }
@@ -242,6 +255,7 @@ class Model(private val app: App) {
 
     /** A request that is on its way is finished in the background; the job sends the rest even if Android closes the app. */
     fun stop() {
+        isOnScreen = false
         running?.cancel()
         network?.let { app.getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) }
         network = null
@@ -269,7 +283,10 @@ class Model(private val app: App) {
 
     /** Something with shared lists */
     suspend fun <T> sharing(body: Sharing.() -> T): T = toTheEnd {
-        try { withContext(Dispatchers.IO) { syncer.sharing.body() } } finally { refresh() }
+        try { withContext(Dispatchers.IO) { syncer.sharing.body() } } finally {
+            refresh()
+            listenForOthers()
+        }
     }
 
     /** How the user was called in the last shared list, or something to begin with */

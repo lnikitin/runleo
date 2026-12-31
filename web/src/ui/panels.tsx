@@ -299,6 +299,7 @@ function Settings() {
         {setting(tr("Language"), "", several(tr("Language"), [tr("System"), ...LANGUAGES.map((l) => l[1])], LANGUAGES.findIndex((l) => l[0] === lang) + 1, (i) => set("lang", i ? LANGUAGES[i - 1][0] : null)))}
         {setting(tr("Appearance"), "", several(tr("Appearance"), [tr("System"), tr("Light"), tr("Dark")], typeof mode === "number" ? mode : 0, (i) => set("mode", i || null)))}
         {has && setting(tr("Reminders"), tr("They appear while Asterleo is open in this browser."), <Switch title={tr("Reminders")} on={!!db.settings.reminders && Notification.permission === "granted"} onChange={(on) => void app.allowReminders(on)} />)}
+        {has && db.shared.size > 0 && setting(tr("Shared list activity"), tr("When others add or complete a task or assign one to you"), <Switch title={tr("Shared list activity")} on={app.tellsActivity} onChange={(on) => void app.allowActivity(on)} />)}
         {state.install && setting(tr("Install the app"), tr("Asterleo opens in its own window and works without a connection."), <Button kind="main" onClick={state.install}>{tr("Install")}</Button>)}
       </section>
       <div class="links">

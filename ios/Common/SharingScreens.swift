@@ -221,7 +221,8 @@ struct ShareSheet: View {
         let own = clean(name)
         guard !own.isEmpty else { return }
         model.edit { $0.set("own_name", .string(own)) }
-        run { [list] in try await $0.share(list, as: own) }
+        // Now there are others from whom the user may want to hear.
+        run({ [list] in try await $0.share(list, as: own) }) { model.tellActivity(model.tellsActivity) }
     }
 
     private func rename() {
@@ -234,7 +235,7 @@ struct ShareSheet: View {
     }
 
     /// Does something with the list and shows how it is then.
-    private func run(_ act: (@Sendable (Sharing) async throws -> Void)? = nil) {
+    private func run(_ act: (@Sendable (Sharing) async throws -> Void)? = nil, then: (() -> Void)? = nil) {
         guard !busy else { return }
         busy = true
         error = nil
@@ -242,6 +243,7 @@ struct ShareSheet: View {
             defer { busy = false }
             do {
                 if let act { try await model.sharing(act) }
+                then?()
                 guard isShared else { return dismiss() }
                 seen = model.db.people(list).map(\.id)
                 let now = try await model.sharing { [list] in try await $0.members(of: list) }
@@ -309,6 +311,7 @@ struct JoinSheet: View {
         run {
             try await model.sharing { try await $0.join(link, as: own) }
             finish(link.list)
+            model.tellActivity(model.tellsActivity)
         }
     }
 

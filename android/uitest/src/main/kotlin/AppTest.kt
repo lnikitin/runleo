@@ -442,7 +442,7 @@ class AppTest {
         pause(1500)
         shot("18a-note-link")
         tap("note-close")
-        id("task-title")
+        id("task-note") // the task is where the user has left it, so its title is not on the screen
         text("total")
 
         // Categories
@@ -871,6 +871,44 @@ class AppTest {
         gone(By.res("share-sheet"), 20)
         text("Обменять деньги")
         assertTrue(tablet.db.shared.keys == setOf(flat) && trip !in friend.db.shared)
+    }
+
+    /** Somebody adds a task to a shared list while the app is closed, and a message of Google wakes the phone up. Only the superuser can send
+     * such a message in its name, so .github/android-ui.sh runs this test alone. */
+    @Test
+    fun test7Woken() {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("root") != null)
+        shell("pm grant $APP android.permission.POST_NOTIFICATIONS")
+        val friend = SecondDevice(context.cacheDir, server, "ira${System.currentTimeMillis() % 1_000_000}")
+        val flat = friend.edit { addList("Дача").also { addTask("Полить розы", it) } }
+        friend.sharing.share(flat, "Ира")
+        signIn()
+        launch("share/" + friend.sharing.link(flat).substringAfter("share=").substringAfter("share/"))
+        type("own-name", "Лев", 30)
+        press("join", "members")
+        text("Полить розы")
+        device.pressHome()
+        pause(3000)
+        shell("am kill $APP")
+        pause(1000)
+        assertEquals("the app still runs", "", shell("pidof $APP").trim())
+        friend.edit { addTask("Купить семена", flat) }
+        val said = shell("am broadcast -a com.google.android.c2dm.intent.RECEIVE -n $APP/com.google.firebase.iid.FirebaseInstanceIdReceiver " +
+            "--es google.message_id ${System.currentTimeMillis()} --es google.delivered_priority high --es from 1 --es shared 1")
+        val start = SystemClock.uptimeMillis()
+        device.openNotification()
+        text("Купить семена", 40)
+        android.util.Log.i("uitest", "SYNC a phone that was asleep tells of a shared list after ${SystemClock.uptimeMillis() - start} ms")
+        assertTrue(said, device.hasObject(By.textContains("Ира · Дача")))
+        pause()
+        shot("77-woken")
+        text("Купить семена").click()
+        id("task-close")
+        pause()
+        shot("78-from-notification")
+        tap("task-close")
+        id("members")
+        friend.sharing.leave(flat, keep = false)
     }
 
     /** Pictures for Google Play, see store/README.md. It wants them at most twice as high as wide. */

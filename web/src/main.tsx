@@ -82,8 +82,9 @@ async function worker(app: App): Promise<void> {
   page.addEventListener("updatefound", () => page.installing?.addEventListener("statechange", offer));
   setInterval(() => void page.update().catch(() => {}), 6 * 3_600_000);
   navigator.serviceWorker.addEventListener("message", (m) => {
-    const { open, done } = (m.data ?? {}) as { open?: string; done?: string };
+    const { open, done, list } = (m.data ?? {}) as { open?: string; done?: string; list?: string };
     if (done) app.edit((d) => d.setDone(done, true));
+    else if (list) app.show(`list:${list}`, open);
     else if (open) app.show(app.state.view, open);
   });
 }
