@@ -26,8 +26,10 @@ function slide(root: Element, change: () => void): void {
 class List {
   readonly root: Element;
   told: (id: string, done: boolean) => void = () => {};
+  private readonly order: string[];
   constructor(root: Element) {
     this.root = root;
+    this.order = [...root.querySelectorAll<HTMLElement>(".open > li, .closed > li")].map((e) => e.dataset.id!);
     root.addEventListener("click", (e) => {
       const row = (e.target as Element).closest<HTMLElement>(".task");
       if (!row) return;
@@ -40,7 +42,7 @@ class List {
   is(id: string): boolean { return this.root.querySelector(`[data-id="${id}"]`)!.classList.contains("done"); }
 
   set(id: string, done: boolean): void {
-    const row = this.root.querySelector<HTMLElement>(`[data-id="${id}"]`)!, open = this.root.querySelector(".open"), closed = this.root.querySelector(".closed"), focused = row.contains(document.activeElement);
+    const { order } = this, row = this.root.querySelector<HTMLElement>(`[data-id="${id}"]`)!, open = this.root.querySelector(".open"), closed = this.root.querySelector(".closed"), focused = row.contains(document.activeElement);
     if (row.classList.contains("done") === done) return;
     slide(this.root, () => {
       row.classList.toggle("done", done);
@@ -48,8 +50,8 @@ class List {
       if (!open || !closed) return;
       if (done) closed.prepend(row);
       else {
-        // Back to its place: the order is the one of the day, the latest first.
-        const place = (e: Element): number => -TASKS.findIndex((t) => t.id === (e as HTMLElement).dataset.id);
+        // Back to its place
+        const place = (e: Element): number => order.indexOf((e as HTMLElement).dataset.id!);
         open.insertBefore(row, [...open.children].find((e) => place(e) < place(row)) ?? null);
       }
       const n = closed.children.length, head = this.root.querySelector<HTMLElement>(".completed")!;
@@ -126,6 +128,35 @@ lists("morning");
       sheet.querySelector<HTMLElement>(".enough")!.hidden = !!next;
     });
     next?.querySelector("button")!.focus({ preventScroll: true });
+  });
+}
+
+/* 10:40: what Anna does on her phone is news on the other one. */
+{
+  const [list] = lists("together"), news = $("news"), row = (id: string) => list.root.querySelector<HTMLElement>(`[data-id="${id}"]`)!, title = (id: string) => row(id).querySelector(".title")!.textContent;
+  const button = (what: string) => document.querySelector<HTMLElement>(`[data-anna="${what}"]`)!;
+  const tell = (body: string): void => {
+    const item = news.querySelector("li")!.cloneNode(true) as HTMLElement;
+    item.querySelector("p")!.lastChild!.textContent = body;
+    news.prepend(item);
+    while (news.children.length > 3) news.lastElementChild!.remove();
+    if (!still.matches) news.animate([{ transform: "translateY(-18px)", opacity: .3 }, {}], { duration: 260, easing: "ease-out" });
+  };
+  const press = (what: string, on: boolean): void => button(what).setAttribute("aria-pressed", `${on}`);
+  list.told = (id, done) => {
+    if (id === "money") press("finish", done);
+    if (done) tell(`Completed: ${title(id)}`);
+  };
+  // Pressed once more, everything is as before; that is no news.
+  const acts: Record<string, (on: boolean) => void> = {
+    add: (on) => { slide(list.root, () => { row("plov").hidden = !on; }); if (on) tell(`New task: ${title("plov")}`); },
+    give: (on) => { row("suitcase").querySelector<HTMLElement>(".face")!.hidden = !on; if (on) tell(`Assigned to you: ${title("suitcase")}`); },
+    finish: (on) => { list.set("money", on); if (on) tell(`Completed: ${title("money")}`); },
+  };
+  for (const [what, act] of Object.entries(acts)) button(what).addEventListener("click", () => {
+    const on = button(what).getAttribute("aria-pressed") !== "true";
+    press(what, on);
+    act(on);
   });
 }
 

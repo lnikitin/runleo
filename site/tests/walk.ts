@@ -59,6 +59,20 @@ try {
   assert(await page.getByText("That is plenty for one day.").isVisible());
   await shot(page, "2-morning");
 
+  // A list of two people: what Anna does is news on the other phone, and taking it back is not
+  const news = page.locator("[data-part=news] li"), anna = (what: string) => page.locator(`[data-anna=${what}]`);
+  assert.deepEqual(await news.allTextContents(), ["Anna · Trip to TashkentNew task: Book the museum"]);
+  assert(!(await page.locator("#together .task[data-id=plov]").isVisible()) && !(await page.locator("#together [data-id=suitcase] .face").isVisible()));
+  for (const what of ["add", "give", "finish"]) await anna(what).click();
+  assert.deepEqual(await news.locator("p").evaluateAll((all) => all.map((p) => p.lastChild!.textContent)), ["Completed: Exchange some money", "Assigned to you: Pack the suitcase", "New task: Find the best plov in town"]);
+  assert(await page.locator("#together .task[data-id=plov]").isVisible() && await page.locator("#together [data-id=suitcase] .face").isVisible());
+  assert.deepEqual((await done(page, "#together")).sort(), ["Exchange some money", "Renew the passport"]);
+  await shot(page, "2a-together");
+  for (const what of ["add", "give", "finish"]) await anna(what).click();
+  assert.deepEqual([await news.count(), await done(page, "#together"), await page.locator("#together .open .task:visible").count()], [3, ["Renew the passport"], 4]);
+  await page.locator("#together .task[data-id=museum] .check").click();
+  assert.match((await news.first().textContent())!, /Completed: Book the museum$/);
+
   // Two devices, with and without a signal
   const rent = "#noon .laptop .task.done[data-id=rent]";
   await page.locator("#noon .phone .task[data-id=rent] .check").click();
@@ -92,6 +106,8 @@ try {
 
   const small = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, ...(kind === "firefox" ? {} : { isMobile: true }) });
   assert((await small.locator("[data-part=sun]").boundingBox())!.y < 700, "the sun is below the first screen of a phone");
+  await small.locator("[data-anna=add]").tap();
+  await small.locator("#together .task[data-id=plov]").waitFor();
   await small.locator("#noon .phone .task[data-id=rent]").tap();
   await small.locator(rent).waitFor();
   await small.locator("#noon .pair").scrollIntoViewIfNeeded();

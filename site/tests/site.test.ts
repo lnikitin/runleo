@@ -52,6 +52,11 @@ test("the colors are the ones of the app", () => {
   assert(THEMES.filter((t) => t.picture).length === 10 && THEMES.length === 26, "the page says: ten landscapes, sixteen colors");
 });
 
+test("the news about a shared list has the words of the app", () => {
+  const words = JSON.parse(readFileSync("../design/texts.json", "utf8")) as Record<string, unknown>, all = readFileSync("src/main.ts", "utf8") + html;
+  for (const text of ["New task: {0}", "Completed: {0}", "Assigned to you: {0}", "Members: {0}"]) assert(text in words && all.includes(text.replace("{0}", "")), text);
+});
+
 test("addresses on the page", () => {
   for (const to of [links.web, `${links.server}/privacy`, `${links.server}/terms`, links.windows, links.android].filter(Boolean)) assert(html.includes(`href="${to}`), to);
   for (const name of ["Mac", "iPhone"] as const) assert.equal(new RegExp(`data-os="${name}"`).test(html), !!links[name.toLowerCase() as "mac"]);
