@@ -1,0 +1,50 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 600249 Realtime: 600249
+
+** MEMINFO in pid 8695 [io.github.lnikitin.asterleo] **
+                   Pss  Private  Private  SwapPss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------
+  Native Heap    12934    12848        0      355    19304    18435      868
+  Dalvik Heap     3196     3060        0       29     2685     2014      671
+ Dalvik Other      724      648        0       75                           
+        Stack       56       56        0        0                           
+       Ashmem        2        0        0        0                           
+    Other dev       16        0       16        0                           
+     .so mmap     3565      160      356       28                           
+    .jar mmap     1562        0      468        0                           
+    .apk mmap      722        0        0        0                           
+    .ttf mmap      143        0        0        0                           
+    .dex mmap    15381        8    15372        0                           
+    .oat mmap     1026        0      100        0                           
+    .art mmap     4428     3756       20       48                           
+   Other mmap      272       28        0        0                           
+      Unknown     1050     1040        0        0                           
+        TOTAL    45612    21604    16332      535    21989    20449     1539
+ 
+ App Summary
+                       Pss(KB)
+                        ------
+           Java Heap:     6836
+         Native Heap:    12848
+                Code:    16464
+               Stack:       56
+            Graphics:        0
+       Private Other:     1732
+              System:     7676
+ 
+               TOTAL:    45612       TOTAL SWAP PSS:      535
+ 
+ Objects
+               Views:        8         ViewRootImpl:        1
+         AppContexts:        5           Activities:        1
+              Assets:       10        AssetManagers:        0
+       Local Binders:       13        Proxy Binders:       29
+       Parcel memory:        5         Parcel count:       22
+    Death Recipients:        0      OpenSSL Sockets:        0
+            WebViews:        0
+ 
+ SQL
+         MEMORY_USED:        0
+  PAGECACHE_OVERFLOW:        0          MALLOC_SIZE:        0
+ 
