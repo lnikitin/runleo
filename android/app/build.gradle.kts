@@ -93,7 +93,7 @@ dependencies {
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
-    implementation("com.google.zxing:core:3.5.3") // draws and reads QR codes
+    implementation("com.google.zxing:core:3.6.0") // draws and reads QR codes
     implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
     implementation("com.google.firebase:firebase-messaging") // see Push.kt
 
