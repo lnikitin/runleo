@@ -82,10 +82,11 @@ class AppTest {
 
     /** Scrolls down to something and a little further, so that it can be touched. */
     private fun down(s: String) {
-        find(By.scrollable(true)).run {
+        fun once() = find(By.scrollable(true)).run {
             scrollUntil(Direction.DOWN, Until.hasObject(By.res(s)))
             scroll(Direction.DOWN, .3f)
         }
+        for (n in 1..4) try { once(); break } catch (e: StaleObjectException) { if (n == 4) throw e; pause(300) }
         id(s)
     }
 
@@ -149,7 +150,7 @@ class AppTest {
         launch()
         val screen = device.wait({ d -> listOf("tab-my_day", "task-close", "server", "username").firstOrNull { d.hasObject(By.res(it)) } }, 10_000)
         if (screen == "tab-my_day" || screen == "task-close") return launch("myday").also { id("tab-my_day") }
-        if (device.hasObject(By.res("another-server"))) tap("another-server")
+        if (screen == "username") press("another-server", "server")
         type("server", server)
         press("connect", "username")
         account("test-password")
@@ -967,7 +968,7 @@ class AppTest {
         tap("sign-out")
         pause()
         device.findObjects(By.text(if (Build.VERSION.SDK_INT >= 33) "Выйти" else "Sign out")).last().click()
-        tap("another-server")
+        press("another-server", "server")
         type("server", "http://127.0.0.1:18081")
         press("connect", "with-google")
         pause()
