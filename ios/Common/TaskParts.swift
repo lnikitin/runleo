@@ -282,7 +282,10 @@ struct ChoiceToggle: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        Toggle(isOn: Binding { model.db.chosen(what) != not } set: { on in model.edit { $0.choose(what, on != not) } }) { Label(name, systemImage: icon) }
+        Toggle(isOn: Binding { model.db.chosen(what) != not } set: { on in model.edit { $0.choose(what, on != not) } }) {
+            // Without this a long name ends after the second line.
+            Label { Text(name).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: icon) }
+        }
             .accessibilityIdentifier("choice-\(what.rawValue)")
     }
 }

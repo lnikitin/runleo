@@ -426,7 +426,11 @@ class AppTest {
         pause(1500)
         // The keys of a keyboard, as the program for the test cannot use the one on the screen
         // and not faster than a person: "- " becomes a bullet before the next letter comes.
-        for (command in listOf(enter, "input text -", "input keyevent 62", "input text bread", enter, "input text milk", enter, enter)) { shell(command); pause(400) }
+        for (command in listOf(enter, "input text -", "input keyevent 62", "input text bread", enter, "input text milk", enter, enter)) {
+            shell(command); pause(400)
+            // Android repeats a key that seems to be held down, and on a busy emulator that is one whose end comes late.
+            if (id("note").text.orEmpty().endsWith("  ")) { shell("input keyevent 67"); pause(400) }
+        }
         find(By.desc(say("Полужирный", "Bold"))).click()
         pause(400)
         shell("input text total")
