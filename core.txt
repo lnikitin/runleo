@@ -1,0 +1,196 @@
+Building for debugging...
+[Constructing description]
+[Planning deferred tasks]
+[24 / 52] AsterleoCore
+[28 / 52]
+[29 / 53] AsterleoCore
+[32 / 94]
+[38 / 94]
+[39 / 94]
+[41 / 94]
+[47 / 94]
+[48 / 94]
+[49 / 94]
+[52 / 94]
+[53 / 94]
+[55 / 94]
+[58 / 94]
+[62 / 94]
+[63 / 94]
+[64 / 94]
+[65 / 94]
+[69 / 94] AsterleoCore
+[70 / 94] AsterleoCore
+[71 / 94] AsterleoCore
+[72 / 94] AsterleoCore
+[80 / 94] AsterleoCore
+[84 / 95] AsterleoCoreTests-product
+[88 / 132]
+[91 / 132]
+[94 / 132]
+[95 / 132]
+[98 / 132]
+[100 / 132]
+[101 / 132]
+[103 / 132]
+[105 / 132]
+[108 / 132]
+[110 / 132]
+[111 / 132]
+[112 / 132]
+[113 / 132]
+[114 / 132]
+[115 / 132]
+[116 / 132]
+[117 / 132]
+[121 / 132] AsterleoCoreTests-product
+[122 / 132] AsterleoCoreTests-product
+[126 / 132] AsterleoCoreTests-product
+[128 / 132] AsterleoCoreTests-product
+[131 / 132] AsterleoCoreTests-product
+Build complete! (48.04 sec)
+Test Suite 'Selected tests' started at 2026-12-31 09:35:39.483.
+Test Suite 'AsterleoCoreTests.xctest' started at 2026-12-31 09:35:39.485.
+Test Suite 'ServerTests' started at 2026-12-31 09:35:39.485.
+Test Case '-[AsterleoCoreTests.ServerTests testANewerApp]' started.
+Test Case '-[AsterleoCoreTests.ServerTests testANewerApp]' passed (0.383 seconds).
+Test Case '-[AsterleoCoreTests.ServerTests testAnotherAddress]' started.
+Test Case '-[AsterleoCoreTests.ServerTests testAnotherAddress]' passed (0.176 seconds).
+Test Case '-[AsterleoCoreTests.ServerTests testChangesArriveAtOnce]' started.
+2026-12-31 09:35:52.834 xctest[16495:55944] Asterleo: sync Error Domain=NSURLErrorDomain Code=-1001 "The request timed out." UserInfo={_kCFStreamErrorCodeKey=-2102, NSUnderlyingError=0x783e8664c0 {Error Domain=kCFErrorDomainCFNetwork Code=-1001 "(null)" UserInfo={_kCFStreamErrorCodeKey=-2102, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <1BE32FAF-2940-4317-85B1-EC674F33A5CE>.<116>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <1BE32FAF-2940-4317-85B1-EC674F33A5CE>.<116>"
+), NSLocalizedDescription=The request timed out., NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-31 09:35:53.261 xctest[16495:55942] Asterleo: sync Error Domain=NSURLErrorDomain Code=-1017 "cannot parse response" UserInfo={_kCFStreamErrorCodeKey=-1, NSUnderlyingError=0x783e866ca0 {Error Domain=kCFErrorDomainCFNetwork Code=-1017 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x783e891130 [0x202d02f70]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-1, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <B9079E91-1869-44E1-93B7-783EB91F363A>.<128>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <B9079E91-1869-44E1-93B7-783EB91F363A>.<128>"
+), NSLocalizedDescription=cannot parse response, NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-31 09:35:55.445 xctest[16495:55944] Asterleo: sync Error Domain=NSURLErrorDomain Code=-1017 "cannot parse response" UserInfo={_kCFStreamErrorCodeKey=-1, NSUnderlyingError=0x783e8664c0 {Error Domain=kCFErrorDomainCFNetwork Code=-1017 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x783e891180 [0x202d02f70]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-1, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <01639938-6FDF-4161-9C19-A622A6223800>.<146>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <01639938-6FDF-4161-9C19-A622A6223800>.<146>"
+), NSLocalizedDescription=cannot parse response, NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-31 09:35:55.479 xctest[16495:55941] Asterleo: sync Error Domain=NSURLErrorDomain Code=-1017 "cannot parse response" UserInfo={_kCFStreamErrorCodeKey=-1, NSUnderlyingError=0x783e866520 {Error Domain=kCFErrorDomainCFNetwork Code=-1017 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x783e891180 [0x202d02f70]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-1, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <86B91D5D-3EE5-4316-9203-AB76985209A3>.<150>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <86B91D5D-3EE5-4316-9203-AB76985209A3>.<150>"
+), NSLocalizedDescription=cannot parse response, NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+Test Case '-[AsterleoCoreTests.ServerTests testChangesArriveAtOnce]' passed (20.068 seconds).
+Test Case '-[AsterleoCoreTests.ServerTests testErrors]' started.
+2026-12-31 09:36:00.183 xctest[16495:55942] Asterleo: auth Error Domain=NSURLErrorDomain Code=-1004 "Could not connect to the server." UserInfo={_kCFStreamErrorCodeKey=61, NSUnderlyingError=0x783e867930 {Error Domain=kCFErrorDomainCFNetwork Code=-1004 "(null)" UserInfo={_NSURLErrorNWPathKey=satisfied (Path is satisfied), viable, interface: lo0, _kCFStreamErrorCodeKey=61, _kCFStreamErrorDomainKey=1}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <D9611E78-6977-4300-ADBF-13AB83E4FAB1>.<182>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <D9611E78-6977-4300-ADBF-13AB83E4FAB1>.<182>"
+), NSLocalizedDescription=Could not connect to the server., NSErrorFailingURLStringKey=http://127.0.0.1:1/api/auth, NSErrorFailingURLKey=http://127.0.0.1:1/api/auth, _kCFStreamErrorDomainKey=1}
+Test Case '-[AsterleoCoreTests.ServerTests testErrors]' passed (0.185 seconds).
+Test Case '-[AsterleoCoreTests.ServerTests testFilesArrive]' started.
+2026-12-31 09:36:01.238 xctest[16495:55958] Asterleo: files/768d91 Error Domain=NSURLErrorDomain Code=-1017 "cannot parse response" UserInfo={_kCFStreamErrorCodeKey=-1, NSUnderlyingError=0x783ea801b0 {Error Domain=kCFErrorDomainCFNetwork Code=-1017 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x783e890b40 [0x202d02f70]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-1, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <1AE2D874-CFBB-4EF2-9F7C-B8732C0A0CE3>.<204>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <1AE2D874-CFBB-4EF2-9F7C-B8732C0A0CE3>.<204>"
+), NSLocalizedDescription=cannot parse response, NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/files/768d91e8e33d81abbc78af681d782567, NSErrorFailingURLKey=http://127.0.0.1:18080/api/files/768d91e8e33d81abbc78af681d782567, _kCFStreamErrorDomainKey=4}
+2026-12-31 09:36:01.281 xctest[16495:55941] Asterleo: files/768d91 Error Domain=NSURLErrorDomain Code=-1017 "cannot parse response" UserInfo={_kCFStreamErrorCodeKey=-1, NSUnderlyingError=0x783ea80240 {Error Domain=kCFErrorDomainCFNetwork Code=-1017 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x783e890d70 [0x202d02f70]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-1, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <D70BB934-A322-4D92-82DC-C4721375C8B4>.<206>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <D70BB934-A322-4D92-82DC-C4721375C8B4>.<206>"
+), NSLocalizedDescription=cannot parse response, NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/files/768d91e8e33d81abbc78af681d782567/0, NSErrorFailingURLKey=http://127.0.0.1:18080/api/files/768d91e8e33d81abbc78af681d782567/0, _kCFStreamErrorDomainKey=4}
+Test Case '-[AsterleoCoreTests.ServerTests testFilesArrive]' passed (2.798 seconds).
+Test Case '-[AsterleoCoreTests.ServerTests testFilesFromMicrosoft]' started.
+/Users/runner/work/runleo/runleo/ios/Core/Tests/AsterleoCoreTests/ServerTests.swift:95: -[AsterleoCoreTests.ServerTests testFilesFromMicrosoft] : Test skipped - no server
+Test Case '-[AsterleoCoreTests.ServerTests testFilesFromMicrosoft]' skipped (0.009 seconds).
+Test Case '-[AsterleoCoreTests.ServerTests testLostCode]' started.
+Test Case '-[AsterleoCoreTests.ServerTests testLostCode]' passed (0.437 seconds).
+Test Case '-[AsterleoCoreTests.ServerTests testNothingIsLostBetweenPeople]' started.
+2026-12-31 09:36:05.391 xctest[16495:55942] Asterleo: sync Error Domain=NSURLErrorDomain Code=-1005 "The network connection was lost." UserInfo={_kCFStreamErrorCodeKey=-4, NSUnderlyingError=0x783ea80a80 {Error Domain=kCFErrorDomainCFNetwork Code=-1005 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x783e891cc0 [0x202d02f70]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-4, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <BE3062E4-3FAF-4249-8114-60F7DC5393DB>.<336>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <BE3062E4-3FAF-4249-8114-60F7DC5393DB>.<336>"
+), NSLocalizedDescription=The network connection was lost., NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-31 09:36:06.837 xctest[16495:55947] Asterleo: spaces/dc69a Error Domain=NSURLErrorDomain Code=-1005 "The network connection was lost." UserInfo={_kCFStreamErrorCodeKey=-4, NSUnderlyingError=0x783ea80a80 {Error Domain=kCFErrorDomainCFNetwork Code=-1005 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x783e891fe0 [0x202d02f70]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-4, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <085C8DD5-3C47-48D6-B277-7B6216B3D92A>.<368>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <085C8DD5-3C47-48D6-B277-7B6216B3D92A>.<368>"
+), NSLocalizedDescription=The network connection was lost., NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/spaces/dc69a080-d5b9-4fe3-80c9-c54af540c8ff/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/spaces/dc69a080-d5b9-4fe3-80c9-c54af540c8ff/sync, _kCFStreamErrorDomainKey=4}
+2026-12-31 09:36:07.358 xctest[16495:55944] Asterleo: spaces/dc69a Error Domain=NSURLErrorDomain Code=-1017 "cannot parse response" UserInfo={_kCFStreamErrorCodeKey=-1, NSUnderlyingError=0x783ea80c60 {Error Domain=kCFErrorDomainCFNetwork Code=-1017 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x783e891d60 [0x202d02f70]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-1, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <C475A540-B766-423F-BBE4-4C1E8DF16AA3>.<374>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <C475A540-B766-423F-BBE4-4C1E8DF16AA3>.<374>"
+), NSLocalizedDescription=cannot parse response, NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/spaces/dc69a080-d5b9-4fe3-80c9-c54af540c8ff/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/spaces/dc69a080-d5b9-4fe3-80c9-c54af540c8ff/sync, _kCFStreamErrorDomainKey=4}
+2026-12-31 09:36:08.478 xctest[16495:55941] Asterleo: spaces/dc69a Error Domain=NSURLErrorDomain Code=-1005 "The network connection was lost." UserInfo={_kCFStreamErrorCodeKey=-4, NSUnderlyingError=0x783ea80c00 {Error Domain=kCFErrorDomainCFNetwork Code=-1005 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x783e891090 [0x202d02f70]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-4, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <5E86BC9F-1B6D-408B-B794-49D77640D262>.<398>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <5E86BC9F-1B6D-408B-B794-49D77640D262>.<398>"
+), NSLocalizedDescription=The network connection was lost., NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/spaces/dc69a080-d5b9-4fe3-80c9-c54af540c8ff/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/spaces/dc69a080-d5b9-4fe3-80c9-c54af540c8ff/sync, _kCFStreamErrorDomainKey=4}
+2026-12-31 09:36:12.628 xctest[16495:55941] Asterleo: spaces/a8c82 Error Domain=NSURLErrorDomain Code=-1005 "The network connection was lost." UserInfo={NSLocalizedDescription=The network connection was lost., NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/spaces/a8c82d59-bc40-4302-b40d-a610b3ea233c/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/spaces/a8c82d59-bc40-4302-b40d-a610b3ea233c/sync, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <CB2863DC-AE6E-4696-B0FB-EFC0B54179EF>.<435>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <CB2863DC-AE6E-4696-B0FB-EFC0B54179EF>.<435>, NSUnderlyingError=0x783ea80ae0 {Error Domain=kCFErrorDomainCFNetwork Code=-1005 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x783e890b90 [0x202d02f70]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}}}}
+2026-12-31 09:36:14.024 xctest[16495:55941] Asterleo: sync Error Domain=NSURLErrorDomain Code=-1005 "The network connection was lost." UserInfo={NSLocalizedDescription=The network connection was lost., NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <83BF9B27-C292-41D5-BB2D-A856C4F63E63>.<459>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <83BF9B27-C292-41D5-BB2D-A856C4F63E63>.<459>, NSUnderlyingError=0x783ea80ae0 {Error Domain=kCFErrorDomainCFNetwork Code=-1005 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x783e8921c0 [0x202d02f70]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}}}}
+2026-12-31 09:36:14.391 xctest[16495:55944] Asterleo: spaces/dc69a Error Domain=NSURLErrorDomain Code=-999 "cancelled" UserInfo={NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/spaces/dc69a080-d5b9-4fe3-80c9-c54af540c8ff/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/spaces/dc69a080-d5b9-4fe3-80c9-c54af540c8ff/sync, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <FA655B40-F91E-4C9D-B23F-9698930EDFB3>.<462>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <FA655B40-F91E-4C9D-B23F-9698930EDFB3>.<462>, NSLocalizedDescription=cancelled}
+2026-12-31 09:36:14.743 xctest[16495:55958] Asterleo: sync Error Domain=NSURLErrorDomain Code=-1017 "cannot parse response" UserInfo={_kCFStreamErrorCodeKey=-1, NSUnderlyingError=0x783ea80960 {Error Domain=kCFErrorDomainCFNetwork Code=-1017 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x783e892210 [0x202d02f70]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-1, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <89E72713-F259-4906-86B6-5557613D8582>.<473>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <89E72713-F259-4906-86B6-5557613D8582>.<473>"
+), NSLocalizedDescription=cannot parse response, NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-31 09:36:14.946 xctest[16495:55958] Asterleo: sync Error Domain=NSURLErrorDomain Code=-999 "cancelled" UserInfo={NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <F8B1595D-02FD-4C1A-9363-9EC5F4AF2ABC>.<472>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <F8B1595D-02FD-4C1A-9363-9EC5F4AF2ABC>.<472>, NSLocalizedDescription=cancelled}
+2026-12-31 09:36:16.164 xctest[16495:55941] Asterleo: sync Error Domain=NSURLErrorDomain Code=-1017 "cannot parse response" UserInfo={_kCFStreamErrorCodeKey=-1, NSUnderlyingError=0x783ea80210 {Error Domain=kCFErrorDomainCFNetwork Code=-1017 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x783e891f40 [0x202d02f70]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-1, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <E360FEA6-5C14-4E5E-B704-64CFD8D92EAD>.<511>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <E360FEA6-5C14-4E5E-B704-64CFD8D92EAD>.<511>"
+), NSLocalizedDescription=cannot parse response, NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-31 09:36:18.114 xctest[16495:55958] Asterleo: spaces/dc69a Error Domain=NSURLErrorDomain Code=-999 "cancelled" UserInfo={NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/spaces/dc69a080-d5b9-4fe3-80c9-c54af540c8ff/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/spaces/dc69a080-d5b9-4fe3-80c9-c54af540c8ff/sync, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <B83AEFC1-E2FE-4EE3-897E-74016480AD0A>.<561>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <B83AEFC1-E2FE-4EE3-897E-74016480AD0A>.<561>, NSLocalizedDescription=cancelled}
+2026-12-31 09:36:23.254 xctest[16495:55944] Asterleo: spaces/dc69a Error Domain=NSURLErrorDomain Code=-1005 "The network connection was lost." UserInfo={_kCFStreamErrorCodeKey=-4, NSUnderlyingError=0x783ea80fc0 {Error Domain=kCFErrorDomainCFNetwork Code=-1005 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x783e890f00 [0x202d02f70]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-4, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <6141B939-F0B1-4CC4-9735-FBE2D372EA8A>.<689>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <6141B939-F0B1-4CC4-9735-FBE2D372EA8A>.<689>"
+), NSLocalizedDescription=The network connection was lost., NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/spaces/dc69a080-d5b9-4fe3-80c9-c54af540c8ff/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/spaces/dc69a080-d5b9-4fe3-80c9-c54af540c8ff/sync, _kCFStreamErrorDomainKey=4}
+2026-12-31 09:36:23.915 xctest[16495:55944] Asterleo: sync Error Domain=NSURLErrorDomain Code=-1017 "cannot parse response" UserInfo={_kCFStreamErrorCodeKey=-1, NSUnderlyingError=0x783ea80480 {Error Domain=kCFErrorDomainCFNetwork Code=-1017 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x783e892c60 [0x202d02f70]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-1, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <DBA6869B-B120-494A-BE7E-3BD0B2A28D15>.<702>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <DBA6869B-B120-494A-BE7E-3BD0B2A28D15>.<702>"
+), NSLocalizedDescription=cannot parse response, NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+Test Case '-[AsterleoCoreTests.ServerTests testNothingIsLostBetweenPeople]' passed (22.970 seconds).
+Test Case '-[AsterleoCoreTests.ServerTests testNothingIsLostOnABadConnection]' started.
+2026-12-31 09:36:28.248 xctest[16495:55958] Asterleo: sync Error Domain=NSURLErrorDomain Code=-1017 "cannot parse response" UserInfo={_kCFStreamErrorCodeKey=-1, NSUnderlyingError=0x783ea80f90 {Error Domain=kCFErrorDomainCFNetwork Code=-1017 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x783e891310 [0x202d02f70]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-1, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <3E13D9EB-0800-4DA2-B192-CA5F64E14BD5>.<887>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <3E13D9EB-0800-4DA2-B192-CA5F64E14BD5>.<887>"
+), NSLocalizedDescription=cannot parse response, NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-31 09:36:29.354 xctest[16495:55958] Asterleo: sync Error Domain=NSURLErrorDomain Code=-1017 "cannot parse response" UserInfo={_kCFStreamErrorCodeKey=-1, NSUnderlyingError=0x783ea80900 {Error Domain=kCFErrorDomainCFNetwork Code=-1017 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x783e892940 [0x202d02f70]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-1, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <80696948-4007-4B1E-ACBF-6BC2E2AA80A8>.<897>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <80696948-4007-4B1E-ACBF-6BC2E2AA80A8>.<897>"
+), NSLocalizedDescription=cannot parse response, NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-31 09:36:31.279 xctest[16495:55958] Asterleo: sync Error Domain=NSURLErrorDomain Code=-999 "cancelled" UserInfo={NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <EF487069-1526-4B17-9AA3-5FF625E7BC6E>.<919>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <EF487069-1526-4B17-9AA3-5FF625E7BC6E>.<919>, NSLocalizedDescription=cancelled}
+2026-12-31 09:36:31.311 xctest[16495:55947] Asterleo: sync Error Domain=NSURLErrorDomain Code=-1017 "cannot parse response" UserInfo={_kCFStreamErrorCodeKey=-1, NSUnderlyingError=0x783ea80c60 {Error Domain=kCFErrorDomainCFNetwork Code=-1017 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x783e891270 [0x202d02f70]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-1, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <DAA526F9-BCEF-4D49-8E78-CD94596EAA56>.<921>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <DAA526F9-BCEF-4D49-8E78-CD94596EAA56>.<921>"
+), NSLocalizedDescription=cannot parse response, NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-31 09:36:36.155 xctest[16495:55958] Asterleo: sync Error Domain=NSURLErrorDomain Code=-1017 "cannot parse response" UserInfo={_kCFStreamErrorCodeKey=-1, NSUnderlyingError=0x783ea80240 {Error Domain=kCFErrorDomainCFNetwork Code=-1017 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x783e892440 [0x202d02f70]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-1, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <A0774F6D-A8AC-43A1-A40C-8115E24708F2>.<972>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <A0774F6D-A8AC-43A1-A40C-8115E24708F2>.<972>"
+), NSLocalizedDescription=cannot parse response, NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-31 09:36:37.710 xctest[16495:55941] Asterleo: sync Error Domain=NSURLErrorDomain Code=-1005 "The network connection was lost." UserInfo={NSLocalizedDescription=The network connection was lost., NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <01537E24-9518-4375-BAFF-AACE63C6128A>.<1000>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <01537E24-9518-4375-BAFF-AACE63C6128A>.<1000>, NSUnderlyingError=0x783ea807b0 {Error Domain=kCFErrorDomainCFNetwork Code=-1005 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x783e892940 [0x202d02f70]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}}}}
+2026-12-31 09:36:38.440 xctest[16495:55941] Asterleo: sync Error Domain=NSURLErrorDomain Code=-1017 "cannot parse response" UserInfo={_kCFStreamErrorCodeKey=-1, NSUnderlyingError=0x783ea808a0 {Error Domain=kCFErrorDomainCFNetwork Code=-1017 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x783e891bd0 [0x202d02f70]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-1, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <5B0E139C-B45D-43FB-BAF5-1C6C6685C907>.<1013>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <5B0E139C-B45D-43FB-BAF5-1C6C6685C907>.<1013>"
+), NSLocalizedDescription=cannot parse response, NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-31 09:36:39.633 xctest[16495:55944] Asterleo: sync Error Domain=NSURLErrorDomain Code=-1017 "cannot parse response" UserInfo={_kCFStreamErrorCodeKey=-1, NSUnderlyingError=0x783ea80de0 {Error Domain=kCFErrorDomainCFNetwork Code=-1017 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x783e890dc0 [0x202d02f70]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-1, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <3A95BBDA-F3EE-45A5-A87B-BB5A53EDF58C>.<1028>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <3A95BBDA-F3EE-45A5-A87B-BB5A53EDF58C>.<1028>"
+), NSLocalizedDescription=cannot parse response, NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-31 09:36:39.719 xctest[16495:55941] Asterleo: sync Error Domain=NSURLErrorDomain Code=-1005 "The network connection was lost." UserInfo={_kCFStreamErrorCodeKey=-4, NSUnderlyingError=0x783ea801e0 {Error Domain=kCFErrorDomainCFNetwork Code=-1005 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x783e890c80 [0x202d02f70]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-4, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <261599B7-5E63-40D2-A7BA-F73D33B4B8FC>.<1031>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <261599B7-5E63-40D2-A7BA-F73D33B4B8FC>.<1031>"
+), NSLocalizedDescription=The network connection was lost., NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-31 09:36:40.145 xctest[16495:55944] Asterleo: sync Error Domain=NSURLErrorDomain Code=-999 "cancelled" UserInfo={NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <6F5C0EB6-B7C9-47F6-B57E-78576C4EF558>.<1032>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <6F5C0EB6-B7C9-47F6-B57E-78576C4EF558>.<1032>, NSLocalizedDescription=cancelled}
+2026-12-31 09:36:41.538 xctest[16495:55947] Asterleo: sync Error Domain=NSURLErrorDomain Code=-1017 "cannot parse response" UserInfo={_kCFStreamErrorCodeKey=-1, NSUnderlyingError=0x783ea80840 {Error Domain=kCFErrorDomainCFNetwork Code=-1017 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x783e891a90 [0x202d02f70]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-1, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <F5ABDE25-5F27-49B8-8B03-FF0F35C25780>.<1048>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <F5ABDE25-5F27-49B8-8B03-FF0F35C25780>.<1048>"
+), NSLocalizedDescription=cannot parse response, NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-31 09:36:42.485 xctest[16495:55942] Asterleo: sync Error Domain=NSURLErrorDomain Code=-1005 "The network connection was lost." UserInfo={_kCFStreamErrorCodeKey=-4, NSUnderlyingError=0x783ea80db0 {Error Domain=kCFErrorDomainCFNetwork Code=-1005 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x783e890be0 [0x202d02f70]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-4, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <6DECC610-057F-455F-A0D9-C2D607351FBB>.<1068>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <6DECC610-057F-455F-A0D9-C2D607351FBB>.<1068>"
+), NSLocalizedDescription=The network connection was lost., NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-31 09:36:44.997 xctest[16495:55941] Asterleo: sync Error Domain=NSURLErrorDomain Code=-999 "cancelled" UserInfo={NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <95111FA0-14D8-457D-BFB1-46D9CEAB3A11>.<1103>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <95111FA0-14D8-457D-BFB1-46D9CEAB3A11>.<1103>, NSLocalizedDescription=cancelled}
+2026-12-31 09:36:45.517 xctest[16495:55944] Asterleo: sync Error Domain=NSURLErrorDomain Code=-1005 "The network connection was lost." UserInfo={_kCFStreamErrorCodeKey=-4, NSUnderlyingError=0x783ea80300 {Error Domain=kCFErrorDomainCFNetwork Code=-1005 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x783e891cc0 [0x202d02f70]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-4, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <71EC518E-7E84-4057-BF41-EFD227E154C9>.<1111>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <71EC518E-7E84-4057-BF41-EFD227E154C9>.<1111>"
+), NSLocalizedDescription=The network connection was lost., NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+2026-12-31 09:36:46.135 xctest[16495:55941] Asterleo: sync Error Domain=NSURLErrorDomain Code=-1017 "cannot parse response" UserInfo={_kCFStreamErrorCodeKey=-1, NSUnderlyingError=0x783ea805a0 {Error Domain=kCFErrorDomainCFNetwork Code=-1017 "(null)" UserInfo={NSErrorPeerAddressKey=<CFData 0x783e892440 [0x202d02f70]>{length = 16, capacity = 16, bytes = 0x100246a07f0000010000000000000000}, _kCFStreamErrorCodeKey=-1, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <BE7913D4-7815-4BAD-80A6-5B720587DACB>.<1115>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <BE7913D4-7815-4BAD-80A6-5B720587DACB>.<1115>"
+), NSLocalizedDescription=cannot parse response, NSErrorFailingURLStringKey=http://127.0.0.1:18080/api/sync, NSErrorFailingURLKey=http://127.0.0.1:18080/api/sync, _kCFStreamErrorDomainKey=4}
+Test Case '-[AsterleoCoreTests.ServerTests testNothingIsLostOnABadConnection]' passed (23.305 seconds).
+Test Case '-[AsterleoCoreTests.ServerTests testOneKeyForAnAccount]' started.
+Test Case '-[AsterleoCoreTests.ServerTests testOneKeyForAnAccount]' passed (1.103 seconds).
+Test Case '-[AsterleoCoreTests.ServerTests testOthersAreHeard]' started.
+Test Case '-[AsterleoCoreTests.ServerTests testOthersAreHeard]' passed (0.454 seconds).
+Test Case '-[AsterleoCoreTests.ServerTests testTwoDevices]' started.
+Test Case '-[AsterleoCoreTests.ServerTests testTwoDevices]' passed (0.197 seconds).
+Test Suite 'ServerTests' passed at 2026-12-31 09:36:51.573.
+	 Executed 12 tests, with 1 test skipped and 0 failures (0 unexpected) in 72.084 (72.087) seconds
+Test Suite 'AsterleoCoreTests.xctest' passed at 2026-12-31 09:36:51.573.
+	 Executed 12 tests, with 1 test skipped and 0 failures (0 unexpected) in 72.084 (72.087) seconds
+Test Suite 'Selected tests' passed at 2026-12-31 09:36:51.573.
+	 Executed 12 tests, with 1 test skipped and 0 failures (0 unexpected) in 72.084 (72.089) seconds
+another device has an edit after 22 ms, at most 43 ms
+after a lost request it is there after 6456 ms
+on a bad connection after 28 ms, at most 4393 ms
+files have arrived over a bad connection
+187 actions, with shared lists: shared 3, joined 0, new secrets 1
+238 actions, 14 tasks

@@ -1,0 +1,307 @@
+Runtime Issue: [Internal] Thread running at User-interactive quality-of-service class waiting on a lower QoS thread running at Default quality-of-service class. Investigate ways to avoid priority inversions
+Attributes: Application, 0x7718895b80, pid: 23057, title: 'Asterleo', Disabled
+Element subtree:
+ →Application, 0x7718895b80, pid: 23057, title: 'Asterleo', Disabled
+    Window (Main), 0x7718896940, {{0.0, 31.0}, {1024.0, 674.0}}, identifier: 'main', title: 'Поездка в Ташкент', Disabled
+      Group, 0x7718897c00, {{0.0, 31.0}, {1024.0, 674.0}}, Disabled
+        SplitGroup, 0x77188975c0, {{0.0, 31.0}, {1024.0, 674.0}}, identifier: 'main, SidebarNavigationSplitView', Disabled
+          Group, 0x7718897840, {{0.0, 31.0}, {240.0, 674.0}}, Disabled
+            ScrollView, 0x7718896a80, {{0.0, 129.0}, {240.0, 540.0}}, Disabled
+              Outline, 0x7718895040, {{-1.0, 128.0}, {242.0, 542.0}}, label: 'Боковое меню'
+                OutlineRow, 0x77188966c0, {{0.0, 129.0}, {240.0, 0.0}}, Disabled
+                  Cell, 0x7718896800, {{10.0, 129.0}, {220.0, 0.0}}, Keyboard Focused
+                    Group, 0x7718897d40, {{14.0, 129.0}, {224.0, 0.0}}, Disabled
+                OutlineRow, 0x7718897e80, {{0.0, 129.0}, {240.0, 32.0}}, Disabled
+                  Cell, 0x7718897980, {{10.0, 129.0}, {220.0, 32.0}}, Keyboard Focused
+                    StaticText, 0x7718897ac0, {{20.0, 136.0}, {200.0, 19.0}}, identifier: 'view-myday', label: 'Мой день', value: 4
+                OutlineRow, 0x7718896080, {{0.0, 161.0}, {240.0, 32.0}}, Disabled
+                  Cell, 0x7718894140, {{10.0, 161.0}, {220.0, 32.0}}, Keyboard Focused
+                    StaticText, 0x7718895900, {{20.0, 168.0}, {200.0, 18.0}}, identifier: 'view-important', label: 'Важно', value: 3
+                OutlineRow, 0x7718895a40, {{0.0, 193.0}, {240.0, 32.0}}, Disabled
+                  Cell, 0x7718895f40, {{10.0, 193.0}, {220.0, 32.0}}, Keyboard Focused
+                    StaticText, 0x7718895cc0, {{21.0, 201.0}, {199.0, 16.1}}, identifier: 'view-planned', label: 'Запланировано', value: 8
+                OutlineRow, 0x7718895e00, {{0.0, 225.0}, {240.0, 32.0}}, Disabled
+                  Cell, 0x7718894280, {{10.0, 225.0}, {220.0, 32.0}}, Keyboard Focused
+                    StaticText, 0x77188943c0, {{18.0, 233.0}, {202.0, 16.0}}, identifier: 'view-all', label: 'Все', value: 11
+                OutlineRow, 0x7718895400, {{0.0, 257.0}, {240.0, 32.0}}, Disabled
+                  Cell, 0x7718895540, {{10.0, 257.0}, {220.0, 32.0}}, Keyboard Focused
+                    StaticText, 0x7718895680, {{21.0, 264.6}, {113.0, 17.4}}, identifier: 'view-completed', value: Завершённые
+                OutlineRow, 0x77188957c0, {{0.0, 289.0}, {240.0, 32.0}}, Disabled
+                  Cell, 0x7718894dc0, {{10.0, 289.0}, {220.0, 32.0}}, Keyboard Focused
+                    StaticText, 0x77188952c0, {{19.0, 296.0}, {201.0, 18.0}}, identifier: 'view-list', label: 'Задачи', value: 1
+                OutlineRow, 0x7718895180, {{0.0, 334.0}, {240.0, 19.0}}, Disabled
+                  Cell, 0x7718894000, {{10.0, 334.0}, {220.0, 19.0}}, Keyboard Focused
+                    Group, 0x77188948c0, {{14.0, 334.0}, {224.0, 19.0}}, Disabled
+                      StaticText, 0x7718894a00, {{14.0, 336.5}, {43.0, 14.0}}, label: 'Списки'
+                OutlineRow, 0x7718ea1cc0, {{0.0, 353.0}, {240.0, 32.0}}, Selected, Disabled
+                  Cell, 0x7718ea3d40, {{10.0, 353.0}, {220.0, 32.0}}, Keyboard Focused, Selected
+                    StaticText, 0x7718ea3e80, {{16.0, 360.0}, {208.0, 18.0}}, label: 'Поездка в Ташкент', value: 2
+                OutlineRow, 0x7718ea2a80, {{0.0, 385.0}, {240.0, 32.0}}, Disabled
+                  Cell, 0x7718ea21c0, {{10.0, 385.0}, {220.0, 32.0}}, Keyboard Focused
+                    StaticText, 0x7718ea1e00, {{16.0, 392.0}, {208.0, 18.0}}, label: 'Отпуск на островах', value: 2
+                OutlineRow, 0x7718ea1540, {{0.0, 417.0}, {240.0, 32.0}}, Disabled
+                  Cell, 0x7718ea1900, {{10.0, 417.0}, {220.0, 32.0}}, Keyboard Focused
+                    StaticText, 0x7718ea2440, {{16.0, 424.0}, {208.0, 18.0}}, label: 'Работа', value: 1
+                OutlineRow, 0x7718ea35c0, {{0.0, 462.0}, {240.0, 19.0}}, Disabled
+                  Cell, 0x7718ea3980, {{10.0, 462.0}, {220.0, 19.0}}, Keyboard Focused
+                    Group, 0x7718ea2940, {{14.0, 462.0}, {224.0, 19.0}}, Disabled
+                      StaticText, 0x7718ea3c00, {{14.0, 464.5}, {43.0, 14.0}}, label: 'Личное'
+                OutlineRow, 0x7718ea2080, {{0.0, 481.0}, {240.0, 32.0}}, Disabled
+                  Cell, 0x7718ea3340, {{10.0, 481.0}, {220.0, 32.0}}, Keyboard Focused
+                    StaticText, 0x7718ea3200, {{16.0, 488.0}, {208.0, 18.0}}, label: 'Дом', value: 2
+                OutlineRow, 0x7718ea3480, {{0.0, 513.0}, {240.0, 32.0}}, Disabled
+                  Cell, 0x7718ea3700, {{10.0, 513.0}, {220.0, 32.0}}, Keyboard Focused
+                    StaticText, 0x7718ea3ac0, {{16.0, 520.0}, {208.0, 18.0}}, label: 'Тренировки', value: 2
+                OutlineRow, 0x7718ea2e40, {{0.0, 545.0}, {240.0, 32.0}}, Disabled
+                  Cell, 0x7718ea2f80, {{10.0, 545.0}, {220.0, 32.0}}, Keyboard Focused
+                    StaticText, 0x7718ea30c0, {{16.0, 552.0}, {208.0, 18.0}}, label: 'Покупки', value: 1
+                TableColumn, 0x7718ea1b80, {{10.0, 129.0}, {220.0, 540.0}}, identifier: 'ListColumn', Disabled
+            Button, 0x7718ea3840, {{16.0, 679.0}, {112.0, 16.0}}, identifier: 'new-list', label: 'Новый список'
+            Button, 0x77189a7700, {{210.0, 681.0}, {18.0, 13.0}}, label: 'Создать группу'
+          Group, 0x77189a7980, {{10.0, 92.0}, {220.0, 28.0}}, Disabled
+            SearchField, 0x77189a7840, {{9.0, 91.0}, {222.0, 30.0}}, placeholderValue: 'Поиск'
+              Button, 0x77189a7340, {{13.0, 92.0}, {25.0, 28.0}}, label: 'Поиск'
+          Splitter, 0x77189a7480, {{240.0, 83.0}, {1.0, 622.0}}, value: 240, Disabled
+          Group, 0x77189a75c0, {{0.0, 31.0}, {1024.0, 674.0}}, Disabled
+            SplitGroup, 0x77189a4000, {{0.0, 31.0}, {1024.0, 674.0}}, Disabled
+              Group, 0x77189a4140, {{0.0, 31.0}, {1024.0, 674.0}}, Disabled
+                ScrollView, 0x77189a7200, {{240.0, 83.0}, {784.0, 562.0}}, Disabled
+                  Outline, 0x77189a70c0, {{239.0, 82.0}, {786.0, 564.0}}
+                    OutlineRow, 0x77189a6f80, {{240.0, 93.0}, {784.0, 70.0}}, Disabled
+                      Cell, 0x77189a6e40, {{250.0, 93.0}, {764.0, 70.0}}, Keyboard Focused
+                        StaticText, 0x77189a6d00, {{256.0, 97.0}, {245.0, 31.0}}, label: 'Поездка в Ташкент'
+                        StaticText, 0x77189a6bc0, {{256.0, 130.0}, {170.0, 19.0}}, value: 2 задачи · 2 завер...
+                    OutlineRow, 0x77189a4b40, {{240.0, 163.0}, {784.0, 45.0}}, Disabled
+                      Cell, 0x77189a4c80, {{250.0, 163.0}, {764.0, 45.0}}, Keyboard Focused
+                        Group, 0x77189a6a80, {{256.0, 165.0}, {752.0, 42.0}}
+                          Button, 0x77189a6940, {{264.0, 172.0}, {28.0, 28.0}}, identifier: 'circle', label: 'Завершить', value: Регистрация на рейс
+                          StaticText, 0x77189a6800, {{298.0, 170.5}, {134.0, 16.0}}, value: Регистрация на рейс
+                          StaticText, 0x77189a66c0, {{298.0, 187.5}, {258.0, 13.0}}, value: Пн, 4 января 2027 ...
+                          Button, 0x77189a6580, {{972.0, 172.0}, {28.0, 28.0}}, identifier: 'star.fill', label: 'Снять отметку «Важно»'
+                    OutlineRow, 0x77189a6440, {{240.0, 208.0}, {784.0, 45.0}}, Disabled
+                      Cell, 0x77189a6300, {{250.0, 208.0}, {764.0, 45.0}}, Keyboard Focused
+                        Group, 0x77189a61c0, {{256.0, 210.0}, {752.0, 42.0}}
+                          Button, 0x77189a6080, {{264.0, 217.0}, {28.0, 28.0}}, identifier: 'circle', label: 'Завершить', value: Купить билеты в Та...
+                          StaticText, 0x77189a5f40, {{298.0, 215.5}, {161.0, 16.0}}, value: Купить билеты в Та...
+                          StaticText, 0x77189a5e00, {{298.0, 232.5}, {64.0, 13.0}}, value: Повысить Яркость М...
+                          Button, 0x77189a5cc0, {{972.0, 217.0}, {28.0, 28.0}}, identifier: 'star', label: 'Отметить как важное'
+                    OutlineRow, 0x77189a5b80, {{240.0, 253.0}, {784.0, 48.0}}, Disabled
+                      Cell, 0x77189a5a40, {{250.0, 253.0}, {764.0, 48.0}}, Keyboard Focused
+                        Button, 0x77189a5900, {{256.0, 265.0}, {142.0, 28.0}}, label: 'Завершённые, 2'
+                    OutlineRow, 0x77189a57c0, {{240.0, 301.0}, {784.0, 45.0}}, Disabled
+                      Cell, 0x77189a5680, {{250.0, 301.0}, {764.0, 45.0}}, Keyboard Focused
+                        Group, 0x77189a5540, {{256.0, 303.0}, {752.0, 42.0}}
+                          Button, 0x77189a5400, {{264.0, 310.0}, {28.0, 28.0}}, identifier: 'checkmark.circle.fill', label: 'Вернуть в работу', value: Продлить паспорт, Selected
+                          StaticText, 0x77189a52c0, {{298.0, 315.5}, {117.0, 16.0}}, value: Продлить паспорт
+                          Button, 0x77189a5180, {{972.0, 310.0}, {28.0, 28.0}}, identifier: 'star', label: 'Отметить как важное'
+                    OutlineRow, 0x77189a5040, {{240.0, 346.0}, {784.0, 45.0}}, Disabled
+                      Cell, 0x77189a4f00, {{250.0, 346.0}, {764.0, 45.0}}, Keyboard Focused
+                        Group, 0x77189a4dc0, {{256.0, 348.0}, {752.0, 42.0}}
+                          Button, 0x77189a4a00, {{264.0, 355.0}, {28.0, 28.0}}, identifier: 'checkmark.circle.fill', label: 'Вернуть в работу', value: Выбрать даты, Selected
+                          StaticText, 0x77189a48c0, {{298.0, 360.5}, {89.0, 16.0}}, value: Выбрать даты
+                          Button, 0x77189a4780, {{972.0, 355.0}, {28.0, 28.0}}, identifier: 'star', label: 'Отметить как важное'
+                    TableColumn, 0x77189a4640, {{250.0, 83.0}, {764.0, 562.0}}, identifier: 'ListColumn', Disabled
+                Image, 0x77189a4500, {{274.0, 662.0}, {13.0, 13.0}}, identifier: 'plus', label: 'Добавить'
+                TextField, 0x77189a43c0, {{298.0, 657.0}, {695.0, 22.0}}, identifier: 'new-task', placeholderValue: 'Добавить задачу'
+              Splitter, 0x77189a4280, {{1024.0, 83.0}, {1.0, 622.0}}, value: 1024, Disabled
+      Toolbar, 0x77189a7c00, {{0.0, 31.0}, {1024.0, 52.0}}, Disabled
+        Button, 0x77189a7d40, {{192.0, 31.0}, {44.0, 52.0}}, label: 'Скрыть боковое меню'
+        Button, 0x77189a7e80, {{244.0, 31.0}, {44.0, 52.0}}, identifier: 'share', label: 'Поделиться списком'
+        Group, 0x7718990000, {{288.0, 31.0}, {57.0, 52.0}}, Disabled
+          MenuButton, 0x7718990140, {{292.0, 39.0}, {49.0, 36.0}}, identifier: 'arrow.up.arrow.down', title: 'Сортировка'
+        Button, 0x7718990280, {{345.0, 31.0}, {44.0, 52.0}}, label: 'Тема'
+        Group, 0x77189903c0, {{389.0, 31.0}, {50.0, 52.0}}, Disabled
+          MenuButton, 0x7718990500, {{393.0, 39.0}, {42.0, 36.0}}, identifier: 'ellipsis', title: 'Параметры списка'
+      Button, 0x7718990640, {{18.0, 49.0}, {16.0, 16.0}}, identifier: '_XCUI:CloseWindow', Disabled
+      Button, 0x7718990780, {{64.0, 49.0}, {16.0, 16.0}}, identifier: '_XCUI:ZoomWindow'
+        Group, 0x77189908c0, {{65.0, 50.0}, {14.0, 14.0}}, Disabled
+          Group, 0x7718990a00, {{65.0, 50.0}, {14.0, 14.0}}, Disabled
+      Button, 0x7718990b40, {{41.0, 49.0}, {16.0, 16.0}}, identifier: '_XCUI:MinimizeWindow'
+      Sheet, 0x7718990c80, {{238.0, 101.0}, {549.0, 533.0}}, Disabled
+        Group, 0x7718990dc0, {{238.0, 101.0}, {549.0, 533.0}}, Disabled
+          StaticText, 0x7718990f00, {{434.0, 121.0}, {157.0, 19.0}}, label: 'Поделиться списком'
+          Button, 0x7718991040, {{258.0, 525.0}, {509.0, 28.0}}, identifier: 'create-link', label: 'Создать ссылку'
+          ScrollView, 0x7718991180, {{238.0, 140.0}, {549.0, 361.0}}, Disabled
+            Group, 0x77189912c0, {{258.0, 160.0}, {509.0, 52.0}}
+              StaticText, 0x7718991400, {{268.0, 170.0}, {488.0, 32.0}}, value: По ссылке список у...
+            StaticText, 0x7718991540, {{268.0, 222.0}, {478.0, 28.0}}, value: Общими станут зада...
+            Group, 0x7718991680, {{258.0, 280.0}, {509.0, 36.0}}, Keyboard Focused
+              StaticText, 0x77189917c0, {{268.0, 290.0}, {62.0, 16.0}}, value: Ваше имя
+              TextField, 0x7718991900, {{337.0, 289.0}, {421.0, 18.0}}, identifier: 'own-name', value: Test, Keyboard Focused
+            StaticText, 0x7718991a40, {{268.0, 326.0}, {438.0, 14.0}}, value: Его видят только у...
+          Button, 0x7718991b80, {{690.0, 590.0}, {77.0, 24.0}}, identifier: 'share-close', label: 'Закрыть'
+    MenuBar, 0x7718991cc0, {{0.0, 0.0}, {1024.0, 30.0}}
+      MenuBarItem, 0x7718991e00, {{10.0, 0.0}, {34.0, 30.0}}, title: 'Apple'
+        Menu, 0x7718991f40, {{0.0, 768.0}, {0.0, 0.0}}
+          MenuItem, 0x7718992080, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_aboutThisMacRequested:', title: 'About This Mac'
+          MenuItem, 0x77189921c0, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_systemInformationRequested:', title: 'System Information'
+          MenuItem, 0x7718992300, {{0.0, 768.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7718992440, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_systemSettingsRequested:', title: 'System Settings…, 1 update'
+          MenuItem, 0x7718992580, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_appStoreRequested:', title: 'App Store'
+          MenuItem, 0x77189926c0, {{0.0, 768.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7718992800, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_recentsRequested:', title: 'Recent Items'
+            Menu, 0x7718992940, {{0.0, 768.0}, {0.0, 0.0}}
+              MenuItem, 0x7718992a80, {{0.0, 768.0}, {0.0, 0.0}}, title: 'Applications', Disabled
+              MenuItem, 0x7718992bc0, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Asterleo'
+              MenuItem, 0x7718992d00, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Asterleo” in Finder'
+              MenuItem, 0x7718992e40, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Installer'
+              MenuItem, 0x7718992f80, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Installer” in Finder'
+              MenuItem, 0x77189930c0, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'System Settings'
+              MenuItem, 0x7718993200, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “System Settings” in Finder'
+              MenuItem, 0x7718993340, {{0.0, 768.0}, {0.0, 0.0}}, Disabled
+              MenuItem, 0x7718993480, {{0.0, 768.0}, {0.0, 0.0}}, title: 'Documents', Disabled
+              MenuItem, 0x77189935c0, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'AnkaGuestAddons.pkg'
+              MenuItem, 0x7718993700, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “AnkaGuestAddons.pkg” in Finder'
+              MenuItem, 0x7718993840, {{0.0, 768.0}, {0.0, 0.0}}, Disabled
+              MenuItem, 0x7718993980, {{0.0, 768.0}, {0.0, 0.0}}, title: 'Servers', Disabled
+              MenuItem, 0x7718993ac0, {{0.0, 768.0}, {0.0, 0.0}}, Disabled
+              MenuItem, 0x7718993c00, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_clearRecentItemsRequested:', title: 'Clear Menu'
+          MenuItem, 0x7718993d40, {{0.0, 768.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7718993e80, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_forceQuitPanelRequested:', title: 'Force Quit…'
+          MenuItem, 0x771899c000, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_forceQuitRequested:', title: 'Force Quit Asterleo'
+          MenuItem, 0x771899c140, {{0.0, 768.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x771899c280, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_sleepRequested:', title: 'Sleep'
+          MenuItem, 0x771899c3c0, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_restartRequested:', title: 'Restart…'
+          MenuItem, 0x771899c500, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_restartNowRequested:', title: 'Restart'
+          MenuItem, 0x771899c640, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_shutDownRequested:', title: 'Shut Down…'
+          MenuItem, 0x771899c780, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_shutDownNowRequested:', title: 'Shut Down'
+          MenuItem, 0x771899c8c0, {{0.0, 768.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x771899ca00, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_lockScreenRequested:', title: 'Lock Screen'
+          MenuItem, 0x771899cb40, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_logOutRequested:', title: 'Log Out Anka…'
+          MenuItem, 0x771899cc80, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_logOutNowRequested:', title: 'Log Out Anka'
+          MenuItem, 0x771899cdc0, {{0.0, 768.0}, {0.0, 0.0}}, Disabled
+      MenuBarItem, 0x771899cf00, {{43.0, 0.0}, {76.0, 30.0}}, title: 'Asterleo'
+        Menu, 0x771899d040, {{0.0, 768.0}, {0.0, 0.0}}
+          MenuItem, 0x771899d180, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'orderFrontStandardAboutPanel:', title: 'О приложении «Asterleo»'
+          MenuItem, 0x771899d2c0, {{0.0, 768.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x771899d400, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'menuAction:', title: 'Настройки…'
+          MenuItem, 0x771899d540, {{0.0, 768.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x771899d680, {{0.0, 768.0}, {0.0, 0.0}}, title: 'Службы'
+            Menu, 0x771899d7c0, {{0.0, 768.0}, {0.0, 0.0}}
+              MenuItem, 0x771899d900, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Add to Music as a Spoken Track'
+              MenuItem, 0x771899da40, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Convert Text to Simplified Chinese'
+              MenuItem, 0x771899db80, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Convert Text to Traditional Chinese'
+              MenuItem, 0x771899dcc0, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Make New Sticky Note'
+              MenuItem, 0x771899de00, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Open'
+              MenuItem, 0x771899df40, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Show in Finder'
+              MenuItem, 0x771899e080, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Show Info in Finder'
+              MenuItem, 0x771899e1c0, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Open man Page in Terminal'
+              MenuItem, 0x771899e300, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Search man Page Index in Terminal'
+              MenuItem, 0x771899e440, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Look Up in Dictionary'
+              MenuItem, 0x771899e580, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Search With Google'
+              MenuItem, 0x771899e6c0, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Activity Monitor'
+              MenuItem, 0x771899e800, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Allocations & Leaks'
+              MenuItem, 0x771899e940, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'File Activity'
+              MenuItem, 0x771899ea80, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'System Trace'
+              MenuItem, 0x771899ebc0, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Time Profile Active Application'
+              MenuItem, 0x771899ed00, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Time Profile App Under Mouse'
+              MenuItem, 0x771899ee40, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Time Profile Entire System'
+              MenuItem, 0x771899ef80, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Toggle Instruments Recording'
+              MenuItem, 0x771899f0c0, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_configureServicesMenu:', title: 'Настройки служб…'
+          MenuItem, 0x771899f200, {{0.0, 768.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x771899f340, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'hide:', title: 'Скрыть Asterleo'
+          MenuItem, 0x771899f480, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'hideOtherApplications:', title: 'Скрыть остальные'
+          MenuItem, 0x771899f5c0, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'unhideAllApplications:', title: 'Показать все', Disabled
+          MenuItem, 0x771899f700, {{0.0, 768.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x771899f840, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'terminate:', title: 'Завершить Asterleo'
+      MenuBarItem, 0x771899f980, {{118.0, 0.0}, {54.0, 30.0}}, title: 'Файл'
+        Menu, 0x771899fac0, {{0.0, 768.0}, {0.0, 0.0}}
+          MenuItem, 0x771899fc00, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'menuAction:', title: 'Добавить задачу'
+          MenuItem, 0x771899fd40, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'menuAction:', title: 'Создать список'
+          MenuItem, 0x771899fe80, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'menuAction:', title: 'Создать группу'
+          MenuItem, 0x7718998000, {{0.0, 768.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7718998140, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'menuAction:', title: 'Поделиться списком'
+          MenuItem, 0x7718998280, {{0.0, 768.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x77189983c0, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'menuAction:', title: 'Импорт из Microsoft To Do'
+          MenuItem, 0x7718998500, {{0.0, 768.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7718998640, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'performClose:', title: 'Закрыть', Disabled
+          MenuItem, 0x7718998780, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'closeAll:', title: 'Закрыть все'
+      MenuBarItem, 0x77189988c0, {{171.0, 0.0}, {67.0, 30.0}}, title: 'Правка'
+        Menu, 0x7718998a00, {{0.0, 768.0}, {0.0, 0.0}}
+          MenuItem, 0x7718998b40, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'undo:', title: 'Отменить', Disabled
+          MenuItem, 0x7718998c80, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'redo:', title: 'Повторить', Disabled
+          MenuItem, 0x7718998dc0, {{0.0, 768.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7718998f00, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'cut:', title: 'Вырезать'
+          MenuItem, 0x7718999040, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'copy:', title: 'Скопировать'
+          MenuItem, 0x7718999180, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'paste:', title: 'Вставить', Disabled
+          MenuItem, 0x77189992c0, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'delete:', title: 'Удалить'
+          MenuItem, 0x7718999400, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'selectAll:', title: 'Выбрать все'
+          MenuItem, 0x7718999540, {{0.0, 768.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7718999680, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'menuAction:', title: 'Поиск'
+          MenuItem, 0x77189997c0, {{0.0, 768.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7718999900, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_NSMenuItemAutoFillIdentifier', title: 'Автозаполнение'
+            Menu, 0x7718999a40, {{0.0, 768.0}, {0.0, 0.0}}
+              MenuItem, 0x7718999b80, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_handleInsertFromContactsCommand:', title: 'Контакт…'
+              MenuItem, 0x7718999cc0, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_handleInsertFromPasswordsCommand:', title: 'Пароли…'
+              MenuItem, 0x7718999e00, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_handleInsertFromCreditCardsCommand:', title: 'Кредитная карта…'
+          MenuItem, 0x7718999f40, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'startDictation:', title: 'Начать диктовку…'
+          MenuItem, 0x771899a080, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'orderFrontCharacterPalette:', title: 'Эмодзи и символы'
+      MenuBarItem, 0x771899a1c0, {{237.0, 0.0}, {45.0, 30.0}}, title: 'Вид'
+        Menu, 0x771899a300, {{0.0, 768.0}, {0.0, 0.0}}
+          MenuItem, 0x771899a440, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'menuAction:', title: 'Мой день'
+          MenuItem, 0x771899a580, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'menuAction:', title: 'Важно'
+          MenuItem, 0x771899a6c0, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'menuAction:', title: 'Запланировано'
+          MenuItem, 0x771899a800, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'menuAction:', title: 'Все'
+          MenuItem, 0x771899a940, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'menuAction:', title: 'Завершённые'
+          MenuItem, 0x771899aa80, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'menuAction:', title: 'Задачи'
+          MenuItem, 0x771899abc0, {{0.0, 768.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x771899ad00, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'menuAction:', title: 'Синхронизировать'
+          MenuItem, 0x771899ae40, {{0.0, 768.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x771899af80, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'toggleFullScreen:', title: 'Перейти в полноэкранный режим', Disabled
+      MenuBarItem, 0x771899b0c0, {{281.0, 0.0}, {66.0, 30.0}}, title: 'Задача'
+        Menu, 0x771899b200, {{0.0, 768.0}, {0.0, 0.0}}
+          MenuItem, 0x771899b340, {{0.0, 768.0}, {0.0, 0.0}}, title: 'Выберите задачу в списке', Disabled
+      MenuBarItem, 0x771899b480, {{346.0, 0.0}, {53.0, 30.0}}, title: 'Окно'
+        Menu, 0x771899b5c0, {{0.0, 768.0}, {0.0, 0.0}}
+          MenuItem, 0x771899b700, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'performMiniaturize:', title: 'Убрать в Dock'
+          MenuItem, 0x771899b840, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'miniaturizeAll:', title: 'Убрать все окна в Dock'
+          MenuItem, 0x771899b980, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'performZoom:', title: 'Изменить масштаб'
+          MenuItem, 0x771899bac0, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'zoomAll:', title: 'Изменить масштаб всех окон'
+          MenuItem, 0x771899bc00, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_zoomFill:', title: 'Заполнить'
+          MenuItem, 0x771899bd40, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_zoomCenter:', title: 'Поместить в центре'
+          MenuItem, 0x771899be80, {{0.0, 768.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7718984000, {{0.0, 768.0}, {0.0, 0.0}}, title: 'Переместить и изменить размер'
+            Menu, 0x7718984140, {{0.0, 768.0}, {0.0, 0.0}}
+              MenuItem, 0x7718984280, {{0.0, 768.0}, {0.0, 0.0}}, title: 'По краям', Disabled
+              MenuItem, 0x77189843c0, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_zoomLeft:', title: 'Слева'
+              MenuItem, 0x7718984500, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_zoomRight:', title: 'Справа'
+              MenuItem, 0x7718984640, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_zoomTop:', title: 'Вверху'
+              MenuItem, 0x7718984780, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_zoomBottom:', title: 'Внизу'
+              MenuItem, 0x77189848c0, {{0.0, 768.0}, {0.0, 0.0}}, Disabled
+              MenuItem, 0x7718984a00, {{0.0, 768.0}, {0.0, 0.0}}, title: 'По углам', Disabled
+              MenuItem, 0x7718984b40, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_zoomTopLeft:', title: 'Вверху слева'
+              MenuItem, 0x7718984c80, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_zoomTopRight:', title: 'Вверху справа'
+              MenuItem, 0x7718984dc0, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_zoomBottomLeft:', title: 'Внизу слева'
+              MenuItem, 0x7718984f00, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_zoomBottomRight:', title: 'Внизу справа'
+              MenuItem, 0x7718985040, {{0.0, 768.0}, {0.0, 0.0}}, Disabled
+              MenuItem, 0x7718985180, {{0.0, 768.0}, {0.0, 0.0}}, title: 'Расставить', Disabled
+              MenuItem, 0x77189852c0, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_zoomLeftAndRight:', title: 'Слева и справа'
+              MenuItem, 0x7718985400, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_zoomLeftThreeUp:', title: 'Слева и по углам'
+              MenuItem, 0x7718985540, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_zoomRightAndLeft:', title: 'Справа и слева'
+              MenuItem, 0x7718985680, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_zoomRightThreeUp:', title: 'Справа и по углам'
+              MenuItem, 0x77189857c0, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_zoomTopAndBottom:', title: 'Вверху и внизу'
+              MenuItem, 0x7718985900, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_zoomTopThreeUp:', title: 'Вверху и по углам'
+              MenuItem, 0x7718985a40, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_zoomBottomAndTop:', title: 'Внизу и вверху'
+              MenuItem, 0x7718985b80, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_zoomBottomThreeUp:', title: 'Внизу и по углам'
+              MenuItem, 0x7718985cc0, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_zoomQuarters:', title: 'По углам'
+              MenuItem, 0x7718985e00, {{0.0, 768.0}, {0.0, 0.0}}, Disabled
+              MenuItem, 0x7718985f40, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_zoomUntile:', title: 'Вернуть к предыдущему размеру', Disabled
+          MenuItem, 0x7718986080, {{0.0, 768.0}, {0.0, 0.0}}, title: 'Плитка на весь экран', Disabled
+          MenuItem, 0x77189861c0, {{0.0, 768.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7718986300, {{0.0, 768.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7718986440, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'arrangeInFront:', title: 'Все окна — на передний план'
+          MenuItem, 0x7718986580, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'alternateArrangeInFront:', title: 'Разместить на переднем плане'
+          MenuItem, 0x77189866c0, {{0.0, 768.0}, {0.0, 0.0}}, identifier: '_removeWindowFromStageManagerSet:', title: 'Удалить окно с переднего плана', Disabled
+      MenuBarItem, 0x7718986800, {{398.0, 0.0}, {74.0, 30.0}}, title: 'Справка'
+        Menu, 0x7718986940, {{0.0, 768.0}, {0.0, 0.0}}
+          MenuItem, 0x7718986a80, {{0.0, 768.0}, {0.0, 0.0}}, identifier: 'menuAction:', title: 'Исходный код'
+    TouchBar, 0x7718986bc0, {{80.0, 0.0}, {685.0, 30.0}}, Disabled
+      PopUpButton, 0x7718986d00, {{79.0, -1.0}, {74.0, 32.0}}, label: 'эмодзи и символы'
+      DisclosureTriangle, 0x7718986e40, {{720.0, 0.0}, {45.0, 30.0}}, title: 'Список вариантов', value: 0, Disabled
+Path to element:
+ →Application, 0x7718895b80, pid: 23057, title: 'Asterleo', Disabled
+Query chain:
+ →Find: Target Application 'io.github.lnikitin.asterleo'
+  Output: {
+    Application, 0x7718986f80, pid: 23057, title: 'Asterleo', Disabled
+  }

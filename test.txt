@@ -1,0 +1,766 @@
+Command line invocation:
+    /Applications/Xcode_27.1.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Asterleo.xcodeproj -scheme AsterleoMac -destination platform=macOS,arch=arm64 -derivedDataPath /tmp/dd -resultBundlePath /tmp/mac.xcresult
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  AsterleoCore: /Users/runner/work/runleo/runleo/ios/Core
+
+Writing result bundle at path:
+	/tmp/mac.xcresult
+
+2026-12-31 09:36:59.916229-0100 AsterleoMacUITests-Runner[19280:63070] [Default] Running tests...
+Test Suite 'All tests' started at 2026-12-31 09:37:00.838.
+Test Suite 'AsterleoMacUITests.xctest' started at 2026-12-31 09:37:00.841.
+Test Suite 'MacUITests' started at 2026-12-31 09:37:00.841.
+Test Case '-[AsterleoMacUITests.MacUITests test1Tour]' started.
+    t =     0.00s Start Test at 2026-12-31 09:37:00.845
+    t =     1.89s Set Up
+    t =     2.26s Open io.github.lnikitin.asterleo
+    t =     2.26s     Launch io.github.lnikitin.asterleo
+2026-12-31 09:37:03.944 xcodebuild[19256:62796] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-31 09:37:03.945 xcodebuild[19256:62796] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     4.82s         Wait for accessibility to load
+    t =     6.20s         Setting up automation session
+    t =     6.24s         Wait for io.github.lnikitin.asterleo to idle
+    t =     7.12s Waiting 40.0s for Any (First Match) to exist
+    t =     8.16s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     8.16s         Checking existence of `Any (First Match)`
+    t =     9.95s Added attachment named '1-my-day'
+    t =     9.96s Type 'n' key with modifiers '⌘' (0x10)
+    t =     9.96s     Wait for io.github.lnikitin.asterleo to idle
+    t =     9.96s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =    10.07s     Check for interrupting elements affecting "Asterleo" Application
+    t =    10.08s     Synthesize event
+2026-12-31 09:37:10.933710-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-31 09:37:10.935530-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    11.09s     Wait for io.github.lnikitin.asterleo to idle
+    t =    11.12s Waiting 5.0s for "new-task" TextField to exist
+    t =    12.14s     Checking `Expect predicate `existsNoRetry == 1` for object "new-task" TextField`
+    t =    12.14s         Checking existence of `"new-task" TextField`
+    t =    12.34s Type 'Позвонить маме' into "new-task" TextField
+    t =    12.34s     Wait for io.github.lnikitin.asterleo to idle
+    t =    12.35s     Find the "new-task" TextField
+    t =    12.50s     Check for interrupting elements affecting "new-task" TextField
+    t =    12.54s     Synthesize event
+2026-12-31 09:37:13.381669-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-31 09:37:13.386843-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Found 1 displays containing rect (298.0, 657.0, 695.0, 22.0): [1]
+    t =    15.15s     Wait for io.github.lnikitin.asterleo to idle
+    t =    15.28s Added attachment named '2-new-task'
+    t =    15.29s Type '↩' key (XCUIKeyboardKeyReturn) with no modifiers
+    t =    15.29s     Wait for io.github.lnikitin.asterleo to idle
+    t =    15.29s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =    15.42s     Check for interrupting elements affecting "Asterleo" Application
+    t =    15.42s     Synthesize event
+2026-12-31 09:37:16.293048-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-31 09:37:16.347836-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    15.95s     Wait for io.github.lnikitin.asterleo to idle
+    t =    15.97s Waiting 15.0s for Any (First Match) to exist
+    t =    17.00s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    17.01s         Checking existence of `Any (First Match)`
+    t =    17.37s Waiting 15.0s for Any (First Match) to exist
+    t =    18.40s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    18.41s         Checking existence of `Any (First Match)`
+    t =    18.61s Waiting 15.0s for StaticText (First Match) to exist
+    t =    19.64s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    19.64s         Checking existence of `StaticText (First Match)`
+    t =    19.75s Click StaticText (First Match)
+    t =    19.75s     Wait for io.github.lnikitin.asterleo to idle
+    t =    19.77s     Find the StaticText (First Match)
+    t =    19.87s     Check for interrupting elements affecting "Подготовить презентацию" StaticText
+    t =    19.92s     Synthesize event
+2026-12-31 09:37:20.762723-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    20.75s     Wait for io.github.lnikitin.asterleo to idle
+    t =    20.93s Waiting 5.0s for "task-note" Any to exist
+    t =    21.97s     Checking `Expect predicate `existsNoRetry == 1` for object "task-note" Any`
+    t =    21.97s         Checking existence of `"task-note" Any`
+    t =    23.31s Added attachment named '3-task'
+    t =    23.31s Type '3' key with modifiers '⌘' (0x10)
+    t =    23.31s     Wait for io.github.lnikitin.asterleo to idle
+    t =    23.31s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =    23.48s     Check for interrupting elements affecting "Asterleo" Application
+    t =    23.48s     Synthesize event
+2026-12-31 09:37:24.348289-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-31 09:37:24.351339-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    24.12s     Wait for io.github.lnikitin.asterleo to idle
+    t =    25.19s Added attachment named '4-planned'
+    t =    25.19s Waiting 15.0s for StaticText (First Match) to exist
+    t =    26.19s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    26.20s         Checking existence of `StaticText (First Match)`
+    t =    26.30s Click StaticText (First Match)
+    t =    26.30s     Wait for io.github.lnikitin.asterleo to idle
+    t =    26.34s     Find the StaticText (First Match)
+    t =    26.43s     Check for interrupting elements affecting "Поездка в Ташкент" StaticText
+    t =    26.49s     Synthesize event
+2026-12-31 09:37:27.352633-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    27.45s     Wait for io.github.lnikitin.asterleo to idle
+    t =    28.50s Added attachment named '5-list'
+    t =    28.50s Type 'f' key with modifiers '⌘' (0x10)
+    t =    28.50s     Wait for io.github.lnikitin.asterleo to idle
+    t =    28.50s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =    28.68s     Check for interrupting elements affecting "Asterleo" Application
+    t =    28.68s     Synthesize event
+2026-12-31 09:37:29.544950-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-31 09:37:29.572993-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    28.96s     Wait for io.github.lnikitin.asterleo to idle
+    t =    28.99s Type 'би' into Target Application 'io.github.lnikitin.asterleo'
+    t =    28.99s     Wait for io.github.lnikitin.asterleo to idle
+    t =    29.02s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =    29.21s     Check for interrupting elements affecting "Asterleo" Application
+    t =    29.21s     Synthesize event
+2026-12-31 09:37:30.075413-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-31 09:37:30.077591-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    30.94s     Wait for io.github.lnikitin.asterleo to idle
+    t =    30.94s Waiting 15.0s for Any (First Match) to exist
+    t =    31.98s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    31.98s         Checking existence of `Any (First Match)`
+    t =    33.20s Added attachment named '6-search'
+    t =    33.20s Type ',' key with modifiers '⌘' (0x10)
+    t =    33.20s     Wait for io.github.lnikitin.asterleo to idle
+    t =    33.21s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =    33.29s     Check for interrupting elements affecting "Asterleo" Application
+    t =    33.29s     Synthesize event
+2026-12-31 09:37:34.146815-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-31 09:37:34.149130-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    33.77s     Wait for io.github.lnikitin.asterleo to idle
+    t =    33.77s Waiting 5.0s for "recovery-code" Any to exist
+    t =    34.80s     Checking `Expect predicate `existsNoRetry == 1` for object "recovery-code" Any`
+    t =    34.80s         Checking existence of `"recovery-code" Any`
+    t =    36.06s Added attachment named '7-settings'
+    t =    36.07s Waiting 15.0s for Any (First Match) to exist
+    t =    37.09s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    37.09s         Checking existence of `Any (First Match)`
+    t =    37.12s Click Any (First Match)
+    t =    37.12s     Wait for io.github.lnikitin.asterleo to idle
+    t =    37.12s     Find the Any (First Match)
+    t =    37.14s     Check for interrupting elements affecting "Claude, ChatGPT" Button
+    t =    37.16s     Synthesize event
+2026-12-31 09:37:38.004907-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    37.65s     Wait for io.github.lnikitin.asterleo to idle
+    t =    37.66s Waiting 5.0s for "connector" Any to exist
+    t =    38.72s     Checking `Expect predicate `existsNoRetry == 1` for object "connector" Any`
+    t =    38.72s         Checking existence of `"connector" Any`
+    t =    38.86s Click "connector" Any
+    t =    38.86s     Wait for io.github.lnikitin.asterleo to idle
+    t =    38.86s     Find the "connector" Any
+    t =    38.95s     Check for interrupting elements affecting "connector" Switch
+    t =    38.98s     Synthesize event
+2026-12-31 09:37:39.818460-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    39.60s     Wait for io.github.lnikitin.asterleo to idle
+    t =    39.60s Waiting 15.0s for Any (First Match) to exist
+    t =    40.63s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    40.63s         Checking existence of `Any (First Match)`
+    t =    41.76s Added attachment named '7-connector'
+    t =    41.76s Tear Down
+Test Case '-[AsterleoMacUITests.MacUITests test1Tour]' passed (41.955 seconds).
+Test Case '-[AsterleoMacUITests.MacUITests test2Dark]' started.
+    t =     0.00s Start Test at 2026-12-31 09:37:42.801
+    t =     0.16s Set Up
+    t =     0.16s Terminate io.github.lnikitin.asterleo:19563
+    t =     1.28s Wait for io.github.lnikitin.asterleo to become Not Running
+    t =     1.28s Open io.github.lnikitin.asterleo
+    t =     1.28s     Launch io.github.lnikitin.asterleo
+2026-12-31 09:37:44.109 xcodebuild[19256:62796] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-31 09:37:44.110 xcodebuild[19256:62796] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     2.72s         Wait for accessibility to load
+    t =     4.81s         Setting up automation session
+    t =     4.85s         Wait for io.github.lnikitin.asterleo to idle
+    t =     4.95s Waiting 40.0s for Any (First Match) to exist
+    t =     5.95s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     5.96s         Checking existence of `Any (First Match)`
+    t =     6.47s Waiting 15.0s for StaticText (First Match) to exist
+    t =     7.50s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =     7.50s         Checking existence of `StaticText (First Match)`
+    t =     7.61s Click StaticText (First Match)
+    t =     7.61s     Wait for io.github.lnikitin.asterleo to idle
+    t =     7.62s     Find the StaticText (First Match)
+    t =     7.71s     Check for interrupting elements affecting "Подготовить презентацию" StaticText
+    t =     7.75s     Synthesize event
+    t =     8.61s     Wait for io.github.lnikitin.asterleo to idle
+    t =    10.23s Added attachment named '8-dark'
+    t =    10.23s Tear Down
+Test Case '-[AsterleoMacUITests.MacUITests test2Dark]' passed (10.294 seconds).
+Test Case '-[AsterleoMacUITests.MacUITests test2Work]' started.
+    t =     0.00s Start Test at 2026-12-31 09:37:53.095
+    t =     0.18s Set Up
+    t =     0.38s Terminate io.github.lnikitin.asterleo:20779
+    t =     1.39s Wait for io.github.lnikitin.asterleo to become Not Running
+    t =     1.39s Open io.github.lnikitin.asterleo
+    t =     1.39s     Launch io.github.lnikitin.asterleo
+2026-12-31 09:37:54.508 xcodebuild[19256:62796] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-31 09:37:54.508 xcodebuild[19256:62796] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     2.56s         Wait for accessibility to load
+    t =     4.30s         Setting up automation session
+    t =     4.34s         Wait for io.github.lnikitin.asterleo to idle
+    t =     4.36s Waiting 15.0s for StaticText (First Match) to exist
+    t =     5.37s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =     5.37s         Checking existence of `StaticText (First Match)`
+    t =     5.70s Click StaticText (First Match)
+    t =     5.70s     Wait for io.github.lnikitin.asterleo to idle
+    t =     5.73s     Find the StaticText (First Match)
+    t =     5.91s     Check for interrupting elements affecting "Подготовить презентацию" StaticText
+    t =     6.00s     Synthesize event
+    t =     6.95s     Wait for io.github.lnikitin.asterleo to idle
+    t =     7.22s Waiting 10.0s for "task-note" TextView to exist
+    t =     8.24s     Checking `Expect predicate `existsNoRetry == 1` for object "task-note" TextView`
+    t =     8.24s         Checking existence of `"task-note" TextView`
+    t =     8.44s         Capturing element debug description
+    t =     9.24s     Checking `Expect predicate `existsNoRetry == 1` for object "task-note" TextView`
+    t =     9.24s         Checking existence of `"task-note" TextView`
+    t =     9.32s Find the "task-note" TextView
+    t =     9.43s Find the "task-note" TextView
+    t =     9.53s Find the "task-note" TextView
+    t =     9.62s Find the "task-note" TextView
+    t =     9.71s Click "task-note" TextView
+    t =     9.71s     Wait for io.github.lnikitin.asterleo to idle
+    t =     9.71s     Find the "task-note" TextView
+    t =     9.79s     Check for interrupting elements affecting "task-note" TextView
+    t =     9.82s     Synthesize event
+    t =    10.43s     Wait for io.github.lnikitin.asterleo to idle
+    t =    10.46s Type '↓' key (XCUIKeyboardKeyDownArrow) with modifiers '⌘' (0x10)
+    t =    10.46s     Wait for io.github.lnikitin.asterleo to idle
+    t =    10.48s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =    10.75s     Check for interrupting elements affecting "Asterleo" Application
+    t =    10.75s     Synthesize event
+2026-12-31 09:38:03.846029-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-31 09:38:03.884765-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    10.86s     Wait for io.github.lnikitin.asterleo to idle
+    t =    10.87s Type '
+- хлеб
+молоко
+
+' into Target Application 'io.github.lnikitin.asterleo'
+    t =    10.87s     Wait for io.github.lnikitin.asterleo to idle
+    t =    10.87s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =    11.01s     Check for interrupting elements affecting "Asterleo" Application
+    t =    11.01s     Synthesize event
+2026-12-31 09:38:04.106415-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-31 09:38:04.108972-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    13.71s     Wait for io.github.lnikitin.asterleo to idle
+    t =    13.72s Type 'b' key with modifiers '⌘' (0x10)
+    t =    13.72s     Wait for io.github.lnikitin.asterleo to idle
+    t =    13.72s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =    13.88s     Check for interrupting elements affecting "Asterleo" Application
+    t =    13.89s     Synthesize event
+2026-12-31 09:38:06.999632-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-31 09:38:07.001229-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    13.96s     Wait for io.github.lnikitin.asterleo to idle
+    t =    13.97s Type 'итого' into Target Application 'io.github.lnikitin.asterleo'
+    t =    13.97s     Wait for io.github.lnikitin.asterleo to idle
+    t =    13.97s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =    14.07s     Check for interrupting elements affecting "Asterleo" Application
+    t =    14.07s     Synthesize event
+2026-12-31 09:38:07.169574-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-31 09:38:07.171265-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    14.99s     Wait for io.github.lnikitin.asterleo to idle
+2026-12-31 09:38:08.789684-0100 AsterleoMacUITests-Runner[19280:63127] [] nw_path_necp_check_for_updates Failed to copy updated result (22)
+    t =    15.71s Click "Ссылка" Button
+    t =    15.71s     Wait for io.github.lnikitin.asterleo to idle
+    t =    15.73s     Find the "Ссылка" Button
+    t =    15.87s     Check for interrupting elements affecting "Ссылка" Button
+    t =    15.96s     Synthesize event
+2026-12-31 09:38:09.052202-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    16.58s     Wait for io.github.lnikitin.asterleo to idle
+    t =    17.34s Waiting 5.0s for "Отменить" Button to exist
+    t =    18.36s     Checking `Expect predicate `existsNoRetry == 1` for object "Отменить" Button`
+    t =    18.36s         Checking existence of `"Отменить" Button`
+    t =    18.65s         Capturing element debug description
+    t =    19.37s     Checking `Expect predicate `existsNoRetry == 1` for object "Отменить" Button`
+    t =    19.37s         Checking existence of `"Отменить" Button`
+    t =    19.52s         Capturing element debug description
+    t =    20.35s     Checking `Expect predicate `existsNoRetry == 1` for object "Отменить" Button`
+    t =    20.35s         Checking existence of `"Отменить" Button`
+    t =    20.47s         Capturing element debug description
+    t =    21.39s     Checking `Expect predicate `existsNoRetry == 1` for object "Отменить" Button`
+    t =    21.40s         Checking existence of `"Отменить" Button`
+    t =    21.52s         Capturing element debug description
+    t =    22.35s     Checking `Expect predicate `existsNoRetry == 1` for object "Отменить" Button`
+    t =    22.35s         Checking existence of `"Отменить" Button`
+    t =    22.49s         Capturing element debug description
+    t =    22.49s     Checking existence of `"Отменить" Button`
+    t =    22.63s Collecting debug information to assist test failure triage
+    t =    22.63s     Requesting snapshot of accessibility hierarchy for app with pid 21302
+    t =    22.96s Checking existence of `"Отмена" Button`
+    t =    22.96s Type '⎋' key (XCUIKeyboardKeyEscape) with no modifiers
+    t =    22.97s     Wait for io.github.lnikitin.asterleo to idle
+    t =    22.97s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =    23.08s     Check for interrupting elements affecting "Asterleo" Application
+    t =    23.08s     Synthesize event
+2026-12-31 09:38:16.179354-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-31 09:38:16.181805-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    23.54s     Wait for io.github.lnikitin.asterleo to idle
+    t =    26.68s Added attachment named '10-note'
+    t =    26.68s Waiting 15.0s for StaticText (First Match) to exist
+    t =    27.71s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    27.71s         Checking existence of `StaticText (First Match)`
+    t =    27.86s Click StaticText (First Match)
+    t =    27.87s     Wait for io.github.lnikitin.asterleo to idle
+    t =    27.87s     Find the StaticText (First Match)
+    t =    27.97s     Check for interrupting elements affecting "Поездка в Ташкент" StaticText
+    t =    28.00s     Synthesize event
+2026-12-31 09:38:21.127164-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    29.25s     Wait for io.github.lnikitin.asterleo to idle
+    t =    29.34s Waiting 15.0s for StaticText (First Match) to exist
+    t =    30.34s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    30.35s         Checking existence of `StaticText (First Match)`
+    t =    30.51s Click StaticText (First Match)
+    t =    30.51s     Wait for io.github.lnikitin.asterleo to idle
+    t =    30.51s     Find the StaticText (First Match)
+    t =    30.66s     Check for interrupting elements affecting "Обменять деньги" StaticText
+    t =    30.80s     Synthesize event
+2026-12-31 09:38:23.893946-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    31.53s     Wait for io.github.lnikitin.asterleo to idle
+    t =    31.54s Perform with modifiers '⌘' (0x10)
+    t =    31.54s     Set modifier keys
+    t =    31.60s     Waiting 15.0s for StaticText (First Match) to exist
+    t =    32.61s         Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    32.61s             Checking existence of `StaticText (First Match)`
+    t =    32.73s     Click StaticText (First Match)
+    t =    32.73s         Wait for io.github.lnikitin.asterleo to idle
+    t =    32.75s         Find the StaticText (First Match)
+    t =    32.91s         Check for interrupting elements affecting "Собрать чемодан" StaticText
+    t =    32.97s         Synthesize event
+2026-12-31 09:38:26.061577-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    33.56s         Wait for io.github.lnikitin.asterleo to idle
+    t =    33.58s     Restore modifier keys
+    t =    34.63s Added attachment named '11-selection'
+    t =    34.63s Type 'i' key with modifiers '⌘' (0x10)
+    t =    34.63s     Wait for io.github.lnikitin.asterleo to idle
+    t =    34.64s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =    34.76s     Check for interrupting elements affecting "Asterleo" Application
+    t =    34.76s     Synthesize event
+2026-12-31 09:38:27.865034-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-31 09:38:27.866830-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    35.45s     Wait for io.github.lnikitin.asterleo to idle
+    t =    38.53s Type '⌫' key (XCUIKeyboardKeyDelete) with modifiers '⌘' (0x10)
+    t =    38.53s     Wait for io.github.lnikitin.asterleo to idle
+    t =    38.53s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =    38.66s     Check for interrupting elements affecting "Asterleo" Application
+    t =    38.66s     Synthesize event
+2026-12-31 09:38:31.782856-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-31 09:38:31.788202-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    39.12s     Wait for io.github.lnikitin.asterleo to idle
+    t =    39.13s Waiting 5.0s for "Удалить" Button to exist
+    t =    40.14s     Checking `Expect predicate `existsNoRetry == 1` for object "Удалить" Button`
+    t =    40.14s         Checking existence of `"Удалить" Button`
+    t =    40.22s Added attachment named '12-delete'
+    t =    40.22s Click "Удалить" Button
+    t =    40.22s     Wait for io.github.lnikitin.asterleo to idle
+    t =    40.22s     Find the "Удалить" Button
+    t =    40.24s     Check for interrupting elements affecting "action-button-1" Button
+    t =    40.26s     Synthesize event
+2026-12-31 09:38:33.351473-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    40.94s     Wait for io.github.lnikitin.asterleo to idle
+    t =    41.20s Type ',' key with modifiers '⌘' (0x10)
+    t =    41.20s     Wait for io.github.lnikitin.asterleo to idle
+    t =    41.22s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =    41.40s     Check for interrupting elements affecting "Asterleo" Application
+    t =    41.40s     Synthesize event
+2026-12-31 09:38:34.519178-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-31 09:38:34.522667-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    41.95s     Wait for io.github.lnikitin.asterleo to idle
+    t =    41.96s Waiting 15.0s for Any (First Match) to exist
+    t =    42.96s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    42.96s         Checking existence of `Any (First Match)`
+    t =    42.96s Click "Задачи" Button
+    t =    42.97s     Wait for io.github.lnikitin.asterleo to idle
+    t =    42.97s     Find the "Задачи" Button
+    t =    42.98s     Check for interrupting elements affecting "Задачи" Button
+    t =    43.05s     Synthesize event
+2026-12-31 09:38:36.143604-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    43.63s     Wait for io.github.lnikitin.asterleo to idle
+    t =    43.68s Waiting 5.0s for "choice-due_in_my_day" Any to exist
+    t =    44.70s     Checking `Expect predicate `existsNoRetry == 1` for object "choice-due_in_my_day" Any`
+    t =    44.70s         Checking existence of `"choice-due_in_my_day" Any`
+    t =    44.85s Click "choice-due_in_my_day" Any
+    t =    44.85s     Wait for io.github.lnikitin.asterleo to idle
+    t =    44.86s     Find the "choice-due_in_my_day" Any
+    t =    44.94s     Check for interrupting elements affecting "choice-due_in_my_day" Switch
+    t =    44.97s     Synthesize event
+2026-12-31 09:38:38.064831-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    45.58s     Wait for io.github.lnikitin.asterleo to idle
+    t =    45.69s Waiting 5.0s for "shows-completed" Any to exist
+    t =    46.70s     Checking `Expect predicate `existsNoRetry == 1` for object "shows-completed" Any`
+    t =    46.71s         Checking existence of `"shows-completed" Any`
+    t =    46.86s Click "shows-completed" Any
+    t =    46.86s     Wait for io.github.lnikitin.asterleo to idle
+    t =    46.86s     Find the "shows-completed" Any
+    t =    46.97s     Check for interrupting elements affecting "shows-completed" Switch
+    t =    47.00s     Synthesize event
+2026-12-31 09:38:40.100573-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    47.52s     Wait for io.github.lnikitin.asterleo to idle
+    t =    48.64s Added attachment named '13-settings'
+    t =    48.69s Tear Down
+Test Case '-[AsterleoMacUITests.MacUITests test2Work]' passed (48.784 seconds).
+Test Case '-[AsterleoMacUITests.MacUITests test3Shared]' started.
+    t =     0.00s Start Test at 2026-12-31 09:38:41.881
+    t =     0.18s Set Up
+2026-12-31 09:38:42.293220-0100 AsterleoMacUITests-Runner[19280:63127] [] nw_path_necp_check_for_updates Failed to copy updated result (22)
+2026-12-31 09:38:42.301086-0100 AsterleoMacUITests-Runner[19280:63127] [] nw_path_necp_check_for_updates Failed to copy updated result (22)
+2026-12-31 09:38:42.310855-0100 AsterleoMacUITests-Runner[19280:63157] [] nw_path_necp_check_for_updates Failed to copy updated result (22)
+2026-12-31 09:38:42.386966-0100 AsterleoMacUITests-Runner[19280:63147] [] nw_path_necp_check_for_updates Failed to copy updated result (22)
+    t =     0.58s Terminate io.github.lnikitin.asterleo:21302
+    t =     1.63s Wait for io.github.lnikitin.asterleo to become Not Running
+    t =     1.63s Open io.github.lnikitin.asterleo
+    t =     1.63s     Launch io.github.lnikitin.asterleo
+2026-12-31 09:38:43.516 xcodebuild[19256:62796] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-31 09:38:43.516 xcodebuild[19256:62796] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     3.15s         Wait for accessibility to load
+    t =     5.07s         Setting up automation session
+    t =     5.13s         Wait for io.github.lnikitin.asterleo to idle
+    t =     5.16s Waiting 40.0s for Any (First Match) to exist
+    t =     6.18s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     6.18s         Checking existence of `Any (First Match)`
+    t =     6.73s Waiting 15.0s for StaticText (First Match) to exist
+    t =     7.74s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =     7.75s         Checking existence of `StaticText (First Match)`
+    t =     7.82s Click StaticText (First Match)
+    t =     7.82s     Wait for io.github.lnikitin.asterleo to idle
+    t =     7.83s     Find the StaticText (First Match)
+    t =     7.90s     Check for interrupting elements affecting "Поездка в Ташкент" StaticText
+    t =     7.93s     Synthesize event
+    t =     9.09s     Wait for io.github.lnikitin.asterleo to idle
+    t =     9.11s Waiting 10.0s for "share" Any to exist
+    t =    10.13s     Checking `Expect predicate `existsNoRetry == 1` for object "share" Any`
+    t =    10.13s         Checking existence of `"share" Any`
+    t =    10.15s Click "share" Any
+    t =    10.15s     Wait for io.github.lnikitin.asterleo to idle
+    t =    10.15s     Find the "share" Any
+    t =    10.17s     Check for interrupting elements affecting "share" Button
+    t =    10.19s     Synthesize event
+    t =    10.86s     Wait for io.github.lnikitin.asterleo to idle
+    t =    11.25s Waiting 10.0s for "own-name" TextField to exist
+    t =    12.26s     Checking `Expect predicate `existsNoRetry == 1` for object "own-name" TextField`
+    t =    12.26s         Checking existence of `"own-name" TextField`
+    t =    12.75s Added attachment named 'failure'
+    t =    12.76s     Requesting snapshot of accessibility hierarchy for app with pid 23057
+    t =    12.95s     Requesting snapshot of accessibility hierarchy for app with pid 23057
+    t =    13.10s Added attachment named 'failure'
+<unknown>:0: warning: -[AsterleoMacUITests.MacUITests test3Shared] : [Internal] Thread running at User-interactive quality-of-service class waiting on a lower QoS thread running at Default quality-of-service class. Investigate ways to avoid priority inversions
+    t =    13.15s Click "own-name" TextField
+    t =    13.15s     Wait for io.github.lnikitin.asterleo to idle
+    t =    13.15s     Find the "own-name" TextField
+    t =    13.27s     Check for interrupting elements affecting "own-name" TextField
+    t =    13.29s     Synthesize event
+    t =    13.79s     Wait for io.github.lnikitin.asterleo to idle
+    t =    13.79s Type 'a' key with modifiers '⌘' (0x10)
+    t =    13.79s     Wait for io.github.lnikitin.asterleo to idle
+    t =    13.80s     Find the "own-name" TextField
+    t =    13.99s     Check for interrupting elements affecting "own-name" TextField
+    t =    14.08s     Synthesize event
+2026-12-31 09:38:55.971071-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Found 1 displays containing rect (337.0, 289.0, 421.0, 18.0): [1]
+    t =    14.17s     Wait for io.github.lnikitin.asterleo to idle
+    t =    14.18s Type 'Лев' into "own-name" TextField
+    t =    14.18s     Wait for io.github.lnikitin.asterleo to idle
+    t =    14.18s     Find the "own-name" TextField
+    t =    14.36s     Check for interrupting elements affecting "own-name" TextField
+    t =    14.41s     Synthesize event
+2026-12-31 09:38:56.305565-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Found 1 displays containing rect (337.0, 289.0, 421.0, 18.0): [1]
+    t =    15.27s     Wait for io.github.lnikitin.asterleo to idle
+    t =    15.36s Added attachment named '9-share'
+    t =    15.36s Click "create-link" Button
+    t =    15.36s     Wait for io.github.lnikitin.asterleo to idle
+    t =    15.39s     Find the "create-link" Button
+    t =    15.55s     Check for interrupting elements affecting "create-link" Button
+    t =    15.57s     Synthesize event
+    t =    16.16s     Wait for io.github.lnikitin.asterleo to idle
+    t =    16.25s Waiting 30.0s for "link" StaticText to exist
+    t =    17.27s     Checking `Expect predicate `existsNoRetry == 1` for object "link" StaticText`
+    t =    17.28s         Checking existence of `"link" StaticText`
+    t =    17.61s         Capturing element debug description
+    t =    18.32s     Checking `Expect predicate `existsNoRetry == 1` for object "link" StaticText`
+    t =    18.32s         Checking existence of `"link" StaticText`
+    t =    19.55s Find the "link" StaticText
+    t =    19.92s Waiting 30.0s for Any (First Match) to exist
+    t =    20.93s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    20.93s         Checking existence of `Any (First Match)`
+    t =    22.18s Added attachment named '10-members'
+    t =    22.18s Type '⎋' key (XCUIKeyboardKeyEscape) with no modifiers
+    t =    22.18s     Wait for io.github.lnikitin.asterleo to idle
+    t =    22.19s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =    22.29s     Check for interrupting elements affecting "Asterleo" Application
+    t =    22.29s     Synthesize event
+2026-12-31 09:39:04.193209-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-31 09:39:04.194912-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    22.55s     Wait for io.github.lnikitin.asterleo to idle
+    t =    23.62s Added attachment named '11-shared'
+    t =    23.62s Type 'n' key with modifiers '⌘' (0x10)
+    t =    23.62s     Wait for io.github.lnikitin.asterleo to idle
+    t =    23.63s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =    23.73s     Check for interrupting elements affecting "Asterleo" Application
+    t =    23.73s     Synthesize event
+2026-12-31 09:39:05.626733-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-31 09:39:05.628866-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    23.92s     Wait for io.github.lnikitin.asterleo to idle
+    t =    23.95s Waiting 5.0s for "new-task" TextField to exist
+    t =    24.99s     Checking `Expect predicate `existsNoRetry == 1` for object "new-task" TextField`
+    t =    24.99s         Checking existence of `"new-task" TextField`
+    t =    25.17s Type 'Забронировать отел...' into "new-task" TextField
+    t =    25.17s     Wait for io.github.lnikitin.asterleo to idle
+    t =    25.19s     Find the "new-task" TextField
+    t =    25.30s     Check for interrupting elements affecting "new-task" TextField
+    t =    25.36s     Synthesize event
+2026-12-31 09:39:07.244005-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-31 09:39:07.247489-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Found 1 displays containing rect (298.0, 657.0, 695.0, 22.0): [1]
+    t =    28.95s     Wait for io.github.lnikitin.asterleo to idle
+    t =    28.96s Waiting 5.0s for "mention" Button to exist
+    t =    29.99s     Checking `Expect predicate `existsNoRetry == 1` for object "mention" Button`
+    t =    29.99s         Checking existence of `"mention" Button`
+    t =    30.17s Added attachment named '11a-mention'
+    t =    30.18s Type '↩' key (XCUIKeyboardKeyReturn) with no modifiers
+    t =    30.18s     Wait for io.github.lnikitin.asterleo to idle
+    t =    30.18s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =    30.27s     Check for interrupting elements affecting "Asterleo" Application
+    t =    30.27s     Synthesize event
+2026-12-31 09:39:12.179904-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-31 09:39:12.182760-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    30.46s     Wait for io.github.lnikitin.asterleo to idle
+    t =    30.46s Waiting 5.0s for "mention" Button to not exist
+    t =    31.49s     Checking `Expect predicate `existsNoRetry == 0` for object "mention" Button`
+    t =    31.49s         Checking existence of `"mention" Button`
+    t =    31.65s Find the "new-task" TextField
+    t =    31.87s Added attachment named '11b-chosen'
+    t =    31.87s Type '↩' key (XCUIKeyboardKeyReturn) with no modifiers
+    t =    31.87s     Wait for io.github.lnikitin.asterleo to idle
+    t =    31.88s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =    31.98s     Check for interrupting elements affecting "Asterleo" Application
+    t =    31.98s     Synthesize event
+2026-12-31 09:39:13.890658-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-31 09:39:13.893161-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    32.36s     Wait for io.github.lnikitin.asterleo to idle
+    t =    32.60s Waiting 15.0s for StaticText (First Match) to exist
+    t =    33.63s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    33.63s         Checking existence of `StaticText (First Match)`
+    t =    33.80s Click StaticText (First Match)
+    t =    33.80s     Wait for io.github.lnikitin.asterleo to idle
+    t =    33.84s     Find the StaticText (First Match)
+    t =    33.99s     Check for interrupting elements affecting "Купить билеты в Ташкент" StaticText
+    t =    34.05s     Synthesize event
+2026-12-31 09:39:15.964708-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    34.91s     Wait for io.github.lnikitin.asterleo to idle
+    t =    35.16s Waiting 10.0s for "assign" Any to exist
+    t =    36.19s     Checking `Expect predicate `existsNoRetry == 1` for object "assign" Any`
+    t =    36.19s         Checking existence of `"assign" Any`
+    t =    36.53s         Capturing element debug description
+    t =    37.25s     Checking `Expect predicate `existsNoRetry == 1` for object "assign" Any`
+    t =    37.25s         Checking existence of `"assign" Any`
+    t =    37.51s Checking existence of `"Назначить" MenuButton`
+    t =    37.63s Click "Назначить" MenuButton
+    t =    37.63s     Wait for io.github.lnikitin.asterleo to idle
+    t =    37.65s     Find the "Назначить" MenuButton
+    t =    37.78s     Check for interrupting elements affecting "assign" MenuButton
+    t =    37.82s     Synthesize event
+2026-12-31 09:39:19.730611-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    38.32s     Wait for io.github.lnikitin.asterleo to idle
+    t =    38.35s Click "Лев (вы)" MenuItem
+    t =    38.35s     Wait for io.github.lnikitin.asterleo to idle
+    t =    38.35s     Find the "Лев (вы)" MenuItem
+    t =    38.54s     Check for interrupting elements affecting "menuAction:" MenuItem
+    t =    38.55s     Synthesize event
+2026-12-31 09:39:20.458007-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    38.60s         Checking existence of `"menuAction:" MenuItem`
+    t =    38.84s         Hover menu item 'Лев (вы)'
+    t =    38.84s             Wait for io.github.lnikitin.asterleo to idle
+    t =    38.86s             Find the "menuAction:" MenuItem
+    t =    39.00s             Check for interrupting elements affecting "menuAction:" MenuItem
+    t =    39.00s             Synthesize event
+2026-12-31 09:39:20.882651-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    39.25s             Wait for io.github.lnikitin.asterleo to idle
+    t =    39.29s         Find the "menuAction:" MenuItem
+    t =    40.48s     Wait for io.github.lnikitin.asterleo to idle
+    t =    40.82s Waiting 15.0s for Any (First Match) to exist
+    t =    41.85s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    41.85s         Checking existence of `Any (First Match)`
+    t =    43.23s Added attachment named '11c-assigned'
+    t =    43.23s Type '4' key with modifiers '⌘' (0x10)
+    t =    43.23s     Wait for io.github.lnikitin.asterleo to idle
+    t =    43.24s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =    43.45s     Check for interrupting elements affecting "Asterleo" Application
+    t =    43.45s     Synthesize event
+2026-12-31 09:39:25.357749-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-31 09:39:25.361351-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    44.26s     Wait for io.github.lnikitin.asterleo to idle
+    t =    44.26s Waiting 15.0s for Any (First Match) to exist
+    t =    45.30s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    45.30s         Checking existence of `Any (First Match)`
+    t =    46.57s Added attachment named '11d-mine'
+    t =    46.57s Open io.github.lnikitin.asterleo with URL asterleo://share/uenSr3khTv2on3yovdOiFnkHt5frDL1yyHWC89QX1gR7VA
+    t =    46.57s     Launch io.github.lnikitin.asterleo
+2026-12-31 09:39:28.461 xcodebuild[19256:62796] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-31 09:39:28.461 xcodebuild[19256:62796] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    47.89s         Wait for accessibility to load
+    t =    50.36s         Setting up automation session
+    t =    50.39s         Wait for io.github.lnikitin.asterleo to idle
+    t =    50.39s Waiting 30.0s for "join" Button to exist
+    t =    51.39s     Checking `Expect predicate `existsNoRetry == 1` for object "join" Button`
+    t =    51.40s         Checking existence of `"join" Button`
+    t =    52.84s Added attachment named '12-join'
+    t =    52.85s Click "join" Button
+    t =    52.85s     Wait for io.github.lnikitin.asterleo to idle
+    t =    52.85s     Find the "join" Button
+    t =    52.98s     Check for interrupting elements affecting "join" Button
+    t =    52.99s     Synthesize event
+2026-12-31 09:39:34.875064-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    53.55s     Wait for io.github.lnikitin.asterleo to idle
+    t =    53.61s Waiting 30.0s for Any (First Match) to exist
+    t =    54.64s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    54.64s         Checking existence of `Any (First Match)`
+    t =    55.87s Added attachment named '13-joined'
+    t =    55.87s Tear Down
+Test Case '-[AsterleoMacUITests.MacUITests test3Shared]' passed (55.932 seconds).
+Test Case '-[AsterleoMacUITests.MacUITests test4Files]' started.
+    t =     0.00s Start Test at 2026-12-31 09:39:37.813
+    t =     0.16s Set Up
+    t =     0.92s Terminate io.github.lnikitin.asterleo:24906
+    t =     1.93s Wait for io.github.lnikitin.asterleo to become Not Running
+    t =     1.93s Open io.github.lnikitin.asterleo
+    t =     1.93s     Launch io.github.lnikitin.asterleo
+2026-12-31 09:39:39.749 xcodebuild[19256:62796] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-31 09:39:39.749 xcodebuild[19256:62796] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     2.99s         Wait for accessibility to load
+    t =     4.48s         Setting up automation session
+    t =     4.51s         Wait for io.github.lnikitin.asterleo to idle
+    t =     4.52s Waiting 40.0s for Any (First Match) to exist
+    t =     5.52s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     5.52s         Checking existence of `Any (First Match)`
+    t =     5.86s Waiting 15.0s for StaticText (First Match) to exist
+    t =     6.87s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =     6.87s         Checking existence of `StaticText (First Match)`
+    t =     6.96s Click StaticText (First Match)
+    t =     6.96s     Wait for io.github.lnikitin.asterleo to idle
+    t =     6.96s     Find the StaticText (First Match)
+    t =     7.03s     Check for interrupting elements affecting "Подготовить презентацию" StaticText
+    t =     7.06s     Synthesize event
+    t =     7.83s     Wait for io.github.lnikitin.asterleo to idle
+    t =     8.05s Waiting 15.0s for Any (First Match) to exist
+    t =     9.06s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     9.06s         Checking existence of `Any (First Match)`
+    t =     9.33s         Capturing element debug description
+    t =    10.06s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    10.06s         Checking existence of `Any (First Match)`
+    t =    10.32s Waiting 10.0s for "add-file" Any to exist
+    t =    11.34s     Checking `Expect predicate `existsNoRetry == 1` for object "add-file" Any`
+    t =    11.34s         Checking existence of `"add-file" Any`
+    t =    11.53s Find the "add-file" Any
+    t =    11.73s Find the "add-file" Button
+    t =    11.92s Find the "add-file" Button
+    t =    12.13s Find the "add-file" Button
+    t =    13.44s Added attachment named '14-files'
+    t =    13.44s Click "add-file" Button
+    t =    13.44s     Wait for io.github.lnikitin.asterleo to idle
+    t =    13.45s     Find the "add-file" Button
+    t =    13.66s     Check for interrupting elements affecting "add-file" Button
+    t =    13.70s     Synthesize event
+    t =    14.24s     Wait for io.github.lnikitin.asterleo to idle
+    t =    18.36s Type 'g' key with modifiers '⌘⇧' (0x12)
+    t =    18.36s     Wait for io.github.lnikitin.asterleo to idle
+    t =    18.37s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =    18.59s     Check for interrupting elements affecting "Asterleo" Application
+    t =    18.59s     Synthesize event
+2026-12-31 09:39:56.407144-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-31 09:39:56.486330-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    19.01s     Wait for io.github.lnikitin.asterleo to idle
+    t =    20.25s Type '/Users/runner/Libr...' into Target Application 'io.github.lnikitin.asterleo'
+    t =    20.25s     Wait for io.github.lnikitin.asterleo to idle
+    t =    20.27s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =    20.52s     Check for interrupting elements affecting "Asterleo" Application
+    t =    20.52s     Synthesize event
+2026-12-31 09:39:58.361953-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-31 09:39:58.398447-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    28.00s     Wait for io.github.lnikitin.asterleo to idle
+    t =    29.09s Added attachment named '15-choose'
+    t =    29.10s Type '↩' key (XCUIKeyboardKeyReturn) with no modifiers
+    t =    29.10s     Wait for io.github.lnikitin.asterleo to idle
+    t =    29.10s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =    29.57s     Check for interrupting elements affecting "Asterleo" Application
+    t =    29.58s     Synthesize event
+2026-12-31 09:40:07.428386-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-31 09:40:07.482970-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    30.61s     Wait for io.github.lnikitin.asterleo to idle
+    t =    32.70s Type '↩' key (XCUIKeyboardKeyReturn) with no modifiers
+    t =    32.70s     Wait for io.github.lnikitin.asterleo to idle
+    t =    32.70s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =    35.61s     Check for interrupting elements affecting "Asterleo" Application
+    t =    35.61s     Synthesize event
+2026-12-31 09:40:13.425343-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+2026-12-31 09:40:13.457772-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    40.70s     Wait for io.github.lnikitin.asterleo to idle
+    t =    40.75s Waiting 15.0s for Any (First Match) to exist
+    t =    41.76s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    41.76s         Checking existence of `Any (First Match)`
+    t =    43.13s Added attachment named '16-added'
+    t =    43.13s Click "Удалить файл: Договор.txt" Button
+    t =    43.13s     Wait for io.github.lnikitin.asterleo to idle
+    t =    43.14s     Find the "Удалить файл: Договор.txt" Button
+    t =    43.25s     Check for interrupting elements affecting "xmark" Button
+    t =    43.28s     Synthesize event
+2026-12-31 09:40:21.093067-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    43.88s     Wait for io.github.lnikitin.asterleo to idle
+    t =    45.23s Added attachment named '17-delete-file'
+    t =    45.23s Click "Удалить" Button
+    t =    45.23s     Wait for io.github.lnikitin.asterleo to idle
+    t =    45.24s     Find the "Удалить" Button
+    t =    45.25s     Check for interrupting elements affecting "action-button-1" Button
+    t =    45.36s     Synthesize event
+2026-12-31 09:40:23.174596-0100 AsterleoMacUITests-Runner[19280:63070] [DisplayManager] Could not find any displays containing rect (inf, inf, 0.0, 0.0)
+    t =    46.25s     Wait for io.github.lnikitin.asterleo to idle
+    t =    46.52s Tear Down
+Test Case '-[AsterleoMacUITests.MacUITests test4Files]' passed (46.666 seconds).
+Test Case '-[AsterleoMacUITests.MacUITests test5News]' started.
+    t =     0.00s Start Test at 2026-12-31 09:40:24.482
+    t =     0.30s Set Up
+    t =     0.30s Terminate io.github.lnikitin.asterleo:25191
+    t =     1.42s Wait for io.github.lnikitin.asterleo to become Not Running
+    t =     1.42s Open io.github.lnikitin.asterleo
+    t =     1.42s     Launch io.github.lnikitin.asterleo
+2026-12-31 09:40:25.903 xcodebuild[19256:62796] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-31 09:40:25.903 xcodebuild[19256:62796] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     2.56s         Wait for accessibility to load
+    t =     3.95s         Setting up automation session
+    t =     3.98s         Wait for io.github.lnikitin.asterleo to idle
+    t =     4.04s Waiting 40.0s for Any (First Match) to exist
+    t =     5.06s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     5.06s         Checking existence of `Any (First Match)`
+    t =     5.51s Waiting 45.0s for Any (First Match) to exist
+    t =     6.54s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     6.54s         Checking existence of `Any (First Match)`
+    t =     7.75s Added attachment named '18-ends'
+    t =     7.87s Waiting 45.0s for Any (First Match) to exist
+    t =     8.89s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     8.89s         Checking existence of `Any (First Match)`
+    t =    10.08s Added attachment named '19-moved'
+    t =    10.08s Click "notice" Button
+    t =    10.08s     Wait for io.github.lnikitin.asterleo to idle
+    t =    10.09s     Find the "notice" Button
+    t =    10.13s     Check for interrupting elements affecting "notice" Button
+    t =    10.17s     Synthesize event
+    t =    10.71s     Wait for io.github.lnikitin.asterleo to idle
+    t =    10.99s Waiting 10.0s for "Отмена" Button to exist
+    t =    12.00s     Checking `Expect predicate `existsNoRetry == 1` for object "Отмена" Button`
+    t =    12.00s         Checking existence of `"Отмена" Button`
+    t =    13.12s Added attachment named '20-move'
+    t =    13.12s Click "Отмена" Button
+    t =    13.12s     Wait for io.github.lnikitin.asterleo to idle
+    t =    13.13s     Find the "Отмена" Button
+    t =    13.14s     Check for interrupting elements affecting "action-button-2" Button
+    t =    13.16s     Synthesize event
+    t =    13.80s     Wait for io.github.lnikitin.asterleo to idle
+    t =    13.81s Tear Down
+Test Case '-[AsterleoMacUITests.MacUITests test5News]' passed (13.994 seconds).
+Test Suite 'MacUITests' passed at 2026-12-31 09:40:38.474.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 217.624 (217.633) seconds
+Test Suite 'AsterleoMacUITests.xctest' passed at 2026-12-31 09:40:38.475.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 217.624 (217.634) seconds
+Test Suite 'All tests' passed at 2026-12-31 09:40:38.476.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 217.624 (217.638) seconds
+2026-12-31 09:40:43.134 xcodebuild[19256:62796] [MT] IDETestOperationsObserverDebug: 225.177 elapsed -- Testing started completed.
+2026-12-31 09:40:43.134 xcodebuild[19256:62796] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-31 09:40:43.134 xcodebuild[19256:62796] [MT] IDETestOperationsObserverDebug: 225.177 sec, +225.177 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/mac.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

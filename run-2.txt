@@ -1,0 +1,2 @@
+sandbox_extension_issue_file_to_process failed for /tmp/dd/Build/Products/Release/Asterleo.app: 1 (Operation not permitted)
+2026-12-31 09:34:12.703 Asterleo[13005:47238] Asterleo: window after 1042 ms
