@@ -54,6 +54,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -351,25 +352,34 @@ class Held { var now = false; internal set }
 fun Modifier.longPress(reorder: Reorder?, id: String, held: Held, act: () -> Unit): Modifier = composed {
     val haptic = LocalHapticFeedback.current
     val show by rememberUpdatedState(act)
+    val slop = LocalViewConfiguration.current.touchSlop
     pointerInput(reorder, id) {
+        var way = 0f
+        var moving = false
+        // What lies under the finger may take the end of the touch for itself: then it is called a cancellation.
+        fun end() {
+            held.now = false
+            if (reorder?.stop() == false) show()
+        }
         detectDragGesturesAfterLongPress(
             onDragStart = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 held.now = true
+                way = 0f
+                moving = false
                 if (reorder != null) reorder.start(id) else show()
             },
             onDrag = { change, by ->
                 change.consume()
-                reorder?.drag(by.y)
+                way += by.y
+                // No finger keeps quite still.
+                if (moving) reorder?.drag(by.y) else if (abs(way) > slop) {
+                    moving = true
+                    reorder?.drag(way)
+                }
             },
-            onDragEnd = {
-                held.now = false
-                if (reorder?.stop() == false) show()
-            },
-            onDragCancel = {
-                held.now = false
-                reorder?.stop()
-            },
+            onDragEnd = ::end,
+            onDragCancel = ::end,
         )
     }
 }

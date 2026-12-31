@@ -419,7 +419,7 @@ class ServerTest {
         assertEquals(listOf("COMPLETED Лев Купить краску", "ASSIGNED Лев Измерить стены"), heard())
         anna.edit { addTask("Кисти", list) }
         assertEquals(emptyList<String>(), heard())
-        anna.syncer.wake("address") // this server cannot do it, and that is no reason for an error
+        anna.syncer.wake("cR3f_-xK4Qm9LzT7vWs2Bn") // the own server cannot do it, and that is no reason for an error
     }
 
     /**

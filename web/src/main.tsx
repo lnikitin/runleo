@@ -34,7 +34,7 @@ function Root({ app }: { app: App }) {
       {stage === "enter-code" && !state.panel && <EnterCode first />}
       <Panels />
       {state.menu && <Menu />}
-      {state.undo && <div class="undo" role="status">{tr("Task deleted")}<button type="button" class="button" onClick={() => app.undoDelete()}>{tr("Undo")}</button></div>}
+      {state.undo && <div class="undo" role="status">{state.undo.length > 1 ? tr("Tasks deleted: {0}", state.undo.length) : tr("Task deleted")}<button type="button" class="button" onClick={() => app.undoDelete()}>{tr("Undo")}</button></div>}
       {state.notice && <div class="undo" role="alert">{state.notice}<button type="button" class="button" onClick={() => app.say("")}>{tr("Close")}</button></div>}
     </AppContext.Provider>
   );

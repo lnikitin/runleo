@@ -169,7 +169,7 @@ final class MacUITests: XCTestCase {
         }
         sleep(3)
         app.typeKey(.delete, modifierFlags: .command)
-        let yes = app.buttons["Удалить"].firstMatch
+        let yes = app.windows.buttons["Удалить"].firstMatch  // not the one in the Touch Bar
         XCTAssert(yes.waitForExistence(timeout: 5))
         shot("12-delete")
         yes.click()

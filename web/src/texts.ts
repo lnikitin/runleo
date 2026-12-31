@@ -265,6 +265,7 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   "Task deleted": ["Задача удалена", "Vazifa o‘chirildi"],
   "Tasks": ["Задачи", "Vazifalar"],
   "Tasks added: {0}": ["Добавлено задач: {0}", "Qo‘shilgan vazifalar: {0}"],
+  "Tasks deleted: {0}": ["Удалено задач: {0}", "O‘chirilgan vazifalar: {0}"],
   "Tasks from shared lists that are assigned to you appear here.": ["Здесь появятся задачи из общих списков, назначенные вам.", "Umumiy ro‘yxatlardan sizga tayinlangan vazifalar shu yerda paydo bo‘ladi."],
   "Tasks to be deleted permanently: {0}": ["Будет удалено навсегда: {0}", "Butunlay o‘chiriladigan vazifalar: {0}"],
   "Tasks updated: {0}": ["Обновлено задач: {0}", "Yangilangan vazifalar: {0}"],

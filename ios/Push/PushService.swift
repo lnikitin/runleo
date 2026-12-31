@@ -11,13 +11,15 @@ final class PushService: UNNotificationServiceExtension {
 
     override func didReceive(_ request: UNNotificationRequest, withContentHandler handler: @escaping (UNNotificationContent) -> Void) {
         lock.withLock { answer = handler }
+        note("woken up")
         Shared.syncer.listen { [self] all in lock.withLock { heard += all } }
         Task {
-            try? await Shared.syncer.sync()
+            do { try await Shared.syncer.sync() } catch { note("\(error)") }
             let db = Shared.storage.read()
             var news = News.contents(lock.withLock { heard }, db)
             // The app or a widget may have been faster.
             if news.isEmpty, let last = db.latestActivity(after: Date(timeIntervalSinceNow: -600)) { news = News.contents([last], db) }
+            note("\(news.map(\.body))")
             let last = news.popLast()
             await News.show(news)
             WidgetCenter.shared.reloadAllTimelines()
@@ -27,6 +29,12 @@ final class PushService: UNNotificationServiceExtension {
 
     /// After half a minute iOS does not wait any longer.
     override func serviceExtensionTimeWillExpire() { finish(News.unknown) }
+
+    private func note(_ text: String) {
+        #if DEBUG
+        NSLog("Asterleo: push service \(text)")
+        #endif
+    }
 
     private func finish(_ content: UNNotificationContent) {
         let answer = lock.withLock { () -> ((UNNotificationContent) -> Void)? in

@@ -620,10 +620,11 @@ final class AsterleoUITests: XCTestCase {
             let (said, _) = try await URLSession.shared.data(from: URL(string: "http://127.0.0.1:18084/")!)
             NSLog("Asterleo: push \(String(decoding: said, as: UTF8.self))")
         }
-        let told = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Купить кисти' OR label CONTAINS 'общих списках есть'")).firstMatch
+        // Only the app itself has been started in Russian.
+        let told = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Купить кисти' OR label CONTAINS 'shared lists'")).firstMatch
         XCTAssert(told.waitForExistence(timeout: 40), "No word of what the friend has done")
         dump("75e-push")
-        XCTAssert(told.label.contains("Анна · Ремонт") && told.label.contains("Новая задача: Купить кисти"), told.label)
+        XCTAssert(told.label.contains("Анна · Ремонт") && told.label.contains("New task: Купить кисти"), told.label)
         told.tap()
         find("Купить кисти")
 

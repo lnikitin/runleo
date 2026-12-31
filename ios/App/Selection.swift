@@ -23,8 +23,6 @@ struct SelectionBar: View {
         }
         .buttonStyle(.plain)
         .disabled(tasks.isEmpty)
-        // The chosen tasks have gone.
-        .onChange(of: tasks.isEmpty) { _, none in if none, router.selection?.isEmpty == false { withAnimation { router.selection = nil } } }
     }
 
     private func sign(_ name: String, _ icon: String) -> some View {

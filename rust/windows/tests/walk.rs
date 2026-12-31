@@ -324,7 +324,8 @@ fn walk() {
     w.key(Key::Escape);
     program.open_panel("");
 
-    // Files: chosen here, added on the other device, opened and deleted
+    // Files: chosen here, added on the other device, opened and deleted. The window is high enough for all of them.
+    w.size(1100, 960, 1.25);
     let source = std::env::temp_dir().join(format!("asterleo-{}", random_id()));
     std::fs::create_dir_all(&source).unwrap();
     let content = |size: u64| (0..size).map(|i| (i * i % 251) as u8).collect::<Vec<u8>>();
@@ -359,7 +360,7 @@ fn walk() {
     let large = make("Видео.mp4", &[]);
     std::fs::File::options().write(true).open(&large).unwrap().set_len(51 << 20).unwrap();
     system::CHOSEN.lock().unwrap().push(large);
-    w.app().invoke_add_files(); // the button is below the edge of the window now
+    w.click("Добавить файл");
     w.until("Nobody says that the file is too large", || w.app().get_said() == "Файл «Видео.mp4» слишком большой. Можно добавить файл до 50 МБ.");
     w.shot("08c-too-large");
     w.app().set_said("".into());
@@ -371,6 +372,7 @@ fn walk() {
         names() == ["Презентация Q4.pptx", "Фото зала.jpg"]
     });
     let _ = std::fs::remove_dir_all(source);
+    w.size(1100, 720, 1.25);
     program.open_panel("settings");
     w.until("The settings do not say how much room there is", || w.app().get_files_room() == "Занято 3,2 МБ из 250 МБ");
     w.shot("08e-settings");

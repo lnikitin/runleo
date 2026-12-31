@@ -190,7 +190,8 @@ async function main(): Promise<void> {
   for (const port of [SERVER, SSO]) await until(`The server ${port} does not start`, () => fetch(`${at(port)}/api/health`).then((r) => r.ok, () => false), 30);
 
   const engine = { chromium, firefox, webkit }[kind]!;
-  const browser = await engine.launch({ executablePath: process.env.ASTERLEO_CHROME, args: kind === "chromium" ? ["--force-color-profile=srgb"] : [], env: { ...process.env, LC_ALL: "C.UTF-8" } }); // names of files
+  // The whole Chromium and not only what is enough for pages: the other one has no notifications.
+  const browser = await engine.launch({ executablePath: process.env.ASTERLEO_CHROME, ...(kind === "chromium" && !process.env.ASTERLEO_CHROME ? { channel: "chromium" } : {}), args: kind === "chromium" ? ["--force-color-profile=srgb"] : [], env: { ...process.env, LC_ALL: "C.UTF-8" } }); // names of files
   try {
     const only = process.argv.slice(2);
     for (const part of [google, desktop, small, files, together, moved, attacked].filter((p) => !only.length || only.includes(p.name))) {

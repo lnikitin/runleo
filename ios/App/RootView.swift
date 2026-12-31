@@ -59,6 +59,8 @@ private struct MainTabs: View {
                 .accessibilityIdentifier("add-task")
             }
         }
+        // The chosen tasks have gone.
+        .onChange(of: router.chosenTasks(model).isEmpty) { _, none in if none, router.selection?.isEmpty == false { withAnimation { router.selection = nil } } }
         .modifier(TaskQuestions(active: router.task == nil && router.choice == nil))
         .overlay(alignment: .bottom) { UndoBar() }
         .sheet(item: $router.task) { TaskScreen(id: $0.id) }
