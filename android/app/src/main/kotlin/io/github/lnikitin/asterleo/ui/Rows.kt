@@ -356,8 +356,10 @@ fun Modifier.longPress(reorder: Reorder?, id: String, held: Held, act: () -> Uni
     pointerInput(reorder, id) {
         var way = 0f
         var moving = false
-        // What lies under the finger may take the end of the touch for itself: then it is called a cancellation.
+        // What lies under the finger may take the end of the touch for itself: then it is called a cancellation. So is leaving the screen,
+        // also if nothing has been pressed.
         fun end() {
+            if (!held.now) return
             held.now = false
             if (reorder?.stop() == false) show()
         }
