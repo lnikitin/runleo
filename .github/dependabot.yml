@@ -2,7 +2,7 @@
 version: 2
 updates:
   - package-ecosystem: github-actions
-    directory: /
+    directories: [/, "/.github/actions/*"]
     schedule: {interval: monthly}
     cooldown: {default-days: 7}
     groups: {all: {patterns: ["*"]}}
@@ -36,6 +36,8 @@ updates:
     schedule: {interval: monthly}
     cooldown: {default-days: 7}
     groups: {all: {patterns: ["*"]}}
+    # These follow the version that Slint uses, so that the program does not carry two of them.
+    ignore: [{dependency-name: windows}, {dependency-name: windows-future}]
   - package-ecosystem: gradle
     directory: /android
     schedule: {interval: monthly}
