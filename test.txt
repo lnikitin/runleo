@@ -1,0 +1,2349 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Asterleo.xcodeproj -scheme Asterleo -destination id=8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F -derivedDataPath /tmp/dd "-only-testing:AsterleoUITests/AsterleoUITests/test1SignInWithGoogle"
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  AsterleoCore: /Users/runner/work/runleo/runleo/ios/Core
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+2026-12-31 09:37:43.183038-0100 AsterleoUITests-Runner[16828:61181] [Default] Running tests...
+2026-12-31 09:37:43.269157-0100 AsterleoUITests-Runner[16828:61646] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-31 09:37:43.321351-0100 AsterleoUITests-Runner[16828:61646] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+Test Suite 'Selected tests' started at 2026-12-31 09:38:16.166.
+Test Suite 'AsterleoUITests.xctest' started at 2026-12-31 09:38:16.167.
+Test Suite 'AsterleoUITests' started at 2026-12-31 09:38:16.167.
+Test Case '-[AsterleoUITests.AsterleoUITests test1SignInWithGoogle]' started.
+    t =     0.09s Start Test at 2026-12-31 09:38:16.257
+objc[16828]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x109400310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10890c398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =     2.38s Set Up
+    t =     2.38s Open io.github.lnikitin.asterleo
+    t =     2.38s     Launch io.github.lnikitin.asterleo
+2026-12-31 09:38:24.617 xcodebuild[14766:55624] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-31 09:38:24.617 xcodebuild[14766:55624] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    29.95s         Setting up automation session
+    t =    30.10s         Wait for io.github.lnikitin.asterleo to idle
+    t =    31.12s Waiting 20.0s for "server" TextField to exist
+    t =    32.18s     Checking `Expect predicate `existsNoRetry == 1` for object "server" TextField`
+    t =    32.18s         Checking existence of `"server" TextField`
+    t =    32.48s Find the "server" TextField
+    t =    33.54s Tap "server" TextField
+    t =    33.54s     Wait for io.github.lnikitin.asterleo to idle
+    t =    34.29s     Find the "server" TextField
+    t =    34.72s     Check for interrupting elements affecting "server" TextField
+    t =    34.83s     Synthesize event
+    t =    35.27s     Wait for io.github.lnikitin.asterleo to idle
+    t =    37.05s Waiting 5.0s for Keyboard (First Match) to exist
+    t =    38.07s     Checking `Expect predicate `existsNoRetry == 1` for object Keyboard (First Match)`
+    t =    38.07s         Checking existence of `Keyboard (First Match)`
+    t =    38.16s Find the "server" TextField
+    t =    38.30s Find the "server" TextField
+    t =    38.41s Find the "server" TextField
+    t =    38.50s Find the "server" TextField
+    t =    38.69s Find the "server" TextField
+    t =    38.83s Type 'http://127.0.0.1:1...' into "server" TextField
+    t =    38.83s     Wait for io.github.lnikitin.asterleo to idle
+    t =    38.83s     Find the "server" TextField
+    t =    39.04s     Check for interrupting elements affecting "server" TextField
+    t =    39.26s     Synthesize event
+    t =    39.90s     Wait for io.github.lnikitin.asterleo to idle
+    t =    39.90s Find the "server" TextField
+    t =    39.99s Find the "server" TextField
+    t =    40.08s Find the "server" TextField
+    t =    40.20s Find the "server" TextField
+    t =    40.29s Find the "server" TextField
+    t =    40.45s Find the "server" TextField
+    t =    40.57s Find the "server" TextField
+    t =    40.75s Tap Button (First Match)
+    t =    40.75s     Wait for io.github.lnikitin.asterleo to idle
+    t =    40.75s     Find the Button (First Match)
+    t =    41.09s     Check for interrupting elements affecting "Продолжить" Button
+    t =    41.20s     Synthesize event
+    t =    41.54s     Wait for io.github.lnikitin.asterleo to idle
+    t =    41.87s Waiting 15.0s for Button (First Match) to exist
+    t =    42.91s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    42.91s         Checking existence of `Button (First Match)`
+    t =    44.28s Waiting 15.0s for Button (First Match) to exist
+    t =    45.33s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    45.33s         Checking existence of `Button (First Match)`
+    t =    49.03s Tap Button (First Match)
+    t =    49.03s     Wait for io.github.lnikitin.asterleo to idle
+    t =    49.13s     Find the Button (First Match)
+    t =    49.97s     Check for interrupting elements affecting "Войти через Google" Button
+    t =    50.06s     Synthesize event
+    t =    50.36s     Wait for io.github.lnikitin.asterleo to idle
+    t =    50.42s Waiting 45.0s for Button (Element at index 1) to exist
+    t =    51.43s     Checking `Expect predicate `existsNoRetry == 1` for object Button (Element at index 1)`
+    t =    51.45s         Checking existence of `Button (Element at index 1)`
+    t =    52.65s         Capturing element debug description
+    t =    53.47s     Checking `Expect predicate `existsNoRetry == 1` for object Button (Element at index 1)`
+    t =    53.48s         Checking existence of `Button (Element at index 1)`
+    t =    53.64s Tap Button (Element at index 1)
+    t =    53.64s     Wait for com.apple.springboard to idle
+    t =    53.81s     Find the Button (Element at index 1)
+    t =    53.87s     Check for interrupting elements affecting "Continue" Button
+    t =    54.08s     Synthesize event
+    t =    54.71s     Wait for com.apple.springboard to idle
+    t =    54.95s Waiting 90.0s for "code-saved" Button to exist
+    t =    56.11s     Checking `Expect predicate `existsNoRetry == 1` for object "code-saved" Button`
+    t =    56.11s         Checking existence of `"code-saved" Button`
+    t =    57.38s         Capturing element debug description
+    t =    58.00s     Checking `Expect predicate `existsNoRetry == 1` for object "code-saved" Button`
+    t =    58.00s         Checking existence of `"code-saved" Button`
+    t =    58.32s         Capturing element debug description
+    t =    58.99s     Checking `Expect predicate `existsNoRetry == 1` for object "code-saved" Button`
+    t =    59.00s         Checking existence of `"code-saved" Button`
+    t =    59.25s         Capturing element debug description
+    t =    60.00s     Checking `Expect predicate `existsNoRetry == 1` for object "code-saved" Button`
+    t =    60.00s         Checking existence of `"code-saved" Button`
+    t =    60.08s         Capturing element debug description
+    t =    61.04s     Checking `Expect predicate `existsNoRetry == 1` for object "code-saved" Button`
+    t =    61.04s         Checking existence of `"code-saved" Button`
+    t =    61.63s         Capturing element debug description
+    t =    61.96s     Checking `Expect predicate `existsNoRetry == 1` for object "code-saved" Button`
+    t =    61.97s         Checking existence of `"code-saved" Button`
+    t =    63.96s Find the "code" StaticText
+    t =    64.07s Tap "code-saved" Button
+    t =    64.07s     Wait for io.github.lnikitin.asterleo to idle
+    t =    64.08s     Find the "code-saved" Button
+    t =    64.16s     Check for interrupting elements affecting "code-saved" Button
+    t =    64.22s     Synthesize event
+    t =    64.53s     Wait for io.github.lnikitin.asterleo to idle
+    t =    66.14s Waiting 20.0s for TabBar (First Match) to exist
+    t =    67.18s     Checking `Expect predicate `existsNoRetry == 1` for object TabBar (First Match)`
+    t =    67.18s         Checking existence of `TabBar (First Match)`
+    t =    67.21s Waiting 15.0s for Any (First Match) to exist
+    t =    68.25s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    68.25s         Checking existence of `Any (First Match)`
+    t =    68.62s Checking existence of `"import" Button`
+    t =    68.76s Find the "import" Button
+    t =    68.88s Tap "import" Button
+    t =    68.88s     Wait for io.github.lnikitin.asterleo to idle
+    t =    68.88s     Find the "import" Button
+    t =    69.09s     Check for interrupting elements affecting "import" Button
+    t =    69.15s     Synthesize event
+    t =    69.45s     Wait for io.github.lnikitin.asterleo to idle
+    t =    69.83s Waiting 15.0s for "with-microsoft" Button to exist
+    t =    70.85s     Checking `Expect predicate `existsNoRetry == 1` for object "with-microsoft" Button`
+    t =    70.85s         Checking existence of `"with-microsoft" Button`
+    t =    72.21s Tap "with-microsoft" Button
+    t =    72.21s     Wait for io.github.lnikitin.asterleo to idle
+    t =    72.22s     Find the "with-microsoft" Button
+    t =    72.32s     Check for interrupting elements affecting "with-microsoft" Button
+    t =    72.41s     Synthesize event
+    t =    72.96s     Wait for io.github.lnikitin.asterleo to idle
+    t =    73.10s Waiting 45.0s for "Continue" Button to exist
+    t =    74.16s     Checking `Expect predicate `existsNoRetry == 1` for object "Continue" Button`
+    t =    74.17s         Checking existence of `"Continue" Button`
+    t =    74.24s Tap "Continue" Button
+    t =    74.24s     Wait for com.apple.springboard to idle
+    t =    74.26s     Find the "Continue" Button
+    t =    74.32s     Check for interrupting elements affecting "Continue" Button
+    t =    74.42s     Synthesize event
+    t =    75.24s     Wait for com.apple.springboard to idle
+    t =    95.61s Waiting 90.0s for "import-added" Any to exist
+    t =    96.67s     Checking `Expect predicate `existsNoRetry == 1` for object "import-added" Any`
+    t =    96.67s         Checking existence of `"import-added" Any`
+    t =    97.34s Waiting 15.0s for Any (First Match) to exist
+    t =    98.41s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    98.41s         Checking existence of `Any (First Match)`
+    t =    98.64s Checking existence of `"import-files" Any`
+    t =   100.32s Tap "import-close" Button
+    t =   100.32s     Wait for io.github.lnikitin.asterleo to idle
+    t =   100.32s     Find the "import-close" Button
+    t =   100.39s     Check for interrupting elements affecting "import-close" Button
+    t =   100.51s     Synthesize event
+    t =   100.84s     Wait for io.github.lnikitin.asterleo to idle
+    t =   101.76s Tap "Списки" Button
+    t =   101.76s     Wait for io.github.lnikitin.asterleo to idle
+    t =   101.76s     Find the "Списки" Button
+    t =   101.90s     Check for interrupting elements affecting "list.bullet" Button
+    t =   102.02s     Synthesize event
+    t =   102.48s     Wait for io.github.lnikitin.asterleo to idle
+    t =   105.95s Waiting 15.0s for Button (First Match) to exist
+    t =   106.98s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   106.99s         Checking existence of `Button (First Match)`
+    t =   107.32s Tap Button (First Match)
+    t =   107.32s     Wait for io.github.lnikitin.asterleo to idle
+    t =   107.32s     Find the Button (First Match)
+    t =   107.54s     Check for interrupting elements affecting "Настройки" Button
+    t =   107.68s     Synthesize event
+    t =   108.01s     Wait for io.github.lnikitin.asterleo to idle
+    t =   109.37s Waiting 15.0s for Any (First Match) to exist
+    t =   110.41s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   110.41s         Checking existence of `Any (First Match)`
+    t =   111.47s Swipe up Target Application 'io.github.lnikitin.asterleo'
+    t =   111.47s     Wait for io.github.lnikitin.asterleo to idle
+    t =   111.48s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =   111.63s     Check for interrupting elements affecting "Asterleo" Application
+    t =   111.78s     Synthesize event
+    t =   112.21s     Wait for io.github.lnikitin.asterleo to idle
+    t =   115.56s Tap Button (First Match)
+    t =   115.56s     Wait for io.github.lnikitin.asterleo to idle
+    t =   115.74s     Find the Button (First Match)
+    t =   117.14s     Check for interrupting elements affecting "Выйти" Button
+    t =   117.48s     Synthesize event
+    t =   117.80s     Wait for io.github.lnikitin.asterleo to idle
+    t =   118.19s Tap "Выйти" Button
+    t =   118.19s     Wait for io.github.lnikitin.asterleo to idle
+    t =   118.52s     Find the "Выйти" Button
+    t =   118.90s     Check for interrupting elements affecting "Выйти" Button
+    t =   119.11s     Synthesize event
+    t =   119.44s     Wait for io.github.lnikitin.asterleo to idle
+    t =   120.01s Waiting 15.0s for Button (First Match) to exist
+    t =   121.09s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   121.09s         Checking existence of `Button (First Match)`
+    t =   121.32s Tear Down
+Test Case '-[AsterleoUITests.AsterleoUITests test1SignInWithGoogle]' passed (122.088 seconds).
+Test Suite 'AsterleoUITests' passed at 2026-12-31 09:40:18.345.
+	 Executed 1 test, with 0 failures (0 unexpected) in 122.088 (122.179) seconds
+Test Suite 'AsterleoUITests.xctest' passed at 2026-12-31 09:40:18.347.
+	 Executed 1 test, with 0 failures (0 unexpected) in 122.088 (122.180) seconds
+Test Suite 'Selected tests' passed at 2026-12-31 09:40:18.348.
+	 Executed 1 test, with 0 failures (0 unexpected) in 122.088 (122.182) seconds
+2026-12-31 09:40:20.815 xcodebuild[14766:55624] [MT] IDETestOperationsObserverDebug: 203.584 elapsed -- Testing started completed.
+2026-12-31 09:40:20.815 xcodebuild[14766:55624] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-31 09:40:20.815 xcodebuild[14766:55624] [MT] IDETestOperationsObserverDebug: 203.584 sec, +203.584 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/dd/Logs/Test/Test-Asterleo-2026.12.31_09-36-51--0100.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Asterleo.xcodeproj -scheme Asterleo -destination id=8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F -derivedDataPath /tmp/dd "-skip-testing:AsterleoUITests/AsterleoUITests/test1SignInWithGoogle" "-skip-testing:AsterleoUITests/AsterleoUITests/test6Dark" -retry-tests-on-failure -test-iterations 3
+
+Retrying tests on failure. Running tests repeatedly up to 3 times.
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  AsterleoCore: /Users/runner/work/runleo/runleo/ios/Core
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+2026-12-31 09:40:48.639791-0100 AsterleoUITests-Runner[20840:72749] [Default] Running tests...
+2026-12-31 09:40:48.839004-0100 AsterleoUITests-Runner[20840:72998] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+    t =      nans Interface orientation changed to Portrait
+2026-12-31 09:40:52.644201-0100 AsterleoUITests-Runner[20840:73007] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+Test Suite 'Selected tests' started at 2026-12-31 09:40:52.694.
+Test Suite 'AsterleoUITests.xctest' started at 2026-12-31 09:40:52.698.
+Test Suite 'AsterleoUITests' started at 2026-12-31 09:40:52.698.
+Test Case '-[AsterleoUITests.AsterleoUITests test2SignInWithPassword]' started (Iteration 1 of 3).
+    t =     0.02s Start Test at 2026-12-31 09:40:52.722
+    t =     0.26s Set Up
+    t =     0.26s Open io.github.lnikitin.asterleo
+2026-12-31 09:40:54.814 xcodebuild[20212:70989] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-31 09:40:54.814 xcodebuild[20212:70989] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     0.26s     Launch io.github.lnikitin.asterleo
+objc[20840]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x10a2b0310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10a338398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =     8.50s         Setting up automation session
+    t =    10.60s         Wait for io.github.lnikitin.asterleo to idle
+    t =    12.70s Waiting 10.0s for "Другой сервер" Button to exist
+    t =    13.72s     Checking `Expect predicate `existsNoRetry == 1` for object "Другой сервер" Button`
+    t =    13.72s         Checking existence of `"Другой сервер" Button`
+    t =    13.81s Tap Button (First Match)
+    t =    13.81s     Wait for io.github.lnikitin.asterleo to idle
+    t =    13.82s     Find the Button (First Match)
+    t =    13.87s     Check for interrupting elements affecting "Другой сервер" Button
+    t =    13.91s     Synthesize event
+    t =    14.24s     Wait for io.github.lnikitin.asterleo to idle
+    t =    14.25s Waiting 20.0s for "server" TextField to exist
+    t =    15.28s     Checking `Expect predicate `existsNoRetry == 1` for object "server" TextField`
+    t =    15.28s         Checking existence of `"server" TextField`
+    t =    15.31s Find the "server" TextField
+    t =    16.33s Tap "server" TextField
+    t =    16.33s     Wait for io.github.lnikitin.asterleo to idle
+    t =    16.33s     Find the "server" TextField
+    t =    16.35s     Check for interrupting elements affecting "server" TextField
+    t =    16.37s     Synthesize event
+    t =    16.67s     Wait for io.github.lnikitin.asterleo to idle
+    t =    17.67s Waiting 5.0s for Keyboard (First Match) to exist
+    t =    18.70s     Checking `Expect predicate `existsNoRetry == 1` for object Keyboard (First Match)`
+    t =    18.70s         Checking existence of `Keyboard (First Match)`
+    t =    18.73s Find the "server" TextField
+    t =    18.78s Find the "server" TextField
+    t =    18.82s Find the "server" TextField
+    t =    18.88s Find the "server" TextField
+    t =    18.91s Find the "server" TextField
+    t =    18.95s Type '...' into "server" TextField
+    t =    18.95s     Wait for io.github.lnikitin.asterleo to idle
+    t =    18.95s     Find the "server" TextField
+    t =    18.98s     Check for interrupting elements affecting "server" TextField
+    t =    19.03s     Synthesize event
+    t =    19.63s     Wait for io.github.lnikitin.asterleo to idle
+    t =    19.75s Type 'http://127.0.0.1:1...' into "server" TextField
+    t =    19.75s     Wait for io.github.lnikitin.asterleo to idle
+    t =    19.76s     Find the "server" TextField
+    t =    19.83s     Check for interrupting elements affecting "server" TextField
+    t =    19.87s     Synthesize event
+    t =    20.45s     Wait for io.github.lnikitin.asterleo to idle
+    t =    20.46s Find the "server" TextField
+    t =    20.53s Find the "server" TextField
+    t =    20.56s Find the "server" TextField
+    t =    20.61s Find the "server" TextField
+    t =    20.66s Find the "server" TextField
+    t =    20.70s Find the "server" TextField
+    t =    20.76s Find the "server" TextField
+    t =    20.80s Tap Button (First Match)
+    t =    20.80s     Wait for io.github.lnikitin.asterleo to idle
+    t =    20.81s     Find the Button (First Match)
+    t =    20.85s     Check for interrupting elements affecting "Продолжить" Button
+    t =    20.91s     Synthesize event
+    t =    21.31s     Wait for io.github.lnikitin.asterleo to idle
+    t =    21.61s Waiting 20.0s for "username" TextField to exist
+    t =    22.65s     Checking `Expect predicate `existsNoRetry == 1` for object "username" TextField`
+    t =    22.65s         Checking existence of `"username" TextField`
+    t =    22.67s Find the "username" TextField
+    t =    23.71s Tap "username" TextField
+    t =    23.71s     Wait for io.github.lnikitin.asterleo to idle
+    t =    23.71s     Find the "username" TextField
+    t =    23.73s     Check for interrupting elements affecting "username" TextField
+    t =    23.77s     Synthesize event
+    t =    24.09s     Wait for io.github.lnikitin.asterleo to idle
+    t =    24.68s Waiting 5.0s for Keyboard (First Match) to exist
+    t =    25.74s     Checking `Expect predicate `existsNoRetry == 1` for object Keyboard (First Match)`
+    t =    25.74s         Checking existence of `Keyboard (First Match)`
+    t =    25.77s Find the "username" TextField
+    t =    25.82s Find the "username" TextField
+    t =    25.87s Find the "username" TextField
+    t =    25.92s Find the "username" TextField
+    t =    25.95s Find the "username" TextField
+    t =    26.00s Type 'test' into "username" TextField
+    t =    26.00s     Wait for io.github.lnikitin.asterleo to idle
+    t =    26.01s     Find the "username" TextField
+    t =    26.07s     Check for interrupting elements affecting "username" TextField
+    t =    26.30s     Synthesize event
+    t =    26.59s     Wait for io.github.lnikitin.asterleo to idle
+    t =    26.63s Find the "username" TextField
+    t =    26.69s Find the "username" TextField
+    t =    26.77s Find the "username" TextField
+    t =    26.82s Find the "username" TextField
+    t =    26.87s Find the "username" TextField
+    t =    26.93s Find the "username" TextField
+    t =    26.98s Find the "username" TextField
+    t =    27.04s Waiting 20.0s for "password" SecureTextField to exist
+    t =    28.05s     Checking `Expect predicate `existsNoRetry == 1` for object "password" SecureTextField`
+    t =    28.05s         Checking existence of `"password" SecureTextField`
+    t =    28.11s Find the "password" SecureTextField
+    t =    29.17s Tap "password" SecureTextField
+    t =    29.17s     Wait for io.github.lnikitin.asterleo to idle
+    t =    29.17s     Find the "password" SecureTextField
+    t =    29.21s     Check for interrupting elements affecting "password" SecureTextField
+    t =    29.27s     Synthesize event
+    t =    29.66s     Wait for io.github.lnikitin.asterleo to idle
+    t =    30.05s Waiting 5.0s for Keyboard (First Match) to exist
+    t =    31.05s     Checking `Expect predicate `existsNoRetry == 1` for object Keyboard (First Match)`
+    t =    31.05s         Checking existence of `Keyboard (First Match)`
+    t =    31.12s Find the "password" SecureTextField
+    t =    31.20s Find the "password" SecureTextField
+    t =    31.25s Find the "password" SecureTextField
+    t =    31.29s Find the "password" SecureTextField
+    t =    31.33s Find the "password" SecureTextField
+    t =    31.40s Type '<redacted>' into "password" SecureTextField
+    t =    31.40s     Wait for io.github.lnikitin.asterleo to idle
+    t =    31.41s     Find the "password" SecureTextField
+    t =    31.48s     Check for interrupting elements affecting "password" SecureTextField
+    t =    31.55s     Synthesize event
+    t =    31.97s     Wait for io.github.lnikitin.asterleo to idle
+    t =    31.98s Find the "password" SecureTextField
+    t =    32.03s Tap Button (First Match)
+    t =    32.03s     Wait for io.github.lnikitin.asterleo to idle
+    t =    32.03s     Find the Button (First Match)
+    t =    32.10s     Check for interrupting elements affecting "Войти" Button
+    t =    32.14s     Synthesize event
+    t =    32.45s     Wait for io.github.lnikitin.asterleo to idle
+    t =    32.82s Checking existence of `Button (First Match)`
+    t =    33.57s Checking existence of `Button (First Match)`
+    t =    34.71s Checking existence of `Button (First Match)`
+    t =    35.34s Checking existence of `Button (First Match)`
+    t =    36.49s Checking existence of `Button (First Match)`
+    t =    38.10s Tap Button (First Match)
+    t =    38.10s     Wait for io.github.lnikitin.asterleo to idle
+    t =    38.11s     Find the Button (First Match)
+    t =    39.33s     Check for interrupting elements affecting "Not Now" Button
+    t =    39.41s     Synthesize event
+    t =    39.71s     Wait for io.github.lnikitin.asterleo to idle
+    t =    39.72s Checking existence of `"code-entry" TextView`
+    t =    40.00s Waiting 30.0s for "code-entry" Any to exist
+    t =    41.08s     Checking `Expect predicate `existsNoRetry == 1` for object "code-entry" Any`
+    t =    41.08s         Checking existence of `"code-entry" Any`
+    t =    41.25s Waiting 20.0s for "code-entry" TextField to exist
+    t =    42.29s     Checking `Expect predicate `existsNoRetry == 1` for object "code-entry" TextField`
+    t =    42.29s         Checking existence of `"code-entry" TextField`
+    t =    42.40s Find the "code-entry" TextField
+    t =    43.54s Tap "code-entry" TextField
+    t =    43.54s     Wait for io.github.lnikitin.asterleo to idle
+    t =    43.55s     Find the "code-entry" TextField
+    t =    43.61s     Check for interrupting elements affecting "code-entry" TextField
+    t =    43.66s     Synthesize event
+    t =    44.10s     Wait for io.github.lnikitin.asterleo to idle
+    t =    44.59s Waiting 5.0s for Keyboard (First Match) to exist
+    t =    45.65s     Checking `Expect predicate `existsNoRetry == 1` for object Keyboard (First Match)`
+    t =    45.65s         Checking existence of `Keyboard (First Match)`
+    t =    45.71s Find the "code-entry" TextField
+    t =    45.80s Find the "code-entry" TextField
+    t =    45.86s Find the "code-entry" TextField
+    t =    45.95s Find the "code-entry" TextField
+    t =    46.01s Find the "code-entry" TextField
+    t =    46.07s Type 'Y59A-G3TF-YXWY-8BJ...' into "code-entry" TextField
+    t =    46.07s     Wait for io.github.lnikitin.asterleo to idle
+    t =    46.07s     Find the "code-entry" TextField
+    t =    46.13s     Check for interrupting elements affecting "code-entry" TextField
+    t =    46.17s     Synthesize event
+    t =    46.93s     Wait for io.github.lnikitin.asterleo to idle
+    t =    46.94s Find the "code-entry" TextField
+    t =    47.00s Find the "code-entry" TextField
+    t =    47.08s Find the "code-entry" TextField
+    t =    47.14s Find the "code-entry" TextField
+    t =    47.19s Find the "code-entry" TextField
+    t =    47.27s Find the "code-entry" TextField
+    t =    47.33s Find the "code-entry" TextField
+    t =    47.58s Tap "code-continue" Button
+    t =    47.58s     Wait for io.github.lnikitin.asterleo to idle
+    t =    47.58s     Find the "code-continue" Button
+    t =    47.65s     Check for interrupting elements affecting "code-continue" Button
+    t =    47.72s     Synthesize event
+    t =    48.05s     Wait for io.github.lnikitin.asterleo to idle
+    t =    48.32s Waiting 15.0s for Any (First Match) to exist
+    t =    49.34s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    49.34s         Checking existence of `Any (First Match)`
+    t =    49.59s Waiting 20.0s for "code-entry" TextField to exist
+    t =    50.60s     Checking `Expect predicate `existsNoRetry == 1` for object "code-entry" TextField`
+    t =    50.60s         Checking existence of `"code-entry" TextField`
+    t =    50.66s Find the "code-entry" TextField
+    t =    50.73s Find the "code-entry" TextField
+    t =    50.80s Find the "code-entry" TextField
+    t =    50.88s Find the "code-entry" TextField
+    t =    50.94s Find the "code-entry" TextField
+    t =    50.99s Find the "code-entry" TextField
+    t =    51.04s Type '...' into "code-entry" TextField
+    t =    51.04s     Wait for io.github.lnikitin.asterleo to idle
+    t =    51.04s     Find the "code-entry" TextField
+    t =    51.10s     Check for interrupting elements affecting "code-entry" TextField
+    t =    51.15s     Synthesize event
+    t =    51.91s     Wait for io.github.lnikitin.asterleo to idle
+    t =    51.96s Type 'Y59A-G3TF-YXWY-8BJ...' into "code-entry" TextField
+    t =    51.96s     Wait for io.github.lnikitin.asterleo to idle
+    t =    51.96s     Find the "code-entry" TextField
+    t =    52.04s     Check for interrupting elements affecting "code-entry" TextField
+    t =    52.09s     Synthesize event
+    t =    52.86s     Wait for io.github.lnikitin.asterleo to idle
+    t =    52.86s Find the "code-entry" TextField
+    t =    52.92s Find the "code-entry" TextField
+    t =    52.97s Find the "code-entry" TextField
+    t =    53.02s Find the "code-entry" TextField
+    t =    53.06s Find the "code-entry" TextField
+    t =    53.10s Find the "code-entry" TextField
+    t =    53.16s Find the "code-entry" TextField
+    t =    53.41s Tap "code-continue" Button
+    t =    53.41s     Wait for io.github.lnikitin.asterleo to idle
+    t =    53.41s     Find the "code-continue" Button
+    t =    53.47s     Check for interrupting elements affecting "code-continue" Button
+    t =    53.54s     Synthesize event
+    t =    53.84s     Wait for io.github.lnikitin.asterleo to idle
+    t =    54.13s Waiting 15.0s for Any (First Match) to exist
+    t =    55.19s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    55.19s         Checking existence of `Any (First Match)`
+    t =    57.15s Tear Down
+Test Case '-[AsterleoUITests.AsterleoUITests test2SignInWithPassword]' passed (57.827 seconds).
+Test Case '-[AsterleoUITests.AsterleoUITests test3Tour]' started (Iteration 1 of 3).
+    t =     0.00s Start Test at 2026-12-31 09:41:50.550
+    t =     0.10s Set Up
+    t =     0.53s Open io.github.lnikitin.asterleo
+    t =     0.53s     Launch io.github.lnikitin.asterleo
+    t =     0.53s         Terminate io.github.lnikitin.asterleo:20974
+2026-12-31 09:41:52.127 xcodebuild[20212:70989] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-31 09:41:52.127 xcodebuild[20212:70989] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     2.22s         Setting up automation session
+    t =     4.02s         Wait for io.github.lnikitin.asterleo to idle
+    t =     6.85s Waiting 15.0s for Any (First Match) to exist
+    t =     7.87s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     7.87s         Checking existence of `Any (First Match)`
+    t =     9.66s Waiting 15.0s for Button (First Match) to exist
+    t =    10.70s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    10.70s         Checking existence of `Button (First Match)`
+    t =    10.89s Tap Button (First Match)
+    t =    10.89s     Wait for io.github.lnikitin.asterleo to idle
+    t =    10.90s     Find the Button (First Match)
+    t =    11.06s     Check for interrupting elements affecting "Подготовить презентацию, Сегодня · 1 из 2 · Работа · " Button
+    t =    11.17s     Synthesize event
+    t =    11.48s     Wait for io.github.lnikitin.asterleo to idle
+    t =    12.60s Waiting 10.0s for "task-close" Button to exist
+    t =    13.63s     Checking `Expect predicate `existsNoRetry == 1` for object "task-close" Button`
+    t =    13.63s         Checking existence of `"task-close" Button`
+    t =    15.16s Checking existence of `"new-step" TextField`
+    t =    15.30s Tap "new-step" TextField
+    t =    15.30s     Wait for io.github.lnikitin.asterleo to idle
+    t =    15.31s     Find the "new-step" TextField
+    t =    15.43s     Check for interrupting elements affecting "new-step" TextField
+    t =    15.54s     Synthesize event
+    t =    15.83s     Wait for io.github.lnikitin.asterleo to idle
+    t =    16.19s Type 'Отрепетировать
+' into "new-step" TextField
+    t =    16.19s     Wait for io.github.lnikitin.asterleo to idle
+    t =    16.59s     Find the "new-step" TextField
+    t =    16.83s     Check for interrupting elements affecting "new-step" TextField
+    t =    16.97s     Synthesize event
+    t =    17.42s     Wait for io.github.lnikitin.asterleo to idle
+    t =    17.92s Waiting 15.0s for Button (First Match) to exist
+    t =    18.93s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    18.93s         Checking existence of `Button (First Match)`
+    t =    19.18s Tap Button (First Match)
+    t =    19.18s     Wait for io.github.lnikitin.asterleo to idle
+    t =    19.18s     Find the Button (First Match)
+    t =    19.44s     Check for interrupting elements affecting "Напоминание, Нет" Button
+    t =    19.57s     Synthesize event
+    t =    19.86s     Wait for io.github.lnikitin.asterleo to idle
+    t =    23.45s Tap Button (First Match)
+    t =    23.45s     Wait for io.github.lnikitin.asterleo to idle
+    t =    23.46s     Find the Button (First Match)
+    t =    23.63s     Check for interrupting elements affecting "sunrise" Button
+    t =    23.79s     Synthesize event
+    t =    24.08s     Wait for io.github.lnikitin.asterleo to idle
+    t =    25.84s Waiting 10.0s for Button (Element at index 1) to exist
+    t =    26.86s     Checking `Expect predicate `existsNoRetry == 1` for object Button (Element at index 1)`
+    t =    26.87s         Checking existence of `Button (Element at index 1)`
+    t =    26.97s Tap Button (Element at index 1)
+    t =    26.97s     Wait for com.apple.springboard to idle
+    t =    26.97s     Find the Button (Element at index 1)
+    t =    27.02s     Check for interrupting elements affecting "Allow" Button
+    t =    27.12s     Synthesize event
+    t =    27.47s     Wait for com.apple.springboard to idle
+    t =    27.72s Waiting 15.0s for Button (First Match) to exist
+    t =    28.73s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    28.74s         Checking existence of `Button (First Match)`
+    t =    29.71s Tap Button (First Match)
+    t =    29.71s     Wait for io.github.lnikitin.asterleo to idle
+    t =    29.71s     Find the Button (First Match)
+    t =    32.08s     Check for interrupting elements affecting "Повтор, Нет" Button
+    t =    32.36s     Synthesize event
+    t =    32.39s         Scroll element to visible
+    t =    32.41s         Find the "Повтор, Нет" Button
+    t =    33.11s         Computed hit point {201, 183.33333333333334} after scrolling to visible
+    t =    33.48s     Wait for io.github.lnikitin.asterleo to idle
+    t =    36.46s Waiting 15.0s for Button (First Match) to exist
+    t =    37.51s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    37.51s         Checking existence of `Button (First Match)`
+    t =    37.61s Tap Button (First Match)
+    t =    37.61s     Wait for io.github.lnikitin.asterleo to idle
+    t =    37.61s     Find the Button (First Match)
+    t =    37.70s     Check for interrupting elements affecting "slider.horizontal.3" Button
+    t =    37.89s     Synthesize event
+    t =    38.20s     Wait for io.github.lnikitin.asterleo to idle
+    t =    42.08s Tap Button (Element at index 0)
+    t =    42.08s     Wait for io.github.lnikitin.asterleo to idle
+    t =    42.09s     Find the Button (Element at index 0)
+    t =    42.41s     Check for interrupting elements affecting "task-close" Button
+    t =    42.58s     Synthesize event
+    t =    42.59s         Scroll element to visible
+    t =    42.59s         Find the "task-close" Button
+    t =    42.74s         Computed hit point {-1, -1} after scrolling to visible
+    t =    43.05s     Wait for io.github.lnikitin.asterleo to idle
+    t =    44.38s Tap "task-close" Button
+    t =    44.38s     Wait for io.github.lnikitin.asterleo to idle
+    t =    44.38s     Find the "task-close" Button
+    t =    44.66s     Check for interrupting elements affecting "task-close" Button
+    t =    44.80s     Synthesize event
+    t =    45.11s     Wait for io.github.lnikitin.asterleo to idle
+    t =    46.03s Tap "add-task" Button
+    t =    46.03s     Wait for io.github.lnikitin.asterleo to idle
+    t =    46.05s     Find the "add-task" Button
+    t =    46.12s     Check for interrupting elements affecting "add-task" Button
+    t =    46.19s     Synthesize event
+    t =    46.50s     Wait for io.github.lnikitin.asterleo to idle
+    t =    47.18s Waiting 10.0s for "new-task" TextField to exist
+    t =    48.23s     Checking `Expect predicate `existsNoRetry == 1` for object "new-task" TextField`
+    t =    48.23s         Checking existence of `"new-task" TextField`
+    t =    48.49s Type 'Заказать торт' into "new-task" TextField
+    t =    48.49s     Wait for io.github.lnikitin.asterleo to idle
+    t =    48.50s     Find the "new-task" TextField
+    t =    48.65s     Check for interrupting elements affecting "new-task" TextField
+    t =    48.75s     Synthesize event
+    t =    49.18s     Wait for io.github.lnikitin.asterleo to idle
+    t =    50.37s Tap "new-task-add" Button
+    t =    50.37s     Wait for io.github.lnikitin.asterleo to idle
+    t =    50.37s     Find the "new-task-add" Button
+    t =    50.51s     Check for interrupting elements affecting "new-task-add" Button
+    t =    50.61s     Synthesize event
+    t =    50.92s     Wait for io.github.lnikitin.asterleo to idle
+    t =    51.90s Waiting 15.0s for Any (First Match) to exist
+    t =    52.95s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    52.95s         Checking existence of `Any (First Match)`
+    t =    53.40s Type '
+' into "new-task" TextField
+    t =    53.40s     Wait for io.github.lnikitin.asterleo to idle
+    t =    53.40s     Find the "new-task" TextField
+    t =    53.56s     Check for interrupting elements affecting "new-task" TextField
+    t =    53.67s     Synthesize event
+    t =    53.90s     Wait for io.github.lnikitin.asterleo to idle
+    t =    54.57s Waiting 10.0s for "new-task" TextField to not exist
+    t =    55.60s     Checking `Expect predicate `existsNoRetry == 0` for object "new-task" TextField`
+    t =    55.60s         Checking existence of `"new-task" TextField`
+    t =    60.76s Get number of matches for: Elements matching predicate 'label == "Отметить завершённой" OR label == "Завершить"'
+    t =    60.89s Waiting 15.0s for Button (First Match) to exist
+    t =    61.93s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    61.93s         Checking existence of `Button (First Match)`
+    t =    62.27s Swipe left Button (First Match)
+    t =    62.27s     Wait for io.github.lnikitin.asterleo to idle
+    t =    62.28s     Find the Button (First Match)
+    t =    62.69s     Check for interrupting elements affecting "Заказать торт, Задачи" Button
+    t =    62.79s     Synthesize event
+    t =    63.33s     Wait for io.github.lnikitin.asterleo to idle
+    t =    65.08s Waiting 15.0s for Button (First Match) to exist
+    t =    66.13s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    66.13s         Checking existence of `Button (First Match)`
+    t =    66.27s Tap Button (First Match)
+    t =    66.27s     Wait for io.github.lnikitin.asterleo to idle
+    t =    66.28s     Find the Button (First Match)
+    t =    66.43s     Check for interrupting elements affecting "trash" Button
+    t =    66.52s     Synthesize event
+    t =    66.89s     Wait for io.github.lnikitin.asterleo to idle
+    t =    67.29s Waiting 15.0s for Button (First Match) to exist
+    t =    68.29s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    68.29s         Checking existence of `Button (First Match)`
+    t =    68.32s Tap Button (First Match)
+    t =    68.32s     Wait for io.github.lnikitin.asterleo to idle
+    t =    68.34s     Find the Button (First Match)
+    t =    68.37s     Check for interrupting elements affecting "Отменить" Button
+    t =    68.48s     Synthesize event
+    t =    68.79s     Wait for io.github.lnikitin.asterleo to idle
+    t =    69.12s Waiting 15.0s for Any (First Match) to exist
+    t =    70.16s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    70.16s         Checking existence of `Any (First Match)`
+    t =    70.32s Tap "Планы" Button
+    t =    70.32s     Wait for io.github.lnikitin.asterleo to idle
+    t =    70.32s     Find the "Планы" Button
+    t =    70.35s     Check for interrupting elements affecting "calendar" Button
+    t =    70.41s     Synthesize event
+    t =    70.71s     Wait for io.github.lnikitin.asterleo to idle
+    t =    72.77s Waiting 15.0s for Any (First Match) to exist
+    t =    73.80s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    73.80s         Checking existence of `Any (First Match)`
+    t =    75.22s Swipe up Target Application 'io.github.lnikitin.asterleo'
+    t =    75.22s     Wait for io.github.lnikitin.asterleo to idle
+    t =    75.22s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =    75.32s     Check for interrupting elements affecting "Asterleo" Application
+    t =    75.42s     Synthesize event
+    t =    75.84s     Wait for io.github.lnikitin.asterleo to idle
+    t =    78.08s Waiting 15.0s for Button (First Match) to exist
+    t =    79.13s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    79.14s         Checking existence of `Button (First Match)`
+    t =    79.23s Tap Button (First Match)
+    t =    79.23s     Wait for io.github.lnikitin.asterleo to idle
+    t =    79.23s     Find the Button (First Match)
+    t =    79.29s     Check for interrupting elements affecting "Показать месяц" Button
+    t =    79.40s     Synthesize event
+    t =    79.72s     Wait for io.github.lnikitin.asterleo to idle
+    t =    81.81s Swipe down Target Application 'io.github.lnikitin.asterleo'
+    t =    81.81s     Wait for io.github.lnikitin.asterleo to idle
+    t =    81.82s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =    82.01s     Check for interrupting elements affecting "Asterleo" Application
+    t =    82.15s     Synthesize event
+    t =    82.55s     Wait for io.github.lnikitin.asterleo to idle
+    t =    83.30s Swipe down Target Application 'io.github.lnikitin.asterleo'
+    t =    83.30s     Wait for io.github.lnikitin.asterleo to idle
+    t =    83.31s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =    83.42s     Check for interrupting elements affecting "Asterleo" Application
+    t =    83.55s     Synthesize event
+    t =    83.99s     Wait for io.github.lnikitin.asterleo to idle
+    t =    85.98s Tap "Списки" Button
+    t =    85.98s     Wait for io.github.lnikitin.asterleo to idle
+    t =    85.99s     Find the "Списки" Button
+    t =    86.02s     Check for interrupting elements affecting "list.bullet" Button
+    t =    86.13s     Synthesize event
+    t =    86.43s     Wait for io.github.lnikitin.asterleo to idle
+    t =    88.51s Waiting 15.0s for Any (First Match) to exist
+    t =    89.55s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    89.55s         Checking existence of `Any (First Match)`
+    t =    91.06s Waiting 15.0s for Button (First Match) to exist
+    t =    92.08s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    92.08s         Checking existence of `Button (First Match)`
+    t =    92.36s Tap Button (First Match)
+    t =    92.36s     Wait for io.github.lnikitin.asterleo to idle
+    t =    92.36s     Find the Button (First Match)
+    t =    92.54s     Check for interrupting elements affecting "Поездка в Ташкент, 4" Button
+    t =    92.66s     Synthesize event
+    t =    92.97s     Wait for io.github.lnikitin.asterleo to idle
+    t =    93.59s Waiting 15.0s for Any (First Match) to exist
+    t =    94.67s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    94.67s         Checking existence of `Any (First Match)`
+    t =    96.34s Waiting 15.0s for Button (First Match) to exist
+    t =    97.38s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    97.38s         Checking existence of `Button (First Match)`
+    t =    97.49s Tap Button (First Match)
+    t =    97.49s     Wait for io.github.lnikitin.asterleo to idle
+    t =    97.49s     Find the Button (First Match)
+    t =    97.59s     Check for interrupting elements affecting "Параметры списка" Button
+    t =    97.70s     Synthesize event
+    t =    98.03s     Wait for io.github.lnikitin.asterleo to idle
+    t =   100.06s Waiting 15.0s for Button (First Match) to exist
+    t =   101.09s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   101.09s         Checking existence of `Button (First Match)`
+    t =   101.15s Tap Button (First Match)
+    t =   101.15s     Wait for io.github.lnikitin.asterleo to idle
+    t =   101.15s     Find the Button (First Match)
+    t =   101.22s     Check for interrupting elements affecting "paintpalette" Button
+    t =   101.56s     Synthesize event
+    t =   101.90s     Wait for io.github.lnikitin.asterleo to idle
+    t =   106.03s Waiting 15.0s for Button (First Match) to exist
+    t =   107.05s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   107.05s         Checking existence of `Button (First Match)`
+    t =   107.56s Tap Button (First Match)
+    t =   107.56s     Wait for io.github.lnikitin.asterleo to idle
+    t =   107.58s     Find the Button (First Match)
+    t =   108.10s     Check for interrupting elements affecting "Океан" Button
+    t =   108.29s     Synthesize event
+    t =   108.62s     Wait for io.github.lnikitin.asterleo to idle
+    t =   111.68s Waiting 15.0s for Button (First Match) to exist
+    t =   112.68s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   112.68s         Checking existence of `Button (First Match)`
+    t =   112.99s Tap Button (First Match)
+    t =   112.99s     Wait for io.github.lnikitin.asterleo to idle
+    t =   113.01s     Find the Button (First Match)
+    t =   113.39s     Check for interrupting elements affecting "Узбекистан" Button
+    t =   113.60s     Synthesize event
+    t =   113.94s     Wait for io.github.lnikitin.asterleo to idle
+    t =   115.79s Tap Button (First Match)
+    t =   115.79s     Wait for io.github.lnikitin.asterleo to idle
+    t =   115.81s     Find the Button (First Match)
+    t =   115.94s     Check for interrupting elements affecting "Закрыть" Button
+    t =   116.10s     Synthesize event
+    t =   116.42s     Wait for io.github.lnikitin.asterleo to idle
+    t =   117.24s Tap Button (Element at index 0)
+    t =   117.24s     Wait for io.github.lnikitin.asterleo to idle
+    t =   117.25s     Find the Button (Element at index 0)
+    t =   117.39s     Check for interrupting elements affecting "BackButton" Button
+    t =   117.57s     Synthesize event
+    t =   118.06s     Wait for io.github.lnikitin.asterleo to idle
+    t =   119.17s Tap "tile-all" Button
+    t =   119.17s     Wait for io.github.lnikitin.asterleo to idle
+    t =   119.24s     Find the "tile-all" Button
+    t =   119.69s     Check for interrupting elements affecting "tile-all" Button
+    t =   119.83s     Synthesize event
+    t =   120.15s     Wait for io.github.lnikitin.asterleo to idle
+    t =   120.67s Waiting 15.0s for Any (First Match) to exist
+    t =   121.73s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   121.74s         Checking existence of `Any (First Match)`
+    t =   122.64s Swipe up Target Application 'io.github.lnikitin.asterleo'
+    t =   122.64s     Wait for io.github.lnikitin.asterleo to idle
+    t =   122.65s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =   122.77s     Check for interrupting elements affecting "Asterleo" Application
+    t =   122.95s     Synthesize event
+    t =   123.39s     Wait for io.github.lnikitin.asterleo to idle
+    t =   126.38s Waiting 15.0s for Any (First Match) to exist
+    t =   127.42s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   127.42s         Checking existence of `Any (First Match)`
+    t =   130.15s Tap Button (Element at index 0)
+    t =   130.15s     Wait for io.github.lnikitin.asterleo to idle
+    t =   130.15s     Find the Button (Element at index 0)
+    t =   130.38s     Check for interrupting elements affecting "BackButton" Button
+    t =   130.60s     Synthesize event
+    t =   130.99s     Wait for io.github.lnikitin.asterleo to idle
+    t =   132.06s Swipe down Target Application 'io.github.lnikitin.asterleo'
+    t =   132.06s     Wait for io.github.lnikitin.asterleo to idle
+    t =   132.13s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =   132.61s     Check for interrupting elements affecting "Asterleo" Application
+    t =   132.81s     Synthesize event
+    t =   133.32s     Wait for io.github.lnikitin.asterleo to idle
+    t =   133.82s Tap "Поиск" Button
+    t =   133.82s     Wait for io.github.lnikitin.asterleo to idle
+    t =   133.83s     Find the "Поиск" Button
+    t =   134.22s     Check for interrupting elements affecting "Поиск" Button
+    t =   134.50s     Synthesize event
+    t =   134.87s     Wait for io.github.lnikitin.asterleo to idle
+    t =   137.35s Waiting 10.0s for SearchField (First Match) to exist
+    t =   138.39s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =   138.39s         Checking existence of `SearchField (First Match)`
+    t =   138.79s Type 'билет' into SearchField (First Match)
+    t =   138.79s     Wait for io.github.lnikitin.asterleo to idle
+    t =   138.79s     Find the SearchField (First Match)
+    t =   139.13s     Check for interrupting elements affecting "Поиск по задачам, шагам и заметкам" SearchField
+    t =   139.24s     Synthesize event
+    t =   139.57s     Wait for io.github.lnikitin.asterleo to idle
+    t =   139.77s Waiting 15.0s for Any (First Match) to exist
+    t =   140.83s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   140.83s         Checking existence of `Any (First Match)`
+    t =   142.63s Open io.github.lnikitin.asterleo
+    t =   142.63s     Launch io.github.lnikitin.asterleo
+    t =   142.63s         Terminate io.github.lnikitin.asterleo:23042
+2026-12-31 09:44:14.486 xcodebuild[20212:70989] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-31 09:44:14.486 xcodebuild[20212:70989] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =   145.00s         Setting up automation session
+    t =   147.70s         Wait for io.github.lnikitin.asterleo to idle
+    t =   152.25s Tap "Мой день" Button
+    t =   152.25s     Wait for io.github.lnikitin.asterleo to idle
+    t =   152.26s     Find the "Мой день" Button
+    t =   152.74s     Check for interrupting elements affecting "Мой день" Button
+    t =   153.36s     Synthesize event
+    t =   153.70s     Wait for io.github.lnikitin.asterleo to idle
+    t =   154.54s Waiting 45.0s for Any (First Match) to exist
+    t =   155.55s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   155.55s         Checking existence of `Any (First Match)`
+    t =   158.10s Pressing Home button
+    t =   158.59s Waiting 90.0s for Any (First Match) to exist
+    t =   159.67s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   159.67s         Checking existence of `Any (First Match)`
+    t =   159.91s         Capturing element debug description
+    t =   160.67s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   160.67s         Checking existence of `Any (First Match)`
+    t =   160.79s         Capturing element debug description
+    t =   161.60s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   161.60s         Checking existence of `Any (First Match)`
+    t =   161.72s         Capturing element debug description
+    t =   162.63s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   162.63s         Checking existence of `Any (First Match)`
+    t =   162.73s         Capturing element debug description
+    t =   163.63s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   163.63s         Checking existence of `Any (First Match)`
+    t =   163.75s         Capturing element debug description
+    t =   164.59s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   164.59s         Checking existence of `Any (First Match)`
+    t =   164.71s         Capturing element debug description
+    t =   165.65s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   165.65s         Checking existence of `Any (First Match)`
+    t =   165.75s         Capturing element debug description
+    t =   166.60s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   166.60s         Checking existence of `Any (First Match)`
+    t =   166.72s         Capturing element debug description
+    t =   167.63s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   167.63s         Checking existence of `Any (First Match)`
+    t =   167.73s         Capturing element debug description
+    t =   168.59s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   168.59s         Checking existence of `Any (First Match)`
+    t =   168.71s         Capturing element debug description
+    t =   169.63s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   169.63s         Checking existence of `Any (First Match)`
+    t =   169.73s         Capturing element debug description
+    t =   170.63s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   170.63s         Checking existence of `Any (First Match)`
+    t =   170.75s         Capturing element debug description
+    t =   171.60s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   171.60s         Checking existence of `Any (First Match)`
+    t =   171.69s         Capturing element debug description
+    t =   172.63s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   172.63s         Checking existence of `Any (First Match)`
+    t =   172.75s         Capturing element debug description
+    t =   173.67s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   173.67s         Checking existence of `Any (First Match)`
+    t =   173.78s         Capturing element debug description
+    t =   174.61s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   174.61s         Checking existence of `Any (First Match)`
+    t =   174.73s         Capturing element debug description
+    t =   175.60s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   175.60s         Checking existence of `Any (First Match)`
+    t =   175.69s         Capturing element debug description
+    t =   176.65s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   176.65s         Checking existence of `Any (First Match)`
+    t =   176.77s         Capturing element debug description
+    t =   177.60s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   177.60s         Checking existence of `Any (First Match)`
+    t =   177.72s         Capturing element debug description
+    t =   178.60s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   178.60s         Checking existence of `Any (First Match)`
+    t =   178.72s         Capturing element debug description
+    t =   179.63s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   179.63s         Checking existence of `Any (First Match)`
+    t =   179.73s         Capturing element debug description
+    t =   180.63s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   180.63s         Checking existence of `Any (First Match)`
+    t =   180.76s         Capturing element debug description
+    t =   181.60s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   181.60s         Checking existence of `Any (First Match)`
+    t =   181.76s         Capturing element debug description
+    t =   182.60s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   182.60s         Checking existence of `Any (First Match)`
+    t =   182.79s         Capturing element debug description
+    t =   183.63s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   183.64s         Checking existence of `Any (First Match)`
+    t =   183.79s         Capturing element debug description
+    t =   184.63s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   184.63s         Checking existence of `Any (First Match)`
+    t =   184.78s         Capturing element debug description
+    t =   185.62s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   185.62s         Checking existence of `Any (First Match)`
+    t =   185.71s         Capturing element debug description
+    t =   186.67s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   186.67s         Checking existence of `Any (First Match)`
+    t =   186.78s         Capturing element debug description
+    t =   187.62s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   187.62s         Checking existence of `Any (First Match)`
+    t =   187.74s         Capturing element debug description
+    t =   188.60s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   188.60s         Checking existence of `Any (First Match)`
+    t =   188.72s         Capturing element debug description
+    t =   189.63s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   189.64s         Checking existence of `Any (First Match)`
+    t =   189.78s         Capturing element debug description
+    t =   190.62s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   190.62s         Checking existence of `Any (First Match)`
+    t =   190.71s         Capturing element debug description
+    t =   191.60s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   191.60s         Checking existence of `Any (First Match)`
+    t =   191.71s         Capturing element debug description
+    t =   192.65s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   192.65s         Checking existence of `Any (First Match)`
+    t =   192.76s         Capturing element debug description
+    t =   193.59s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   193.59s         Checking existence of `Any (First Match)`
+    t =   193.68s         Capturing element debug description
+    t =   194.62s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   194.62s         Checking existence of `Any (First Match)`
+    t =   194.71s         Capturing element debug description
+    t =   195.63s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   195.63s         Checking existence of `Any (First Match)`
+    t =   195.73s         Capturing element debug description
+    t =   196.60s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   196.60s         Checking existence of `Any (First Match)`
+    t =   196.69s         Capturing element debug description
+    t =   197.60s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   197.60s         Checking existence of `Any (First Match)`
+    t =   197.70s         Capturing element debug description
+    t =   198.60s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   198.60s         Checking existence of `Any (First Match)`
+    t =   198.72s         Capturing element debug description
+    t =   199.63s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   199.63s         Checking existence of `Any (First Match)`
+    t =   199.74s         Capturing element debug description
+    t =   200.59s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   200.59s         Checking existence of `Any (First Match)`
+    t =   200.72s         Capturing element debug description
+    t =   201.66s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   201.66s         Checking existence of `Any (First Match)`
+    t =   201.76s         Capturing element debug description
+    t =   202.60s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   202.60s         Checking existence of `Any (First Match)`
+    t =   202.70s         Capturing element debug description
+    t =   203.65s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   203.65s         Checking existence of `Any (First Match)`
+    t =   203.77s         Capturing element debug description
+    t =   204.60s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   204.60s         Checking existence of `Any (First Match)`
+    t =   204.70s         Capturing element debug description
+    t =   205.63s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   205.63s         Checking existence of `Any (First Match)`
+    t =   205.73s         Capturing element debug description
+    t =   206.60s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   206.60s         Checking existence of `Any (First Match)`
+    t =   206.74s         Capturing element debug description
+    t =   207.59s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   207.59s         Checking existence of `Any (First Match)`
+    t =   207.70s         Capturing element debug description
+    t =   208.63s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   208.63s         Checking existence of `Any (First Match)`
+    t =   208.74s         Capturing element debug description
+    t =   209.60s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   209.60s         Checking existence of `Any (First Match)`
+    t =   209.71s         Capturing element debug description
+    t =   210.60s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   210.60s         Checking existence of `Any (First Match)`
+    t =   210.71s         Capturing element debug description
+    t =   211.65s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   211.65s         Checking existence of `Any (First Match)`
+    t =   211.76s         Capturing element debug description
+    t =   212.68s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   212.68s         Checking existence of `Any (First Match)`
+    t =   212.80s         Capturing element debug description
+    t =   213.63s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   213.63s         Checking existence of `Any (First Match)`
+    t =   213.75s         Capturing element debug description
+    t =   214.60s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   214.60s         Checking existence of `Any (First Match)`
+    t =   214.72s         Capturing element debug description
+    t =   215.63s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   215.63s         Checking existence of `Any (First Match)`
+    t =   215.74s         Capturing element debug description
+    t =   216.59s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   216.59s         Checking existence of `Any (First Match)`
+    t =   216.72s         Capturing element debug description
+    t =   217.60s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   217.60s         Checking existence of `Any (First Match)`
+    t =   217.72s         Capturing element debug description
+    t =   218.63s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   218.63s         Checking existence of `Any (First Match)`
+    t =   218.71s         Capturing element debug description
+    t =   219.63s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   219.63s         Checking existence of `Any (First Match)`
+    t =   219.74s         Capturing element debug description
+    t =   220.59s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   220.59s         Checking existence of `Any (First Match)`
+    t =   220.69s         Capturing element debug description
+    t =   221.60s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   221.60s         Checking existence of `Any (First Match)`
+    t =   221.70s         Capturing element debug description
+    t =   222.60s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   222.60s         Checking existence of `Any (First Match)`
+    t =   222.71s         Capturing element debug description
+    t =   223.65s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   223.65s         Checking existence of `Any (First Match)`
+    t =   223.77s         Capturing element debug description
+    t =   224.60s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   224.60s         Checking existence of `Any (First Match)`
+    t =   224.70s         Capturing element debug description
+    t =   225.60s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   225.60s         Checking existence of `Any (First Match)`
+    t =   225.72s         Capturing element debug description
+    t =   226.67s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   226.67s         Checking existence of `Any (First Match)`
+    t =   226.79s         Capturing element debug description
+    t =   227.61s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   227.62s         Checking existence of `Any (First Match)`
+    t =   228.77s Press Any (First Match) for 1.5 seconds
+    t =   228.77s     Wait for com.apple.springboard to idle
+    t =   229.33s     Find the Any (First Match)
+    t =   229.44s     Check for interrupting elements affecting "NotificationShortLookView" BannerNotification
+    t =   229.64s     Synthesize event
+    t =   231.56s     Wait for com.apple.springboard to idle
+    t =   232.33s Waiting 10.0s for Button (First Match) to exist
+    t =   233.38s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   233.38s         Checking existence of `Button (First Match)`
+    t =   234.80s Tap Button (First Match)
+    t =   234.80s     Wait for com.apple.springboard to idle
+    t =   234.81s     Find the Button (First Match)
+    t =   234.92s     Check for interrupting elements affecting "Завершить" Button
+    t =   235.01s     Synthesize event
+    t =   235.75s     Wait for com.apple.springboard to idle
+    t =   244.89s Tear Down
+Test Case '-[AsterleoUITests.AsterleoUITests test3Tour]' passed (245.555 seconds).
+Test Case '-[AsterleoUITests.AsterleoUITests test3Work]' started (Iteration 1 of 3).
+    t =     0.00s Start Test at 2026-12-31 09:45:56.109
+    t =     0.12s Set Up
+    t =     0.38s Open io.github.lnikitin.asterleo
+    t =     0.38s     Launch io.github.lnikitin.asterleo
+    t =     0.38s         Terminate io.github.lnikitin.asterleo:28925
+2026-12-31 09:45:57.618 xcodebuild[20212:70989] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-31 09:45:57.618 xcodebuild[20212:70989] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     2.67s         Setting up automation session
+    t =     5.13s         Wait for io.github.lnikitin.asterleo to idle
+    t =     9.04s Waiting 15.0s for Button (First Match) to exist
+    t =    10.11s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    10.11s         Checking existence of `Button (First Match)`
+    t =    10.93s Tap Button (First Match)
+    t =    10.93s     Wait for io.github.lnikitin.asterleo to idle
+    t =    10.95s     Find the Button (First Match)
+    t =    11.42s     Check for interrupting elements affecting "Подготовить презентацию, Сегодня · 1 из 2 · Работа · " Button
+    t =    11.56s     Synthesize event
+    t =    11.90s     Wait for io.github.lnikitin.asterleo to idle
+    t =    12.80s Waiting 10.0s for "task-close" Button to exist
+    t =    13.84s     Checking `Expect predicate `existsNoRetry == 1` for object "task-close" Button`
+    t =    13.84s         Checking existence of `"task-close" Button`
+    t =    14.24s Find the "task-note" Any
+    t =    15.45s Find the "task-note" Button
+    t =    16.35s Find the "task-note" Button
+    t =    17.25s Find the "task-note" Button
+    t =    17.99s Tap "task-note" Button
+    t =    17.99s     Wait for io.github.lnikitin.asterleo to idle
+    t =    17.99s     Find the "task-note" Button
+    t =    18.65s     Check for interrupting elements affecting "task-note" Button
+    t =    18.85s     Synthesize event
+    t =    19.15s     Wait for io.github.lnikitin.asterleo to idle
+    t =    20.88s Waiting 10.0s for "note" TextView to exist
+    t =    21.95s     Checking `Expect predicate `existsNoRetry == 1` for object "note" TextView`
+    t =    21.95s         Checking existence of `"note" TextView`
+    t =    24.45s Type '
+- хлеб
+молоко
+
+' into "note" TextView
+    t =    24.45s     Wait for io.github.lnikitin.asterleo to idle
+    t =    24.45s     Find the "note" TextView
+    t =    24.60s     Check for interrupting elements affecting "note" TextView
+    t =    24.73s     Synthesize event
+    t =    25.21s     Wait for io.github.lnikitin.asterleo to idle
+    t =    25.22s Tap "Полужирный" Button
+    t =    25.22s     Wait for io.github.lnikitin.asterleo to idle
+    t =    25.22s     Find the "Полужирный" Button
+    t =    25.37s     Check for interrupting elements affecting "bold" Button
+    t =    25.49s     Synthesize event
+    t =    25.80s     Wait for io.github.lnikitin.asterleo to idle
+    t =    26.00s Type 'итого' into "note" TextView
+    t =    26.00s     Wait for io.github.lnikitin.asterleo to idle
+    t =    26.02s     Find the "note" TextView
+    t =    26.31s     Check for interrupting elements affecting "note" TextView
+    t =    26.52s     Synthesize event
+    t =    26.81s     Wait for io.github.lnikitin.asterleo to idle
+    t =    27.32s Tap "Стиль текста" Button
+    t =    27.32s     Wait for io.github.lnikitin.asterleo to idle
+    t =    27.57s     Find the "Стиль текста" Button
+    t =    27.88s     Check for interrupting elements affecting "Стиль текста" Button
+    t =    28.05s     Synthesize event
+    t =    28.37s     Wait for io.github.lnikitin.asterleo to idle
+    t =    29.50s Waiting 15.0s for Button (First Match) to exist
+    t =    30.55s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    30.55s         Checking existence of `Button (First Match)`
+    t =    30.75s Tap Button (First Match)
+    t =    30.75s     Wait for io.github.lnikitin.asterleo to idle
+    t =    30.76s     Find the Button (First Match)
+    t =    30.95s     Check for interrupting elements affecting "Заголовок" Button
+    t =    31.08s     Synthesize event
+    t =    31.40s     Wait for io.github.lnikitin.asterleo to idle
+    t =    36.36s Tap Button (Element at index 0)
+    t =    36.36s     Wait for io.github.lnikitin.asterleo to idle
+    t =    36.37s     Find the Button (Element at index 0)
+    t =    36.58s     Check for interrupting elements affecting "BackButton" Button
+    t =    36.74s     Synthesize event
+    t =    37.10s     Wait for io.github.lnikitin.asterleo to idle
+    t =    38.15s Waiting 15.0s for Any (First Match) to exist
+    t =    39.20s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    39.20s         Checking existence of `Any (First Match)`
+    t =    41.12s Find the "categories" Button
+    t =    41.51s Find the "categories" Button
+    t =    41.88s Find the "categories" Button
+    t =    42.31s Find the "categories" Button
+    t =    42.93s Tap "categories" Button
+    t =    42.93s     Wait for io.github.lnikitin.asterleo to idle
+    t =    42.94s     Find the "categories" Button
+    t =    43.42s     Check for interrupting elements affecting "categories" Button
+    t =    43.57s     Synthesize event
+    t =    43.90s     Wait for io.github.lnikitin.asterleo to idle
+    t =    45.45s Waiting 15.0s for Button (First Match) to exist
+    t =    46.49s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    46.49s         Checking existence of `Button (First Match)`
+    t =    46.57s Tap Button (First Match)
+    t =    46.57s     Wait for io.github.lnikitin.asterleo to idle
+    t =    46.58s     Find the Button (First Match)
+    t =    46.68s     Check for interrupting elements affecting "plus" Button
+    t =    46.86s     Synthesize event
+    t =    47.16s     Wait for io.github.lnikitin.asterleo to idle
+    t =    49.63s Waiting 10.0s for TextField (First Match) to exist
+    t =    50.66s     Checking `Expect predicate `existsNoRetry == 1` for object TextField (First Match)`
+    t =    50.66s         Checking existence of `TextField (First Match)`
+    t =    50.83s Type 'Срочно' into TextField (First Match)
+    t =    50.83s     Wait for io.github.lnikitin.asterleo to idle
+    t =    50.84s     Find the TextField (First Match)
+    t =    51.03s     Check for interrupting elements affecting "Новая категория" TextField
+    t =    51.31s     Synthesize event
+    t =    51.64s     Wait for io.github.lnikitin.asterleo to idle
+    t =    51.64s Tap "Добавить" Button
+    t =    51.64s     Wait for io.github.lnikitin.asterleo to idle
+    t =    51.64s     Find the "Добавить" Button
+    t =    51.93s     Check for interrupting elements affecting "Добавить" Button
+    t =    52.13s     Synthesize event
+    t =    52.43s     Wait for io.github.lnikitin.asterleo to idle
+    t =    54.79s Tap "task-close" Button
+    t =    54.79s     Wait for io.github.lnikitin.asterleo to idle
+    t =    54.80s     Find the "task-close" Button
+    t =    55.01s     Check for interrupting elements affecting "task-close" Button
+    t =    55.16s     Synthesize event
+    t =    55.47s     Wait for io.github.lnikitin.asterleo to idle
+    t =    56.30s Tap "Списки" Button
+    t =    56.30s     Wait for io.github.lnikitin.asterleo to idle
+    t =    56.31s     Find the "Списки" Button
+    t =    56.38s     Check for interrupting elements affecting "list.bullet" Button
+    t =    56.48s     Synthesize event
+    t =    56.79s     Wait for io.github.lnikitin.asterleo to idle
+    t =    58.94s Waiting 15.0s for Button (First Match) to exist
+    t =    59.98s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    59.98s         Checking existence of `Button (First Match)`
+    t =    60.25s Tap Button (First Match)
+    t =    60.25s     Wait for io.github.lnikitin.asterleo to idle
+    t =    60.26s     Find the Button (First Match)
+    t =    60.46s     Check for interrupting elements affecting "Поездка в Ташкент, 4" Button
+    t =    60.55s     Synthesize event
+    t =    60.85s     Wait for io.github.lnikitin.asterleo to idle
+    t =    61.13s Waiting 15.0s for Any (First Match) to exist
+    t =    62.16s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    62.16s         Checking existence of `Any (First Match)`
+    t =    62.72s Waiting 15.0s for Button (First Match) to exist
+    t =    63.74s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    63.74s         Checking existence of `Button (First Match)`
+    t =    64.02s Tap Button (First Match)
+    t =    64.02s     Wait for io.github.lnikitin.asterleo to idle
+    t =    64.03s     Find the Button (First Match)
+    t =    64.17s     Check for interrupting elements affecting "Параметры списка" Button
+    t =    64.31s     Synthesize event
+    t =    64.63s     Wait for io.github.lnikitin.asterleo to idle
+    t =    66.32s Waiting 15.0s for Button (First Match) to exist
+    t =    67.37s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    67.37s         Checking existence of `Button (First Match)`
+    t =    67.43s Tap Button (First Match)
+    t =    67.43s     Wait for io.github.lnikitin.asterleo to idle
+    t =    67.44s     Find the Button (First Match)
+    t =    67.48s     Check for interrupting elements affecting "checkmark.circle" Button
+    t =    67.59s     Synthesize event
+    t =    67.90s     Wait for io.github.lnikitin.asterleo to idle
+    t =    69.57s Waiting 10.0s for "selection-delete" Button to exist
+    t =    70.64s     Checking `Expect predicate `existsNoRetry == 1` for object "selection-delete" Button`
+    t =    70.64s         Checking existence of `"selection-delete" Button`
+    t =    70.86s Tap "Обменять деньги" StaticText
+    t =    70.86s     Wait for io.github.lnikitin.asterleo to idle
+    t =    70.87s     Find the "Обменять деньги" StaticText
+    t =    71.24s     Check for interrupting elements affecting "Обменять деньги" StaticText
+    t =    71.36s     Synthesize event
+    t =    71.66s     Wait for io.github.lnikitin.asterleo to idle
+    t =    71.66s Tap "Собрать чемодан" StaticText
+    t =    71.67s     Wait for io.github.lnikitin.asterleo to idle
+    t =    71.67s     Find the "Собрать чемодан" StaticText
+    t =    72.16s     Check for interrupting elements affecting "Собрать чемодан" StaticText
+    t =    72.28s     Synthesize event
+    t =    72.60s     Wait for io.github.lnikitin.asterleo to idle
+    t =    73.60s Find the "selected" StaticText
+    t =    74.02s Checking existence of `"selection-more" Button`
+    t =    74.10s Find the "selection-more" Button
+    t =    74.21s Tap "selection-more" Button
+    t =    74.21s     Wait for io.github.lnikitin.asterleo to idle
+    t =    74.21s     Find the "selection-more" Button
+    t =    74.33s     Check for interrupting elements affecting "selection-more" Button
+    t =    74.46s     Synthesize event
+    t =    74.78s     Wait for io.github.lnikitin.asterleo to idle
+    t =    75.12s Waiting 15.0s for "Отметить как важное" Button to exist
+    t =    76.18s     Checking `Expect predicate `existsNoRetry == 1` for object "Отметить как важное" Button`
+    t =    76.18s         Checking existence of `"Отметить как важное" Button`
+    t =    77.92s Tap "Отметить как важное" Button
+    t =    77.92s     Wait for io.github.lnikitin.asterleo to idle
+    t =    77.93s     Find the "Отметить как важное" Button
+    t =    78.32s     Check for interrupting elements affecting "Отметить как важное" Button
+    t =    78.44s     Synthesize event
+    t =    78.76s     Wait for io.github.lnikitin.asterleo to idle
+    t =    81.49s Waiting 10.0s for "selection-delete" Button to not exist
+    t =    82.53s     Checking `Expect predicate `existsNoRetry == 0` for object "selection-delete" Button`
+    t =    82.53s         Checking existence of `"selection-delete" Button`
+    t =    85.70s Waiting 15.0s for Button (First Match) to exist
+    t =    86.71s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    86.71s         Checking existence of `Button (First Match)`
+    t =    86.82s Tap Button (First Match)
+    t =    86.82s     Wait for io.github.lnikitin.asterleo to idle
+    t =    86.83s     Find the Button (First Match)
+    t =    86.99s     Check for interrupting elements affecting "Параметры списка" Button
+    t =    87.10s     Synthesize event
+    t =    87.43s     Wait for io.github.lnikitin.asterleo to idle
+    t =    88.99s Waiting 15.0s for Button (First Match) to exist
+    t =    90.06s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    90.06s         Checking existence of `Button (First Match)`
+    t =    90.15s Tap Button (First Match)
+    t =    90.15s     Wait for io.github.lnikitin.asterleo to idle
+    t =    90.16s     Find the Button (First Match)
+    t =    90.26s     Check for interrupting elements affecting "checkmark.circle" Button
+    t =    90.38s     Synthesize event
+    t =    90.70s     Wait for io.github.lnikitin.asterleo to idle
+    t =    92.34s Tap "Обменять деньги" StaticText
+    t =    92.34s     Wait for io.github.lnikitin.asterleo to idle
+    t =    92.35s     Find the "Обменять деньги" StaticText
+    t =    93.20s     Check for interrupting elements affecting "Обменять деньги" StaticText
+    t =    93.43s     Synthesize event
+    t =    93.76s     Wait for io.github.lnikitin.asterleo to idle
+    t =    93.77s Tap "Собрать чемодан" StaticText
+    t =    93.77s     Wait for io.github.lnikitin.asterleo to idle
+    t =    93.78s     Find the "Собрать чемодан" StaticText
+    t =    94.92s     Check for interrupting elements affecting "Собрать чемодан" StaticText
+    t =    95.07s     Synthesize event
+    t =    95.39s     Wait for io.github.lnikitin.asterleo to idle
+    t =    95.40s Tap "selection-delete" Button
+    t =    95.40s     Wait for io.github.lnikitin.asterleo to idle
+    t =    95.43s     Find the "selection-delete" Button
+    t =    95.68s     Check for interrupting elements affecting "selection-delete" Button
+    t =    95.89s     Synthesize event
+    t =    96.24s     Wait for io.github.lnikitin.asterleo to idle
+    t =    96.84s Waiting 10.0s for Alert (First Match) to exist
+    t =    97.86s     Checking `Expect predicate `existsNoRetry == 1` for object Alert (First Match)`
+    t =    97.86s         Checking existence of `Alert (First Match)`
+    t =    99.13s Tap "Удалить" Button
+    t =    99.13s     Wait for io.github.lnikitin.asterleo to idle
+    t =    99.13s     Find the "Удалить" Button
+    t =    99.29s     Check for interrupting elements affecting "Удалить" Button
+    t =    99.43s     Synthesize event
+    t =    99.74s     Wait for io.github.lnikitin.asterleo to idle
+    t =   101.57s Waiting 10.0s for "selection-delete" Button to not exist
+    t =   102.60s     Checking `Expect predicate `existsNoRetry == 0` for object "selection-delete" Button`
+    t =   102.60s         Checking existence of `"selection-delete" Button`
+    t =   102.76s Tap Button (Element at index 0)
+    t =   102.76s     Wait for io.github.lnikitin.asterleo to idle
+    t =   102.77s     Find the Button (Element at index 0)
+    t =   102.89s     Check for interrupting elements affecting "BackButton" Button
+    t =   103.04s     Found 1 interrupting element:
+    t =   103.04s         Find the "Удалить выбранные задачи?" Alert
+    t =   103.14s "Удалить выбранные задачи?" Alert from Target Application 'io.github.lnikitin.asterleo'
+    t =   103.14s     Invoking UI interruption monitors for "Удалить выбранные задачи?" Alert from Target Application 'io.github.lnikitin.asterleo'
+    t =   103.14s         Find the "Удалить выбранные задачи?" Alert
+    t =   103.24s         Checking existence of `Button (Elements matching predicate 'userTestingAttributes CONTAINS "cancel-button"')`
+    t =   103.36s         Checking existence of `Button (Elements matching predicate 'userTestingAttributes CONTAINS "cancel-button"')`
+    t =   103.54s Default interruption handler attempting to dismiss alert by tapping Button (Elements matching predicate 'userTestingAttributes CONTAINS "cancel-button"').
+    t =   103.54s         Tap Button (Elements matching predicate 'userTestingAttributes CONTAINS "cancel-button"')
+    t =   103.54s             Wait for io.github.lnikitin.asterleo to idle
+    t =   103.54s             Find the Button (Elements matching predicate 'userTestingAttributes CONTAINS "cancel-button"')
+    t =   103.73s             Check for interrupting elements affecting "Отмена" Button
+    t =   104.06s             Synthesize event
+    t =   104.39s             Wait for io.github.lnikitin.asterleo to idle
+    t =   105.28s         Waiting 1.0s for Alert to not exist
+    t =   106.28s             Checking `Expect predicate `existsNoRetry == 0` for object Alert`
+    t =   106.28s                 Checking existence of `Alert`
+    t =   106.56s             Checking existence of `Alert`
+    t =   106.77s         Verifying handling...
+    t =   106.89s Confirmed successful handling of interrupting element
+    t =   106.89s     Synthesize event
+    t =   107.32s     Wait for io.github.lnikitin.asterleo to idle
+    t =   108.29s Waiting 10.0s for "tile-completed" Button to exist
+    t =   109.33s     Checking `Expect predicate `existsNoRetry == 1` for object "tile-completed" Button`
+    t =   109.33s         Checking existence of `"tile-completed" Button`
+    t =   109.55s Waiting 15.0s for Button (First Match) to exist
+    t =   110.60s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   110.60s         Checking existence of `Button (First Match)`
+    t =   111.05s Tap Button (First Match)
+    t =   111.05s     Wait for io.github.lnikitin.asterleo to idle
+    t =   111.06s     Find the Button (First Match)
+    t =   111.25s     Check for interrupting elements affecting "Настройки" Button
+    t =   111.39s     Synthesize event
+    t =   111.72s     Wait for io.github.lnikitin.asterleo to idle
+    t =   113.10s Find the "choice-due_in_my_day" Switch
+    t =   114.20s Find the "choice-due_in_my_day" Switch
+    t =   114.59s Find the "choice-due_in_my_day" Switch
+    t =   115.12s Find the "choice-due_in_my_day" Switch
+    t =   115.74s Find the "choice-due_in_my_day" Switch
+    t =   116.27s Tap "choice-due_in_my_day" Switch[0.90, 0.50]
+    t =   116.27s     Wait for io.github.lnikitin.asterleo to idle
+    t =   116.28s     Find the "choice-due_in_my_day" Switch
+    t =   116.74s     Check for interrupting elements affecting "choice-due_in_my_day" Switch
+    t =   116.88s     Synthesize event
+    t =   116.88s         Find the "choice-due_in_my_day" Switch
+    t =   117.23s         Find the "choice-due_in_my_day" Switch
+    t =   117.57s         Find the "choice-due_in_my_day" Switch
+    t =   118.25s     Wait for io.github.lnikitin.asterleo to idle
+    t =   119.67s Find the "shows-completed" Switch
+    t =   122.34s     Find the "shows-completed" Switch (retry 1)
+    t =   125.41s     Find the "shows-completed" Switch (retry 2)
+    t =   126.16s Swipe up Target Application 'io.github.lnikitin.asterleo'
+    t =   126.16s     Wait for io.github.lnikitin.asterleo to idle
+    t =   126.17s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =   126.30s     Check for interrupting elements affecting "Asterleo" Application
+    t =   126.46s     Synthesize event
+    t =   126.97s     Wait for io.github.lnikitin.asterleo to idle
+    t =   129.23s Find the "shows-completed" Switch
+    t =   129.97s Find the "shows-completed" Switch
+    t =   130.58s Find the "shows-completed" Switch
+    t =   131.14s Find the "shows-completed" Switch
+    t =   131.64s Tap "shows-completed" Switch[0.90, 0.50]
+    t =   131.64s     Wait for io.github.lnikitin.asterleo to idle
+    t =   131.65s     Find the "shows-completed" Switch
+    t =   131.97s     Check for interrupting elements affecting "shows-completed" Switch
+    t =   132.11s     Synthesize event
+    t =   132.11s         Find the "shows-completed" Switch
+    t =   132.46s         Find the "shows-completed" Switch
+    t =   132.90s         Find the "shows-completed" Switch
+    t =   133.54s     Wait for io.github.lnikitin.asterleo to idle
+    t =   135.14s Find the "shows-planned" Switch
+    t =   135.61s Find the "shows-planned" Switch
+    t =   135.96s Find the "shows-planned" Switch
+    t =   136.33s Find the "shows-planned" Switch
+    t =   136.66s Find the "shows-planned" Switch
+    t =   137.11s Tap "shows-planned" Switch[0.90, 0.50]
+    t =   137.11s     Wait for io.github.lnikitin.asterleo to idle
+    t =   137.12s     Find the "shows-planned" Switch
+    t =   137.45s     Check for interrupting elements affecting "shows-planned" Switch
+    t =   137.62s     Synthesize event
+    t =   137.62s         Find the "shows-planned" Switch
+    t =   137.99s         Find the "shows-planned" Switch
+    t =   138.31s         Find the "shows-planned" Switch
+    t =   138.96s     Wait for io.github.lnikitin.asterleo to idle
+    t =   141.89s Tap Button (First Match)
+    t =   141.89s     Wait for io.github.lnikitin.asterleo to idle
+    t =   141.90s     Find the Button (First Match)
+    t =   141.99s     Check for interrupting elements affecting "Закрыть" Button
+    t =   142.19s     Synthesize event
+    t =   142.53s     Wait for io.github.lnikitin.asterleo to idle
+    t =   143.35s Waiting 10.0s for "tile-completed" Button to not exist
+    t =   144.37s     Checking `Expect predicate `existsNoRetry == 0` for object "tile-completed" Button`
+    t =   144.38s         Checking existence of `"tile-completed" Button`
+    t =   144.51s Tap "Мой день" Button
+    t =   144.51s     Wait for io.github.lnikitin.asterleo to idle
+    t =   144.52s     Find the "Мой день" Button
+    t =   144.57s     Check for interrupting elements affecting "sun.max.fill" Button
+    t =   144.68s     Synthesize event
+    t =   144.99s     Wait for io.github.lnikitin.asterleo to idle
+    t =   146.64s Waiting 15.0s for Any (First Match) to exist
+    t =   147.66s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   147.66s         Checking existence of `Any (First Match)`
+    t =   149.27s Tear Down
+Test Case '-[AsterleoUITests.AsterleoUITests test3Work]' passed (149.963 seconds).
+Test Case '-[AsterleoUITests.AsterleoUITests test4OtherLanguages]' started (Iteration 1 of 3).
+    t =     0.01s Start Test at 2026-12-31 09:48:26.078
+    t =     0.14s Set Up
+    t =     0.15s Open io.github.lnikitin.asterleo
+    t =     0.15s     Launch io.github.lnikitin.asterleo
+    t =     0.15s         Terminate io.github.lnikitin.asterleo:33229
+2026-12-31 09:48:27.328 xcodebuild[20212:70989] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-31 09:48:27.328 xcodebuild[20212:70989] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     2.42s         Setting up automation session
+    t =     5.75s         Wait for io.github.lnikitin.asterleo to idle
+    t =     9.92s Waiting 15.0s for Any (First Match) to exist
+    t =    10.96s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    10.96s         Checking existence of `Any (First Match)`
+    t =    12.71s Tap "Rejalar" Button
+    t =    12.71s     Wait for io.github.lnikitin.asterleo to idle
+    t =    12.71s     Find the "Rejalar" Button
+    t =    12.77s     Check for interrupting elements affecting "calendar" Button
+    t =    12.89s     Synthesize event
+    t =    13.21s     Wait for io.github.lnikitin.asterleo to idle
+    t =    16.85s Open io.github.lnikitin.asterleo
+    t =    16.85s     Launch io.github.lnikitin.asterleo
+    t =    16.85s         Terminate io.github.lnikitin.asterleo:39343
+2026-12-31 09:48:43.956 xcodebuild[20212:70989] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-31 09:48:43.956 xcodebuild[20212:70989] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    18.71s         Setting up automation session
+    t =    20.16s         Wait for io.github.lnikitin.asterleo to idle
+    t =    23.17s Waiting 15.0s for Any (First Match) to exist
+    t =    24.23s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    24.23s         Checking existence of `Any (First Match)`
+    t =    24.66s Tap "Plans" Button
+    t =    24.66s     Wait for io.github.lnikitin.asterleo to idle
+    t =    24.69s     Find the "Plans" Button
+    t =    24.78s     Check for interrupting elements affecting "calendar" Button
+    t =    24.96s     Synthesize event
+    t =    25.34s     Wait for io.github.lnikitin.asterleo to idle
+    t =    28.77s Waiting 15.0s for Button (First Match) to exist
+    t =    29.82s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    29.82s         Checking existence of `Button (First Match)`
+    t =    30.22s Tap Button (First Match)
+    t =    30.22s     Wait for io.github.lnikitin.asterleo to idle
+    t =    30.23s     Find the Button (First Match)
+    t =    30.56s     Check for interrupting elements affecting "Подготовить презентацию, 1 of 2 · Работа ·  Срочно · " Button
+    t =    30.67s     Synthesize event
+    t =    30.99s     Wait for io.github.lnikitin.asterleo to idle
+    t =    33.06s Tear Down
+Test Case '-[AsterleoUITests.AsterleoUITests test4OtherLanguages]' passed (33.321 seconds).
+Test Case '-[AsterleoUITests.AsterleoUITests test5Widgets]' started (Iteration 1 of 3).
+    t =     0.00s Start Test at 2026-12-31 09:48:59.392
+    t =     0.03s Set Up
+    t =     0.03s Open io.github.lnikitin.asterleo
+    t =     0.04s     Launch io.github.lnikitin.asterleo
+    t =     0.04s         Terminate io.github.lnikitin.asterleo:39778
+2026-12-31 09:49:00.456 xcodebuild[20212:70989] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-31 09:49:00.456 xcodebuild[20212:70989] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.92s         Setting up automation session
+    t =     3.24s         Wait for io.github.lnikitin.asterleo to idle
+    t =     6.40s Waiting 15.0s for Any (First Match) to exist
+    t =     7.45s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     7.45s         Checking existence of `Any (First Match)`
+    t =     8.08s Pressing Home button
+    t =    10.61s Press Application 'com.apple.springboard'[0.50, 0.62] for 2.0 seconds
+    t =    10.61s     Wait for com.apple.springboard to idle
+    t =    10.63s     Find the Application 'com.apple.springboard'
+    t =    10.77s     Check for interrupting elements affecting " " Application
+    t =    10.82s     Synthesize event
+    t =    10.82s         Find the Application 'com.apple.springboard'
+    t =    10.88s         Find the Application 'com.apple.springboard'
+    t =    10.92s         Find the Application 'com.apple.springboard'
+    t =    13.20s     Wait for com.apple.springboard to idle
+    t =    15.22s Tap "Edit" Button
+    t =    15.23s     Wait for com.apple.springboard to idle
+    t =    15.25s     Find the "Edit" Button
+    t =    15.36s     Check for interrupting elements affecting "Edit" Button
+    t =    15.51s     Synthesize event
+    t =    16.56s     Wait for com.apple.springboard to idle
+    t =    19.92s Requesting snapshot of accessibility hierarchy for app with pid 8128
+    t =    23.07s Requesting snapshot of accessibility hierarchy for app with pid 8128
+    t =    23.38s Tap "Add Widget" Button
+    t =    23.38s     Wait for com.apple.springboard to idle
+    t =    23.39s     Find the "Add Widget" Button
+    t =    23.79s     Check for interrupting elements affecting "Add Widget" Button
+    t =    23.95s     Synthesize event
+    t =    25.32s     Wait for com.apple.springboard to idle
+    t =    26.33s Waiting 20.0s for SearchField (First Match) to exist
+    t =    27.36s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =    27.36s         Checking existence of `SearchField (First Match)`
+    t =    27.45s Tap SearchField (First Match)
+    t =    27.45s     Wait for com.apple.springboard to idle
+    t =    27.46s     Find the SearchField (First Match)
+    t =    27.55s     Check for interrupting elements affecting "Search Widgets" SearchField
+    t =    27.61s     Synthesize event
+    t =    28.34s     Wait for com.apple.springboard to idle
+    t =    28.39s Type 'Asterleo' into "Search Widgets" SearchField
+    t =    28.39s     Wait for com.apple.springboard to idle
+    t =    28.81s     Find the "Search Widgets" SearchField
+    t =    29.04s     Check for interrupting elements affecting "Search Widgets" SearchField
+    t =    29.24s     Synthesize event
+    t =    29.69s     Wait for com.apple.springboard to idle
+    t =    33.02s Requesting snapshot of accessibility hierarchy for app with pid 8128
+    t =    34.08s Requesting snapshot of accessibility hierarchy for app with pid 8128
+    t =    34.24s Tap Cell (First Match)
+    t =    34.24s     Wait for com.apple.springboard to idle
+    t =    34.25s     Find the Cell (First Match)
+    t =    34.35s     Check for interrupting elements affecting "Asterleo" Cell
+    t =    34.44s     Synthesize event
+    t =    35.63s     Wait for com.apple.springboard to idle
+    t =    39.63s Swipe left Application 'com.apple.springboard'
+    t =    39.63s     Wait for com.apple.springboard to idle
+    t =    39.63s     Find the Application 'com.apple.springboard'
+    t =    39.94s     Check for interrupting elements affecting " " Application
+    t =    40.10s     Synthesize event
+    t =    40.82s     Wait for com.apple.springboard to idle
+    t =    42.87s Requesting snapshot of accessibility hierarchy for app with pid 8128
+    t =    46.26s Requesting snapshot of accessibility hierarchy for app with pid 8128
+    t =    46.46s Tap Button (First Match)
+    t =    46.46s     Wait for com.apple.springboard to idle
+    t =    46.46s     Find the Button (First Match)
+    t =    46.68s     Check for interrupting elements affecting " Add Widget" Button
+    t =    46.79s     Synthesize event
+    t =    48.73s     Wait for com.apple.springboard to idle
+    t =    52.45s Tap "Edit" Button
+    t =    52.46s     Wait for com.apple.springboard to idle
+    t =    52.47s     Find the "Edit" Button
+    t =    52.59s     Check for interrupting elements affecting "Edit" Button
+    t =    52.91s     Synthesize event
+    t =    53.99s     Wait for com.apple.springboard to idle
+    t =    57.41s Requesting snapshot of accessibility hierarchy for app with pid 8128
+    t =    59.70s Requesting snapshot of accessibility hierarchy for app with pid 8128
+    t =    60.15s Tap "Add Widget" Button
+    t =    60.15s     Wait for com.apple.springboard to idle
+    t =    60.16s     Find the "Add Widget" Button
+    t =    60.48s     Check for interrupting elements affecting "Add Widget" Button
+    t =    60.67s     Synthesize event
+    t =    62.20s     Wait for com.apple.springboard to idle
+    t =    62.95s Waiting 20.0s for SearchField (First Match) to exist
+    t =    63.96s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =    63.96s         Checking existence of `SearchField (First Match)`
+    t =    64.07s Tap SearchField (First Match)
+    t =    64.07s     Wait for com.apple.springboard to idle
+    t =    64.08s     Find the SearchField (First Match)
+    t =    64.19s     Check for interrupting elements affecting "Search Widgets" SearchField
+    t =    64.32s     Synthesize event
+    t =    64.93s     Wait for com.apple.springboard to idle
+    t =    65.43s Type 'Asterleo' into "Search Widgets" SearchField
+    t =    65.43s     Wait for com.apple.springboard to idle
+    t =    65.43s     Find the "Search Widgets" SearchField
+    t =    65.70s     Check for interrupting elements affecting "Search Widgets" SearchField
+    t =    65.90s     Synthesize event
+    t =    66.32s     Wait for com.apple.springboard to idle
+    t =    69.60s Requesting snapshot of accessibility hierarchy for app with pid 8128
+    t =    70.62s Requesting snapshot of accessibility hierarchy for app with pid 8128
+    t =    70.77s Tap Cell (First Match)
+    t =    70.77s     Wait for com.apple.springboard to idle
+    t =    70.78s     Find the Cell (First Match)
+    t =    70.92s     Check for interrupting elements affecting "Asterleo" Cell
+    t =    71.01s     Synthesize event
+    t =    71.99s     Wait for com.apple.springboard to idle
+    t =    75.88s Swipe left Application 'com.apple.springboard'
+    t =    75.88s     Wait for com.apple.springboard to idle
+    t =    75.88s     Find the Application 'com.apple.springboard'
+    t =    75.95s     Check for interrupting elements affecting " " Application
+    t =    76.04s     Synthesize event
+    t =    76.46s     Wait for com.apple.springboard to idle
+    t =    77.95s Swipe left Application 'com.apple.springboard'
+    t =    77.95s     Wait for com.apple.springboard to idle
+    t =    77.96s     Find the Application 'com.apple.springboard'
+    t =    78.02s     Check for interrupting elements affecting " " Application
+    t =    78.10s     Synthesize event
+    t =    78.53s     Wait for com.apple.springboard to idle
+    t =    80.00s Swipe left Application 'com.apple.springboard'
+    t =    80.00s     Wait for com.apple.springboard to idle
+    t =    80.01s     Find the Application 'com.apple.springboard'
+    t =    80.08s     Check for interrupting elements affecting " " Application
+    t =    80.17s     Synthesize event
+    t =    80.65s     Wait for com.apple.springboard to idle
+    t =    82.62s Requesting snapshot of accessibility hierarchy for app with pid 8128
+    t =    84.39s Requesting snapshot of accessibility hierarchy for app with pid 8128
+    t =    84.54s Tap Button (First Match)
+    t =    84.54s     Wait for com.apple.springboard to idle
+    t =    84.54s     Find the Button (First Match)
+    t =    84.72s     Check for interrupting elements affecting " Add Widget" Button
+    t =    84.80s     Synthesize event
+    t =    86.42s     Wait for com.apple.springboard to idle
+    t =    90.24s Tap "Edit" Button
+    t =    90.24s     Wait for com.apple.springboard to idle
+    t =    90.27s     Find the "Edit" Button
+    t =    90.38s     Check for interrupting elements affecting "Edit" Button
+    t =    90.49s     Synthesize event
+    t =    90.98s     Wait for com.apple.springboard to idle
+    t =    94.43s Requesting snapshot of accessibility hierarchy for app with pid 8128
+    t =    96.72s Requesting snapshot of accessibility hierarchy for app with pid 8128
+    t =    96.96s Tap "Add Widget" Button
+    t =    96.96s     Wait for com.apple.springboard to idle
+    t =    97.05s     Find the "Add Widget" Button
+    t =    97.39s     Check for interrupting elements affecting "Add Widget" Button
+    t =    97.52s     Synthesize event
+    t =    98.32s     Wait for com.apple.springboard to idle
+    t =    99.20s Waiting 20.0s for SearchField (First Match) to exist
+    t =   100.22s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =   100.23s         Checking existence of `SearchField (First Match)`
+    t =   100.33s Tap SearchField (First Match)
+    t =   100.33s     Wait for com.apple.springboard to idle
+    t =   100.33s     Find the SearchField (First Match)
+    t =   100.43s     Check for interrupting elements affecting "Search Widgets" SearchField
+    t =   100.50s     Synthesize event
+    t =   100.94s     Wait for com.apple.springboard to idle
+    t =   101.01s Type 'Asterleo' into "Search Widgets" SearchField
+    t =   101.01s     Wait for com.apple.springboard to idle
+    t =   101.48s     Find the "Search Widgets" SearchField
+    t =   101.73s     Check for interrupting elements affecting "Search Widgets" SearchField
+    t =   101.90s     Synthesize event
+    t =   102.26s     Wait for com.apple.springboard to idle
+    t =   105.59s Requesting snapshot of accessibility hierarchy for app with pid 8128
+    t =   106.60s Requesting snapshot of accessibility hierarchy for app with pid 8128
+    t =   106.80s Tap Cell (First Match)
+    t =   106.80s     Wait for com.apple.springboard to idle
+    t =   106.80s     Find the Cell (First Match)
+    t =   106.97s     Check for interrupting elements affecting "Asterleo" Cell
+    t =   107.05s     Synthesize event
+    t =   107.85s     Wait for com.apple.springboard to idle
+    t =   111.55s Swipe left Application 'com.apple.springboard'
+    t =   111.55s     Wait for com.apple.springboard to idle
+    t =   111.55s     Find the Application 'com.apple.springboard'
+    t =   111.64s     Check for interrupting elements affecting " " Application
+    t =   111.72s     Synthesize event
+    t =   112.14s     Wait for com.apple.springboard to idle
+    t =   113.65s Swipe left Application 'com.apple.springboard'
+    t =   113.65s     Wait for com.apple.springboard to idle
+    t =   113.66s     Find the Application 'com.apple.springboard'
+    t =   113.73s     Check for interrupting elements affecting " " Application
+    t =   113.81s     Synthesize event
+    t =   114.25s     Wait for com.apple.springboard to idle
+    t =   115.74s Swipe left Application 'com.apple.springboard'
+    t =   115.74s     Wait for com.apple.springboard to idle
+    t =   115.75s     Find the Application 'com.apple.springboard'
+    t =   115.84s     Check for interrupting elements affecting " " Application
+    t =   115.94s     Synthesize event
+    t =   116.37s     Wait for com.apple.springboard to idle
+    t =   117.91s Swipe left Application 'com.apple.springboard'
+    t =   117.91s     Wait for com.apple.springboard to idle
+    t =   117.92s     Find the Application 'com.apple.springboard'
+    t =   118.00s     Check for interrupting elements affecting " " Application
+    t =   118.08s     Synthesize event
+    t =   118.73s     Wait for com.apple.springboard to idle
+    t =   120.16s Swipe left Application 'com.apple.springboard'
+    t =   120.16s     Wait for com.apple.springboard to idle
+    t =   120.17s     Find the Application 'com.apple.springboard'
+    t =   120.24s     Check for interrupting elements affecting " " Application
+    t =   120.32s     Synthesize event
+    t =   120.82s     Wait for com.apple.springboard to idle
+    t =   122.25s Swipe left Application 'com.apple.springboard'
+    t =   122.25s     Wait for com.apple.springboard to idle
+    t =   122.25s     Find the Application 'com.apple.springboard'
+    t =   122.33s     Check for interrupting elements affecting " " Application
+    t =   122.42s     Synthesize event
+    t =   122.86s     Wait for com.apple.springboard to idle
+    t =   124.36s Swipe left Application 'com.apple.springboard'
+    t =   124.36s     Wait for com.apple.springboard to idle
+    t =   124.36s     Find the Application 'com.apple.springboard'
+    t =   124.43s     Check for interrupting elements affecting " " Application
+    t =   124.52s     Synthesize event
+    t =   124.95s     Wait for com.apple.springboard to idle
+    t =   126.45s Swipe left Application 'com.apple.springboard'
+    t =   126.45s     Wait for com.apple.springboard to idle
+    t =   126.45s     Find the Application 'com.apple.springboard'
+    t =   126.52s     Check for interrupting elements affecting " " Application
+    t =   126.59s     Synthesize event
+    t =   127.03s     Wait for com.apple.springboard to idle
+    t =   128.89s Requesting snapshot of accessibility hierarchy for app with pid 8128
+    t =   129.83s Requesting snapshot of accessibility hierarchy for app with pid 8128
+    t =   129.98s Tap Button (First Match)
+    t =   129.98s     Wait for com.apple.springboard to idle
+    t =   130.00s     Find the Button (First Match)
+    t =   130.17s     Check for interrupting elements affecting " Add Widget" Button
+    t =   130.26s     Synthesize event
+    t =   131.50s     Wait for com.apple.springboard to idle
+    t =   135.62s Tap "Edit" Button
+    t =   135.62s     Wait for com.apple.springboard to idle
+    t =   135.63s     Find the "Edit" Button
+    t =   135.73s     Check for interrupting elements affecting "Edit" Button
+    t =   135.96s     Synthesize event
+    t =   136.51s     Wait for com.apple.springboard to idle
+    t =   139.98s Requesting snapshot of accessibility hierarchy for app with pid 8128
+    t =   142.31s Requesting snapshot of accessibility hierarchy for app with pid 8128
+    t =   142.57s Tap "Add Widget" Button
+    t =   142.57s     Wait for com.apple.springboard to idle
+    t =   142.59s     Find the "Add Widget" Button
+    t =   142.91s     Check for interrupting elements affecting "Add Widget" Button
+    t =   143.06s     Synthesize event
+    t =   143.71s     Wait for com.apple.springboard to idle
+    t =   144.78s Waiting 20.0s for SearchField (First Match) to exist
+    t =   145.79s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =   145.79s         Checking existence of `SearchField (First Match)`
+    t =   145.89s Tap SearchField (First Match)
+    t =   145.89s     Wait for com.apple.springboard to idle
+    t =   145.89s     Find the SearchField (First Match)
+    t =   146.01s     Check for interrupting elements affecting "Search Widgets" SearchField
+    t =   146.10s     Synthesize event
+    t =   146.54s     Wait for com.apple.springboard to idle
+    t =   147.01s Type 'Asterleo' into "Search Widgets" SearchField
+    t =   147.01s     Wait for com.apple.springboard to idle
+    t =   147.01s     Find the "Search Widgets" SearchField
+    t =   147.30s     Check for interrupting elements affecting "Search Widgets" SearchField
+    t =   147.46s     Synthesize event
+    t =   147.88s     Wait for com.apple.springboard to idle
+    t =   151.09s Requesting snapshot of accessibility hierarchy for app with pid 8128
+    t =   152.14s Requesting snapshot of accessibility hierarchy for app with pid 8128
+    t =   152.32s Tap Cell (First Match)
+    t =   152.32s     Wait for com.apple.springboard to idle
+    t =   152.32s     Find the Cell (First Match)
+    t =   152.47s     Check for interrupting elements affecting "Asterleo" Cell
+    t =   152.56s     Synthesize event
+    t =   153.39s     Wait for com.apple.springboard to idle
+    t =   157.09s Swipe left Application 'com.apple.springboard'
+    t =   157.10s     Wait for com.apple.springboard to idle
+    t =   157.10s     Find the Application 'com.apple.springboard'
+    t =   157.18s     Check for interrupting elements affecting " " Application
+    t =   157.27s     Synthesize event
+    t =   157.69s     Wait for com.apple.springboard to idle
+    t =   159.20s Swipe left Application 'com.apple.springboard'
+    t =   159.20s     Wait for com.apple.springboard to idle
+    t =   159.20s     Find the Application 'com.apple.springboard'
+    t =   159.27s     Check for interrupting elements affecting " " Application
+    t =   159.36s     Synthesize event
+    t =   159.80s     Wait for com.apple.springboard to idle
+    t =   161.27s Swipe left Application 'com.apple.springboard'
+    t =   161.27s     Wait for com.apple.springboard to idle
+    t =   161.27s     Find the Application 'com.apple.springboard'
+    t =   161.35s     Check for interrupting elements affecting " " Application
+    t =   161.45s     Synthesize event
+    t =   161.90s     Wait for com.apple.springboard to idle
+    t =   163.43s Swipe left Application 'com.apple.springboard'
+    t =   163.43s     Wait for com.apple.springboard to idle
+    t =   163.43s     Find the Application 'com.apple.springboard'
+    t =   163.58s     Check for interrupting elements affecting " " Application
+    t =   163.74s     Synthesize event
+    t =   164.23s     Wait for com.apple.springboard to idle
+    t =   165.67s Swipe left Application 'com.apple.springboard'
+    t =   165.67s     Wait for com.apple.springboard to idle
+    t =   165.67s     Find the Application 'com.apple.springboard'
+    t =   165.75s     Check for interrupting elements affecting " " Application
+    t =   165.83s     Synthesize event
+    t =   166.28s     Wait for com.apple.springboard to idle
+    t =   167.75s Swipe left Application 'com.apple.springboard'
+    t =   167.75s     Wait for com.apple.springboard to idle
+    t =   167.76s     Find the Application 'com.apple.springboard'
+    t =   167.91s     Check for interrupting elements affecting " " Application
+    t =   168.07s     Synthesize event
+    t =   168.52s     Wait for com.apple.springboard to idle
+    t =   170.48s Requesting snapshot of accessibility hierarchy for app with pid 8128
+    t =   172.37s Requesting snapshot of accessibility hierarchy for app with pid 8128
+    t =   172.54s Tap Button (First Match)
+    t =   172.54s     Wait for com.apple.springboard to idle
+    t =   172.55s     Find the Button (First Match)
+    t =   172.74s     Check for interrupting elements affecting " Add Widget" Button
+    t =   172.84s     Synthesize event
+    t =   174.14s     Wait for com.apple.springboard to idle
+    t =   178.17s Tap "Done" Button
+    t =   178.18s     Wait for com.apple.springboard to idle
+    t =   178.19s     Find the "Done" Button
+    t =   178.32s     Check for interrupting elements affecting "Done" Button
+    t =   178.45s     Synthesize event
+    t =   178.87s     Wait for com.apple.springboard to idle
+    t =   183.95s Tap Button (Element at index 2)
+    t =   183.95s     Wait for com.apple.springboard to idle
+    t =   183.96s     Find the Button (Element at index 2)
+    t =   184.23s     Check for interrupting elements affecting "Mark as completed" Button
+    t =   184.35s     Synthesize event
+    t =   184.71s     Wait for com.apple.springboard to idle
+    t =   195.00s Tear Down
+Test Case '-[AsterleoUITests.AsterleoUITests test5Widgets]' passed (196.249 seconds).
+Test Case '-[AsterleoUITests.AsterleoUITests test7Shared]' started (Iteration 1 of 3).
+    t =     0.01s Start Test at 2026-12-31 09:52:15.660
+    t =     0.13s Set Up
+    t =     0.74s Open io.github.lnikitin.asterleo
+    t =     0.74s     Launch io.github.lnikitin.asterleo
+    t =     0.74s         Terminate io.github.lnikitin.asterleo:40364
+2026-12-31 09:52:17.545 xcodebuild[20212:70989] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-31 09:52:17.545 xcodebuild[20212:70989] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     3.22s         Setting up automation session
+    t =     5.63s         Wait for io.github.lnikitin.asterleo to idle
+    t =     9.48s Waiting 15.0s for Any (First Match) to exist
+    t =    10.49s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    10.49s         Checking existence of `Any (First Match)`
+    t =    10.92s Open io.github.lnikitin.asterleo with URL asterleo://share/f11laEGpQzyVJP_AzcENNktIg1hFCwO3mQQihdbDcmUeKQ
+    t =    10.92s     Launch io.github.lnikitin.asterleo
+2026-12-31 09:52:26.594 xcodebuild[20212:70989] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-31 09:52:26.594 xcodebuild[20212:70989] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    12.18s         Setting up automation session
+    t =    13.42s         Wait for io.github.lnikitin.asterleo to idle
+    t =    17.50s Waiting 20.0s for "own-name" TextField to exist
+    t =    18.53s     Checking `Expect predicate `existsNoRetry == 1` for object "own-name" TextField`
+    t =    18.53s         Checking existence of `"own-name" TextField`
+    t =    18.94s Find the "own-name" TextField
+    t =    20.10s Tap "own-name" TextField
+    t =    20.10s     Wait for io.github.lnikitin.asterleo to idle
+    t =    20.11s     Find the "own-name" TextField
+    t =    20.22s     Check for interrupting elements affecting "own-name" TextField
+    t =    20.35s     Synthesize event
+    t =    20.67s     Wait for io.github.lnikitin.asterleo to idle
+    t =    21.26s Waiting 5.0s for Keyboard (First Match) to exist
+    t =    22.28s     Checking `Expect predicate `existsNoRetry == 1` for object Keyboard (First Match)`
+    t =    22.28s         Checking existence of `Keyboard (First Match)`
+    t =    22.48s Find the "own-name" TextField
+    t =    22.68s Find the "own-name" TextField
+    t =    22.89s Find the "own-name" TextField
+    t =    23.06s Find the "own-name" TextField
+    t =    23.24s Find the "own-name" TextField
+    t =    23.40s Type '' into "own-name" TextField
+    t =    23.40s     Wait for io.github.lnikitin.asterleo to idle
+    t =    23.40s     Find the "own-name" TextField
+    t =    23.57s     Check for interrupting elements affecting "own-name" TextField
+    t =    23.77s     Synthesize event
+    t =    24.09s     Wait for io.github.lnikitin.asterleo to idle
+    t =    24.19s Type 'Лев' into "own-name" TextField
+    t =    24.19s     Wait for io.github.lnikitin.asterleo to idle
+    t =    24.26s     Find the "own-name" TextField
+    t =    24.64s     Check for interrupting elements affecting "own-name" TextField
+    t =    24.94s     Synthesize event
+    t =    25.22s     Wait for io.github.lnikitin.asterleo to idle
+    t =    25.22s Find the "own-name" TextField
+    t =    25.41s Find the "own-name" TextField
+    t =    25.66s Find the "own-name" TextField
+    t =    25.93s Find the "own-name" TextField
+    t =    26.23s Find the "own-name" TextField
+    t =    26.49s Find the "own-name" TextField
+    t =    26.79s Find the "own-name" TextField
+    t =    28.30s Tap "join" Button
+    t =    28.30s     Wait for io.github.lnikitin.asterleo to idle
+    t =    28.30s     Find the "join" Button
+    t =    28.51s     Check for interrupting elements affecting "join" Button
+    t =    28.69s     Synthesize event
+    t =    29.04s     Wait for io.github.lnikitin.asterleo to idle
+    t =    29.81s Waiting 30.0s for Any (First Match) to exist
+    t =    30.90s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    30.98s         Checking existence of `Any (First Match)`
+    t =    34.57s Tap Button (First Match)
+    t =    34.57s     Wait for io.github.lnikitin.asterleo to idle
+    t =    34.57s     Find the Button (First Match)
+    t =    34.87s     Check for interrupting elements affecting "circle" Button
+    t =    34.93s     Synthesize event
+    t =    35.24s     Wait for io.github.lnikitin.asterleo to idle
+    t =    35.82s Waiting 15.0s for Any (First Match) to exist
+    t =    36.85s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    36.85s         Checking existence of `Any (First Match)`
+    t =    37.06s Pressing Home button
+2026-12-31 09:53:02.044340-0100 AsterleoUITests-Runner[20840:128259] Asterleo: push 0 Notification sent to 'io.github.lnikitin.asterleo'
+
+    t =    46.40s Waiting 40.0s for Any (First Match) to exist
+    t =    47.45s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    47.45s         Checking existence of `Any (First Match)`
+    t =    47.93s Requesting snapshot of accessibility hierarchy for app with pid 8128
+    t =    48.67s Requesting snapshot of accessibility hierarchy for app with pid 8128
+    t =    48.78s Tap Any (First Match)
+    t =    48.78s     Wait for com.apple.springboard to idle
+    t =    48.78s     Find the Any (First Match)
+    t =    48.86s     Check for interrupting elements affecting "NotificationShortLookView" BannerNotification
+    t =    48.94s     Synthesize event
+    t =    49.41s     Wait for com.apple.springboard to idle
+    t =    50.59s Waiting 15.0s for Any (First Match) to exist
+    t =    51.67s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    51.67s         Checking existence of `Any (First Match)`
+    t =    52.01s Tap "add-task" Button
+    t =    52.01s     Wait for io.github.lnikitin.asterleo to idle
+    t =    52.01s     Find the "add-task" Button
+    t =    52.09s     Check for interrupting elements affecting "add-task" Button
+    t =    52.17s     Synthesize event
+    t =    52.48s     Wait for io.github.lnikitin.asterleo to idle
+    t =    53.21s Waiting 20.0s for "new-task" TextField to exist
+    t =    54.23s     Checking `Expect predicate `existsNoRetry == 1` for object "new-task" TextField`
+    t =    54.23s         Checking existence of `"new-task" TextField`
+    t =    54.49s Find the "new-task" TextField
+    t =    54.65s Find the "new-task" TextField
+    t =    54.79s Find the "new-task" TextField
+    t =    54.92s Find the "new-task" TextField
+    t =    55.08s Find the "new-task" TextField
+    t =    55.27s Find the "new-task" TextField
+    t =    55.44s Type 'Выбрать обои @ан' into "new-task" TextField
+    t =    55.44s     Wait for io.github.lnikitin.asterleo to idle
+    t =    55.45s     Find the "new-task" TextField
+    t =    55.57s     Check for interrupting elements affecting "new-task" TextField
+    t =    55.71s     Synthesize event
+    t =    56.19s     Wait for io.github.lnikitin.asterleo to idle
+    t =    56.19s Find the "new-task" TextField
+    t =    56.36s Find the "new-task" TextField
+    t =    56.48s Find the "new-task" TextField
+    t =    56.62s Find the "new-task" TextField
+    t =    56.75s Find the "new-task" TextField
+    t =    56.90s Find the "new-task" TextField
+    t =    57.02s Find the "new-task" TextField
+    t =    57.18s Waiting 5.0s for "mention" Button to exist
+    t =    58.20s     Checking `Expect predicate `existsNoRetry == 1` for object "mention" Button`
+    t =    58.20s         Checking existence of `"mention" Button`
+    t =    59.65s Tap "mention" Button
+    t =    59.66s     Wait for io.github.lnikitin.asterleo to idle
+    t =    59.66s     Find the "mention" Button
+    t =    59.87s     Check for interrupting elements affecting "mention" Button
+    t =    59.97s     Synthesize event
+    t =    60.29s     Wait for io.github.lnikitin.asterleo to idle
+    t =    61.08s Waiting 5.0s for "mention" Button to not exist
+    t =    62.13s     Checking `Expect predicate `existsNoRetry == 0` for object "mention" Button`
+    t =    62.14s         Checking existence of `"mention" Button`
+    t =    62.69s Find the "new-task" TextField
+    t =    63.04s Tap "new-task-add" Button
+    t =    63.04s     Wait for io.github.lnikitin.asterleo to idle
+    t =    63.05s     Find the "new-task-add" Button
+    t =    63.19s     Check for interrupting elements affecting "new-task-add" Button
+    t =    63.29s     Synthesize event
+    t =    63.60s     Wait for io.github.lnikitin.asterleo to idle
+    t =    64.61s Waiting 15.0s for Any (First Match) to exist
+    t =    65.65s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    65.65s         Checking existence of `Any (First Match)`
+    t =    66.09s Type '
+' into "new-task" TextField
+    t =    66.09s     Wait for io.github.lnikitin.asterleo to idle
+    t =    66.10s     Find the "new-task" TextField
+    t =    66.29s     Check for interrupting elements affecting "new-task" TextField
+    t =    66.43s     Synthesize event
+    t =    66.66s     Wait for io.github.lnikitin.asterleo to idle
+    t =    67.06s Waiting 10.0s for "new-task" TextField to not exist
+    t =    68.10s     Checking `Expect predicate `existsNoRetry == 0` for object "new-task" TextField`
+    t =    68.10s         Checking existence of `"new-task" TextField`
+    t =    68.20s Checking existence of `Button (First Match)`
+    t =    68.44s Find the Button (First Match)
+    t =    68.71s Tap "Измерить стены" Button
+    t =    68.71s     Wait for io.github.lnikitin.asterleo to idle
+    t =    68.71s     Find the "Измерить стены" Button
+    t =    68.97s     Check for interrupting elements affecting "Измерить стены" Button
+    t =    69.03s     Synthesize event
+    t =    69.34s     Wait for io.github.lnikitin.asterleo to idle
+    t =    69.99s Waiting 15.0s for "assign" Any to exist
+    t =    71.03s     Checking `Expect predicate `existsNoRetry == 1` for object "assign" Any`
+    t =    71.03s         Checking existence of `"assign" Any`
+    t =    72.04s Checking existence of `"assign" Any`
+    t =    72.87s Find the "assign" Any
+    t =    73.69s Tap "assign" Button
+    t =    73.69s     Wait for io.github.lnikitin.asterleo to idle
+    t =    73.70s     Find the "assign" Button
+    t =    74.54s     Check for interrupting elements affecting "assign" Button
+    t =    74.73s     Synthesize event
+    t =    75.03s     Wait for io.github.lnikitin.asterleo to idle
+    t =    76.65s Waiting 15.0s for "Лев (вы)" Button to exist
+    t =    77.70s     Checking `Expect predicate `existsNoRetry == 1` for object "Лев (вы)" Button`
+    t =    77.70s         Checking existence of `"Лев (вы)" Button`
+    t =    77.87s Tap "Лев (вы)" Button
+    t =    77.87s     Wait for io.github.lnikitin.asterleo to idle
+    t =    77.87s     Find the "Лев (вы)" Button
+    t =    78.03s     Check for interrupting elements affecting "Лев (вы)" Button
+    t =    78.15s     Synthesize event
+    t =    78.46s     Wait for io.github.lnikitin.asterleo to idle
+    t =    81.31s Tap "task-close" Button
+    t =    81.31s     Wait for io.github.lnikitin.asterleo to idle
+    t =    81.31s     Find the "task-close" Button
+    t =    81.45s     Check for interrupting elements affecting "task-close" Button
+    t =    81.57s     Synthesize event
+    t =    81.89s     Wait for io.github.lnikitin.asterleo to idle
+    t =    82.75s Waiting 15.0s for Any (First Match) to exist
+    t =    83.80s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    83.80s         Checking existence of `Any (First Match)`
+    t =    85.16s Tap Button (Element at index 0)
+    t =    85.16s     Wait for io.github.lnikitin.asterleo to idle
+    t =    85.16s     Find the Button (Element at index 0)
+    t =    85.23s     Check for interrupting elements affecting "BackButton" Button
+    t =    85.30s     Synthesize event
+    t =    85.62s     Wait for io.github.lnikitin.asterleo to idle
+    t =    87.87s Tap "tile-assigned" Button
+    t =    87.87s     Wait for io.github.lnikitin.asterleo to idle
+    t =    87.88s     Find the "tile-assigned" Button
+    t =    88.01s     Check for interrupting elements affecting "tile-assigned" Button
+    t =    88.08s     Synthesize event
+    t =    88.39s     Wait for io.github.lnikitin.asterleo to idle
+    t =    89.31s Waiting 15.0s for Any (First Match) to exist
+    t =    90.34s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    90.34s         Checking existence of `Any (First Match)`
+    t =    91.66s Tap Button (Element at index 0)
+    t =    91.66s     Wait for io.github.lnikitin.asterleo to idle
+    t =    91.67s     Find the Button (Element at index 0)
+    t =    91.73s     Check for interrupting elements affecting "BackButton" Button
+    t =    91.79s     Synthesize event
+    t =    92.11s     Wait for io.github.lnikitin.asterleo to idle
+    t =    94.03s Waiting 15.0s for Button (First Match) to exist
+    t =    95.07s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    95.07s         Checking existence of `Button (First Match)`
+    t =    95.35s Tap Button (First Match)
+    t =    95.35s     Wait for io.github.lnikitin.asterleo to idle
+    t =    95.36s     Find the Button (First Match)
+    t =    95.58s     Check for interrupting elements affecting "Поездка в Ташкент, 2" Button
+    t =    95.68s     Synthesize event
+    t =    95.99s     Wait for io.github.lnikitin.asterleo to idle
+    t =    96.13s Waiting 15.0s for Any (First Match) to exist
+    t =    97.17s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    97.17s         Checking existence of `Any (First Match)`
+    t =    97.82s Checking existence of `"share" Button`
+    t =    97.99s Find the "share" Button
+    t =    98.15s Tap "share" Button
+    t =    98.15s     Wait for io.github.lnikitin.asterleo to idle
+    t =    98.16s     Find the "share" Button
+    t =    98.27s     Check for interrupting elements affecting "share" Button
+    t =    98.37s     Synthesize event
+    t =    98.70s     Wait for io.github.lnikitin.asterleo to idle
+    t =    99.86s Waiting 15.0s for "create-link" Button to exist
+    t =   100.87s     Checking `Expect predicate `existsNoRetry == 1` for object "create-link" Button`
+    t =   100.87s         Checking existence of `"create-link" Button`
+    t =   102.21s Tap "create-link" Button
+    t =   102.21s     Wait for io.github.lnikitin.asterleo to idle
+    t =   102.22s     Find the "create-link" Button
+    t =   102.36s     Check for interrupting elements affecting "create-link" Button
+    t =   102.48s     Synthesize event
+    t =   102.79s     Wait for io.github.lnikitin.asterleo to idle
+    t =   104.05s Waiting 30.0s for "link" StaticText to exist
+    t =   105.09s     Checking `Expect predicate `existsNoRetry == 1` for object "link" StaticText`
+    t =   105.09s         Checking existence of `"link" StaticText`
+    t =   106.38s         Capturing element debug description
+    t =   107.10s     Checking `Expect predicate `existsNoRetry == 1` for object "link" StaticText`
+    t =   107.10s         Checking existence of `"link" StaticText`
+    t =   109.48s Find the "link" StaticText
+2026-12-31 09:54:05.621533-0100 AsterleoUITests-Runner[20840:107948] fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-31 09:54:06.584787-0100 AsterleoUITests-Runner[20840:107948] fopen failed for data file: errno = 2 (No such file or directory)
+    t =   111.39s Waiting 30.0s for Any (First Match) to exist
+    t =   112.47s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   112.47s         Checking existence of `Any (First Match)`
+    t =   114.47s Find the "Отправить ссылку" Button
+    t =   114.63s Find the "Отправить ссылку" Button
+    t =   114.78s Find the "Отправить ссылку" Button
+    t =   114.95s Find the "Отправить ссылку" Button
+    t =   115.15s Tap "Отправить ссылку" Button
+    t =   115.15s     Wait for io.github.lnikitin.asterleo to idle
+    t =   115.15s     Find the "Отправить ссылку" Button
+    t =   115.29s     Check for interrupting elements affecting "Отправить ссылку" Button
+    t =   115.52s     Synthesize event
+    t =   115.85s     Wait for io.github.lnikitin.asterleo to idle
+    t =   116.21s Waiting 30.0s for Cell (First Match) to exist
+    t =   117.23s     Checking `Expect predicate `existsNoRetry == 1` for object Cell (First Match)`
+    t =   117.24s         Checking existence of `Cell (First Match)`
+    t =   118.90s         Capturing element debug description
+    t =   119.24s     Checking `Expect predicate `existsNoRetry == 1` for object Cell (First Match)`
+    t =   119.24s         Checking existence of `Cell (First Match)`
+    t =   123.00s Tap Cell (First Match)
+    t =   123.00s     Wait for io.github.lnikitin.asterleo to idle
+    t =   123.00s     Find the Cell (First Match)
+    t =   123.45s     Check for interrupting elements affecting "shareCell" Cell
+    t =   123.59s     Synthesize event
+    t =   123.89s     Wait for io.github.lnikitin.asterleo to idle
+    t =   123.90s Waiting 30.0s for "shared-add" Button to exist
+    t =   125.01s     Checking `Expect predicate `existsNoRetry == 1` for object "shared-add" Button`
+    t =   125.01s         Checking existence of `"shared-add" Button`
+    t =   125.23s         Capturing element debug description
+    t =   125.96s     Checking `Expect predicate `existsNoRetry == 1` for object "shared-add" Button`
+    t =   125.96s         Checking existence of `"shared-add" Button`
+    t =   126.14s         Capturing element debug description
+    t =   126.90s     Checking `Expect predicate `existsNoRetry == 1` for object "shared-add" Button`
+    t =   126.91s         Checking existence of `"shared-add" Button`
+    t =   130.85s Tap "shared-add" Button
+    t =   130.85s     Wait for io.github.lnikitin.asterleo to idle
+    t =   130.86s     Find the "shared-add" Button
+    t =   131.02s     Check for interrupting elements affecting "shared-add" Button
+    t =   131.19s     Synthesize event
+    t =   131.59s     Wait for io.github.lnikitin.asterleo to idle
+    t =   132.26s Waiting 30.0s for "shared-add" Button to not exist
+    t =   133.30s     Checking `Expect predicate `existsNoRetry == 0` for object "shared-add" Button`
+    t =   133.30s         Checking existence of `"shared-add" Button`
+    t =   133.43s Find the "link" StaticText
+    t =   133.73s Checking existence of `"stop-sharing" Button`
+    t =   133.84s Swipe up Target Application 'io.github.lnikitin.asterleo'
+    t =   133.84s     Wait for io.github.lnikitin.asterleo to idle
+    t =   133.85s     Find the Target Application 'io.github.lnikitin.asterleo'
+    t =   133.93s     Check for interrupting elements affecting "Asterleo" Application
+    t =   134.03s     Synthesize event
+    t =   134.46s     Wait for io.github.lnikitin.asterleo to idle
+    t =   135.08s Checking existence of `"stop-sharing" Button`
+    t =   135.25s Find the "stop-sharing" Button
+    t =   135.40s Checking existence of `"stop-sharing" Button`
+    t =   135.51s Find the "stop-sharing" Button
+    t =   135.63s Checking existence of `"stop-sharing" Button`
+    t =   135.74s Find the "stop-sharing" Button
+    t =   135.87s Tap "stop-sharing" Button
+    t =   135.87s     Wait for io.github.lnikitin.asterleo to idle
+    t =   135.88s     Find the "stop-sharing" Button
+    t =   135.99s     Check for interrupting elements affecting "stop-sharing" Button
+    t =   136.11s     Synthesize event
+    t =   136.42s     Wait for io.github.lnikitin.asterleo to idle
+    t =   137.06s Tap "Закрыть общий доступ" Button
+    t =   137.06s     Wait for io.github.lnikitin.asterleo to idle
+    t =   137.06s     Find the "Закрыть общий доступ" Button
+    t =   137.21s     Check for interrupting elements affecting "Закрыть общий доступ" Button
+    t =   137.38s     Synthesize event
+    t =   137.70s     Wait for io.github.lnikitin.asterleo to idle
+    t =   138.22s Waiting 30.0s for "share-close" Button to not exist
+    t =   139.30s     Checking `Expect predicate `existsNoRetry == 0` for object "share-close" Button`
+    t =   139.30s         Checking existence of `"share-close" Button`
+    t =   139.97s Waiting 15.0s for Any (First Match) to exist
+    t =   140.99s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   140.99s         Checking existence of `Any (First Match)`
+    t =   141.28s Tear Down
+Test Case '-[AsterleoUITests.AsterleoUITests test7Shared]' passed (141.711 seconds).
+Test Case '-[AsterleoUITests.AsterleoUITests test8Files]' started (Iteration 1 of 3).
+    t =     0.00s Start Test at 2026-12-31 09:54:37.362
+    t =     0.08s Set Up
+    t =     2.01s Open io.github.lnikitin.asterleo
+    t =     2.01s     Launch io.github.lnikitin.asterleo
+    t =     2.01s         Terminate io.github.lnikitin.asterleo:45963
+2026-12-31 09:54:40.547 xcodebuild[20212:70989] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-31 09:54:40.547 xcodebuild[20212:70989] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     4.27s         Setting up automation session
+    t =     6.22s         Wait for io.github.lnikitin.asterleo to idle
+    t =     9.45s Waiting 15.0s for Button (First Match) to exist
+    t =    10.48s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    10.49s         Checking existence of `Button (First Match)`
+    t =    11.35s Checking existence of `Button (First Match)`
+    t =    11.91s Find the Button (First Match)
+    t =    12.23s Tap "Подготовить презентацию, Сегодня · 1 из 2 · Работа ·  · " Button
+    t =    12.23s     Wait for io.github.lnikitin.asterleo to idle
+    t =    12.24s     Find the "Подготовить презентацию, Сегодня · 1 из 2 · Работа ·  · " Button
+    t =    12.54s     Check for interrupting elements affecting "Подготовить презентацию, Сегодня · 1 из 2 · Работа ·  · " Button
+    t =    12.65s     Synthesize event
+    t =    12.96s     Wait for io.github.lnikitin.asterleo to idle
+    t =    13.80s Waiting 15.0s for "task-close" Button to exist
+    t =    14.82s     Checking `Expect predicate `existsNoRetry == 1` for object "task-close" Button`
+    t =    14.82s         Checking existence of `"task-close" Button`
+    t =    15.14s Find the "add-file" Any
+    t =    15.83s Find the "add-file" Button
+    t =    16.54s Find the "add-file" Button
+    t =    17.42s Find the "add-file" Button
+    t =    18.16s Waiting 15.0s for Any (First Match) to exist
+    t =    19.20s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    19.21s         Checking existence of `Any (First Match)`
+    t =    20.74s Waiting 15.0s for Button (First Match) to exist
+    t =    21.78s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    21.78s         Checking existence of `Button (First Match)`
+    t =    22.18s Tap Button (First Match)
+    t =    22.18s     Wait for io.github.lnikitin.asterleo to idle
+    t =    22.19s     Find the Button (First Match)
+    t =    22.58s     Check for interrupting elements affecting "file" Button
+    t =    22.77s     Synthesize event
+    t =    23.09s     Wait for io.github.lnikitin.asterleo to idle
+    t =    23.33s Waiting 15.0s for "add-file" Button to not exist
+    t =    24.42s     Checking `Expect predicate `existsNoRetry == 0` for object "add-file" Button`
+    t =    24.42s         Checking existence of `"add-file" Button`
+    t =    26.26s         Capturing element debug description
+    t =    26.26s             Requesting snapshot of accessibility hierarchy for app with pid 51695
+    t =    26.64s             Requesting snapshot of accessibility hierarchy for app with pid 51695
+    t =    26.95s             Find: Descendants matching type Any
+    t =    26.96s             Find: Elements matching predicate '"add-file" IN identifiers'
+    t =    26.98s             Requesting snapshot of accessibility hierarchy for app with pid 51695
+    t =    27.57s             Find: Descendants matching type Any
+    t =    27.58s             Requesting snapshot of accessibility hierarchy for app with pid 51695
+    t =    34.36s     Checking `Expect predicate `existsNoRetry == 0` for object "add-file" Button`
+    t =    34.36s         Checking existence of `"add-file" Button`
+    t =    36.23s         Capturing element debug description
+    t =    36.23s             Requesting snapshot of accessibility hierarchy for app with pid 51695
+    t =    36.57s             Requesting snapshot of accessibility hierarchy for app with pid 51695
+    t =    36.83s             Find: Descendants matching type Any
+    t =    36.84s             Find: Elements matching predicate '"add-file" IN identifiers'
+    t =    36.85s             Requesting snapshot of accessibility hierarchy for app with pid 51695
+    t =    37.08s             Find: Descendants matching type Any
+    t =    37.09s             Requesting snapshot of accessibility hierarchy for app with pid 51695
+    t =    39.53s     Checking existence of `"add-file" Button`
+    t =    43.00s Collecting debug information to assist test failure triage
+    t =    43.00s     Requesting snapshot of accessibility hierarchy for app with pid 51695
+    t =    43.27s Find the "add-file" Button
+    t =    46.63s Open io.github.lnikitin.asterleo
+    t =    46.63s     Launch io.github.lnikitin.asterleo
+    t =    46.63s         Terminate io.github.lnikitin.asterleo:51695
+2026-12-31 09:55:24.996 xcodebuild[20212:70989] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-31 09:55:24.997 xcodebuild[20212:70989] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    48.56s         Setting up automation session
+    t =    50.38s         Wait for io.github.lnikitin.asterleo to idle
+    t =    53.42s Waiting 15.0s for Button (First Match) to exist
+    t =    54.45s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    54.46s         Checking existence of `Button (First Match)`
+    t =    54.90s Checking existence of `Button (First Match)`
+    t =    55.33s Find the Button (First Match)
+    t =    56.03s Tap "Подготовить презентацию, Сегодня · 1 из 2 · Работа ·  · " Button
+    t =    56.03s     Wait for io.github.lnikitin.asterleo to idle
+    t =    56.03s     Find the "Подготовить презентацию, Сегодня · 1 из 2 · Работа ·  · " Button
+    t =    56.50s     Check for interrupting elements affecting "Подготовить презентацию, Сегодня · 1 из 2 · Работа ·  · " Button
+    t =    56.61s     Synthesize event
+    t =    56.95s     Wait for io.github.lnikitin.asterleo to idle
+    t =    57.75s Waiting 15.0s for "task-close" Button to exist
+    t =    58.81s     Checking `Expect predicate `existsNoRetry == 1` for object "task-close" Button`
+    t =    58.81s         Checking existence of `"task-close" Button`
+    t =    59.15s Find the "add-file" Button
+    t =    60.01s Find the "add-file" Button
+    t =    60.94s Find the "add-file" Button
+    t =    61.90s Find the "add-file" Button
+    t =    62.75s Checking existence of `"add-file" Button`
+    t =    63.66s Find the "add-file" Button
+    t =    64.52s Tap "add-file" Button
+    t =    64.52s     Wait for io.github.lnikitin.asterleo to idle
+    t =    64.52s     Find the "add-file" Button
+    t =    65.30s     Check for interrupting elements affecting "add-file" Button
+    t =    65.51s     Synthesize event
+    t =    65.85s     Wait for io.github.lnikitin.asterleo to idle
+    t =    66.42s Waiting 15.0s for "Выбрать фото" Button to exist
+    t =    67.45s     Checking `Expect predicate `existsNoRetry == 1` for object "Выбрать фото" Button`
+    t =    67.46s         Checking existence of `"Выбрать фото" Button`
+    t =    69.19s Tap "Выбрать фото" Button
+    t =    69.19s     Wait for io.github.lnikitin.asterleo to idle
+    t =    69.20s     Find the "Выбрать фото" Button
+    t =    69.34s     Check for interrupting elements affecting "photo.on.rectangle" Button
+    t =    69.49s     Synthesize event
+    t =    69.82s     Wait for io.github.lnikitin.asterleo to idle
+    t =    71.64s Waiting 30.0s for Image (First Match) to exist
+    t =    72.65s     Checking `Expect predicate `existsNoRetry == 1` for object Image (First Match)`
+    t =    72.65s         Checking existence of `Image (First Match)`
+    t =    74.86s         Capturing element debug description
+    t =    75.69s     Checking `Expect predicate `existsNoRetry == 1` for object Image (First Match)`
+    t =    75.69s         Checking existence of `Image (First Match)`
+    t =    77.82s         Capturing element debug description
+    t =    78.67s     Checking `Expect predicate `existsNoRetry == 1` for object Image (First Match)`
+    t =    78.67s         Checking existence of `Image (First Match)`
+    t =    83.38s Tap Image (First Match)[0.50, 0.50]
+    t =    83.38s     Wait for io.github.lnikitin.asterleo to idle
+    t =    83.39s     Find the Image (First Match)
+    t =    84.31s     Check for interrupting elements affecting "PXGGridLayout-Info" Image
+    t =    84.70s     Synthesize event
+    t =    84.73s         Find the "PXGGridLayout-Info" Image
+    t =    85.63s         Find the "PXGGridLayout-Info" Image
+    t =    86.59s         Find the "PXGGridLayout-Info" Image
+    t =    87.94s     Wait for io.github.lnikitin.asterleo to idle
+    t =    88.96s Waiting 10.0s for Button (First Match) to exist
+    t =    89.99s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    89.99s         Checking existence of `Button (First Match)`
+    t =    90.09s Tap Button (First Match)
+    t =    90.09s     Wait for io.github.lnikitin.asterleo to idle
+    t =    90.10s     Find the Button (First Match)
+    t =    90.17s     Check for interrupting elements affecting "task-close" Button
+    t =    90.62s     Synthesize event
+    t =    90.69s         Scroll element to visible
+    t =    90.71s         Find the "task-close" Button
+    t =    90.80s         Computed hit point {-1, -1} after scrolling to visible
+    t =    91.21s     Wait for io.github.lnikitin.asterleo to idle
+    t =    96.29s Tap "Удалить файл: Презентация Q4.pptx" Button
+    t =    96.29s     Wait for io.github.lnikitin.asterleo to idle
+    t =    96.29s     Find the "Удалить файл: Презентация Q4.pptx" Button
+    t =    96.70s     Check for interrupting elements affecting "xmark" Button
+    t =    96.86s     Synthesize event
+    t =    97.22s     Wait for io.github.lnikitin.asterleo to idle
+    t =    98.80s Tap "Удалить" Button
+    t =    98.80s     Wait for io.github.lnikitin.asterleo to idle
+    t =    98.80s     Find the "Удалить" Button
+    t =    99.03s     Check for interrupting elements affecting "Удалить" Button
+    t =    99.19s     Synthesize event
+    t =    99.54s     Wait for io.github.lnikitin.asterleo to idle
+    t =   100.75s Tear Down
+Test Case '-[AsterleoUITests.AsterleoUITests test8Files]' passed (101.260 seconds).
+Test Case '-[AsterleoUITests.AsterleoUITests test9News]' started (Iteration 1 of 3).
+    t =     0.00s Start Test at 2026-12-31 09:56:18.625
+    t =     0.10s Set Up
+    t =     0.11s Open io.github.lnikitin.asterleo
+    t =     0.11s     Launch io.github.lnikitin.asterleo
+    t =     0.11s         Terminate io.github.lnikitin.asterleo:53664
+2026-12-31 09:56:19.818 xcodebuild[20212:70989] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-31 09:56:19.818 xcodebuild[20212:70989] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     2.16s         Setting up automation session
+    t =     3.72s         Wait for io.github.lnikitin.asterleo to idle
+    t =     6.71s Waiting 15.0s for Any (First Match) to exist
+    t =     7.73s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     7.73s         Checking existence of `Any (First Match)`
+    t =     8.10s Tap "Списки" Button
+    t =     8.10s     Wait for io.github.lnikitin.asterleo to idle
+    t =     8.11s     Find the "Списки" Button
+    t =     8.19s     Check for interrupting elements affecting "list.bullet" Button
+    t =     8.29s     Synthesize event
+    t =     8.60s     Wait for io.github.lnikitin.asterleo to idle
+    t =    11.03s Waiting 45.0s for Any (First Match) to exist
+    t =    12.08s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    12.08s         Checking existence of `Any (First Match)`
+    t =    13.69s Waiting 45.0s for Button (First Match) to exist
+    t =    14.76s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    14.76s         Checking existence of `Button (First Match)`
+    t =    17.02s Tap Button (First Match)
+    t =    17.02s     Wait for io.github.lnikitin.asterleo to idle
+    t =    17.02s     Find the Button (First Match)
+    t =    17.45s     Check for interrupting elements affecting "notice" Button
+    t =    17.55s     Synthesize event
+    t =    17.87s     Wait for io.github.lnikitin.asterleo to idle
+    t =    18.09s Waiting 10.0s for "Отмена" Button to exist
+    t =    19.13s     Checking `Expect predicate `existsNoRetry == 1` for object "Отмена" Button`
+    t =    19.13s         Checking existence of `"Отмена" Button`
+    t =    20.47s Tap "Отмена" Button
+    t =    20.48s     Wait for io.github.lnikitin.asterleo to idle
+    t =    20.48s     Find the "Отмена" Button
+    t =    20.62s     Check for interrupting elements affecting "Отмена" Button
+    t =    20.78s     Synthesize event
+    t =    21.10s     Wait for io.github.lnikitin.asterleo to idle
+    t =    21.74s Tear Down
+Test Case '-[AsterleoUITests.AsterleoUITests test9News]' passed (22.115 seconds).
+Test Suite 'AsterleoUITests' passed at 2026-12-31 09:56:40.738.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 948.000 (948.040) seconds
+Test Suite 'AsterleoUITests.xctest' passed at 2026-12-31 09:56:40.739.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 948.000 (948.041) seconds
+Test Suite 'Selected tests' passed at 2026-12-31 09:56:40.740.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 948.000 (948.046) seconds
+2026-12-31 09:56:42.963 xcodebuild[20212:70989] [MT] IDETestOperationsObserverDebug: 961.785 elapsed -- Testing started completed.
+2026-12-31 09:56:42.964 xcodebuild[20212:70989] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-31 09:56:42.964 xcodebuild[20212:70989] [MT] IDETestOperationsObserverDebug: 961.785 sec, +961.785 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/dd/Logs/Test/Test-Asterleo-2026.12.31_09-40-33--0100.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Asterleo.xcodeproj -scheme Asterleo -destination id=8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F -derivedDataPath /tmp/dd "-only-testing:AsterleoUITests/AsterleoUITests/test6Dark" -retry-tests-on-failure -test-iterations 3
+
+Retrying tests on failure. Running tests repeatedly up to 3 times.
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  AsterleoCore: /Users/runner/work/runleo/runleo/ios/Core
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+2026-12-31 09:57:06.013149-0100 AsterleoUITests-Runner[58129:164652] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-31 09:57:08.155.
+Test Suite 'AsterleoUITests.xctest' started at 2026-12-31 09:57:08.156.
+Test Suite 'AsterleoUITests' started at 2026-12-31 09:57:08.156.
+Test Case '-[AsterleoUITests.AsterleoUITests test6Dark]' started (Iteration 1 of 3).
+    t =     0.00s Start Test at 2026-12-31 09:57:08.157
+    t =     0.24s Set Up
+    t =     0.24s Open io.github.lnikitin.asterleo
+    t =     0.24s     Launch io.github.lnikitin.asterleo
+2026-12-31 09:57:09.139 xcodebuild[57334:162689] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-31 09:57:09.140 xcodebuild[57334:162689] [MT] IDELaunchParametersSnapshot: no debugger version
+objc[58129]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x10a164310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10a9d0398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =     5.21s         Setting up automation session
+    t =     7.51s         Wait for io.github.lnikitin.asterleo to idle
+    t =    11.95s Waiting 15.0s for Any (First Match) to exist
+    t =    12.99s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    12.99s         Checking existence of `Any (First Match)`
+    t =    14.73s Waiting 15.0s for Button (First Match) to exist
+    t =    15.77s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    15.78s         Checking existence of `Button (First Match)`
+    t =    16.01s Tap Button (First Match)
+    t =    16.01s     Wait for io.github.lnikitin.asterleo to idle
+    t =    16.01s     Find the Button (First Match)
+    t =    16.23s     Check for interrupting elements affecting "Купить билеты в Ташкент, Поездка в Ташкент" Button
+    t =    16.35s     Synthesize event
+    t =    16.68s     Wait for io.github.lnikitin.asterleo to idle
+    t =    19.03s Tap "task-close" Button
+    t =    19.03s     Wait for io.github.lnikitin.asterleo to idle
+    t =    19.03s     Find the "task-close" Button
+    t =    19.83s     Check for interrupting elements affecting "task-close" Button
+    t =    20.06s     Synthesize event
+    t =    20.41s     Wait for io.github.lnikitin.asterleo to idle
+    t =    21.27s Tap "Планы" Button
+    t =    21.27s     Wait for io.github.lnikitin.asterleo to idle
+    t =    21.28s     Find the "Планы" Button
+    t =    21.37s     Check for interrupting elements affecting "calendar" Button
+    t =    21.51s     Synthesize event
+    t =    21.82s     Wait for io.github.lnikitin.asterleo to idle
+    t =    25.38s Tap "Списки" Button
+    t =    25.38s     Wait for io.github.lnikitin.asterleo to idle
+    t =    25.39s     Find the "Списки" Button
+    t =    25.45s     Check for interrupting elements affecting "list.bullet" Button
+    t =    25.73s     Synthesize event
+    t =    26.07s     Wait for io.github.lnikitin.asterleo to idle
+    t =    29.69s Tap "add-task" Button
+    t =    29.69s     Wait for io.github.lnikitin.asterleo to idle
+    t =    29.69s     Find the "add-task" Button
+    t =    29.77s     Check for interrupting elements affecting "add-task" Button
+    t =    29.97s     Synthesize event
+    t =    30.28s     Wait for io.github.lnikitin.asterleo to idle
+    t =    32.20s Tear Down
+Test Case '-[AsterleoUITests.AsterleoUITests test6Dark]' passed (32.970 seconds).
+Test Suite 'AsterleoUITests' passed at 2026-12-31 09:57:41.128.
+	 Executed 1 test, with 0 failures (0 unexpected) in 32.970 (32.972) seconds
+Test Suite 'AsterleoUITests.xctest' passed at 2026-12-31 09:57:41.129.
+	 Executed 1 test, with 0 failures (0 unexpected) in 32.970 (32.973) seconds
+Test Suite 'Selected tests' passed at 2026-12-31 09:57:41.130.
+	 Executed 1 test, with 0 failures (0 unexpected) in 32.970 (32.975) seconds
+2026-12-31 09:57:42.085 xcodebuild[57334:162689] [MT] IDETestOperationsObserverDebug: 41.162 elapsed -- Testing started completed.
+2026-12-31 09:57:42.085 xcodebuild[57334:162689] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-31 09:57:42.085 xcodebuild[57334:162689] [MT] IDETestOperationsObserverDebug: 41.162 sec, +41.162 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/dd/Logs/Test/Test-Asterleo-2026.12.31_09-56-55--0100.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
