@@ -21,8 +21,8 @@ serde_json = "1"
 slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "accessibility", "raw-window-handle-06", "unstable-winit-030"] }
 
 [target.'cfg(windows)'.dependencies]
-windows-future = "0.3"
-windows = { version = "0.62", features = [
+windows-future = "0.101"
+windows = { version = "0.101", features = [
     "Data_Xml_Dom",
     "Foundation_Collections",
     "Security_Credentials_UI",
@@ -56,5 +56,5 @@ winresource = "0.1"
 
 [dev-dependencies]
 i-slint-backend-testing = { version = "=1.19.1", default-features = false }
-p256 = { version = "0.13", default-features = false, features = ["ecdsa"] }
+p256 = { version = "0.14", default-features = false, features = ["ecdsa"] }
 ureq = { version = "3", default-features = false }
