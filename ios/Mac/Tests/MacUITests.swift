@@ -310,7 +310,7 @@ final class MacUITests: XCTestCase {
         shot("11b-chosen")
         app.typeKey(.return, modifierFlags: [])
         run { try await friend.wait { $0.open(in: .assigned).map(\.title) == ["Забронировать отель"] } }
-        click("Обменять деньги")
+        click("Купить билеты в Ташкент")
         let assign = app.descendants(matching: .any)["assign"].firstMatch
         XCTAssert(assign.waitForExistence(timeout: 10))
         let menu = app.menuButtons["Назначить"].firstMatch
@@ -321,7 +321,7 @@ final class MacUITests: XCTestCase {
         sleep(1)
         shot("11c-assigned")
         app.typeKey("4", modifierFlags: .command)
-        find("Обменять деньги")
+        find("Купить билеты в Ташкент")
         sleep(1)
         shot("11d-mine")
 

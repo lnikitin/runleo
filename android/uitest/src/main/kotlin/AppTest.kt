@@ -425,7 +425,8 @@ class AppTest {
         id("note")
         pause(1500)
         // The keys of a keyboard, as the program for the test cannot use the one on the screen
-        for (command in listOf(enter, "input text -%sbread", enter, "input text milk", enter, enter)) { shell(command); pause(400) }
+        // and not faster than a person: "- " becomes a bullet before the next letter comes.
+        for (command in listOf(enter, "input text -", "input keyevent 62", "input text bread", enter, "input text milk", enter, enter)) { shell(command); pause(400) }
         find(By.desc(say("Полужирный", "Bold"))).click()
         pause(400)
         shell("input text total")
@@ -437,7 +438,7 @@ class AppTest {
         pause()
         shot("18-note")
         // Another device goes on with it.
-        tablet.edit { task(tasks.first { it.title == "Подготовить презентацию" }.id)!!.let { setNote(it.id, it.note.replace("milk", "[milk](https://example.com)"), it.note) } }
+        tablet.edit { tasks.first { it.title == "Подготовить презентацию" }.let { setNote(it.id, it.note.replace("milk", "[milk](https://example.com)"), it.note) } }
         pause(1500)
         shot("18a-note-link")
         tap("note-close")

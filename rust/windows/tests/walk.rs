@@ -707,6 +707,10 @@ fn answers(status: u16, body: String) -> String {
         for mut s in server.incoming().flatten() {
             let _ = s.read(&mut [0; 65536]);
             let _ = write!(s, "HTTP/1.1 {status} X\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+            // The rest of the request: closing before it is read would look like a broken connection.
+            let _ = s.shutdown(std::net::Shutdown::Write);
+            let _ = s.set_read_timeout(Some(Duration::from_millis(500)));
+            while s.read(&mut [0; 65536]).is_ok_and(|n| n > 0) {}
         }
     });
     address

@@ -104,3 +104,35 @@ extension TaskList {
 
 func taskCount(_ n: Int) -> String { String(localized: "\(n) tasks") }
 func doneCount(_ n: Int) -> String { String(localized: "\(n) completed") }
+
+// Files
+
+func sizeLabel(_ bytes: Int64) -> String {
+    let (number, isMB) = sizeText(bytes), own = appLanguage == "en" ? number : number.replacingOccurrences(of: ".", with: ",")
+    return isMB ? tr("{0} MB", own) : tr("{0} KB", own)
+}
+
+extension Room {
+    var label: String { tr("{0} of {1} are taken", sizeLabel(used), sizeLabel(limit)) }
+}
+
+extension NoRoom {
+    /// Why the file [name] cannot be added to a task
+    func text(_ name: String, _ room: Room) -> String {
+        switch self {
+        case .large: tr("“{0}” is too large. A file can take up to {1}.", name, sizeLabel(room.file))
+        case .task: tr("The files of one task can take up to {0} together.", sizeLabel(room.task))
+        case .full: tr("There is no more room for files: {0} of {1} are taken. Delete files you no longer need.", sizeLabel(room.used), sizeLabel(room.limit))
+        case .unreadable: tr("“{0}” cannot be read.", name)
+        }
+    }
+
+    /// The same in short, for a file that is on its way
+    var short: String {
+        switch self {
+        case .large: tr("The file is too large")
+        case .task, .full: tr("No room for this file")
+        case .unreadable: tr("The file cannot be read")
+        }
+    }
+}

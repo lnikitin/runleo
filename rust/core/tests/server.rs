@@ -190,6 +190,10 @@ fn another_address(server: &str) {
         for mut s in old.incoming().flatten() {
             let _ = s.read(&mut [0; 65536]);
             let _ = write!(s, "HTTP/1.1 410 Gone\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+            // The rest of the request: closing before it is read would look like a broken connection.
+            let _ = s.shutdown(std::net::Shutdown::Write);
+            let _ = s.set_read_timeout(Some(Duration::from_millis(500)));
+            while s.read(&mut [0; 65536]).is_ok_and(|n| n > 0) {}
         }
     });
     a.syncer.move_to(&address);

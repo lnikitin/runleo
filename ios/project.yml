@@ -26,6 +26,7 @@ targets:
     dependencies:
       - {package: Core, product: AsterleoCore}
       - target: AsterleoWidgets
+      - target: AsterleoShare
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: io.github.lnikitin.asterleo
       ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -81,6 +82,43 @@ targets:
         AsterleoKeychain: *keychain
     entitlements:
       path: Widgets/AsterleoWidgets.entitlements
+      properties:
+        keychain-access-groups: [*keychain]
+        com.apple.security.application-groups: [group.io.github.lnikitin.asterleo]
+  AsterleoShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Share
+      - {path: Shared, includes: [Shared.swift, Text.swift]}
+      - *service
+    dependencies:
+      - {package: Core, product: AsterleoCore}
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: io.github.lnikitin.asterleo.share
+      TARGETED_DEVICE_FAMILY: 1
+    info:
+      path: Share/Info.plist
+      properties:
+        CFBundleDisplayName: Asterleo
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, ru, uz]
+        NSAppTransportSecurity: {NSAllowsLocalNetworking: true}
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: ShareController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsWebPageWithMaxCount: 1
+              NSExtensionActivationSupportsImageWithMaxCount: 20
+              NSExtensionActivationSupportsMovieWithMaxCount: 5
+              NSExtensionActivationSupportsFileWithMaxCount: 20
+        AsterleoKeychain: *keychain
+    entitlements:
+      path: Share/AsterleoShare.entitlements
       properties:
         keychain-access-groups: [*keychain]
         com.apple.security.application-groups: [group.io.github.lnikitin.asterleo]

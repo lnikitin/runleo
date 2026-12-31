@@ -37,6 +37,7 @@ OWN = {
     "Show a month": ("Показать месяц", "Oyni ko‘rsatish"),
     "Remind in an hour": ("Отложить на час", "Bir soatdan keyin eslatish"),
     "Move to tomorrow": ("Перенести на завтра", "Ertaga ko‘chirish"),
+    "Open Asterleo and sign in, then share again.": ("Откройте Asterleo и войдите, а потом поделитесь ещё раз.", "Asterleo’ni ochib kiring, keyin yana ulashing."),
     "Next step": ("Следующий шаг", "Keyingi bosqich"),
     "None": ("Нет", "Yo‘q"),
     "Important tasks": ("Важные", "Muhim"),
@@ -219,7 +220,7 @@ def catalog(strings: dict) -> str:
 def main() -> int:
     known = {**shared(), **OWN}
     files, missing, needed = {}, set(), set()
-    for folder, *parts in (("App", "Common", "Shared"), ("Mac", "Common", "Shared"), ("Widgets", "Shared")):
+    for folder, *parts in (("App", "Common", "Shared"), ("Mac", "Common", "Shared"), ("Widgets", "Shared"), ("Share", "Shared")):
         keys = used(folder, *parts)
         needed |= keys
         missing |= keys - known.keys()

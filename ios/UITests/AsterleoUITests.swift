@@ -394,8 +394,9 @@ final class AsterleoUITests: XCTestCase {
         sleep(1)
         XCTAssertEqual(app.staticTexts["selected"].label, "Выбрано: 2")
         shot("17-selection")
-        app.buttons["selection-more"].firstMatch.tap()
-        find("Отметить как важное", in: .button).tap()
+        let important = app.buttons["Отметить как важное"].firstMatch
+        press(app.buttons["selection-more"].firstMatch, until: important)
+        important.tap()
         XCTAssert(app.buttons["selection-delete"].waitForNonExistence(timeout: 10))
         run {
             try await tablet.wait { db in
@@ -647,7 +648,7 @@ final class AsterleoUITests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         sleep(1)
         find("Поездка в Ташкент", in: .button).tap()
-        find("Обменять деньги")
+        find("Купить билеты в Ташкент")
         press(app.buttons["share"].firstMatch, until: app.buttons["create-link"])
         sleep(1)
         shot("77-share")
@@ -662,12 +663,31 @@ final class AsterleoUITests: XCTestCase {
         find("Анна", timeout: 30)
         sleep(1)
         shot("79-members")
+        // The share sheet gives the link to Asterleo itself, like that of any other app.
+        for _ in 0..<4 where !app.buttons["Отправить ссылку"].isHittable { app.swipeDown() }
+        app.buttons["Отправить ссылку"].tap()
+        let own = app.cells.matching(NSPredicate(format: "label == 'Asterleo'")).firstMatch
+        XCTAssert(own.waitForExistence(timeout: 30), "Asterleo is not in the share sheet")
+        sleep(2)
+        shot("79a-share-sheet")
+        own.tap()
+        let addShared = app.buttons["shared-add"]
+        XCTAssert(addShared.waitForExistence(timeout: 30))
+        sleep(3)
+        shot("79b-shared")
+        addShared.tap()
+        XCTAssert(addShared.waitForNonExistence(timeout: 30))
+        let address = shown.label, tablet = SecondDevice(), server = server
+        run {
+            try await tablet.signIn(server: server, username: "test", password: "test-password")
+            try await tablet.wait { db in db.tasks.contains { $0.note.contains(address) || $0.title.contains(address) } }
+        }
         let stop = app.buttons["stop-sharing"]
         for _ in 0..<4 where !(stop.exists && stop.isHittable) { app.swipeUp() }
         stop.tap()
         app.alerts.buttons["Закрыть общий доступ"].firstMatch.tap()
         XCTAssert(app.buttons["share-close"].waitForNonExistence(timeout: 30))
-        find("Обменять деньги")
+        find("Купить билеты в Ташкент")
         run { try await friend.wait { $0.list(link.list) == nil } }
     }
 

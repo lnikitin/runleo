@@ -832,6 +832,29 @@
         }
       }
     },
+    "No room for this file": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No room for this file"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет места для этого файла"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu fayl uchun joy yo‘q"
+          }
+        }
+      }
+    },
     "No tasks": {
       "extractionState": "manual",
       "localizations": {
@@ -1246,6 +1269,98 @@
         }
       }
     },
+    "The file cannot be read": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file cannot be read"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл не читается"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faylni o‘qib bo‘lmadi"
+          }
+        }
+      }
+    },
+    "The file is too large": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is too large"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл слишком большой"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fayl juda katta"
+          }
+        }
+      }
+    },
+    "The files of one task can take up to {0} together.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The files of one task can take up to {0} together."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файлы одной задачи могут занимать вместе не больше {0}."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitta vazifaning fayllari birgalikda {0} dan oshmasligi kerak."
+          }
+        }
+      }
+    },
+    "There is no more room for files: {0} of {1} are taken. Delete files you no longer need.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no more room for files: {0} of {1} are taken. Delete files you no longer need."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Место для файлов закончилось: занято {0} из {1}. Удалите ненужные файлы."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fayllar uchun joy tugadi: {1} dan {0} band. Keraksiz fayllarni o‘chiring."
+          }
+        }
+      }
+    },
     "This week and the nearest tasks with a due date.": {
       "extractionState": "manual",
       "localizations": {
@@ -1449,6 +1564,121 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kecha"
+          }
+        }
+      }
+    },
+    "{0} KB": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{0} KB"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{0} КБ"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{0} KB"
+          }
+        }
+      }
+    },
+    "{0} MB": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{0} MB"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{0} МБ"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{0} MB"
+          }
+        }
+      }
+    },
+    "{0} of {1} are taken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{0} of {1} are taken"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Занято {0} из {1}"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{1} dan {0} band"
+          }
+        }
+      }
+    },
+    "“{0}” cannot be read.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“{0}” cannot be read."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось прочитать файл «{0}»."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«{0}» faylini o‘qib bo‘lmadi."
+          }
+        }
+      }
+    },
+    "“{0}” is too large. A file can take up to {1}.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“{0}” is too large. A file can take up to {1}."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл «{0}» слишком большой. Можно добавить файл до {1}."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«{0}» fayli juda katta. Fayl hajmi {1} gacha bo‘lishi mumkin."
           }
         }
       }

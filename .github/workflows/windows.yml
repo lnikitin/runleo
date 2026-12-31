@@ -31,7 +31,9 @@ jobs:
           (cd server && MICROSOFT_IMPORT_CLIENT_ID=test-client nohup python3 tests/chaos.py 18080 > /tmp/chaos.txt 2>&1 &)
           (cd server && nohup python3 tests/fake_microsoft.py 18083 > /tmp/microsoft.txt 2>&1 &)
           for i in $(seq 60); do grep -q ready /tmp/chaos.txt && break; sleep 1; done
-          mkdir -p /tmp/shots && cd rust && ASTERLEO_TEST_SERVER=http://127.0.0.1:18080 ASTERLEO_TEST_MICROSOFT=http://127.0.0.1:18083 ASTERLEO_SHOTS=/tmp/shots cargo test -p asterleo -- --nocapture
+          mkdir -p /tmp/shots && cd rust && ASTERLEO_TEST_SERVER=http://127.0.0.1:18080 ASTERLEO_TEST_MICROSOFT=http://127.0.0.1:18083 ASTERLEO_SHOTS=/tmp/shots cargo test -p asterleo -- --nocapture 2>&1 | tee /tmp/log.txt; s=${PIPESTATUS[0]}
+          grep -A4 "panicked at" /tmp/log.txt | grep -v "RUST_BACKTRACE" | cut -c1-600 | while read -r x; do echo "::error title=walk::$x"; done
+          exit $s
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with: {name: windows-pictures, path: /tmp/shots}
