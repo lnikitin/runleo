@@ -123,6 +123,7 @@ fn against_a_server() {
     another_address(&server);
     files_arrive(&server);
     files_from_microsoft(&server);
+    others_are_heard(&server);
     changes_arrive_at_once(&server);
     nothing_is_lost(&server);
     nothing_is_lost_between_people(&server);
@@ -134,6 +135,51 @@ impl Drop for Program {
     fn drop(&mut self) {
         let _ = self.0.kill().and_then(|()| self.0.wait());
     }
+}
+
+/// What the others do in a shared list is told once, and joining it is no news.
+fn others_are_heard(server: &str) {
+    let person = |skew: i64, heard: bool| {
+        let name = format!("h{}{}", now() % 1_000_000_000, random_id());
+        chaos(server, &format!("user={name}"));
+        let (mut d, news) = (Device::blank(server, &name, skew), Arc::new(Mutex::new(Vec::<Activity>::new())));
+        if heard {
+            let news = news.clone();
+            Arc::get_mut(&mut d.syncer).unwrap().heard = Some(Box::new(move |all| news.lock().unwrap().extend(all)));
+        }
+        d.syncer.sync(false).unwrap();
+        (d, news)
+    };
+    let ((lev, _), (anna, news)) = (person(0, false), person(-3 * 3_600_000, true));
+    let list = lev.edit(|db| db.add_list("Ремонт", None));
+    let add = |d: &Device, title: &str, assignee: Option<&str>| d.edit(|db| db.add_task(NewTask { title, list: Some(&list), assignee, ..NewTask::default() })).unwrap();
+    let paint = add(&lev, "Купить краску", None);
+    lev.syncer.share(&list, "Лев").unwrap();
+    anna.syncer.join(&Link::find(&lev.syncer.link(&list).unwrap()).unwrap(), "Анна").unwrap();
+    lev.syncer.sync(false).unwrap();
+    anna.syncer.sync(false).unwrap();
+    let heard = || {
+        lev.syncer.sync(false).unwrap();
+        anna.syncer.sync(false).unwrap();
+        std::mem::take(&mut *news.lock().unwrap()).into_iter().map(|a| (a.deed, a.who, a.title)).collect::<Vec<_>>()
+    };
+    assert_eq!(heard(), []);
+    let (me, walls) = (anna.db().member(&list), add(&lev, "Измерить стены", None));
+    thread::sleep(Duration::from_millis(5));
+    let door = add(&lev, "Дверь", Some(&me));
+    let said = |deed, title: &str| (deed, "Лев".to_string(), title.to_string());
+    assert_eq!(heard(), [said(Deed::Added, "Измерить стены"), said(Deed::Assigned, "Дверь")]);
+    lev.edit(|db| db.set_done(&paint, true));
+    thread::sleep(Duration::from_millis(5));
+    lev.edit(|db| {
+        db.assign(&walls, Some(&me));
+        db.set_note(&door, "white", "");
+    });
+    assert_eq!(heard(), [said(Deed::Completed, "Купить краску"), said(Deed::Assigned, "Измерить стены")]);
+    add(&anna, "Кисти", None); // her own doing, and nothing that is news
+    lev.edit(|db| db.change(Table::Tasks, &door, [("title", "Белая дверь".into())]));
+    assert_eq!(heard(), []);
+    assert_eq!(anna.db().latest_activity(now() - 60_000).map(|a| a.title), Some("Измерить стены".into()));
 }
 
 /// A device that is out of date does not write over what it cannot read, and goes on with everything else.

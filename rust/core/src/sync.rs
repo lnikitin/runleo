@@ -1,5 +1,6 @@
 use crate::api::{StandIn, Who, agent};
-use crate::{Api, ApiError, Database, Keys, Service, SignIn, Storage};
+use crate::rows::RowExt;
+use crate::{Activity, Api, ApiError, Database, Keys, Known, Service, SignIn, Storage};
 use serde_json::Value;
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -27,13 +28,16 @@ pub struct Syncer {
     /// The address of the public service that this app is made for; empty for one that asks for the address
     pub public: String,
     pub service: Service,
+    /// Is told what the other members have done in the shared lists.
+    pub heard: Option<Box<dyn Fn(Vec<Activity>) + Send + Sync>>,
+    known: Mutex<Option<Known>>,
 }
 
 pub(crate) type Result<T> = std::result::Result<T, ApiError>;
 
 impl Syncer {
     pub fn new(storage: Storage, tokens: Arc<dyn TokenStore>, makes_keys: bool) -> Syncer {
-        Syncer { storage, tokens, agent: agent(), makes_keys, gate: Mutex::new(()), stand_in: None, public: String::new(), service: Service::built_in() }
+        Syncer { storage, tokens, agent: agent(), makes_keys, gate: Mutex::new(()), stand_in: None, public: String::new(), service: Service::built_in(), heard: None, known: Mutex::new(None) }
     }
 
     pub(crate) fn gate(&self) -> MutexGuard<'_, ()> {
@@ -76,10 +80,28 @@ impl Syncer {
     /// First the rows of the account, because they tell which shared lists there are, and then those of each shared list. A list
     /// that makes trouble does not keep the others from going on.
     pub fn sync(&self, check: bool) -> Result<()> {
-        match self.sync_all(check) {
+        if self.heard.is_some() {
+            self.known.lock().unwrap().get_or_insert_with(|| self.storage.read().known());
+        }
+        let result = match self.sync_all(check) {
             Err(ApiError::Moved(line)) if self.follow(&line) => self.sync_all(true),
             Err(ApiError::Moved(line)) => Err(self.unsigned(&self.storage.read().server, line)),
             r => r,
+        };
+        self.tell_activity();
+        result
+    }
+
+    /// Every change is told once, also if two syncs run at the same time. After a day it is no news any more.
+    fn tell_activity(&self) {
+        let Some(heard) = &self.heard else { return };
+        let news = {
+            let (mut known, db) = (self.known.lock().unwrap(), self.storage.read());
+            let before = known.replace(db.known()).unwrap_or_default();
+            db.activity(&before, (db.time)() + db.clock - 86_400_000)
+        };
+        if !news.is_empty() {
+            heard(news);
         }
     }
 
@@ -137,7 +159,8 @@ impl Syncer {
             };
             let (cursor, sent) = (start.store(place).map_or("", |s| &s.cursor), start.outgoing(place));
             let asked = (start.time)();
-            let reply = match api.sync(place, &keys, cursor, &sent, Who::Token(&token), !checked && sent.is_empty()) {
+            let told = place.filter(|list| start.is_worth_telling(list, &sent));
+            let reply = match api.sync(place, &keys, cursor, &sent, Who::Token(&token), !checked && sent.is_empty(), told.is_some()) {
                 Err(ApiError::Unauthorized) => {
                     if self.tokens.token().as_deref() == Some(&token) {
                         self.tokens.set_token(None);
@@ -173,6 +196,9 @@ impl Syncer {
                 }
                 db.merge(place, &reply, &sent, &keys);
                 db.set_clock(reply.now, asked);
+                if let Some(list) = told.filter(|_| sent.iter().all(|(t, row)| reply.accepted.contains_key(&(*t, row.id().to_string())))) {
+                    db.set_told(list, asked + start.clock);
+                }
                 // An edit in the meantime changes the sum, so only quiet moments count.
                 if reply.more || db.is_waiting(place) {
                     return Next::Again;

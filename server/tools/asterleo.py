@@ -36,7 +36,10 @@ which it is sealed: 1. If an app finds another one, a newer app has made this, s
 none of its own changes of that row, and asks the user to update it. How the versions of the protocol get along is in
 rust/server/src/sync.rs, and how an app follows a server that has moved is below, at signed().
 
-`assigned_to` and `completed_by` of a task are ids of members. Each list has its own, so in another one they mean nobody.
+`assigned_to`, `completed_by`, `created_by` and `assigned_by` of a task are ids of members. Each list has its own, so in another one
+they mean nobody. From the last three a device sees what the others have done, and shows it as a notification: see happened(). The
+server may be asked to wake up the phones of the other members. It cannot know what is worth that, so the device that sends
+the rows says so, and nothing more: `tell` in the request, see worth_telling().
 A member joins with a link that has the secret in its last part, which browsers do not send. When somebody is removed, the
 owner makes a new secret and seals it for each of the others with a key that only the two of them can compute (ECDH on P-256
 of the pairs that the devices make when they join). So neither the server nor the one who was removed learns it, and the
@@ -544,6 +547,36 @@ def imported(table: str, old: Row, new: Row) -> Row:
 # ---------- Notes ----------
 
 
+def happened(old: Row | None, new: Row, me: str, since: int) -> tuple[str, str] | None:
+    """What another member has done with a task of a shared list after `since`: a word and the member. [old] is how the task was before
+    the sync, [me] is the user in this list. The next task of a repeating one makes no news of its own: its `from` says where it is from."""
+    def by(field: str, at: int) -> str | None:
+        return new.get(field) if new.get(field) != me and at > since else None
+
+    if new.get("deleted"):
+        return None
+    old = None if old is None or old.get("deleted") else old
+    done, mine, made = bool(new.get("is_completed")), new.get("assigned_to") == me, old is None and not new.get("from")
+    if mine and not done and (made or old and old.get("assigned_to") != me) and (who := by("assigned_by", stamp(new, "assigned_to"))):
+        return "assigned", who
+    if done and not (old and old.get("is_completed")) and (who := by("completed_by", stamp(new, "is_completed"))):
+        return "completed", who
+    if made and not done and (who := by("created_by", stamp(new, "created_at"))):
+        return "added", who
+    return None
+
+
+def worth_telling(row: Row, me: str, told: int) -> bool:
+    """Whether the change that this device sends is one that others want to hear of. [told] is the moment of the last request in which it
+    said so for this list."""
+    if row.get("deleted"):
+        return False
+    made = not row.get("from")
+    return (made and row.get("created_by") == me and stamp(row, "created_at") > told
+            or bool(row.get("is_completed")) and row.get("completed_by") == me and stamp(row, "is_completed") > told
+            or made and row.get("assigned_by") == me and row.get("assigned_to") not in (None, me) and stamp(row, "assigned_to") > told)
+
+
 def merge_text(base: str, ours: str, theirs: str) -> str:
     """Three-way merge by lines. Where both sides changed the same lines, both versions stay, one after the other."""
     if ours == theirs or theirs == base:
@@ -821,7 +854,7 @@ class Store(Device):
         while True:
             request = self.request()
             asking = check and not request["items"]
-            reply = self.post(self.path, {"protocol": 3, "key": self.keys.check, "cursor": request["cursor"], "items": request["items"], "check": asking})
+            reply = self.post(self.path, {"protocol": 3, "key": self.keys.check, "cursor": request["cursor"], "items": request["items"], "check": asking} | request.get("tell", {}))
             keys = {self.keys.name(*k): k for k in request["sent"]}
             for name in reply["rejected"]:
                 self.refused[keys[name]] = request["sent"][keys[name]]["updated_at"]
@@ -876,6 +909,18 @@ class SharedList(Store):
         super().__init__(clock, Keys(secret), post, SHARED, f"spaces/{id}/sync")
         self.id = id
         self.locked = False  # there is another secret, and it could not be opened: the user needs a new link
+        self.me = lambda: ""  # the user in this list
+        self.told: dict[str, int] = {}  # of the device: when the others were told of something for the last time, for each list
+
+    def request(self) -> dict[str, Any]:
+        request = super().request()
+        worth = any(t == "tasks" and worth_telling(r, self.me(), self.told.get(self.id, 0)) for (t, _), r in request["sent"].items())
+        return request | ({"tell": {"tell": True}} if worth else {})
+
+    def take(self, request: dict[str, Any], reply: dict[str, Any]) -> None:
+        if request["cursor"] == self.cursor and "tell" in request and request["sent"].keys() <= reply["accepted"].keys():
+            self.told[self.id] = request["at"]
+        super().take(request, reply)
 
     def settle(self) -> None:
         pass  # there is one list, and its tasks belong to it whatever they say
@@ -905,6 +950,7 @@ class App(Store):
     def __init__(self, clock, keys: Keys, post):
         super().__init__(clock, keys, post)
         self.shared: dict[str, SharedList] = {}
+        self.told: dict[str, int] = {}
         # Edits of rows that have moved into a shared list on another device in the meantime. They follow the row.
         self.moving: dict[tuple[str, str], Row] = {}
         self.held = self._still_here
@@ -1183,6 +1229,7 @@ class App(Store):
     def _store(self, id: str, secret: bytes) -> SharedList:
         s = self.shared[id] = SharedList(self.now, id, secret, self.post)
         s.held, s.difference = lambda t, i: self._moves(s, t, i), self.difference
+        s.me, s.told = lambda: self.rows["spaces"].get(id, {}).get("member", ""), self.told
         return s
 
     def share(self, id: str, name: str, secret: bytes | None = None, member: str | None = None, pair: tuple[str, str] | None = None) -> None:

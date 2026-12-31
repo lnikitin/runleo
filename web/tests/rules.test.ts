@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { happened, worthTelling } from "../src/core/activity.ts";
 import { Database } from "../src/core/database.ts";
 import { fileName, filesOf, lengthOf, needed, openPart, sealPart, sizeText } from "../src/core/files.ts";
 import { day, dayAt, isoDay, later, nextMonday, parseDay, timeOn, weekday } from "../src/core/day.ts";
@@ -206,6 +207,14 @@ test("histories", () => {
       if (step.pending !== undefined) assert.equal(db.pending, step.pending, place);
     });
   }
+});
+
+test("what others do in shared lists", () => {
+  for (const c of rules.activity.happened) {
+    const old = c.old && !c.old.deleted ? { done: c.old.is_completed === true, assignee: textOf(c.old, "assigned_to") } : null;
+    assert.deepEqual(happened(old, c.new, "me", c.since)?.slice(0, 2) ?? null, c.result, JSON.stringify(c));
+  }
+  for (const c of rules.activity.worth) assert.equal(worthTelling(c.row, "me", c.told), c.result, JSON.stringify(c));
 });
 
 /** A database that has already received the default list. */

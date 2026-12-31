@@ -7718,6 +7718,6050 @@
    }
   ]
  },
+ "activity": {
+  "happened": [
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "boris",
+     "created_by": "boris",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 50,
+      "assigned_to": 250
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "me",
+     "created_by": "me",
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 100,
+      "created_at": 50
+     }
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": "anna",
+     "created_by": "boris",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 50
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "created_by": "me",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 250
+     }
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": true,
+     "assigned_to": "me",
+     "completed_by": "me",
+     "created_by": "me",
+     "stamps": {
+      "is_completed": 250,
+      "assigned_to": 100,
+      "created_at": 150
+     }
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "created_by": "anna",
+     "assigned_by": "boris",
+     "stamps": {
+      "is_completed": 50,
+      "assigned_to": 100,
+      "created_at": 150
+     }
+    },
+    "since": 100,
+    "result": [
+     "added",
+     "anna"
+    ]
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "created_by": "me",
+     "stamps": {
+      "created_at": 250
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "anna",
+     "created_by": null,
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 100
+     }
+    },
+    "since": 99,
+    "result": [
+     "assigned",
+     "anna"
+    ]
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "created_by": "me",
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 100,
+      "created_at": 100
+     }
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": "me",
+     "created_by": "anna",
+     "assigned_by": "me",
+     "from": "s",
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 50,
+      "created_at": 150
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "anna",
+     "created_by": null,
+     "assigned_by": "me",
+     "stamps": {
+      "created_at": 250
+     }
+    },
+    "since": 180,
+    "result": [
+     "completed",
+     "anna"
+    ]
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": true,
+     "assigned_to": "anna",
+     "created_by": "anna",
+     "stamps": {
+      "is_completed": 50,
+      "assigned_to": 50,
+      "created_at": 50
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "anna",
+     "created_by": "me",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 150,
+      "created_at": 100
+     }
+    },
+    "since": 100,
+    "result": [
+     "completed",
+     "anna"
+    ]
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_by": "boris",
+     "stamps": {
+      "is_completed": 150
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "completed_by": "anna",
+     "created_by": "me",
+     "stamps": {}
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "anna",
+     "created_by": "boris",
+     "assigned_by": "me",
+     "stamps": {
+      "assigned_to": 100
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": null,
+     "assigned_by": "me",
+     "stamps": {
+      "created_at": 50
+     }
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": null,
+     "assigned_by": null,
+     "stamps": {
+      "is_completed": 50,
+      "assigned_to": 150,
+      "created_at": 100
+     }
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "assigned_by": "anna"
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": true,
+     "assigned_to": "boris",
+     "completed_by": "anna",
+     "created_by": "me",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 100,
+      "assigned_to": 250
+     }
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "created_by": "me",
+     "assigned_by": "boris",
+     "stamps": {}
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "anna",
+     "created_by": "boris",
+     "assigned_by": "anna",
+     "from": "s"
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": true,
+     "assigned_to": "boris",
+     "completed_by": "anna",
+     "created_by": "anna",
+     "assigned_by": "anna"
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "created_by": "me",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 250,
+      "created_at": 50
+     }
+    },
+    "since": 100,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "created_by": "boris",
+     "assigned_by": null,
+     "stamps": {
+      "is_completed": 100,
+      "assigned_to": 150
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "created_by": "me",
+     "assigned_by": "me",
+     "stamps": {
+      "assigned_to": 100,
+      "created_at": 50
+     }
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": "anna",
+     "created_by": null,
+     "stamps": {
+      "is_completed": 250,
+      "assigned_to": 100,
+      "created_at": 100
+     }
+    },
+    "since": 99,
+    "result": [
+     "completed",
+     "anna"
+    ]
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": true,
+     "completed_by": "me",
+     "created_by": "anna",
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 50,
+      "created_at": 250
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "me",
+     "created_by": "me"
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": "me",
+     "created_by": "me"
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "created_by": "anna",
+     "assigned_by": "me",
+     "from": "s",
+     "stamps": {
+      "created_at": 150
+     }
+    },
+    "since": 100,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": null,
+     "created_by": "anna",
+     "from": "s",
+     "stamps": {
+      "assigned_to": 250,
+      "created_at": 100
+     }
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "boris",
+     "created_by": "me",
+     "assigned_by": null,
+     "from": "s",
+     "stamps": {
+      "assigned_to": 100,
+      "created_at": 100
+     }
+    },
+    "since": 180,
+    "result": [
+     "completed",
+     "boris"
+    ]
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "anna",
+     "created_by": "anna",
+     "assigned_by": "anna",
+     "stamps": {
+      "assigned_to": 50
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "anna",
+     "created_by": "me",
+     "assigned_by": null,
+     "stamps": {
+      "assigned_to": 250,
+      "created_at": 100
+     }
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": null,
+     "created_by": "boris",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 50,
+      "assigned_to": 100
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "boris",
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 150
+     }
+    },
+    "since": 100,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": "me",
+     "created_by": "me",
+     "assigned_by": null
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "anna",
+     "created_by": "me",
+     "stamps": {
+      "assigned_to": 150,
+      "created_at": 150
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "boris",
+     "assigned_by": "anna",
+     "stamps": {
+      "assigned_to": 150,
+      "created_at": 100
+     }
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "boris",
+     "created_by": null,
+     "assigned_by": "me",
+     "from": "s",
+     "stamps": {
+      "assigned_to": 150,
+      "created_at": 150
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "created_by": "anna",
+     "assigned_by": null,
+     "stamps": {
+      "assigned_to": 150,
+      "created_at": 100
+     }
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "anna",
+     "created_by": "boris",
+     "assigned_by": "boris",
+     "stamps": {
+      "created_at": 50
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "anna",
+     "created_by": "boris",
+     "assigned_by": "boris",
+     "from": "s",
+     "stamps": {
+      "created_at": 100
+     }
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "anna",
+     "created_by": "anna",
+     "stamps": {
+      "is_completed": 50
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "stamps": {
+      "is_completed": 50,
+      "created_at": 250
+     }
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "boris",
+     "created_by": "me",
+     "assigned_by": null,
+     "from": "s",
+     "stamps": {
+      "assigned_to": 50
+     }
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": null,
+     "created_by": "boris",
+     "assigned_by": "me",
+     "stamps": {}
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "created_by": "boris",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 100,
+      "created_at": 150
+     }
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": "me",
+     "created_by": "boris"
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": "boris",
+     "created_by": "boris",
+     "assigned_by": "boris",
+     "stamps": {}
+    },
+    "since": 0,
+    "result": [
+     "completed",
+     "boris"
+    ]
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": true,
+     "assigned_to": "anna",
+     "completed_by": null,
+     "created_by": "boris",
+     "assigned_by": "me"
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "stamps": {
+      "is_completed": 250,
+      "created_at": 50
+     }
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "me",
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 50
+     }
+    },
+    "since": 99,
+    "result": [
+     "assigned",
+     "anna"
+    ]
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "created_by": "boris",
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 150,
+      "created_at": 150
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": true,
+     "assigned_to": "me",
+     "completed_by": null,
+     "created_by": "me",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 100,
+      "assigned_to": 50,
+      "created_at": 50
+     }
+    },
+    "since": 100,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "created_by": "anna"
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": null,
+     "created_by": "anna",
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 100,
+      "assigned_to": 150
+     }
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "boris",
+     "created_by": "boris"
+    },
+    "since": 0,
+    "result": [
+     "added",
+     "boris"
+    ]
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "anna",
+     "created_by": "anna",
+     "assigned_by": "me"
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "boris",
+     "created_by": null,
+     "stamps": {
+      "is_completed": 50,
+      "assigned_to": 150,
+      "created_at": 150
+     }
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": null,
+     "stamps": {
+      "assigned_to": 250,
+      "created_at": 100
+     }
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "boris",
+     "created_by": "me",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 250
+     }
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "assigned_by": "boris",
+     "stamps": {
+      "is_completed": 50,
+      "assigned_to": 250
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "created_by": "anna",
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 100,
+      "assigned_to": 250
+     }
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": "me",
+     "created_by": null,
+     "assigned_by": "me",
+     "stamps": {
+      "assigned_to": 250,
+      "created_at": 100
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "created_by": "anna",
+     "assigned_by": "me",
+     "from": "s",
+     "stamps": {
+      "assigned_to": 250,
+      "created_at": 250
+     }
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": "anna",
+     "created_by": null,
+     "stamps": {
+      "assigned_to": 50
+     }
+    },
+    "since": 100,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "anna",
+     "created_by": "me",
+     "assigned_by": "anna",
+     "from": "s",
+     "stamps": {
+      "is_completed": 100,
+      "assigned_to": 150
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "anna",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 50,
+      "assigned_to": 50,
+      "created_at": 50
+     }
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "me",
+     "created_by": "anna",
+     "assigned_by": "me"
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "created_by": "me",
+     "assigned_by": null,
+     "stamps": {
+      "is_completed": 50,
+      "assigned_to": 100,
+      "created_at": 100
+     }
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": "me",
+     "created_by": "boris",
+     "assigned_by": "boris",
+     "stamps": {
+      "is_completed": 50,
+      "assigned_to": 100,
+      "created_at": 50
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "created_by": "me",
+     "stamps": {
+      "assigned_to": 100,
+      "created_at": 250
+     }
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "boris",
+     "created_by": "anna",
+     "assigned_by": "anna"
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "me",
+     "created_by": "boris",
+     "from": "s",
+     "stamps": {
+      "assigned_to": 100,
+      "created_at": 100
+     }
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": null,
+     "created_by": null,
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 250,
+      "assigned_to": 100,
+      "created_at": 150
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "boris",
+     "created_by": "boris"
+    },
+    "since": 99,
+    "result": [
+     "completed",
+     "boris"
+    ]
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "boris",
+     "created_by": "anna",
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 100,
+      "created_at": 250
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "boris",
+     "created_by": "anna",
+     "assigned_by": "boris"
+    },
+    "since": 100,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "me",
+     "created_by": "anna"
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "created_by": "me",
+     "assigned_by": "anna",
+     "stamps": {
+      "assigned_to": 150,
+      "created_at": 250
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "completed_by": "anna",
+     "created_by": "anna",
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 100,
+      "assigned_to": 50
+     }
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "completed_by": null,
+     "created_by": "me",
+     "stamps": {
+      "assigned_to": 250,
+      "created_at": 250
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": "me",
+     "assigned_by": "me"
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "me",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 150
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": false,
+     "completed_by": "anna",
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 100
+     }
+    },
+    "since": 0,
+    "result": [
+     "completed",
+     "anna"
+    ]
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": true,
+     "assigned_to": "anna",
+     "created_by": "anna",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 250,
+      "created_at": 100
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "assigned_by": "boris",
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 50
+     }
+    },
+    "since": 100,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "created_by": "boris",
+     "assigned_by": "boris",
+     "stamps": {
+      "is_completed": 250,
+      "assigned_to": 100,
+      "created_at": 100
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 250,
+      "created_at": 150
+     }
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": "me",
+     "created_by": "me",
+     "stamps": {
+      "is_completed": 100
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "me",
+     "created_by": null,
+     "stamps": {
+      "assigned_to": 250,
+      "created_at": 100
+     }
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "boris",
+     "created_by": "anna"
+    },
+    "since": 99,
+    "result": [
+     "added",
+     "anna"
+    ]
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "boris",
+     "created_by": "me",
+     "stamps": {
+      "is_completed": 100,
+      "assigned_to": 50,
+      "created_at": 150
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": "boris",
+     "created_by": null,
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 100,
+      "created_at": 150
+     }
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "anna",
+     "created_by": "boris",
+     "assigned_by": "me",
+     "stamps": {
+      "assigned_to": 100
+     }
+    },
+    "since": 99,
+    "result": [
+     "added",
+     "boris"
+    ]
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "created_by": null,
+     "assigned_by": "anna",
+     "from": "s",
+     "stamps": {
+      "is_completed": 250,
+      "assigned_to": 100,
+      "created_at": 150
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": "anna"
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "boris",
+     "created_by": "anna",
+     "assigned_by": "anna",
+     "stamps": {
+      "created_at": 150
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": null,
+     "created_by": "me",
+     "assigned_by": "boris",
+     "stamps": {
+      "is_completed": 100,
+      "assigned_to": 150,
+      "created_at": 50
+     }
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "me",
+     "created_by": "boris",
+     "assigned_by": "anna"
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "created_by": "anna",
+     "stamps": {
+      "is_completed": 50,
+      "assigned_to": 250
+     }
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "boris",
+     "assigned_by": null,
+     "stamps": {
+      "assigned_to": 250,
+      "created_at": 250
+     }
+    },
+    "since": 0,
+    "result": [
+     "completed",
+     "boris"
+    ]
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "anna",
+     "created_by": "anna",
+     "assigned_by": "anna",
+     "stamps": {
+      "created_at": 100
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "completed_by": "me",
+     "assigned_by": "boris",
+     "stamps": {
+      "is_completed": 50,
+      "created_at": 150
+     }
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": "me",
+     "created_by": "anna",
+     "from": "s",
+     "stamps": {
+      "is_completed": 50,
+      "created_at": 150
+     }
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "created_by": "me"
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "completed_by": "me",
+     "created_by": "anna",
+     "assigned_by": "anna"
+    },
+    "since": 100,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": "me",
+     "created_by": "me",
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 50
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "anna",
+     "created_by": "boris",
+     "assigned_by": "anna",
+     "from": "s",
+     "stamps": {
+      "is_completed": 250,
+      "assigned_to": 50,
+      "created_at": 150
+     }
+    },
+    "since": 0,
+    "result": [
+     "assigned",
+     "anna"
+    ]
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "anna",
+     "created_by": "anna",
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 50,
+      "created_at": 250
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "stamps": {
+      "is_completed": 100,
+      "assigned_to": 150,
+      "created_at": 50
+     }
+    },
+    "since": 100,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "anna",
+     "created_by": null,
+     "assigned_by": "me"
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "created_by": "anna",
+     "assigned_by": null,
+     "stamps": {
+      "is_completed": 250,
+      "assigned_to": 100,
+      "created_at": 50
+     }
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": null,
+     "created_by": "me",
+     "assigned_by": "me",
+     "from": "s"
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "boris",
+     "created_by": "me",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 150,
+      "created_at": 250
+     }
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "created_by": "boris",
+     "assigned_by": "boris",
+     "stamps": {}
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": "anna",
+     "created_by": "me",
+     "assigned_by": "anna"
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "anna",
+     "created_by": null,
+     "stamps": {}
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "anna",
+     "created_by": null,
+     "assigned_by": "anna",
+     "from": "s",
+     "stamps": {
+      "is_completed": 100,
+      "assigned_to": 150,
+      "created_at": 100
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "created_by": "boris",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 150,
+      "created_at": 150
+     }
+    },
+    "since": 100,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "created_by": "boris",
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 50,
+      "assigned_to": 100
+     }
+    },
+    "since": 100,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "created_by": "anna",
+     "assigned_by": "boris",
+     "from": "s",
+     "stamps": {}
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": null,
+     "assigned_by": "me"
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": null,
+     "created_by": "me"
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "anna",
+     "created_by": "me",
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 250,
+      "assigned_to": 250,
+      "created_at": 250
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "anna",
+     "created_by": "anna",
+     "stamps": {
+      "created_at": 250
+     }
+    },
+    "since": 100,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": null,
+     "created_by": null,
+     "assigned_by": "me",
+     "stamps": {
+      "assigned_to": 100,
+      "created_at": 50
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "created_by": "boris",
+     "assigned_by": "anna",
+     "stamps": {
+      "assigned_to": 100,
+      "created_at": 150
+     }
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": true,
+     "assigned_to": "me",
+     "assigned_by": "anna",
+     "from": "s"
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": "anna",
+     "created_by": null,
+     "from": "s",
+     "stamps": {
+      "is_completed": 150,
+      "created_at": 100
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "created_by": "anna",
+     "assigned_by": "boris",
+     "stamps": {
+      "is_completed": 100,
+      "assigned_to": 150,
+      "created_at": 250
+     }
+    },
+    "since": 100,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": null,
+     "created_by": "boris",
+     "assigned_by": "me",
+     "from": "s",
+     "stamps": {
+      "is_completed": 50,
+      "assigned_to": 50,
+      "created_at": 50
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": null,
+     "created_by": "me",
+     "assigned_by": "boris",
+     "from": "s"
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 50,
+      "assigned_to": 150,
+      "created_at": 100
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "assigned_by": "anna"
+    },
+    "since": 100,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": "anna",
+     "from": "s",
+     "stamps": {
+      "created_at": 50
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "created_by": "anna",
+     "assigned_by": "anna",
+     "from": "s"
+    },
+    "since": 100,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "anna",
+     "created_by": "me",
+     "assigned_by": "anna"
+    },
+    "since": 100,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "created_by": "me",
+     "assigned_by": "boris"
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "anna",
+     "created_by": "me",
+     "assigned_by": "anna",
+     "from": "s",
+     "stamps": {
+      "created_at": 100
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": null,
+     "created_by": "me",
+     "assigned_by": "me",
+     "stamps": {
+      "assigned_to": 100,
+      "created_at": 250
+     }
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "completed_by": "me",
+     "created_by": "me",
+     "assigned_by": "me"
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "assigned_by": null,
+     "from": "s",
+     "stamps": {
+      "is_completed": 50,
+      "assigned_to": 250
+     }
+    },
+    "since": 100,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": true,
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 250,
+      "created_at": 250
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": "boris",
+     "created_by": "me",
+     "assigned_by": "me"
+    },
+    "since": 99,
+    "result": [
+     "completed",
+     "boris"
+    ]
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": "me",
+     "created_by": "me",
+     "assigned_by": "me"
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 250,
+      "assigned_to": 100,
+      "created_at": 150
+     }
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "created_by": "me",
+     "assigned_by": "boris",
+     "from": "s"
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "boris",
+     "assigned_by": "me",
+     "from": "s",
+     "stamps": {
+      "is_completed": 100,
+      "created_at": 250
+     }
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": null,
+     "created_by": "anna",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 150
+     }
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": null,
+     "created_by": "anna"
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": true,
+     "created_by": "anna",
+     "assigned_by": "boris",
+     "stamps": {}
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": "anna",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 250
+     }
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "created_by": "me",
+     "assigned_by": "boris",
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 100,
+      "created_at": 150
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "created_by": "boris",
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 250,
+      "assigned_to": 50
+     }
+    },
+    "since": 0,
+    "result": [
+     "assigned",
+     "anna"
+    ]
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": "anna",
+     "created_by": "me",
+     "assigned_by": "anna"
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": "me",
+     "created_by": "anna",
+     "assigned_by": "anna",
+     "stamps": {}
+    },
+    "since": 100,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "me",
+     "created_by": "anna",
+     "assigned_by": "boris",
+     "stamps": {}
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "completed_by": "anna",
+     "assigned_by": "me",
+     "from": "s",
+     "stamps": {}
+    },
+    "since": 180,
+    "result": [
+     "completed",
+     "anna"
+    ]
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "me",
+     "created_by": "me",
+     "assigned_by": "boris",
+     "stamps": {
+      "is_completed": 250
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "boris",
+     "assigned_by": "anna",
+     "stamps": {
+      "assigned_to": 250
+     }
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "anna",
+     "created_by": "boris",
+     "assigned_by": "anna",
+     "stamps": {
+      "created_at": 250
+     }
+    },
+    "since": 180,
+    "result": [
+     "added",
+     "boris"
+    ]
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": null,
+     "created_by": "me",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 250,
+      "created_at": 250
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "created_by": "me",
+     "assigned_by": "anna",
+     "from": "s",
+     "stamps": {
+      "created_at": 150
+     }
+    },
+    "since": 100,
+    "result": [
+     "assigned",
+     "anna"
+    ]
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "created_by": "boris",
+     "assigned_by": null,
+     "stamps": {
+      "assigned_to": 250,
+      "created_at": 250
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": "me",
+     "created_by": "anna",
+     "assigned_by": "boris",
+     "stamps": {
+      "assigned_to": 50,
+      "created_at": 150
+     }
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "boris",
+     "created_by": null,
+     "assigned_by": "anna"
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "me",
+     "created_by": "anna",
+     "assigned_by": "me",
+     "stamps": {
+      "created_at": 150
+     }
+    },
+    "since": 100,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "boris",
+     "assigned_by": "me",
+     "stamps": {}
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "boris",
+     "created_by": "me",
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 100,
+      "assigned_to": 50
+     }
+    },
+    "since": 0,
+    "result": [
+     "completed",
+     "boris"
+    ]
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "anna",
+     "created_by": "anna",
+     "assigned_by": "me"
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": "me",
+     "created_by": "anna",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 50,
+      "created_at": 150
+     }
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": "anna",
+     "created_by": "boris",
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 250,
+      "assigned_to": 150,
+      "created_at": 100
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "anna",
+     "created_by": "anna",
+     "stamps": {
+      "created_at": 250
+     }
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "anna",
+     "created_by": "boris",
+     "assigned_by": "me",
+     "stamps": {
+      "assigned_to": 50,
+      "created_at": 100
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "boris",
+     "created_by": "boris",
+     "assigned_by": "me"
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "created_by": "me",
+     "assigned_by": null,
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 50
+     }
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": "me",
+     "created_by": null,
+     "assigned_by": "me",
+     "stamps": {}
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": null,
+     "created_by": null,
+     "assigned_by": "anna"
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "me",
+     "created_by": "anna",
+     "assigned_by": null
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": true,
+     "assigned_to": "anna",
+     "completed_by": "anna",
+     "created_by": "me",
+     "assigned_by": "boris",
+     "stamps": {
+      "is_completed": 100,
+      "assigned_to": 50,
+      "created_at": 100
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "anna",
+     "created_by": "anna",
+     "assigned_by": null,
+     "stamps": {
+      "assigned_to": 50,
+      "created_at": 100
+     }
+    },
+    "since": 0,
+    "result": [
+     "completed",
+     "anna"
+    ]
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "anna",
+     "created_by": "me",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 100,
+      "assigned_to": 100,
+      "created_at": 250
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "anna",
+     "created_by": "boris",
+     "assigned_by": "anna",
+     "stamps": {
+      "created_at": 150
+     }
+    },
+    "since": 99,
+    "result": [
+     "completed",
+     "anna"
+    ]
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": "anna",
+     "created_by": "me",
+     "assigned_by": "me"
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": null,
+     "created_by": "boris",
+     "assigned_by": "boris",
+     "stamps": {}
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "created_by": null,
+     "assigned_by": null,
+     "stamps": {
+      "assigned_to": 150,
+      "created_at": 50
+     }
+    },
+    "since": 100,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": "boris",
+     "created_by": null,
+     "assigned_by": "me",
+     "stamps": {
+      "assigned_to": 50,
+      "created_at": 100
+     }
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "created_by": null,
+     "assigned_by": "boris",
+     "stamps": {
+      "created_at": 100
+     }
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "created_by": "me",
+     "from": "s",
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 150
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": true,
+     "assigned_to": "me",
+     "completed_by": "me",
+     "created_by": "anna",
+     "assigned_by": "boris"
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "me",
+     "created_by": "anna",
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 250,
+      "created_at": 100
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": null,
+     "created_by": "anna",
+     "assigned_by": "anna",
+     "stamps": {
+      "assigned_to": 250
+     }
+    },
+    "since": 100,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": null,
+     "created_by": "boris",
+     "assigned_by": "boris",
+     "stamps": {
+      "assigned_to": 250
+     }
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": null,
+     "created_by": "boris",
+     "assigned_by": "me",
+     "stamps": {
+      "assigned_to": 50,
+      "created_at": 100
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": "anna",
+     "assigned_by": "me"
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "me",
+     "assigned_by": "anna",
+     "from": "s",
+     "stamps": {}
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": false,
+     "created_by": "boris",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 250
+     }
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": null,
+     "created_by": "me",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 50,
+      "created_at": 250
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "completed_by": "me",
+     "created_by": "anna",
+     "assigned_by": "boris"
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": true,
+     "assigned_to": "boris",
+     "completed_by": "me",
+     "assigned_by": "anna",
+     "stamps": {
+      "assigned_to": 50,
+      "created_at": 250
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": true,
+     "assigned_to": "me",
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 50,
+      "created_at": 50
+     }
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "created_by": "anna",
+     "assigned_by": "me"
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": "boris",
+     "created_by": "boris",
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 150
+     }
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "anna",
+     "assigned_by": null
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "created_by": "me",
+     "assigned_by": "anna",
+     "stamps": {
+      "created_at": 150
+     }
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": null,
+     "created_by": null,
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 250,
+      "created_at": 100
+     }
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": true,
+     "created_by": "me",
+     "assigned_by": null,
+     "stamps": {}
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "created_by": "me",
+     "from": "s",
+     "stamps": {
+      "assigned_to": 150,
+      "created_at": 250
+     }
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_by": "me",
+     "from": "s",
+     "stamps": {
+      "is_completed": 50,
+      "assigned_to": 250
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": true,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "created_by": null,
+     "stamps": {
+      "is_completed": 50,
+      "assigned_to": 100,
+      "created_at": 50
+     }
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": true,
+     "completed_by": "anna",
+     "created_by": "anna",
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 150
+     }
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "created_by": "boris",
+     "assigned_by": "me",
+     "from": "s",
+     "stamps": {
+      "assigned_to": 150,
+      "created_at": 150
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": true,
+     "completed_by": "anna",
+     "created_by": null,
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 250,
+      "assigned_to": 150,
+      "created_at": 150
+     }
+    },
+    "since": 100,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "me",
+     "created_by": "anna",
+     "assigned_by": "me",
+     "from": "s",
+     "stamps": {
+      "is_completed": 50,
+      "assigned_to": 250,
+      "created_at": 100
+     }
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "anna",
+     "created_by": null,
+     "stamps": {
+      "is_completed": 50
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "assigned_by": "boris"
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "created_by": null,
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 50,
+      "assigned_to": 50,
+      "created_at": 250
+     }
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "boris",
+     "created_by": "me",
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 150
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": null,
+     "created_by": "anna",
+     "assigned_by": "me",
+     "from": "s"
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": false,
+     "completed_by": "me",
+     "created_by": "anna",
+     "stamps": {
+      "created_at": 150
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "me",
+     "created_by": null
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": true,
+     "assigned_to": null,
+     "created_by": "me",
+     "assigned_by": "anna",
+     "from": "s",
+     "stamps": {
+      "created_at": 150
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": true,
+     "completed_by": "anna",
+     "created_by": "anna",
+     "assigned_by": "me",
+     "from": "s",
+     "stamps": {
+      "created_at": 250
+     }
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "me",
+     "created_by": null,
+     "assigned_by": null,
+     "stamps": {
+      "is_completed": 50,
+      "assigned_to": 50
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "stamps": {}
+    },
+    "since": 100,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "created_by": "me",
+     "assigned_by": null,
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 250,
+      "created_at": 50
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": "boris",
+     "created_by": "anna"
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": true,
+     "assigned_to": null,
+     "completed_by": "anna",
+     "assigned_by": null,
+     "stamps": {
+      "is_completed": 150
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "created_by": "me"
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "anna",
+     "created_by": "anna",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 100,
+      "assigned_to": 250,
+      "created_at": 100
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": "boris",
+     "assigned_by": "boris",
+     "stamps": {
+      "assigned_to": 50
+     }
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": null,
+     "created_by": "anna",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 100,
+      "assigned_to": 150
+     }
+    },
+    "since": 100,
+    "result": [
+     "added",
+     "anna"
+    ]
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "boris",
+     "created_by": "anna",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 50,
+      "created_at": 100
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "boris",
+     "created_by": "me",
+     "assigned_by": "me",
+     "stamps": {
+      "assigned_to": 100
+     }
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "assigned_by": "me"
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "assigned_by": "anna"
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": "me",
+     "created_by": "anna",
+     "stamps": {
+      "is_completed": 100
+     }
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "anna",
+     "created_by": "me",
+     "assigned_by": "me"
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": false,
+     "completed_by": "me",
+     "created_by": "anna",
+     "assigned_by": "boris",
+     "stamps": {
+      "assigned_to": 150,
+      "created_at": 150
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "me",
+     "created_by": "boris",
+     "assigned_by": "me"
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": "anna",
+     "created_by": "anna",
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 150
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "created_by": "boris",
+     "assigned_by": "boris",
+     "stamps": {
+      "created_at": 100
+     }
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": "boris",
+     "created_by": "me",
+     "assigned_by": null,
+     "from": "s",
+     "stamps": {
+      "is_completed": 250,
+      "assigned_to": 50
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "created_by": null,
+     "assigned_by": "boris",
+     "from": "s",
+     "stamps": {
+      "is_completed": 100,
+      "assigned_to": 150,
+      "created_at": 100
+     }
+    },
+    "since": 100,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "anna",
+     "created_by": "me",
+     "assigned_by": "anna",
+     "stamps": {
+      "created_at": 150
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": "boris",
+     "created_by": "boris",
+     "assigned_by": "anna",
+     "stamps": {
+      "created_at": 100
+     }
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "stamps": {
+      "created_at": 150
+     }
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "me",
+     "created_by": "me",
+     "assigned_by": "anna",
+     "from": "s"
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": "boris",
+     "created_by": "anna",
+     "assigned_by": "anna",
+     "stamps": {
+      "assigned_to": 250,
+      "created_at": 250
+     }
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": null,
+     "created_by": "boris",
+     "assigned_by": "boris",
+     "stamps": {
+      "assigned_to": 100,
+      "created_at": 250
+     }
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "me",
+     "created_by": "anna",
+     "assigned_by": "anna"
+    },
+    "since": 99,
+    "result": [
+     "added",
+     "anna"
+    ]
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": "anna",
+     "created_by": "me",
+     "assigned_by": "boris"
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "boris",
+     "created_by": "anna",
+     "assigned_by": "boris"
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "assigned_by": null,
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 250,
+      "created_at": 100
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "created_by": "anna",
+     "from": "s",
+     "stamps": {
+      "is_completed": 50,
+      "created_at": 150
+     }
+    },
+    "since": 99,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": null,
+     "created_by": "anna",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 150,
+      "created_at": 250
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": "anna",
+     "created_by": "anna",
+     "assigned_by": "anna"
+    },
+    "since": 100,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "me",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 150
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "completed_by": null,
+     "created_by": "anna",
+     "assigned_by": "boris"
+    },
+    "since": 0,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": "anna",
+     "created_by": "me",
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 100,
+      "assigned_to": 150,
+      "created_at": 50
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "anna",
+     "created_by": "boris",
+     "assigned_by": "anna",
+     "from": "s",
+     "stamps": {
+      "is_completed": 50,
+      "assigned_to": 50,
+      "created_at": 100
+     }
+    },
+    "since": 100,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "anna",
+     "created_by": "me",
+     "assigned_by": "anna",
+     "stamps": {
+      "assigned_to": 100,
+      "created_at": 100
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": null,
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 150,
+      "created_at": 150
+     }
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": null,
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "boris",
+     "created_by": "anna",
+     "assigned_by": "anna",
+     "stamps": {
+      "assigned_to": 150,
+      "created_at": 50
+     }
+    },
+    "since": 180,
+    "result": [
+     "completed",
+     "boris"
+    ]
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "me",
+     "created_by": "me",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 50
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": true,
+     "assigned_to": "me",
+     "completed_by": "me",
+     "created_by": "me",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 100,
+      "assigned_to": 100,
+      "created_at": 250
+     }
+    },
+    "since": 180,
+    "result": null
+   },
+   {
+    "old": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "me",
+     "stamps": {
+      "is_completed": 100,
+      "assigned_to": 50
+     }
+    },
+    "new": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "created_by": null,
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 250,
+      "assigned_to": 50
+     }
+    },
+    "since": 180,
+    "result": null
+   }
+  ],
+  "worth": [
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "created_by": "boris",
+     "stamps": {
+      "created_at": 100
+     }
+    },
+    "told": 0,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "anna",
+     "created_by": null,
+     "assigned_by": "boris",
+     "stamps": {
+      "is_completed": 50,
+      "created_at": 150
+     }
+    },
+    "told": 100,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "created_by": null,
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 100,
+      "assigned_to": 50,
+      "created_at": 150
+     }
+    },
+    "told": 180,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "boris",
+     "created_by": "anna",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 100,
+      "created_at": 250
+     }
+    },
+    "told": 0,
+    "result": true
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": null,
+     "created_by": null
+    },
+    "told": 99,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": "anna",
+     "created_by": "anna",
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 50,
+      "assigned_to": 150,
+      "created_at": 100
+     }
+    },
+    "told": 180,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_by": "boris",
+     "stamps": {
+      "is_completed": 250,
+      "created_at": 250
+     }
+    },
+    "told": 0,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": null,
+     "created_by": null,
+     "assigned_by": "anna"
+    },
+    "told": 99,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "boris",
+     "created_by": null,
+     "from": "s",
+     "stamps": {
+      "assigned_to": 50
+     }
+    },
+    "told": 99,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": null,
+     "created_by": "me",
+     "assigned_by": null,
+     "stamps": {
+      "assigned_to": 250
+     }
+    },
+    "told": 260,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "me",
+     "created_by": "boris",
+     "assigned_by": "me",
+     "stamps": {
+      "assigned_to": 250,
+      "created_at": 150
+     }
+    },
+    "told": 260,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "created_by": "me",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 100,
+      "created_at": 150
+     }
+    },
+    "told": 100,
+    "result": true
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 250
+     }
+    },
+    "told": 0,
+    "result": true
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "created_by": "me",
+     "assigned_by": null,
+     "stamps": {
+      "is_completed": 150
+     }
+    },
+    "told": 180,
+    "result": true
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "boris",
+     "created_by": "me",
+     "stamps": {
+      "is_completed": 50
+     }
+    },
+    "told": 180,
+    "result": true
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "created_by": "me",
+     "stamps": {
+      "assigned_to": 50,
+      "created_at": 100
+     }
+    },
+    "told": 180,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": null,
+     "created_by": "me",
+     "assigned_by": null,
+     "stamps": {
+      "created_at": 150
+     }
+    },
+    "told": 0,
+    "result": true
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "anna",
+     "created_by": null,
+     "assigned_by": null
+    },
+    "told": 260,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": "me",
+     "created_by": "anna",
+     "assigned_by": "me",
+     "stamps": {}
+    },
+    "told": 0,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "anna",
+     "stamps": {
+      "is_completed": 250,
+      "assigned_to": 50,
+      "created_at": 250
+     }
+    },
+    "told": 99,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "anna",
+     "assigned_by": "me",
+     "stamps": {}
+    },
+    "told": 260,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "stamps": {}
+    },
+    "told": 99,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "created_by": "me",
+     "assigned_by": "anna",
+     "from": "s",
+     "stamps": {
+      "created_at": 50
+     }
+    },
+    "told": 180,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": true,
+     "assigned_to": "boris",
+     "completed_by": "anna",
+     "created_by": "anna",
+     "assigned_by": null,
+     "stamps": {
+      "is_completed": 150,
+      "created_at": 250
+     }
+    },
+    "told": 260,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "anna",
+     "created_by": "me",
+     "stamps": {
+      "created_at": 250
+     }
+    },
+    "told": 100,
+    "result": true
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": true,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "created_by": "anna",
+     "assigned_by": "me"
+    },
+    "told": 0,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "boris",
+     "created_by": "me",
+     "assigned_by": "anna"
+    },
+    "told": 260,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "boris",
+     "assigned_by": "boris",
+     "from": "s",
+     "stamps": {
+      "is_completed": 50,
+      "assigned_to": 50,
+      "created_at": 50
+     }
+    },
+    "told": 180,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "created_by": "anna",
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 250,
+      "created_at": 250
+     }
+    },
+    "told": 99,
+    "result": true
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "boris",
+     "created_by": "anna",
+     "assigned_by": "anna"
+    },
+    "told": 180,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": null,
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 100,
+      "assigned_to": 150
+     }
+    },
+    "told": 99,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "me",
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 100,
+      "created_at": 250
+     }
+    },
+    "told": 0,
+    "result": true
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "created_by": "boris",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 50,
+      "created_at": 50
+     }
+    },
+    "told": 180,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "created_by": "anna",
+     "assigned_by": "anna",
+     "stamps": {
+      "assigned_to": 100
+     }
+    },
+    "told": 180,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": true,
+     "assigned_to": "me",
+     "completed_by": "me",
+     "created_by": null,
+     "assigned_by": "me"
+    },
+    "told": 260,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "me",
+     "created_by": "boris",
+     "assigned_by": null,
+     "stamps": {
+      "is_completed": 100,
+      "created_at": 250
+     }
+    },
+    "told": 100,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "boris",
+     "assigned_by": null
+    },
+    "told": 180,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "created_by": "me",
+     "assigned_by": "anna"
+    },
+    "told": 99,
+    "result": true
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "boris",
+     "created_by": null,
+     "assigned_by": "me",
+     "stamps": {
+      "assigned_to": 150,
+      "created_at": 100
+     }
+    },
+    "told": 99,
+    "result": true
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "anna",
+     "created_by": "me",
+     "assigned_by": null,
+     "stamps": {
+      "is_completed": 50,
+      "assigned_to": 250
+     }
+    },
+    "told": 0,
+    "result": true
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": null,
+     "created_by": "boris",
+     "assigned_by": null,
+     "stamps": {
+      "assigned_to": 50
+     }
+    },
+    "told": 99,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "boris",
+     "created_by": "me",
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 150,
+      "created_at": 50
+     }
+    },
+    "told": 0,
+    "result": true
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": null,
+     "created_by": "boris",
+     "stamps": {
+      "assigned_to": 100,
+      "created_at": 100
+     }
+    },
+    "told": 0,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "anna",
+     "created_by": "anna",
+     "assigned_by": null,
+     "stamps": {
+      "assigned_to": 50,
+      "created_at": 250
+     }
+    },
+    "told": 260,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "created_by": "anna",
+     "assigned_by": "me",
+     "stamps": {
+      "assigned_to": 100,
+      "created_at": 150
+     }
+    },
+    "told": 180,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": true,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "created_by": "me",
+     "assigned_by": "anna",
+     "from": "s",
+     "stamps": {
+      "is_completed": 100,
+      "created_at": 50
+     }
+    },
+    "told": 99,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 100,
+      "created_at": 100
+     }
+    },
+    "told": 180,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "created_by": "me"
+    },
+    "told": 100,
+    "result": true
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "anna",
+     "created_by": "anna",
+     "assigned_by": "me"
+    },
+    "told": 99,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": null,
+     "created_by": null,
+     "assigned_by": null
+    },
+    "told": 260,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "created_by": "me",
+     "assigned_by": "anna"
+    },
+    "told": 180,
+    "result": true
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "completed_by": "me",
+     "assigned_by": "anna",
+     "stamps": {
+      "created_at": 150
+     }
+    },
+    "told": 180,
+    "result": true
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "anna",
+     "created_by": "me",
+     "assigned_by": "boris",
+     "stamps": {
+      "created_at": 250
+     }
+    },
+    "told": 260,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "completed_by": "me",
+     "assigned_by": "anna",
+     "stamps": {}
+    },
+    "told": 100,
+    "result": true
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": "anna",
+     "created_by": "anna",
+     "assigned_by": "anna",
+     "stamps": {
+      "is_completed": 250,
+      "created_at": 100
+     }
+    },
+    "told": 100,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "me",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 50
+     }
+    },
+    "told": 180,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": true,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "created_by": "boris",
+     "assigned_by": "me"
+    },
+    "told": 100,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "me",
+     "created_by": "anna",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 250
+     }
+    },
+    "told": 180,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "completed_by": "me",
+     "created_by": "me",
+     "from": "s"
+    },
+    "told": 180,
+    "result": true
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": "anna",
+     "created_by": "anna",
+     "stamps": {
+      "is_completed": 50,
+      "created_at": 150
+     }
+    },
+    "told": 100,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "anna",
+     "created_by": null,
+     "assigned_by": "anna",
+     "from": "s"
+    },
+    "told": 99,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": "boris",
+     "created_by": "anna",
+     "assigned_by": null,
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 150
+     }
+    },
+    "told": 99,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "completed_by": "boris",
+     "created_by": null,
+     "assigned_by": "boris",
+     "from": "s"
+    },
+    "told": 0,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": true,
+     "assigned_to": "me",
+     "completed_by": "me",
+     "created_by": "me"
+    },
+    "told": 99,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "anna",
+     "stamps": {}
+    },
+    "told": 260,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "created_by": null,
+     "stamps": {
+      "created_at": 50
+     }
+    },
+    "told": 180,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "me",
+     "created_by": null,
+     "assigned_by": null,
+     "from": "s",
+     "stamps": {
+      "created_at": 250
+     }
+    },
+    "told": 0,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": null,
+     "created_by": "anna",
+     "assigned_by": "me"
+    },
+    "told": 99,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": null,
+     "created_by": "me",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 250,
+      "created_at": 50
+     }
+    },
+    "told": 180,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": false,
+     "deleted": false,
+     "completed_by": "boris",
+     "created_by": "me",
+     "assigned_by": null,
+     "stamps": {
+      "is_completed": 250,
+      "created_at": 250
+     }
+    },
+    "told": 180,
+    "result": true
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "me",
+     "created_by": "me",
+     "assigned_by": "me",
+     "stamps": {
+      "assigned_to": 250
+     }
+    },
+    "told": 0,
+    "result": true
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "anna",
+     "created_by": "boris",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 250
+     }
+    },
+    "told": 180,
+    "result": true
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "boris",
+     "created_by": null
+    },
+    "told": 260,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 100,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": "me",
+     "completed_by": "me",
+     "created_by": "anna",
+     "assigned_by": "anna"
+    },
+    "told": 99,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "anna",
+     "completed_by": "anna",
+     "created_by": "anna",
+     "stamps": {
+      "is_completed": 250
+     }
+    },
+    "told": 260,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": true,
+     "assigned_to": "boris",
+     "completed_by": "boris",
+     "created_by": null,
+     "assigned_by": null,
+     "stamps": {
+      "is_completed": 50,
+      "assigned_to": 250,
+      "created_at": 250
+     }
+    },
+    "told": 180,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 300,
+     "is_completed": true,
+     "deleted": true,
+     "assigned_to": "boris",
+     "created_by": "anna",
+     "assigned_by": "boris",
+     "stamps": {
+      "is_completed": 250,
+      "assigned_to": 150
+     }
+    },
+    "told": 99,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_by": "boris"
+    },
+    "told": 0,
+    "result": false
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": true,
+     "deleted": false,
+     "assigned_to": "boris",
+     "completed_by": "boris",
+     "created_by": "me",
+     "assigned_by": null,
+     "stamps": {
+      "is_completed": 250,
+      "created_at": 250
+     }
+    },
+    "told": 100,
+    "result": true
+   },
+   {
+    "row": {
+     "id": "t",
+     "title": "Paint",
+     "created_at": 100,
+     "updated_at": 200,
+     "is_completed": false,
+     "deleted": false,
+     "assigned_to": null,
+     "completed_by": "boris",
+     "created_by": "anna",
+     "assigned_by": "me",
+     "stamps": {
+      "is_completed": 150,
+      "assigned_to": 150
+     }
+    },
+    "told": 260,
+    "result": false
+   }
+  ]
+ },
  "rollback": {
   "known": {
    "id": "r1",

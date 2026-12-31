@@ -187,12 +187,12 @@ class Api internal constructor(address: String, private val standIn: StandIn?) {
     }
 
     /** The rows of the account, or with [list] those of a shared list */
-    internal fun sync(list: String?, keys: Keys, cursor: String, changes: Changes, who: Who, check: Boolean = false): Reply {
+    internal fun sync(list: String?, keys: Keys, cursor: String, changes: Changes, who: Who, check: Boolean = false, tell: Boolean = false): Reply {
         val mine = if (list == null) Table.ACCOUNT else Table.SHARED
         val names = changes.flatMap { (t, rows) -> rows.map { r -> r["id"].string!!.let { keys.name(t, it) to RowId(t, it) } } }.toMap()
         val items = changes.flatMap { (t, rows) -> rows.map { r -> row("id" to keys.name(t, r["id"].string!!), "rev" to maxOf(r.rev, 0), "data" to keys.seal(t, r)) +
             (if (t == Table.TASKS) r.needed else emptyList()).let { if (it.isEmpty()) emptyMap() else row("files" to it) } } }
-        val r = call(if (list == null) "sync" else "spaces/$list/sync", row("protocol" to 3, "key" to keys.check, "cursor" to cursor, "items" to items, "check" to check), who, sync = true)
+        val r = call(if (list == null) "sync" else "spaces/$list/sync", row("protocol" to 3, "key" to keys.check, "cursor" to cursor, "items" to items, "check" to check) + if (tell) row("tell" to true) else emptyMap(), who, sync = true)
         val damaged = HashMap<String, Long>()
         val newer = HashMap<String, Long>()
         return Reply(

@@ -293,6 +293,7 @@ fn call(storage: &Storage, access: &Access, name: &str, a: &Value) -> Answer {
             if let Some(who) = wish("assign_to") {
                 let list = fields.get("list_id").and_then(Value::as_str).unwrap_or(task.list()).to_string();
                 fields.insert("assigned_to".into(), who.map(|who| desk.member(&list, who)).transpose()?.into());
+                fields.insert("assigned_by".into(), desk.db.member(&list).into());
             }
             storage.edit(|db| {
                 db.edit(Table::Tasks, id, &fields);

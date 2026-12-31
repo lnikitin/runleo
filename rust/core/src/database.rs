@@ -376,14 +376,21 @@ impl Database {
             ("recurrence", optional(new.recurrence.map(|r| r.anchored(due.unwrap()).encode()))),
             ("position", position.into()),
         ]);
-        row.extend(new.assignee.map(|member| ("assigned_to".to_string(), member.into())));
+        if let Some(place) = self.shared_list(&list) {
+            let me = self.member(&place);
+            if let Some(member) = new.assignee {
+                row.extend(fields([("assigned_to", member.into()), ("assigned_by", me.as_str().into())]));
+            }
+            row.insert("created_by".into(), me.into());
+        }
         self.put_task(&id, &list, row);
         Some(id)
     }
 
     /// Only for a task in a shared list
     pub fn assign(&mut self, id: &str, member: Option<&str>) {
-        self.change(Table::Tasks, id, [("assigned_to", optional(member))]);
+        let me = self.task(id).and_then(|t| Some(self.member(&self.shared_list(t.list())?)));
+        self.change(Table::Tasks, id, [("assigned_to", optional(member)), ("assigned_by", optional(me))]);
     }
 
     pub fn add_step(&mut self, title: &str, task: &str) -> String {

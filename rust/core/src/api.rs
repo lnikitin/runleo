@@ -281,7 +281,7 @@ impl Api {
     }
 
     /// The rows of the account, or with `list` those of a shared list
-    pub(crate) fn sync(&self, list: Option<&str>, keys: &Keys, cursor: &str, changes: &[(Table, Row)], who: Who, check: bool) -> Result<Reply> {
+    pub(crate) fn sync(&self, list: Option<&str>, keys: &Keys, cursor: &str, changes: &[(Table, Row)], who: Who, check: bool, tell: bool) -> Result<Reply> {
         let (mut names, mut items) = (HashMap::new(), Vec::new());
         for (t, row) in changes {
             let name = keys.name(*t, row.id());
@@ -294,7 +294,11 @@ impl Api {
             names.insert(name, (*t, row.id().to_string()));
         }
         let path = list.map_or("sync".into(), |id| format!("spaces/{id}/sync"));
-        let r = self.call(&path, Some(json!({"protocol": 3, "key": keys.check, "cursor": cursor, "items": items, "check": check})), Some(who))?;
+        let mut request = json!({"protocol": 3, "key": keys.check, "cursor": cursor, "items": items, "check": check});
+        if tell {
+            request["tell"] = true.into(); // the phones of the others should hear of it
+        }
+        let r = self.call(&path, Some(request), Some(who))?;
         let part = |name: &str| r.get(name).and_then(Value::as_object).into_iter().flatten().filter_map(|(k, v)| Some((names.get(k)?.clone(), v)));
         let mut reply = Reply {
             cursor: r.get("cursor").and_then(Value::as_str).ok_or(ApiError::NotAsterleo)?.into(),

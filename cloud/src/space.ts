@@ -31,8 +31,8 @@ export class Space extends Rows {
         case "POST leave": this.leave(who); return Response.json({ ok: true });
       }
       if (request.method === "POST" && action === "sync") {
-        const { response, written } = await this.answerSync(request, () => (who ? (this.member(who), { who, account: who, writes: true }) : (this.visit(word), { who: "", account: "", writes: false })));
-        if (written) this.spread();
+        const { response, written, tell } = await this.answerSync(request, () => (who ? (this.member(who), { who, account: who, writes: true }) : (this.visit(word), { who: "", account: "", writes: false })));
+        if (written) this.spread(tell ? who : ""); // the device says that the phones of the others should hear of it
         return response;
       }
       if (request.method === "GET" && action === "live") {
@@ -221,11 +221,11 @@ export class Space extends Rows {
    *
    * The alarm is set in the same moment as the change is stored, so either both happen or none.
    */
-  private spread(): void {
+  private spread(teller = ""): void {
     const { rev } = this.state();
     this.tell({ rev });
     this.wakeLater();
-    this.ctx.waitUntil(this.sayAll());
+    this.ctx.waitUntil(this.sayAll(teller));
   }
 
   private wakeLater(): void {
@@ -233,20 +233,21 @@ export class Space extends Rows {
     this.alarmed = true;
   }
 
-  private async sayAll(): Promise<boolean> {
+  /** [teller]: the account that has done something of which the phones of the others should hear */
+  private async sayAll(teller = ""): Promise<boolean> {
     const rev = this.about().closed ? 0 : this.state().rev;
     const all = this.sql.exec<{ account: string; gone: number | null }>("SELECT account, gone FROM members").toArray();
-    return (await Promise.all(all.map((m) => this.say(m.account, m.gone ? 0 : rev)))).every(Boolean);
+    return (await Promise.all(all.map((m) => this.say(m.account, m.gone ? 0 : rev, teller !== "" && teller !== m.account)))).every(Boolean);
   }
 
-  private async say(account: string, rev: number): Promise<boolean> {
+  private async say(account: string, rev: number, ring = false): Promise<boolean> {
     const used = rev ? this.used(account) : 0, news = `${rev}/${used}`;
     if (this.heard.get(account) === news) return true;
     this.heard.set(account, news);
     let there: DurableObjectStub<Account> | undefined = this.accounts.get(account); // the messages of one stub arrive in their order
     if (!there) this.accounts.set(account, (there = this.env.ACCOUNT.get(this.env.ACCOUNT.idFromName(account))));
     try {
-      if (!(await there.told(this.ctx.id.name!, rev, used))) await this.forgetAccount(account);
+      if (!(await there.told(this.ctx.id.name!, rev, used, ring))) await this.forgetAccount(account);
       return true;
     } catch {
       this.accounts.delete(account);

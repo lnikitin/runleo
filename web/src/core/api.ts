@@ -137,14 +137,14 @@ export class Api {
   }
 
   /** The rows of the account, or with `list` those of a shared list */
-  async sync(list: string | null, keys: Keys, cursor: string, changes: [Table, Row][], who: Who, check: boolean): Promise<Reply> {
+  async sync(list: string | null, keys: Keys, cursor: string, changes: [Table, Row][], who: Who, check: boolean, tell = false): Promise<Reply> {
     await keys.learn(changes.map(([t, row]) => [t, textOf(row, "id")]));
     const own = new Map(changes.map(([t, row]) => [keys.name(t, textOf(row, "id")), `${t}/${textOf(row, "id")}`]));
     const items = await Promise.all(changes.map(async ([t, row]) => {
       const files = t === "tasks" ? needed(row) : [];
       return { id: keys.name(t, textOf(row, "id")), rev: Math.max(0, revOf(row)), data: await keys.seal(t, row), ...(files.length ? { files } : {}) };
     }));
-    const r = await this.call(list === null ? "sync" : `spaces/${list}/sync`, { protocol: 3, key: keys.check, cursor, items, check }, who, true);
+    const r = await this.call(list === null ? "sync" : `spaces/${list}/sync`, { protocol: 3, key: keys.check, cursor, items, check, ...(tell ? { tell } : {}) }, who, true);
     if (typeof r.cursor !== "string") throw new ApiError("notAsterleo");
     const part = (name: string): [string, Json][] => Object.entries((r[name] ?? {}) as Row).flatMap(([k, v]) => (own.has(k) ? [[own.get(k)!, v]] : []));
     const number = (x: Json | undefined): number => (typeof x === "number" ? Math.trunc(x) : 0);

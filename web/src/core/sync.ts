@@ -1,3 +1,4 @@
+import { type Activity, type Known, activity, isWorthTelling, known, setTold } from "./activity.ts";
 import { Api, ApiError, type SignIn } from "./api.ts";
 import type { Database } from "./database.ts";
 import { type Chest, Files } from "./files.ts";
@@ -16,6 +17,9 @@ export class Syncer {
   readonly safe: Safe;
   readonly sharing = new Sharing(this);
   readonly files: Files;
+  /** Is told what the other members have done in the shared lists. */
+  heard: ((all: Activity[]) => void) | null = null;
+  #before: Known | null = null;
   #known: Keys | null = null;
   /** Those of shared lists, by their secrets */
   readonly #ofLists = new Map<string, Promise<Keys>>();
@@ -66,6 +70,17 @@ export class Syncer {
    * First the rows of the account, because they tell which shared lists there are, and then those of each shared list. A list
    * that makes trouble does not keep the others from going on. */
   async sync(check = false): Promise<void> {
+    if (this.heard) this.#before ??= known(this.store.db);
+    try { await this.#syncAll(check); } finally {
+      if (this.heard && this.#before) {
+        const news = activity(this.store.db, this.#before); // every change is told once
+        this.#before = known(this.store.db);
+        if (news.length) this.heard(news);
+      }
+    }
+  }
+
+  async #syncAll(check: boolean): Promise<void> {
     for (let again = true; again; check = false) {
       if (!(await this.exchange(null, check))) return;
       this.store.edit((db) => db.openSpaces());
@@ -97,10 +112,11 @@ export class Syncer {
       const keys = secret === null ? await this.#gate(async () => this.keys(db) ?? (await this.#makeKey(api, token, account))) : await this.keysOf(secret);
       const same = (db: Database): boolean => db.session === session && db.store(place)?.cursor === cursor && (secret === null || db.shared.get(place!)?.secret === secret);
       if (!same(store.db)) continue;
-      const sent = store.db.outgoing(place), asked = store.db.time();
+      const sent = store.db.outgoing(place), asked = store.db.time(), { clock } = store.db;
+      const tell = place !== null && isWorthTelling(store.db, place, sent);
       let reply: Reply;
       try {
-        reply = await api.sync(place, keys, cursor, sent, { token }, !checked && !sent.length);
+        reply = await api.sync(place, keys, cursor, sent, { token }, !checked && !sent.length, tell);
       } catch (e) {
         const problem = e instanceof ApiError ? e.problem : null;
         if (problem === "unauthorized" && safe.token === token) safe.setToken(null);
@@ -118,6 +134,7 @@ export class Syncer {
         if (!same(db)) return "again";
         db.merge(place, reply, sent, keys);
         db.setClock(reply.now, asked);
+        if (tell && sent.every(([t, row]) => reply.accepted.has(`${t}/${textOf(row, "id")}`))) setTold(db, place, asked + clock);
         // An edit in the meantime changes the sum, so only quiet moments count.
         if (reply.more || db.isWaiting(place)) return "again";
         if (place === null) db.settle();

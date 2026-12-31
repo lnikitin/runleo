@@ -264,7 +264,7 @@ impl Syncer {
         let (db, keys) = (self.storage.read(), Keys::from_secret(link.secret));
         let (api, mut store) = (self.api(&db.server), Store::new(&Table::SHARED));
         loop {
-            let reply = api.sync(Some(&link.list), &keys, &store.cursor, &[], Who::Link(&keys.word), false)?;
+            let reply = api.sync(Some(&link.list), &keys, &store.cursor, &[], Who::Link(&keys.word), false, false)?;
             if reply.more && reply.cursor == store.cursor {
                 return Err(ApiError::NotAsterleo);
             }

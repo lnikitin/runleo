@@ -1,5 +1,5 @@
-import { createCipheriv, createDecipheriv, createPrivateKey, randomBytes, sign, timingSafeEqual } from "node:crypto";
-import { type Settings, random, s256, sha256, webUrl } from "./tools";
+import { createCipheriv, createDecipheriv, randomBytes, timingSafeEqual } from "node:crypto";
+import { type Settings, jwt, random, s256, sha256, webUrl } from "./tools";
 
 /**
  * Sign-in with Google, Microsoft and Apple. The rules and their reasons are in rust/server/src/sso.rs: change them together.
@@ -63,13 +63,8 @@ function apple(env: Settings, client: string): Provider {
 }
 
 /** Apple expects a short-lived token signed with our key instead of a fixed secret. */
-function appleSecret(env: Settings, client: string): string {
-  const body = env.APPLE_PRIVATE_KEY!.replace(/\\n/g, "\n").split("\n").filter((x) => !x.includes("-----")).join("");
-  const key = createPrivateKey({ key: Buffer.from(body, "base64"), format: "der", type: "pkcs8" });
-  const claims = { iss: env.APPLE_TEAM_ID, iat: now(), exp: now() + 300, aud: APPLE, sub: client };
-  const text = [{ alg: "ES256", kid: env.APPLE_KEY_ID }, claims].map((x) => Buffer.from(JSON.stringify(x)).toString("base64url")).join(".");
-  return `${text}.${sign("sha256", Buffer.from(text), { key, dsaEncoding: "ieee-p1363" }).toString("base64url")}`;
-}
+const appleSecret = (env: Settings, client: string): string =>
+  jwt({ alg: "ES256", kid: env.APPLE_KEY_ID }, { iss: env.APPLE_TEAM_ID, iat: now(), exp: now() + 300, aud: APPLE, sub: client }, env.APPLE_PRIVATE_KEY!);
 
 /** With this app registration the apps ask Microsoft for the lists in To Do. Nothing of that passes through this server. */
 export function todoImport(env: Settings): { client: string; tenant: string } | null {

@@ -1118,3 +1118,18 @@ fn addresses_end_with_the_line() {
     assert_eq!(draft.addresses(), [4..31]);
     assert_eq!(draft.stretches().iter().map(|(r, i)| (r.clone(), i.link.as_str())).collect::<Vec<_>>(), [(0..34, ""), (34..43, "https://example.com/hotel"), (43..49, "")]);
 }
+
+#[test]
+fn activity_of_others() {
+    let rules = &shared("rules.json")["activity"];
+    let words = [(Deed::Assigned, "assigned"), (Deed::Completed, "completed"), (Deed::Added, "added")];
+    for c in cases!(rules, "happened") {
+        let (new, old) = (row(&c["new"]), c["old"].is_object().then(|| row(&c["old"])).filter(|r| !r.is_deleted()));
+        let old = old.as_ref().map(|r| (r.flag("is_completed"), r.get("assigned_to").and_then(Value::as_str)));
+        let found = crate::activity::happened(old, &new, "me", c["since"].as_i64().unwrap());
+        assert_eq!(found.map_or(Value::Null, |(deed, who, _)| json!([words.iter().find(|w| w.0 == deed).unwrap().1, who])), c["result"], "{c}");
+    }
+    for c in cases!(rules, "worth") {
+        assert_eq!(crate::activity::worth_telling(&row(&c["row"]), "me", c["told"].as_i64().unwrap()), c["result"] == true, "{c}");
+    }
+}

@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, sign } from "node:crypto";
 
 /** What the operator sets: `vars` in wrangler.jsonc and secrets. The names are the same as in .env.example. */
 export interface Settings {
@@ -30,9 +30,16 @@ export interface Settings {
   APPLE_PRIVATE_KEY?: string;
   APPLE_SERVICE_ID?: string;
   APPLE_BUNDLE_ID?: string;
+  /** "on" if the key of Apple is also for notifications, see push.ts */
+  APPLE_PUSH?: string;
+  /** The Android app in Firebase as JSON: project, app, key, sender; and the key of its service account, as Google gives it */
+  FIREBASE_APP?: string;
+  FIREBASE_KEY?: string;
   ADMIN_TOKEN?: string;
   /** Address of a stand-in for Google, only for the tests. */
   TEST_GOOGLE?: string;
+  /** Address of a stand-in for the notifications of Apple and Google, only for the tests. */
+  TEST_PUSH?: string;
   /** How long files stay that nobody needs, in milliseconds, only for the tests. */
   TEST_KEEP?: string;
 }
@@ -57,6 +64,13 @@ export const protocols = (env: Settings): number[] => [3].filter((p) => (endOf(e
 export const sha256 = (text: string | Uint8Array): Buffer => createHash("sha256").update(text).digest();
 export const s256 = (text: string): string => sha256(text).toString("base64url");
 export const random = (bytes: number): string => randomBytes(bytes).toString("base64url");
+
+/** A signed token. [key]: the text of a .p8 file, or as Google writes it; its line ends may have become the two signs \\n on the way here. */
+export function jwt(header: object, claims: object, key: string): string {
+  const text = [header, claims].map((x) => Buffer.from(JSON.stringify(x)).toString("base64url")).join(".");
+  const body = key.replace(/\\n/g, "\n").split("\n").filter((x) => !x.includes("-----")).join("");
+  return `${text}.${sign("sha256", Buffer.from(text), { key: Buffer.from(body, "base64"), format: "der", type: "pkcs8", dsaEncoding: "ieee-p1363" }).toString("base64url")}`;
+}
 
 /** With a slash at the end */
 export const webUrl = (env: Settings): string => (env.ASTERLEO_WEB_URL ? `${env.ASTERLEO_WEB_URL.replace(/\/+$/, "")}/` : "");

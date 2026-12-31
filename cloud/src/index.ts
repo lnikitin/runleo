@@ -1,6 +1,7 @@
 import type { Account } from "./account";
 import { type Attachment, PART, SEAL } from "./attachment";
 import type { Name } from "./name";
+import { services } from "./push";
 import type { Space } from "./space";
 import * as sso from "./sso";
 import { checkSize, json, protocols, random, readToken, Refusal, type Settings, sha256, text, tokenOf, webUrl, wordOf } from "./tools";
@@ -91,8 +92,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (env.ASTERLEO_MOVED && url.pathname.startsWith("/api/") && !/^\/api\/(health|admin)$/.test(url.pathname)) throw new Refusal(410, "The server has moved", {}, { moved: env.ASTERLEO_MOVED });
   switch (path) {
     case "GET /api/health": return Response.json({ app: "asterleo", version: VERSION });
-    case "GET /api/auth": return Response.json({ providers: Object.keys(sso.providers(env)), apple: sso.appleReady(env), terms: !!(env.ASTERLEO_OPERATOR && env.ASTERLEO_CONTACT), todo: sso.todoImport(env), web: webUrl(env), protocols: protocols(env) });
-    case "POST /api/sync": case "POST /api/key": case "GET /api/live": case "POST /api/logout": case "POST /api/logout/all": {
+    case "GET /api/auth": return Response.json({ providers: Object.keys(sso.providers(env)), apple: sso.appleReady(env), terms: !!(env.ASTERLEO_OPERATOR && env.ASTERLEO_CONTACT), todo: sso.todoImport(env), web: webUrl(env), protocols: protocols(env), push: services(env) });
+    case "POST /api/sync": case "POST /api/key": case "GET /api/live": case "POST /api/logout": case "POST /api/logout/all": case "POST /api/push": {
       // The account checks the token itself. Nothing here depends on how many accounts there are.
       const token = readToken(tokenOf(request));
       if (!token) throw new Refusal(401, "Sign-in required");

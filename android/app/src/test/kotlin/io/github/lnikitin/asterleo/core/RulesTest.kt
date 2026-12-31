@@ -31,6 +31,16 @@ class RulesTest {
     )
 
     @Test
+    fun activity() {
+        for (c in cases("activity", "happened")) {
+            val old = c["old"].obj?.takeIf { !it.deleted }?.let { Before(it["is_completed"].bool == true, it["assigned_to"].string) }
+            val found = happened(old, c["new"].obj!!, "me", c["since"].long!!)?.let { listOf(it.first.name.lowercase(), it.second) }
+            assertEquals("$c", c["result"].array?.map { it.string }, found)
+        }
+        for (c in cases("activity", "worth")) assertEquals("$c", c["result"].bool, c["row"].obj!!.worthTelling("me", c["told"].long!!))
+    }
+
+    @Test
     fun identifiers() = rules["identifiers"].obj!!.forEach { (name, id) -> assertEquals(id.string, Identifiers.named(name)) }
 
     @Test

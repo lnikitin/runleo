@@ -178,6 +178,15 @@ final class SharedRulesTests: XCTestCase {
         }
     }
 
+    func testActivity() {
+        for c in cases("activity", "happened") {
+            let old = c["old"]?.object.flatMap { $0.isDeleted ? nil : Before(done: $0["is_completed"]?.bool == true, assignee: $0["assigned_to"]?.string) }
+            let found = c["new"]!.object!.happened(after: old, me: "me", since: c["since"]!.int!).map { [$0.deed.rawValue, $0.who] }
+            XCTAssertEqual(found, c["result"]?.array?.compactMap(\.string), "\(c)")
+        }
+        for c in cases("activity", "worth") { XCTAssertEqual(c["row"]!.object!.isWorthTelling(me: "me", told: c["told"]!.int!), c["result"]?.bool, "\(c)") }
+    }
+
     func testNotes() {
         for c in cases("notes") { XCTAssertEqual(mergeText(base: c["base"]!.string!, ours: c["ours"]!.string!, theirs: c["theirs"]!.string!), c["result"]!.string) }
         let people = ["Анна Петрова", "Lev", "Петя", "anna"].map { Person(id: $0, name: $0) }

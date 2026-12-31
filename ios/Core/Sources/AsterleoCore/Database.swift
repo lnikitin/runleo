@@ -222,12 +222,18 @@ public struct Database: Sendable {
             "reminder_at": reminder.map { .int($0.milliseconds) } ?? .null,
             "recurrence": .init(recurrence?.anchored(to: due!).encoded), "position": chosen(.newBelow) ? bottom(tasks) : top(tasks),
         ]
-        if let assignee { row["assigned_to"] = .string(assignee) }  // a member of the list, which is shared
+        if let place = sharedList(list) {
+            let me = JSONValue.string(member(place))
+            if let assignee { row["assigned_to"] = .string(assignee); row["assigned_by"] = me }
+            row["created_by"] = me
+        }
         return putTask(Identifiers.random(), in: list, row)
     }
 
     /// Only for a task in a shared list
-    public mutating func assign(_ id: String, to member: String?) { edit(.tasks, id, ["assigned_to": .init(member)]) }
+    public mutating func assign(_ id: String, to member: String?) {
+        edit(.tasks, id, ["assigned_to": .init(member), "assigned_by": .init(place(.tasks, id).map { self.member($0) })])
+    }
 
     @discardableResult
     public mutating func addStep(_ title: String, to task: String) -> String {

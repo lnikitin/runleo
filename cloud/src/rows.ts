@@ -150,7 +150,7 @@ export abstract class Rows extends DurableObject<Env> {
 
   /** [enter] says who asks, for the limit of requests, for which account, and whether they may write; it is asked again when the whole request is here. Returns the answer and,
    *  if there is something new for the others, the revision. */
-  protected async answerSync(request: Request, enter: () => { who: string; account: string; writes: boolean }): Promise<{ response: Response; written: number }> {
+  protected async answerSync(request: Request, enter: () => { who: string; account: string; writes: boolean }): Promise<{ response: Response; written: number; tell: boolean }> {
     this.allow(enter().who);
     const large = checkSize(request, enter().writes ? MAX_BODY : LARGE) > LARGE;
     if (large && this.large >= MAX_LARGE) throw new Refusal(429, "Too many requests", { "Retry-After": "5" });
@@ -163,7 +163,7 @@ export abstract class Rows extends DurableObject<Env> {
     const { account, writes } = enter();
     if (rows.length && !writes) throw new Refusal(401, "Sign-in required");
     const { reply, written } = this.sync(account, text(body, "key", 100, ""), text(body, "cursor", 100, ""), rows, body.check === true);
-    return { response: Response.json(ends ? { ...reply, ends } : reply), written };
+    return { response: Response.json(ends ? { ...reply, ends } : reply), written, tell: body.tell === true };
   }
 
   protected sync(account: string, key: string, cursor: string, items: Sent[], check = false, page = PAGE): { reply: { rejected: Record<string, string> } & Record<string, unknown>; written: number } {

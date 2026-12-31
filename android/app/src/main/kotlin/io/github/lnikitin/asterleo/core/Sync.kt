@@ -25,6 +25,11 @@ class Syncer(
 
     internal var standIn: StandIn? = null
 
+    /** Is told what the other members have done in the shared lists. */
+    @Volatile
+    var heard: ((List<Activity>) -> Unit)? = null
+    private var before: Known? = null
+
     @Volatile
     private var api: Api? = null
 
@@ -45,9 +50,19 @@ class Syncer(
      */
     @Synchronized
     fun sync(check: Boolean = false) {
-        try { syncAll(check) } catch (e: ApiException.Moved) {
-            if (!follow(e.said)) throw unsigned(storage.db.server, e)
-            syncAll(true)
+        val heard = heard
+        val before = (before ?: storage.db.known).takeIf { heard != null }
+        try {
+            try { syncAll(check) } catch (e: ApiException.Moved) {
+                if (!follow(e.said)) throw unsigned(storage.db.server, e)
+                syncAll(true)
+            }
+        } finally {
+            if (heard != null && before != null) {
+                val news = storage.db.activity(before)
+                this.before = storage.db.known // every change is told once
+                if (news.isNotEmpty()) heard(news)
+            }
         }
     }
 
@@ -88,8 +103,9 @@ class Syncer(
             val keys = if (place != null) start.shared.getValue(place).keys else storage.keys ?: makeKey(start)
             val sent = start.outgoing(place)
             val asked = start.time()
+            val tell = place != null && start.isWorthTelling(place, sent)
             val reply = try {
-                api(start.server).sync(place, keys, rows.cursor, sent, Who.Token(start.token), !checked && sent.isEmpty())
+                api(start.server).sync(place, keys, rows.cursor, sent, Who.Token(start.token), !checked && sent.isEmpty(), tell)
             } catch (e: ApiException.Unauthorized) {
                 storage.edit { if (token == start.token) expire() }
                 throw e
@@ -111,6 +127,7 @@ class Syncer(
                 if (!here) return@edit true
                 merge(place, reply, sent, keys)
                 setClock(reply.now, asked)
+                if (tell && sent.all { (t, rows) -> rows.all { RowId(t, it["id"].string!!) in reply.accepted } }) setTold(place, asked + start.clock)
                 // An edit in the meantime changes the sum, so only quiet moments count.
                 if (reply.more || isWaiting(place)) return@edit false
                 if (place == null) settle()

@@ -219,6 +219,7 @@ def main() -> None:
         "protected": [[a, asterleo.protected(a)] for a in ADDRESSES],
         # A device that knows the first version gets the second one from the server as a newer one.
         "shared": shared(),
+        "activity": activity(),
         "rollback": {"known": ROLLBACK[0], "older": ROLLBACK[1]},
     }
     text = json.dumps(rules, ensure_ascii=False, indent=1)
@@ -245,6 +246,27 @@ def formatted() -> dict:
             "received": [{"given": g, "result": marks.received(*g)} for g in (["", "Buy milk", ""], ["", "One\r\ntwo\n\nthree ", ""], ["A page", "https://a.b/c", ""], ["A page", "Look: https://a.b/c", "https://a.b/c"], ["A\npage", "", "https://a.b/c"],
                                                                                  ["", "https://a.b/c", ""], ["", "", "https://a.b/c"], ["", "https://a.b/c", "https://a.b/c"], ["Same", "Same", ""], ["", "", ""])],
             "edited": [{"note": n, "lines": x, "result": marks.edited(n, x)} for n, x in ((notes[2], marks.read(notes[2])), ("* a\n\t- b\nc", [*marks.read("* a\n\t- b"), marks.line("h1", [marks.span("d")])]))]}
+
+
+def activity() -> dict:
+    """What another member has done, and what is worth telling the others"""
+    r = random.Random(11)
+
+    def row() -> dict:
+        x = {"id": "t", "title": "Paint", "created_at": 100, "updated_at": r.choice((100, 200, 300)), "is_completed": r.random() < .4, "deleted": r.random() < .1}
+        for f in ("assigned_to", "completed_by", "created_by", "assigned_by"):
+            if r.random() < .8:
+                x[f] = r.choice(("me", "me", "anna", "anna", "boris", None))
+        if r.random() < .15:
+            x["from"] = "s"
+        if r.random() < .7:
+            x["stamps"] = {f: r.choice((50, 100, 150, 250)) for f in ("is_completed", "assigned_to", "created_at") if r.random() < .6}
+        return x
+
+    news = [(None if r.random() < .3 else row(), row(), r.choice((0, 99, 100, 180))) for _ in range(160)]
+    tells = [(row(), r.choice((0, 99, 100, 180, 260))) for _ in range(80)]
+    return {"happened": [{"old": o, "new": n, "since": s, "result": asterleo.happened(o, n, "me", s)} for o, n, s in news],
+            "worth": [{"row": x, "told": t, "result": asterleo.worth_telling(x, "me", t)} for x, t in tells]}
 
 
 def shared() -> dict:

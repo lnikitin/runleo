@@ -1,7 +1,8 @@
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { limits } from "./attachment";
+import { type Phone, wake } from "./push";
 import { DAY, Rows } from "./rows";
-import { Refusal, json, random, readToken, sha256, tokenOf } from "./tools";
+import { Refusal, json, random, readToken, sha256, text, tokenOf } from "./tools";
 
 const MAX_DEVICES = 100;
 const MAX_SPACES = 200; // shared lists of one user
@@ -10,6 +11,8 @@ type State = { username: string; email: string | null; password: string | null; 
 
 /** One user: the encrypted rows, the devices, their open connections, and what is new in the shared lists. */
 export class Account extends Rows {
+  private ringing = false;
+
   private account(): State {
     return this.one<State>("SELECT * FROM account")!;
   }
@@ -28,6 +31,7 @@ export class Account extends Rows {
           CREATE TABLE apple (token TEXT PRIMARY KEY, client TEXT NOT NULL) WITHOUT ROWID;
           CREATE TABLE tokens (hash TEXT PRIMARY KEY, device TEXT NOT NULL, created_at INTEGER NOT NULL, used_at INTEGER NOT NULL) WITHOUT ROWID;
           CREATE TABLE spaces (name TEXT PRIMARY KEY, rev INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0) WITHOUT ROWID;
+          CREATE TABLE phones (device TEXT PRIMARY KEY, service TEXT NOT NULL, token TEXT NOT NULL, sandbox INTEGER NOT NULL) WITHOUT ROWID;
           CREATE TABLE uploads (file TEXT PRIMARY KEY, size INTEGER NOT NULL, at INTEGER NOT NULL) WITHOUT ROWID;
         `);
         this.sql.exec("INSERT INTO account (username, email) VALUES (?, ?)", username, email);
@@ -113,6 +117,7 @@ export class Account extends Rows {
         case "POST /api/logout/all":
           this.signOutEverywhere();
           return Response.json({ ok: true });
+        case "POST /api/push": this.allow(device); return Response.json(this.phone(device, await json(request)));
         case "GET /api/files": this.allow(device); return Response.json(this.room());
       }
       const file = /^\/api\/files\/([^/]*)(\/delete)?$/.exec(pathname);
@@ -219,8 +224,9 @@ export class Account extends Rows {
 
   /** What the shared list says after a change: the devices fetch it there. 0: it is not there for this user any more. [used]: bytes of
    *  the files there that count against this user. False if there is no such account. */
-  told(space: string, rev: number, used: number): boolean {
+  told(space: string, rev: number, used: number, ring = false): boolean {
     if (!this.exists) return false;
+    if (ring && rev) this.ring();
     const known = this.one<{ rev: number; used: number }>("SELECT rev, used FROM spaces WHERE name = ?", space);
     if (rev && known && known.used !== used) this.sql.exec("UPDATE spaces SET used = ? WHERE name = ?", used, space);
     if ((known?.rev ?? 0) === rev) return true;
@@ -228,6 +234,36 @@ export class Account extends Rows {
     else this.sql.exec("DELETE FROM spaces WHERE name = ?", space);
     this.tell({ rev: this.state().rev, spaces: { [space]: rev } });
     return true;
+  }
+
+  // ---------- Phones ----------
+
+  /** The device wants to be woken up when others change something in a shared list, or not any more: see push.ts. */
+  private phone(device: string, body: Record<string, unknown>): object {
+    const { service } = body;
+    if (service !== null && service !== "apple" && service !== "google") throw new Refusal(422, "service is wrong");
+    const token = service && text(body, "token", 4096);
+    if (service && !/^[\w:-]{16,}$/.test(token!)) throw new Refusal(422, "token is wrong");
+    // The same phone may have been signed in before.
+    this.sql.exec("DELETE FROM phones WHERE device = ? OR token = ? OR device NOT IN (SELECT hash FROM tokens)", device, token);
+    if (service) this.sql.exec("INSERT INTO phones VALUES (?, ?, ?, ?)", device, service, token, body.sandbox === true ? 1 : 0);
+    return { ok: true };
+  }
+
+  /** Several changes at once wake up the phones only once. */
+  private ring(): void {
+    if (this.ringing) return;
+    this.ringing = true;
+    this.ctx.waitUntil((async () => {
+      await new Promise((done) => setTimeout(done, 1500));
+      this.ringing = false;
+      if (!this.exists) return;
+      const phones = this.sql.exec<Phone & { device: string }>("SELECT * FROM phones WHERE device IN (SELECT hash FROM tokens)").toArray();
+      await Promise.all(phones.map(async (p) => {
+        const there = await wake(this.env, p).catch((e) => { console.warn(`A phone was not woken up: ${e}`); return true; });
+        if (!there && this.exists) this.sql.exec("DELETE FROM phones WHERE token = ?", p.token);
+      }));
+    })());
   }
 
   // ---------- Key ----------

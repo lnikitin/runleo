@@ -193,6 +193,7 @@ public struct Connector: Sendable {
             let rule = try text(a, "repeat").map { $0.isEmpty ? nil : try recurrence($0) }
             if let who = text(a, "assign_to") {
                 fields["assigned_to"] = .init(who.isEmpty ? nil : try desk.member(of: fields["list_id"]?.string ?? task.listID, who))
+                fields["assigned_by"] = .string(desk.db.member(fields["list_id"]?.string ?? task.listID))
             }
             storage.edit { db in
                 db.edit(.tasks, id, fields)

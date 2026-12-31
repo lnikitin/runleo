@@ -227,16 +227,19 @@ export class Database extends SharedLists {
   addTask(n: NewTask, now: Day = today()): string | null {
     const list = n.list ?? this.defaultList?.id;
     if (!list) return null;
-    const due = n.due ?? (n.rule ? now : null);
+    const due = n.due ?? (n.rule ? now : null), place = this.sharedList(list), me = place === null ? "" : this.member(place);
     return this.putTask(this.newId(), list, {
       title: n.title, note: "", is_completed: false, is_important: !!n.important, my_day: n.myDay ? isoDay(now) : null, due_date: due === null ? null : isoDay(due),
       reminder_at: n.reminder ?? null, recurrence: n.rule ? encodeRule(anchored(n.rule, due!)) : null, position: chosen(this, "new_below") ? bottom(this.tasks) : this.top,
-      ...(n.assignee ? { assigned_to: n.assignee } : {}),
+      ...(n.assignee ? { assigned_to: n.assignee, assigned_by: me } : {}), ...(me ? { created_by: me } : {}),
     });
   }
 
   /** Only for a task in a shared list */
-  assign(id: string, member: string | null): void { this.edit("tasks", id, { assigned_to: member }); }
+  assign(id: string, member: string | null): void {
+    const place = this.place("tasks", id);
+    this.edit("tasks", id, { assigned_to: member, assigned_by: place === null ? null : this.member(place) });
+  }
 
   addStep(title: string, task: string): string {
     return this.putStep(this.newId(), task, { title, is_completed: false, position: bottom(this.stepsOf(task)) });

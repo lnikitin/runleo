@@ -67,6 +67,33 @@ class Google(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
+class Push(BaseHTTPRequestHandler):
+    """Stands in for the notifications of Apple and Google."""
+    heard: list[tuple[str, dict, dict]] = []
+    gone: set[str] = set()
+
+    def log_message(self, *_):
+        pass
+
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers["Content-Length"])).decode()
+        answer, status = {}, 200
+        if self.path == "/token":
+            answer = {"access_token": "g-token", "expires_in": 3600}
+            Push.assertion = dict(parse_qsl(body))["assertion"]
+        else:
+            body = json.loads(body)
+            Push.heard.append((self.path, dict(self.headers), body))
+            token = self.path.split("/")[-1] if self.path.startswith("/3/") else body["message"]["token"]
+            if token in Push.gone:
+                status, answer = (410, {"reason": "Unregistered"}) if self.path.startswith("/3/") else (404, {"error": {"status": "NOT_FOUND"}})
+        data = json.dumps(answer).encode()
+        self.send_response(status)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
 def free_port():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -487,3 +514,81 @@ def test_strangers(base):
         assert call(f"{base}/{path}")[0] == 400
     assert call(f"{base}/api/oauth/start/microsoft")[0] == 404 and call(f"{base}/nothing")[0] == 404
     assert call(f"{base}/api/sync", b"[]", "x")[0] == 401 and call(f"{base}/api/login", b"[]")[0] == 422
+
+
+def unpack(token):
+    return [json.loads(base64.urlsafe_b64decode(x + "==")) for x in token.split(".")[:2]]
+
+
+def test_phones_are_woken_up():
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa, utils
+    pem = lambda k: k.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()).decode()
+    apple, google = ec.generate_private_key(ec.SECP256R1()), rsa.generate_private_key(65537, 2048)
+    push = ThreadingHTTPServer(("127.0.0.1", 0), Push)
+    threading.Thread(target=push.serve_forever, daemon=True).start()
+    firebase = {"project": "p", "app": "1:2:android:3", "key": "k", "sender": "2"}
+    with running(APPLE_TEAM_ID="team", APPLE_KEY_ID="kid", APPLE_PRIVATE_KEY=pem(apple).replace("\n", "\\n"), APPLE_PUSH="on", TEST_PUSH=f"http://127.0.0.1:{push.server_port}",
+                 FIREBASE_APP=json.dumps(firebase), FIREBASE_KEY=json.dumps({"client_email": "a@b.c", "private_key": pem(google)})) as base:
+        assert json.loads(call(f"{base}/api/auth")[2])["push"] == {"apple": True, "google": firebase}
+        devices = {}
+        for name in ("lev", "anna", "tablet"):
+            if name != "tablet":
+                assert admin(base, action="add", name=name, password="correct horse")[0] == 200
+            devices[name] = json.loads(call(f"{base}/api/login", {"username": "anna" if name == "tablet" else name, "password": "correct horse", "device_name": name})[2])["token"]
+        wants = lambda who, **body: call(f"{base}/api/push", body, devices[who])[0]
+        phones = {"lev": "a" * 64, "anna": "b" * 64, "tablet": "tablet:APA91b_-" + "x" * 140}
+        assert [wants(who, service="google" if who == "tablet" else "apple", token=t) for who, t in phones.items()] == [200] * 3
+        assert [wants("lev", service="apple", token=t) for t in ("short", "../../../../../x", 5)] == [422] * 3 and wants("lev", service="other", token="a" * 64) == 422
+        assert call(f"{base}/api/push", {"service": None})[0] == 401
+
+        apps = {}
+        clock = lambda: int(time.time() * 1000)
+        for who in ("lev", "anna"):
+            def post(path, body=None, word=None, who=who):
+                status, _, text = call(f"{base}/api/{path}", body, devices[who], **({"Authorization": f"Link {word}"} if word else {}))
+                if status != 200:
+                    raise asterleo.Refused(status)
+                return json.loads(text)
+            apps[who] = asterleo.connect(clock, post, new_secret())
+        lev, anna = apps["lev"], apps["anna"]
+        home = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"
+        lev.change("lists", home, name="Home", created_at=clock(), deleted=False)
+        lev.sync()
+        lev.share(home, "Lev")
+        anna.join(lev.link(home, "https://app.example.com/"), "Anna")
+        lev.sync()
+
+        def after(edit):
+            Push.heard.clear()
+            edit()
+            time.sleep(3)
+            return sorted(path.split("/")[1] for path, _, _ in Push.heard)
+
+        me = lambda app: app.rows["spaces"][home]["member"]
+        assert after(lambda: (lev.new_task("t1", home, title="Paint", created_by=me(lev)), lev.new_task("t2", home, title="Door", created_by=me(lev)), lev.sync())) == ["3", "v1"]
+        text = json.dumps(Push.heard)
+        assert not any(x in text for x in ("Paint", "Home", "Lev", home, "t1"))  # they learn nothing but the moment
+        (path, headers, body), (_, other, message) = sorted(Push.heard, key=lambda x: x[0])
+        headers = {k.lower(): v for k, v in headers.items()}
+        assert path == f"/3/device/{phones['anna']}" and body["aps"]["mutable-content"] == 1 and headers["apns-topic"] == "io.github.lnikitin.asterleo" and headers["apns-push-type"] == "alert"
+        token = headers["authorization"].removeprefix("bearer ")
+        assert unpack(token)[0] == {"alg": "ES256", "kid": "kid"} and unpack(token)[1]["iss"] == "team"
+        raw = base64.urlsafe_b64decode(token.split(".")[2] + "==")
+        signature = utils.encode_dss_signature(int.from_bytes(raw[:32], "big"), int.from_bytes(raw[32:], "big"))
+        apple.public_key().verify(signature, token.rsplit(".", 1)[0].encode(), ec.ECDSA(hashes.SHA256()))
+        assert message["message"]["token"] == phones["tablet"] and {k.lower(): v for k, v in other.items()}["authorization"] == "Bearer g-token"
+        signed, _, seal = Push.assertion.rpartition(".")
+        google.public_key().verify(base64.urlsafe_b64decode(seal + "=="), signed.encode(), padding.PKCS1v15(), hashes.SHA256())
+
+        # What is no news wakes up nobody, and neither do the changes of the account itself.
+        assert after(lambda: (lev.change("tasks", "t1", title="White paint"), lev.sync())) == []
+        assert after(lambda: (anna.sync(), anna.finish("t1", completed_by=me(anna)), anna.sync())) == ["3"]
+        assert Push.heard[0][0].endswith(phones["lev"])
+        # A phone without the app is forgotten, and so is one that has signed out or does not want it any more.
+        Push.gone = {phones["anna"]}
+        assert after(lambda: (lev.sync(), lev.new_task("t3", home, title="Key", created_by=me(lev)), lev.sync())) == ["3", "v1"]
+        assert after(lambda: (lev.new_task("t4", home, title="Lamp", created_by=me(lev)), lev.sync())) == ["v1"]
+        assert call(f"{base}/api/logout", {}, devices["tablet"])[0] == 200 and wants("lev", service=None) == 200
+        assert after(lambda: (lev.new_task("t5", home, title="Rug", created_by=me(lev)), lev.sync(), anna.sync(), anna.finish("t4", completed_by=me(anna)), anna.sync())) == []
+    push.shutdown()

@@ -230,15 +230,16 @@ class Database internal constructor(main: RowStore, shared: Map<String, SharedLi
     ): String? {
         val listId = list ?: defaultList?.id ?: return null
         val day = due ?: today.takeIf { recurrence != null }
+        val me = sharedList(listId)?.let(::member)
         return putTask(Identifiers.random(), listId, row(
             "title" to title, "note" to "", "is_completed" to false, "is_important" to important,
             "my_day" to if (myDay) "$today" else null, "due_date" to day?.toString(), "reminder_at" to reminder,
             "recurrence" to day?.let { recurrence?.anchored(it)?.encoded }, "position" to if (chosen(Choice.NEW_BELOW)) bottom(tasks) else top(tasks),
-        ) + if (assignee == null) emptyMap() else row("assigned_to" to assignee))
+        ) + (if (assignee == null) emptyMap() else row("assigned_to" to assignee, "assigned_by" to me)) + if (me == null) emptyMap() else row("created_by" to me))
     }
 
     /** Only for a task in a shared list */
-    fun assign(id: String, member: String?) = edit(Table.TASKS, id, "assigned_to" to member)
+    fun assign(id: String, member: String?) = edit(Table.TASKS, id, "assigned_to" to member, "assigned_by" to place(Table.TASKS, id)?.let(::member))
 
     fun addStep(title: String, task: String) =
         putStep(Identifiers.random(), task, row("title" to title, "is_completed" to false, "position" to bottom(steps(task))))

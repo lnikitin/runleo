@@ -2,6 +2,7 @@
 //! server/tools/asterleo.py has the same rules and explains them; tests/rules.json and tests/histories.json check that all
 //! cores agree.
 
+mod activity;
 mod api;
 mod choices;
 mod connector;
@@ -27,6 +28,7 @@ mod sync;
 #[cfg(test)]
 mod tests;
 
+pub use activity::{Activity, Deed, Known};
 pub use api::{Api, ApiError, AuthOptions, SignIn};
 pub use choices::{Habit, category_tone};
 pub use connector::{Access, answer, serve};

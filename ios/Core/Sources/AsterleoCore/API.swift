@@ -227,7 +227,7 @@ public struct API: Sendable {
     }
 
     /// The rows of the account, or with [list] those of a shared list
-    func sync(list: String?, keys: Keys, cursor: String, changes: Changes, who: Who, check: Bool) async throws -> Reply {
+    func sync(list: String?, keys: Keys, cursor: String, changes: Changes, who: Who, check: Bool, tell: Bool = false) async throws -> Reply {
         var names: [String: RowID] = [:], items: [JSONValue] = []
         for (t, table) in changes {
             for r in table {
@@ -239,7 +239,8 @@ public struct API: Sendable {
                 items.append(.object(item))
             }
         }
-        let body: Row = ["protocol": 3, "key": .string(keys.check), "cursor": .string(cursor), "items": .array(items), "check": .bool(check)]
+        var body: Row = ["protocol": 3, "key": .string(keys.check), "cursor": .string(cursor), "items": .array(items), "check": .bool(check)]
+        if tell { body["tell"] = true }  // the phones of the others should hear of it
         let r = try await call(list.map { "spaces/\($0)/sync" } ?? "sync", body: body, who: who, sync: true), kinds = list == nil ? DataTable.ofAccount : DataTable.ofSharedList
         guard let cursor = r["cursor"]?.string else { throw APIError.notAsterleo }
         var reply = Reply(cursor: cursor, more: r["more"]?.bool == true, reset: r["reset"]?.bool == true, now: r["now"]?.int ?? 0, copy: r["copy"]?.int ?? 0, digest: r["digest"]?.string, ends: r["ends"]?.string ?? "")
@@ -276,6 +277,7 @@ public struct Syncer: Sendable {
     let turns = Gate()
     /// Files go one after the other.
     let sending = Gate()
+    private let ears = Ears()
     public let progress = FileProgress()
     private let standIn: StandIn?
     /// The address of the public service that this app is made for; empty for one that asks for the address
@@ -323,11 +325,16 @@ public struct Syncer: Sendable {
     /// First the rows of the account, because they tell which shared lists there are, and then those of each shared list. A
     /// list that makes trouble does not keep the others from going on.
     public func sync(check: Bool = false) async throws {
+        ears.begin(storage.read())
+        defer { ears.end(storage.read()) }
         do { try await syncAll(check: check) } catch APIError.moved(let line) {
             guard await follow(line) else { throw unsigned(line, from: storage.read().server) }
             try await syncAll(check: true)
         }
     }
+
+    /// [body] is told what the other members have done in the shared lists.
+    public func listen(_ body: (@Sendable ([Activity]) -> Void)?) { ears.listen(body) }
 
     private func syncAll(check: Bool) async throws {
         var first = true
@@ -367,8 +374,9 @@ public struct Syncer: Sendable {
                 }
             }
             let sent = start.outgoing(place), reply: Reply, asked = start.time()
+            let tell = place.map { start.isWorthTelling($0, sent) } == true
             do {
-                reply = try await api.sync(list: place, keys: keys, cursor: store.cursor, changes: sent, who: .token(token), check: !checked && sent.isEmpty)
+                reply = try await api.sync(list: place, keys: keys, cursor: store.cursor, changes: sent, who: .token(token), check: !checked && sent.isEmpty, tell: tell)
             } catch APIError.unauthorized {
                 if tokens.token() == token { tokens.setToken(nil) }
                 throw APIError.unauthorized
@@ -396,6 +404,7 @@ public struct Syncer: Sendable {
                 guard db.store(place)?.cursor == store.cursor, place.map({ db.shared[$0]?.keys == keys }) != false else { return false }
                 db.merge(place, reply, sent: sent, keys: keys)
                 db.setClock(server: reply.now, asked: asked)
+                if tell, let place, sent.allSatisfy({ t, rows in rows.allSatisfy { reply.accepted[RowID(table: t, id: $0.id)] != nil } }) { db.setTold(place, asked + start.clock) }
                 // An edit in the meantime changes the sum, so only quiet moments count.
                 if reply.more || db.isWaiting(place) { return false }
                 if place == nil { db.settle() }
