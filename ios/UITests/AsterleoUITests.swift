@@ -666,18 +666,18 @@ final class AsterleoUITests: XCTestCase {
         // The share sheet gives the link to Asterleo itself, like that of any other app.
         for _ in 0..<4 where !app.buttons["Отправить ссылку"].isHittable { app.swipeDown() }
         app.buttons["Отправить ссылку"].tap()
-        let own = app.cells.matching(NSPredicate(format: "label == 'Asterleo'")).firstMatch
-        XCTAssert(own.waitForExistence(timeout: 30), "Asterleo is not in the share sheet")
+        let inSheet = app.cells.matching(NSPredicate(format: "label == 'Asterleo'")).firstMatch
+        XCTAssert(inSheet.waitForExistence(timeout: 30), "Asterleo is not in the share sheet")
         sleep(2)
         shot("79a-share-sheet")
-        own.tap()
+        inSheet.tap()
         let addShared = app.buttons["shared-add"]
         XCTAssert(addShared.waitForExistence(timeout: 30))
         sleep(3)
         shot("79b-shared")
         addShared.tap()
         XCTAssert(addShared.waitForNonExistence(timeout: 30))
-        let address = shown.label, tablet = SecondDevice(), server = server
+        let address = shown.label, tablet = SecondDevice()
         run {
             try await tablet.signIn(server: server, username: "test", password: "test-password")
             try await tablet.wait { db in db.tasks.contains { $0.note.contains(address) || $0.title.contains(address) } }
