@@ -1,0 +1,132 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+Calculating task graph as no cached configuration is available for tasks: app:assembleRelease uitest:assembleDebug
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :uitest:preBuild UP-TO-DATE
+> Task :uitest:generateDebugAssets UP-TO-DATE
+> Task :uitest:preDebugBuild UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:generateReleaseResources
+> Task :app:generateReleaseBuildConfig
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:packageReleaseResources
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:processReleaseNavigationResources
+> Task :app:javaPreCompileRelease
+> Task :app:mergeReleaseArtProfile
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:mergeReleaseNativeLibs
+> Task :app:compileReleaseNavigationResources
+
+> Task :app:stripReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so. Run with --info option to learn more.
+
+> Task :app:checkReleaseAarMetadata
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :app:extractReleaseNativeSymbolTables
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:extractProguardFiles
+> Task :app:mergeReleaseStartupProfile
+> Task :app:mergeReleaseAssets
+> Task :app:compressReleaseAssets
+> Task :app:parseReleaseLocalResources
+> Task :app:processReleaseMainManifest
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:generateReleaseRFile
+> Task :app:processReleaseManifest
+> Task :app:collectReleaseDependencies
+> Task :app:processReleaseManifestForPackage
+> Task :app:sdkReleaseDependencyData
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :uitest:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :uitest:generateDebugResources
+> Task :uitest:packageDebugResources
+> Task :uitest:processDebugNavigationResources
+> Task :uitest:parseDebugLocalResources
+> Task :uitest:generateDebugRFile
+> Task :app:validateSigningRelease
+> Task :uitest:javaPreCompileDebug FROM-CACHE
+> Task :uitest:mergeDebugAssets
+> Task :uitest:compressDebugAssets
+> Task :app:mergeReleaseResources
+> Task :app:processReleaseResources
+> Task :uitest:checkDebugDuplicateClasses
+> Task :uitest:desugarDebugFileDependencies
+> Task :uitest:generateDebugGlobalSynthetics
+> Task :uitest:mergeLibDexDebug
+> Task :uitest:checkDebugAarMetadata
+> Task :uitest:mapDebugSourceSetPaths
+> Task :uitest:compileDebugNavigationResources FROM-CACHE
+> Task :uitest:mergeDebugResources
+> Task :uitest:createDebugCompatibleScreenManifests
+> Task :uitest:extractDeepLinksDebug
+> Task :uitest:processDebugMainManifest
+> Task :uitest:processDebugManifest
+> Task :uitest:processDebugManifestForPackage
+> Task :uitest:processDebugResources
+> Task :uitest:mergeDebugJniLibFolders
+> Task :uitest:mergeDebugNativeLibs NO-SOURCE
+> Task :uitest:stripDebugDebugSymbols NO-SOURCE
+> Task :uitest:validateSigningDebug
+> Task :uitest:writeDebugAppMetadata
+> Task :uitest:writeDebugSigningConfigVersions
+> Task :app:compileReleaseKotlin
+> Task :uitest:compileDebugKotlin
+> Task :uitest:mergeExtDexDebug
+
+> Task :uitest:compileDebugKotlin
+e: file:///home/runner/work/runleo/runleo/android/app/src/main/kotlin/io/github/lnikitin/asterleo/core/Sharing.kt:140:32 Returns are prohibited in functions with expression body and without explicit return type. Use block body '{...}' or add an explicit return type.
+e: file:///home/runner/work/runleo/runleo/android/app/src/main/kotlin/io/github/lnikitin/asterleo/core/Sharing.kt:188:47 Returns are prohibited in functions with expression body and without explicit return type. Use block body '{...}' or add an explicit return type.
+e: file:///home/runner/work/runleo/runleo/android/app/src/main/kotlin/io/github/lnikitin/asterleo/core/Sharing.kt:234:33 Returns are prohibited in functions with expression body and without explicit return type. Use block body '{...}' or add an explicit return type.
+
+> Task :uitest:compileDebugKotlin FAILED
+
+> Task :app:compileReleaseKotlin FAILED
+e: file:///home/runner/work/runleo/runleo/android/app/src/main/kotlin/io/github/lnikitin/asterleo/core/Sharing.kt:140:32 Returns are prohibited in functions with expression body and without explicit return type. Use block body '{...}' or add an explicit return type.
+e: file:///home/runner/work/runleo/runleo/android/app/src/main/kotlin/io/github/lnikitin/asterleo/core/Sharing.kt:188:47 Returns are prohibited in functions with expression body and without explicit return type. Use block body '{...}' or add an explicit return type.
+e: file:///home/runner/work/runleo/runleo/android/app/src/main/kotlin/io/github/lnikitin/asterleo/core/Sharing.kt:234:33 Returns are prohibited in functions with expression body and without explicit return type. Use block body '{...}' or add an explicit return type.
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1798712883824.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/runleo/runleo/android/build/reports/problems/problems-report.html
+
+FAILURE: Build completed with 2 failures.
+
+1: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':uitest:compileDebugKotlin' (registered by plugin 'com.android.internal.application').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler: RETURN_IN_FUNCTION_WITH_EXPRESSION_BODY_AND_IMPLICIT_TYPE
+       Kotlin compiler error
+         Returns are prohibited in functions with expression body and without explicit return type. Use block body '{...}' or add an explicit return type.
+         Location: /home/runner/work/runleo/runleo/android/app/src/main/kotlin/io/github/lnikitin/asterleo/core/Sharing.kt:140
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+2: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':app:compileReleaseKotlin' (registered by plugin 'com.android.internal.application').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler: RETURN_IN_FUNCTION_WITH_EXPRESSION_BODY_AND_IMPLICIT_TYPE
+       Kotlin compiler error
+         Returns are prohibited in functions with expression body and without explicit return type. Use block body '{...}' or add an explicit return type.
+         Location: /home/runner/work/runleo/runleo/android/app/src/main/kotlin/io/github/lnikitin/asterleo/core/Sharing.kt:140
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+BUILD FAILED in 2m 17s
+62 actionable tasks: 60 executed, 2 from cache
+Configuration cache entry stored.
