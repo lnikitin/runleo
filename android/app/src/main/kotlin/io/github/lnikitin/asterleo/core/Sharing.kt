@@ -134,7 +134,7 @@ class Sharing internal constructor(private val syncer: Syncer, private val stora
     /** The list [list] of the account is shared from now on. [name] is what the others see of the user. */
     fun share(list: String, name: String) = share(list, name, Keys.new(), Keys.bytes(16).hex(), Pocket.new())
 
-    internal fun share(list: String, name: String, keys: Keys, member: String, pair: Pocket) = synchronized(syncer) {
+    internal fun share(list: String, name: String, keys: Keys, member: String, pair: Pocket): Unit = synchronized(syncer) {
         syncer.sync()
         val db = storage.db
         if (list in db.shared) return // another device of the user was faster
@@ -181,7 +181,7 @@ class Sharing internal constructor(private val syncer: Syncer, private val stora
     /** The user becomes a member of the list behind the link. */
     fun join(link: Link, name: String) = join(link, name, Keys.bytes(16).hex(), Pocket.new())
 
-    internal fun join(link: Link, name: String, member: String, pair: Pocket) = synchronized(syncer) {
+    internal fun join(link: Link, name: String, member: String, pair: Pocket): Unit = synchronized(syncer) {
         syncer.sync()
         val db = storage.db
         val list = link.list
@@ -228,7 +228,7 @@ class Sharing internal constructor(private val syncer: Syncer, private val stora
     fun setOpen(list: String, open: Boolean) { space(list, "open", row("open" to open)) }
 
     /** A member leaves the list. If it is the owner, the others lose it, and with [keep] it is a list of the account again. */
-    fun leave(list: String, keep: Boolean) = synchronized(syncer) {
+    fun leave(list: String, keep: Boolean): Unit = synchronized(syncer) {
         syncer.sync()
         val db = storage.db
         if (list !in db.shared) return
