@@ -283,10 +283,10 @@ struct ChoiceToggle: View {
 
     var body: some View {
         Toggle(isOn: Binding { model.db.chosen(what) != not } set: { on in model.edit { $0.choose(what, on != not) } }) {
-            // Without this a long name ends after the second line.
-            Label { Text(name).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: icon) }
+            // iOS 26 ends a name after the second line on its own.
+            Label { Text(name).lineLimit(nil).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: icon) }
         }
-            .accessibilityIdentifier("choice-\(what.rawValue)")
+        .accessibilityIdentifier("choice-\(what.rawValue)")
     }
 }
 
