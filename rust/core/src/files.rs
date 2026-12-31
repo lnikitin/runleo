@@ -9,7 +9,7 @@ use crate::keys::{hex, random};
 use crate::rows::{RowExt, number};
 use crate::sync::Result;
 use crate::{Api, ApiError, Database, Moment, Row, Syncer, Table, TaskItem, url_safe};
-use aes_gcm::{Aes256Gcm, KeyInit, Nonce, aead::Aead, aead::Payload};
+use aes_gcm::{Aes256Gcm, KeyInit, aead::Aead, aead::Payload};
 use base64::{Engine, prelude::BASE64_URL_SAFE_NO_PAD};
 use serde_json::{Value, json};
 use std::fs::{self, File};
@@ -74,7 +74,7 @@ impl Attachment {
     pub(crate) fn seal(&self, n: u64, mut text: Vec<u8>, nonce: [u8; 12]) -> Vec<u8> {
         text.resize((self.length() - n * PART).min(PART) as usize, 0);
         let (cipher, aad) = self.cipher(n);
-        let sealed = cipher.encrypt(Nonce::from_slice(&nonce), Payload { msg: &text, aad: aad.as_bytes() }).unwrap();
+        let sealed = cipher.encrypt(&nonce.into(), Payload { msg: &text, aad: aad.as_bytes() }).unwrap();
         [&[1][..], &nonce, &sealed].concat()
     }
 
@@ -84,7 +84,7 @@ impl Attachment {
             return None;
         }
         let (cipher, aad) = self.cipher(n);
-        let mut text = cipher.decrypt(Nonce::from_slice(&sealed[1..13]), Payload { msg: &sealed[13..], aad: aad.as_bytes() }).ok()?;
+        let mut text = cipher.decrypt(&sealed[1..13].try_into().ok()?, Payload { msg: &sealed[13..], aad: aad.as_bytes() }).ok()?;
         text.truncate(self.size.saturating_sub(n * PART) as usize);
         Some(text)
     }

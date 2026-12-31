@@ -56,5 +56,5 @@ winresource = "0.1"
 
 [dev-dependencies]
 i-slint-backend-testing = { version = "=1.19.1", default-features = false }
-p256 = { version = "0.13", default-features = false, features = ["ecdsa"] }
+p256 = { version = "0.14", default-features = false, features = ["ecdsa"] }
 ureq = { version = "3", default-features = false }

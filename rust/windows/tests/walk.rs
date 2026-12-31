@@ -738,7 +738,7 @@ fn service() -> Service {
     let key = SigningKey::from_slice(&[7; 32]).unwrap();
     let text = json!({"version": "99.0.0", "address": "https://127.0.0.1:1/Asterleo-Setup.exe", "size": 5, "sha256": "0".repeat(64)}).to_string();
     let signature: Signature = key.sign(format!("asterleo/update/1\n{text}").as_bytes());
-    let point = key.verifying_key().to_encoded_point(false);
+    let point = key.verifying_key().to_sec1_point(false);
     let line = format!("{}.{}", url_safe(text.as_bytes()), url_safe(&signature.to_bytes()));
     Service { keys: vec![url_safe(&point.as_bytes()[1..])], update: answers(200, line), ..Service::default() }
 }

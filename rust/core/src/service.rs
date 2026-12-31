@@ -6,7 +6,7 @@ use crate::api::fetch;
 use crate::rows::RowExt;
 use crate::{Api, ApiError, Database, Day, Row, Syncer, random_id};
 use base64::prelude::*;
-use p256::EncodedPoint;
+use p256::Sec1Point;
 use p256::ecdsa::{Signature, VerifyingKey, signature::Verifier};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -49,7 +49,7 @@ fn signed(purpose: &str, line: &str, keys: &[String]) -> Option<Row> {
     let message = [format!("asterleo/{purpose}/1\n").as_bytes(), &parts[0]].concat();
     let is_right = |key: &String| {
         let point: Option<[u8; 64]> = BASE64_URL_SAFE_NO_PAD.decode(key).ok().and_then(|k| k.try_into().ok());
-        let key = point.and_then(|p| VerifyingKey::from_encoded_point(&EncodedPoint::from_untagged_bytes(&p.into())).ok());
+        let key = point.and_then(|p| VerifyingKey::from_sec1_point(&Sec1Point::from_untagged_bytes(&p.into())).ok());
         key.is_some_and(|key| parts[1..].iter().filter_map(|m| Signature::from_slice(m).ok()).any(|m| key.verify(&message, &m).is_ok()))
     };
     if !keys.iter().any(is_right) {

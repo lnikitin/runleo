@@ -8,10 +8,10 @@ use crate::keys::{hex, unhex};
 use crate::rows::{RowExt, Stamps, merge, pack, same_rows};
 use crate::store::Store;
 use crate::{Database, Keys, Moment, Reply, Row, RowId, Table, sha256, url_safe};
-use aes_gcm::{Aes256Gcm, KeyInit, Nonce, aead::Aead, aead::Payload};
+use aes_gcm::{Aes256Gcm, KeyInit, aead::Aead, aead::Payload};
 use base64::{Engine, prelude::BASE64_STANDARD, prelude::BASE64_URL_SAFE_NO_PAD};
-use p256::elliptic_curve::sec1::{FromEncodedPoint, ToEncodedPoint};
-use p256::{EncodedPoint, PublicKey, SecretKey};
+use p256::elliptic_curve::sec1::{FromSec1Point, ToSec1Point};
+use p256::{PublicKey, Sec1Point, SecretKey};
 use serde_json::{Value, json};
 
 /// Where a list is and how it looks is a matter of taste, so these fields of a shared list are in the account of each member.
@@ -99,7 +99,7 @@ impl Pair {
         loop {
             // Almost every number is a key.
             if let Ok(key) = SecretKey::from_slice(&crate::keys::random::<32>()) {
-                let point = key.public_key().to_encoded_point(false);
+                let point = key.public_key().to_sec1_point(false);
                 return Pair { private: url_safe(key.to_bytes()), public: url_safe(&point.as_bytes()[1..]) };
             }
         }
@@ -110,7 +110,7 @@ impl Pair {
 fn between(private: &str, public: &str, list: &str, check: &str) -> Option<Aes256Gcm> {
     let mine = SecretKey::from_slice(&BASE64_URL_SAFE_NO_PAD.decode(private).ok()?).ok()?;
     let point: [u8; 64] = BASE64_URL_SAFE_NO_PAD.decode(public).ok()?.try_into().ok()?;
-    let theirs: Option<PublicKey> = PublicKey::from_encoded_point(&EncodedPoint::from_untagged_bytes(&point.into())).into();
+    let theirs: Option<PublicKey> = PublicKey::from_sec1_point(&Sec1Point::from_untagged_bytes(&point.into())).into();
     let common = p256::ecdh::diffie_hellman(mine.to_nonzero_scalar(), theirs?.as_affine());
     Some(Aes256Gcm::new(&crate::keys::derive(common.raw_secret_bytes(), &format!("share/{list}/{check}")).into()))
 }
@@ -118,7 +118,7 @@ fn between(private: &str, public: &str, list: &str, check: &str) -> Option<Aes25
 /// The new secret of a list for one member. None if `public` is not a key.
 pub(crate) fn seal_key(private: &str, public: &str, list: &str, keys: &Keys) -> Option<String> {
     let (cipher, nonce, aad) = (between(private, public, list, &keys.check)?, crate::keys::random::<12>(), format!("asterleo/1/{list}"));
-    let sealed = cipher.encrypt(Nonce::from_slice(&nonce), Payload { msg: &keys.secret, aad: aad.as_bytes() }).ok()?;
+    let sealed = cipher.encrypt(&nonce.into(), Payload { msg: &keys.secret, aad: aad.as_bytes() }).ok()?;
     Some(BASE64_STANDARD.encode([&[1][..], &nonce, &sealed].concat()))
 }
 
@@ -128,7 +128,7 @@ pub(crate) fn open_key(private: &str, public: &str, list: &str, check: &str, env
     if raw.len() < 29 || raw[0] != 1 {
         return None;
     }
-    let secret = between(private, public, list, check)?.decrypt(Nonce::from_slice(&raw[1..13]), Payload { msg: &raw[13..], aad: aad.as_bytes() }).ok()?;
+    let secret = between(private, public, list, check)?.decrypt(&raw[1..13].try_into().ok()?, Payload { msg: &raw[13..], aad: aad.as_bytes() }).ok()?;
     secret.try_into().ok().filter(|s| Keys::from_secret(*s).check == check)
 }
 

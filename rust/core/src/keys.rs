@@ -1,5 +1,5 @@
 use crate::{Row, Table, rows::RowExt};
-use aes_gcm::{Aes256Gcm, KeyInit, Nonce, aead::{Aead, Payload}};
+use aes_gcm::{Aes256Gcm, KeyInit, aead::{Aead, Payload}};
 use base64::{Engine, prelude::BASE64_STANDARD, prelude::BASE64_URL_SAFE_NO_PAD};
 use hmac::{Hmac, Mac};
 use serde_json::Value;
@@ -58,7 +58,7 @@ pub fn secret_text() -> String {
 }
 
 fn hmac(key: &[u8], message: &[u8]) -> [u8; 32] {
-    let mut mac = <Hmac<Sha256> as Mac>::new_from_slice(key).unwrap();
+    let mut mac = <Hmac<Sha256> as KeyInit>::new_from_slice(key).unwrap();
     mac.update(message);
     mac.finalize().into_bytes().into()
 }
@@ -111,7 +111,7 @@ impl Keys {
         text.resize(text.len().next_multiple_of(step), b' ');
         let nonce: [u8; 12] = random();
         let aad = format!("asterleo/1/{}", self.name(table, row.id()));
-        let sealed = Aes256Gcm::new(&self.rows.into()).encrypt(Nonce::from_slice(&nonce), Payload { msg: &text, aad: aad.as_bytes() });
+        let sealed = Aes256Gcm::new(&self.rows.into()).encrypt(&nonce.into(), Payload { msg: &text, aad: aad.as_bytes() });
         BASE64_STANDARD.encode([&[1][..], &nonce, &sealed.unwrap()].concat())
     }
 
@@ -127,7 +127,7 @@ impl Keys {
             return None;
         }
         let aad = format!("asterleo/1/{name}");
-        let text = Aes256Gcm::new(&self.rows.into()).decrypt(Nonce::from_slice(&raw[1..13]), Payload { msg: &raw[13..], aad: aad.as_bytes() }).ok()?;
+        let text = Aes256Gcm::new(&self.rows.into()).decrypt(&raw[1..13].try_into().ok()?, Payload { msg: &raw[13..], aad: aad.as_bytes() }).ok()?;
         let Value::Object(mut row) = serde_json::from_slice(&text).ok()? else { return None };
         let table = Table::parse(row.remove("t")?.as_str()?)?;
         (row.get("id")?.is_string() && self.name(table, row.id()) == name).then_some((table, row))
