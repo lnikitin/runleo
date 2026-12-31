@@ -1,0 +1,15 @@
+Asterleo 1.3.0, f83ae412e8a9: 304 KB of program and style
+Asterleo 1.3.0, d9ede93431b6: 304 KB of program and style
+webkit: google in 4.2 s
+another device is on the screen after 19 ms, at most 21 ms
+an edit is on the phone after 74,75 ms
+back online: sent after 72 ms
+Asterleo 1.3.0, f83ae412e8a9: 304 KB of program and style
+webkit: desktop in 42.1 s
+webkit: small in 5.2 s
+webkit: files in 5.9 s
+webkit: together in 11.0 s
+Asterleo 1.3.0, f86fcf6bbe1d: 304 KB of program and style
+webkit: moved in 2.7 s
+webkit: attacked in 2.2 s
+passed
