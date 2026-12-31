@@ -69,7 +69,19 @@ class AppTest {
     private fun shot(name: String) { shell("screencap -p /sdcard/shots/$name.png") }
     private fun pause(ms: Long = 900) = SystemClock.sleep(ms)
 
-    private fun find(what: BySelector, seconds: Int = 15): UiObject2 = device.wait(Until.findObject(what), seconds * 1000L) ?: throw AssertionError("$what is not on the screen")
+    private fun find(what: BySelector, seconds: Int = 15): UiObject2 = device.wait(Until.findObject(what), seconds * 1000L) ?: lookAgain(what)
+
+    /** Android 10 loses sight of an app now and then when a menu opens, though it is there and works: its main thread has to answer this. */
+    private fun lookAgain(what: BySelector): UiObject2 {
+        val answers = "View Hierarchy" in shell("dumpsys activity $APP/.MainActivity")
+        val sees = device.hasObject(By.pkg(APP))
+        android.util.Log.w("uitest", "$what is missing; the app answers: $answers, is seen: $sees")
+        if (answers && !sees) {
+            instrumentation.uiAutomation.run { serviceInfo = serviceInfo } // forgets what it knows of the windows
+            device.wait(Until.findObject(what), 5000)?.let { return it }
+        }
+        throw AssertionError("$what is not on the screen" + if (answers) "" else ", and the app does not answer")
+    }
     private fun text(s: String, seconds: Int = 15) = find(By.textContains(s), seconds)
     private fun id(s: String, seconds: Int = 15) = find(By.res(s), seconds)
     private fun gone(what: BySelector, seconds: Int = 10) = assertTrue("$what is still there", device.wait(Until.gone(what), seconds * 1000L))
